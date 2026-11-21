@@ -47,6 +47,7 @@ from app.documentary.mvp import review as RV
 from app.documentary.mvp import timing as TM
 from app.documentary.mvp import topical as TP
 from app.documentary.mvp import verify as VF
+from app.documentary.mvp import owner_photos as OP
 from app.documentary.mvp.library import build_candidates, build_gap_candidates
 from app.services.budget import BudgetService
 
@@ -129,9 +130,10 @@ async def verify_pending(db: Session, case: Case, plan: VisualPlan, requirements
 async def stage_library_and_verify(db: Session, case: Case, plan: VisualPlan) -> dict:
     requirements = requirements_of(plan)
     built = build_candidates(db, plan, requirements)
+    owner = await OP.attach(db, case, plan, entities_with_dossiers(db, case, requirements))      # the owner's own photos are approved
     released = VF.release_watermark_blocks(db, case.id)       # verdicts of the old watermark rule
     verified = await verify_pending(db, case, plan, requirements)
-    return {**built, **verified, "watermark_blocks_released": released}
+    return {**built, **verified, "owner_photos": owner, "watermark_blocks_released": released}
 
 
 async def stage_research(db: Session, case: Case, plan: VisualPlan) -> dict:

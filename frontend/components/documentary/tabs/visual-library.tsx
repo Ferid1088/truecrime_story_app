@@ -167,11 +167,7 @@ export function VisualLibraryTab({ caseId, overview, refreshKey }: DocumentaryTa
         caseId={caseId}
         open={uploading}
         onClose={() => setUploading(false)}
-        onUploaded={(asset) => {
-          setUploading(false);
-          setTick((t) => t + 1);
-          setDetail(asset);
-        }}
+        onUploaded={() => setTick((t) => t + 1)}
       />
     </div>
   );
@@ -730,10 +726,12 @@ function UploadDialog({
   caseId: number;
   open: boolean;
   onClose: () => void;
-  onUploaded: (asset: VisualAsset) => void;
+  onUploaded: () => void;
 }) {
   const ids = useId();
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [results, setResults] = useState<string[]>([]);
+  const file = files.length === 1 ? files[0] : null;
   const [title, setTitle] = useState("");
   const [caption, setCaption] = useState("");
   const [role, setRole] = useState<AssetRole>("evidence");
@@ -745,27 +743,41 @@ function UploadDialog({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!file) return;
+    if (files.length === 0) return;
     setBusy(true);
     setError(null);
+    setResults([]);
+    const done: string[] = [];
     try {
-      const asset = await api.uploadVisual(caseId, {
-        file,
-        title,
-        caption,
-        role,
-        rights,
-        start: isVideo ? Number(start) || 0 : undefined,
-      });
-      setFile(null);
+      for (const f of files) {
+        const video = f.type.startsWith("video/") || /\.(mp4|mov|m4v|webm|mkv|avi|mpe?g|ogv)$/i.test(f.name);
+        const asset = await api.uploadVisual(caseId, {
+          file: f,
+          title: files.length === 1 ? title : "",
+          caption: files.length === 1 ? caption : "",
+          role,
+          rights,
+          start: video ? Number(start) || 0 : undefined,
+        });
+        const found = asset.owner_photo;
+        done.push(
+          found
+            ? `${f.name}: approved — ${found.people.length ? found.people.join(", ") : "no person of the case recognised"}${
+                found.waiting_for_plan ? " (the planner places it when it has the case's persons)" : ""
+              }`
+            : `${f.name}: added, the auditor checks it`,
+        );
+        setResults([...done]);
+      }
+      setFiles([]);
       setTitle("");
       setCaption("");
       setStart("");
-      onUploaded(asset);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
+      onUploaded();
     }
   }
 
@@ -774,7 +786,7 @@ function UploadDialog({
       open={open}
       onClose={onClose}
       title="Upload photo or video"
-      description="Add your own photo, scan or video. A video is kept without sound (up to 10 min) and cut by meaning — never by the clock — into pieces, each one complete moment with a name and a description. Photos are checked by the picture auditor, video pieces frame by frame by the video auditor (the cut, the name and the description too), before anything can appear in a film."
+      description="Add your own photos (several at once), scans or videos. Your photos are approved at once and stay approved; the app recognises which persons of the case each one shows. A video is kept without sound (up to 10 min) and cut by meaning — never by the clock — into pieces, each one checked frame by frame by the video auditor before it can appear in a film."
     >
       <form onSubmit={submit} className="space-y-3">
         <div>
@@ -786,7 +798,8 @@ function UploadDialog({
             type="file"
             accept="image/*,video/*"
             required
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            multiple
+            onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
             className="h-auto py-1.5 file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-muted file:px-2 file:py-1 file:text-xs file:text-foreground"
           />
         </div>
@@ -850,12 +863,19 @@ function UploadDialog({
             </Select>
           </div>
         </div>
+        {results.length > 0 && (
+          <ul className="space-y-1 text-xs text-muted-foreground" aria-label="Uploaded photos">
+            {results.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+        )}
         {error && <InlineAlert tone="error">{error}</InlineAlert>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             Close
           </Button>
-          <Button type="submit" size="sm" loading={busy} disabled={!file}>
+          <Button type="submit" size="sm" loading={busy} disabled={files.length === 0}>
             <ImageUp className="size-3.5" /> Upload
           </Button>
         </div>

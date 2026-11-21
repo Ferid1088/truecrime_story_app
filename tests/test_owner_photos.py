@@ -1,0 +1,121 @@
+import asyncio
+import json
+from uuid import uuid4
+
+from app.core.ai_config import ai_config
+from app.db.models import Case, EditorialBlueprint, MvpCandidate, MvpRequirement, StoryVersion, VisualAsset, VisualPlan
+from app.documentary.mvp import describe as DS
+from app.documentary.mvp import owner_photos as OP
+from app.documentary.mvp import verify as VF
+
+ENTITIES = [{"key": "ent_caleb", "name": "Caleb Hart", "type": "person"}, {"key": "ent_jill", "name": "Jill Roe", "type": "person"}]
+
+
+def _seed(db):
+    case = Case(canonical_title="Owner photos", slug=f"op-{uuid4().hex[:8]}", language="en")
+    db.add(case)
+    db.commit()
+    sv = StoryVersion(case_id=case.id, version=1, kind="final", language="en", story_text="t", narrative_angle="a")
+    db.add(sv)
+    db.commit()
+    bp = EditorialBlueprint(case_id=case.id, story_version_id=sv.id, blueprint_json="{}")
+    db.add(bp)
+    db.commit()
+    plan = VisualPlan(case_id=case.id, blueprint_id=bp.id, version=1, validation_json=json.dumps({"mvp": {"reveal_graph_id": 1}}))
+    db.add(plan)
+    db.commit()
+    for i, key in enumerate(("caleb", "jill")):
+        db.add(MvpRequirement(case_id=case.id, visual_plan_id=plan.id, requirement_key=f"B0{i}.1", beat_id=f"B0{i}",
+                              function="evidence", entity_key=key, role_needed="evidence", priority="high", spec_json="{}"))
+    asset = VisualAsset(case_id=case.id, asset_code=f"V{uuid4().hex[:6]}", asset_type="photo", local_path="x.jpg", sha256="abc",
+                        rights_status="owned", found_during=OP.UPLOAD, title="IMG_1")
+    db.add(asset)
+    db.commit()
+    return case, plan, asset
+
+
+def _describer(shows_people):
+    async def describe(db, case, asset, entities):
+        spec = json.loads(asset.spec_json or "{}")
+        spec["picture_card"] = {"shows": "two people", "people": [{"entity": k, "sure": "yes"} for k in shows_people],
+                                "setting": "", "kind": "portrait", "sha": asset.sha256}
+        asset.spec_json = json.dumps(spec)
+        return True
+
+    return describe
+
+
+def test_an_owner_photo_is_approved_for_the_persons_it_shows(db_session, monkeypatch):
+    monkeypatch.setattr(DS, "describe_asset", _describer(["ent_caleb"]))
+    case, plan, asset = _seed(db_session)
+    out = asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
+    cands = db_session.query(MvpCandidate).filter_by(visual_asset_id=asset.id).all()
+    assert out["approved_for"] == 1 and [c.final_status for c in cands] == ["approved"]
+    assert VF.owner_settled(cands[0]) == "approved"
+    assert OP.people_shown(asset, ENTITIES) == ["Caleb Hart"]
+
+
+def test_every_person_on_the_photo_gets_the_approval(db_session, monkeypatch):
+    monkeypatch.setattr(DS, "describe_asset", _describer(["ent_caleb", "ent_jill"]))
+    case, plan, asset = _seed(db_session)
+    asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
+    assert db_session.query(MvpCandidate).filter_by(visual_asset_id=asset.id, final_status="approved").count() == 2
+    assert OP.people_shown(asset, ENTITIES) == ["Caleb Hart", "Jill Roe"]
+
+
+def test_a_verification_round_does_not_change_the_approval_of_an_owner_photo(db_session, monkeypatch):
+    monkeypatch.setattr(DS, "describe_asset", _describer(["ent_caleb"]))
+    case, plan, asset = _seed(db_session)
+    asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
+    cand = db_session.query(MvpCandidate).filter_by(visual_asset_id=asset.id).one()
+    cand.identity_status = "rejected"                     # a verifier would say so
+    assert VF.final_status(cand) == "approved"
+    asyncio.run(OP.attach(db_session, case, plan, ENTITIES))          # and the planner running again keeps it
+    db_session.refresh(cand)
+    assert cand.final_status == "approved"
+
+
+def test_a_photo_the_owner_rejected_afterwards_is_not_approved_again(db_session, monkeypatch):
+    from app.documentary.mvp.api import apply_decision
+
+    monkeypatch.setattr(DS, "describe_asset", _describer(["ent_caleb"]))
+    case, plan, asset = _seed(db_session)
+    asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
+    cand = db_session.query(MvpCandidate).filter_by(visual_asset_id=asset.id).one()
+    apply_decision(db_session, cand, "reject", None)
+    db_session.commit()
+    asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
+    db_session.refresh(cand)
+    assert cand.final_status == "rejected"
+
+
+def test_a_photo_without_a_matching_requirement_is_reported_not_hidden(db_session, monkeypatch):
+    monkeypatch.setattr(DS, "describe_asset", _describer([]))
+    case, plan, asset = _seed(db_session)
+    out = asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
+    assert out["without_requirement"] == [asset.asset_code] and out["approved_for"] == 0
+
+
+def _png():
+    import io
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (900, 700), (120, 90, 60)).save(buf, "PNG")
+    return buf.getvalue()
+
+
+def test_the_upload_approves_the_photo_and_names_the_people_it_shows(db_session, monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.documentary.mvp import pipeline as PL
+    from app.main import app
+
+    monkeypatch.setattr(ai_config.documentary, "storage_dir", str(tmp_path))
+    monkeypatch.setattr(DS, "describe_asset", _describer(["ent_caleb"]))
+    monkeypatch.setattr(PL, "entities_with_dossiers", lambda db, case, requirements: ENTITIES)
+    case, plan, _ = _seed(db_session)
+    r = TestClient(app).post(f"/api/cases/{case.id}/visuals/upload", files={"file": ("a.png", _png(), "image/png")})
+    assert r.status_code == 200
+    assert r.json()["owner_photo"]["people"] == ["Caleb Hart"] and r.json()["owner_photo"]["approved_for"] == 1

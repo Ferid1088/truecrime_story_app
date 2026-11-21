@@ -987,7 +987,29 @@ async def upload_visual(case_id: int, file: UploadFile = File(...),
             a = add_uploaded_image(db, case, data, name, title, caption, role, rights)
         except ImageError as e:
             raise HTTPException(status_code=422, detail=str(e)) from e
+        return {**asset_dict(a), "owner_photo": await _settle_owner_photo(db, case, a)}
     return asset_dict(a)
+
+
+async def _settle_owner_photo(db: Session, case: Case, asset: VisualAsset) -> dict:
+    """An owner's photo is approved at once and for good; the persons it shows are detected. Before the planner has made its needs plan
+    there are no requirements to approve it for: it is approved the moment the planner builds them."""
+    from app.documentary.mvp import owner_photos as OP
+    from app.documentary.mvp.api import needs_plan_of
+    from app.documentary.mvp.pipeline import entities_with_dossiers, requirements_of
+
+    asset.found_during = OP.UPLOAD
+    db.commit()
+    try:
+        plan = needs_plan_of(db, case.id)
+    except HTTPException:
+        plan = None
+    if plan is None:
+        return {"people": [], "approved_for": 0, "card": None, "waiting_for_plan": True}
+    entities = entities_with_dossiers(db, case, requirements_of(plan))
+    await OP.attach(db, case, plan, entities)
+    db.refresh(asset)
+    return OP.summary(db, case, asset, entities)
 
 
 # ---------------------------------------------------------------------------
