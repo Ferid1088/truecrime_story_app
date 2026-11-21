@@ -147,6 +147,17 @@ def test_a_download_over_the_limit_is_refused_with_its_size_and_limit(monkeypatc
         raise AssertionError("expected a refusal")
 
 
+def test_a_relative_image_url_is_an_image_error_not_a_crash():
+    async def go():
+        async with _big_client(10) as client:
+            await IM.download_image("/AAA-AAA_watsforb_5778", client)
+
+    import pytest
+
+    with pytest.raises(IM.ImageError):
+        asyncio.run(go())
+
+
 class FakeBrave:
     async def search_media(self, kind, query, language, limit=10):
         return [{"type": "image_result", "title": "huge", "url": "https://news.example/p",

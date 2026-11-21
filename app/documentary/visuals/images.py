@@ -50,7 +50,7 @@ async def download_image(url: str, client: httpx.AsyncClient | None = None) -> b
                 if len(data) > limit:
                     raise ImageTooLarge(cfg.max_download_mb)
             return bytes(data)
-    except httpx.HTTPError as e:
+    except (httpx.HTTPError, ValueError) as e:
         raise ImageError(f"download failed: {type(e).__name__}") from e
     finally:
         if own:
