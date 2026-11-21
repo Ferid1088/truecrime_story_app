@@ -3861,7 +3861,7 @@ class CoverPhotoApproval(Base):
     __tablename__ = "cover_photo_approvals"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    case_id: Mapped[int] = mapped_column(ForeignKey("cases.id"), unique=True, index=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("cases.id"), unique=True)
     approved_by: Mapped[str] = mapped_column(String(120))
     photo_ids_json: Mapped[str] = mapped_column(Text, default="[]")
     finished_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)

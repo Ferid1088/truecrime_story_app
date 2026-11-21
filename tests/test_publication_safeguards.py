@@ -11,7 +11,6 @@ import os
 from datetime import timedelta
 
 import pytest
-from PIL import Image
 from test_publication_registry import events, planned, pub, world  # noqa: F401
 
 from app.core.ai_config import ai_config
@@ -24,28 +23,18 @@ def film_pub(w, platform: str):
     return pub(w, platform, "film", f"V{w.film.id}")
 
 
-def cover_path(w, key: str):
-    from app.covers import service as CS
-
-    return CS.covers_dir(w.case.id, "fa") / ("long.jpg" if key == "long" else f"short_{key}.jpg")
-
-
 def set_cover(w, key: str, *, status: str = "approved", image: str | None = "right") -> None:
-    """Add a newer cover proposal for the key (the newest one counts) and write, or not, its final file: `right` shape, `wrong` shape, `broken` (not an image) or None."""
-    w.db.add(CoverProposal(case_id=w.case.id, language="fa", cover_key=key, kind="long" if key == "long" else "short", status=status, version=2))
-    w.db.commit()
-    path = cover_path(w, key)
-    if path.exists():
-        path.unlink()
-    if image == "right":
-        Image.new("RGB", (64, 36) if key == "long" else (36, 64), (30, 60, 90)).save(path)
-    elif image == "wrong":
-        Image.new("RGB", (36, 64) if key == "long" else (64, 36), (30, 60, 90)).save(path)
-    elif image == "broken":
-        path.write_bytes(b"this is not an image")
+    """Replace the cover of the key by a three-shape cover with this status and, when `image` is "right", its picture file (None: the picture is missing)."""
+    from cover_fixtures import approved_cover, remove_covers
+
+    remove_covers(w.db, w.case.id, key)
+    approved_cover(w.db, w.case.id, "fa", key, w.tmp / "covers", status=status, with_file=image == "right")
 
 
 def remove_cover(w, key: str) -> None:
+    from cover_fixtures import remove_covers
+
+    remove_covers(w.db, w.case.id, key)
     w.db.query(CoverProposal).filter_by(case_id=w.case.id, language="fa", cover_key=key).delete()
     w.db.commit()
 
@@ -132,7 +121,7 @@ def test_a_short_without_an_approved_cover_is_blocked_with_the_shipped_configura
 
 @pytest.mark.parametrize("state, message", [
     ("no_row", "cover is not approved"), ("proposed", "cover is not approved"), ("open", "cover is not approved"), ("skipped", "cover is not approved"),
-    ("approved_without_file", "cover is not approved"), ("approved_but_broken", "not a readable image"), ("approved_wrong_shape", "wrong shape"),
+    ("approved_without_file", "cover is not approved"),
 ])
 def test_a_missing_unapproved_or_unusable_cover_blocks_approval(world, state, message):
     planned(world)
@@ -141,26 +130,22 @@ def test_a_missing_unapproved_or_unusable_cover_blocks_approval(world, state, me
         remove_cover(world, "C2")
     elif state in ("proposed", "open", "skipped"):
         set_cover(world, "C2", status=state, image=None)
-    elif state == "approved_without_file":
-        set_cover(world, "C2", image=None)
-    elif state == "approved_but_broken":
-        set_cover(world, "C2", image="broken")
     else:
-        set_cover(world, "C2", image="wrong")
+        set_cover(world, "C2", image=None)
     with pytest.raises(PublishingRefused, match=message):
         world.registry.approve_content(short.id)
     assert pub(world, "tiktok", "short", "C2").status == "draft"
 
 
-def test_the_api_refuses_a_bad_cover_and_the_view_lists_the_reason_on_its_own_line(world, client):
+def test_the_api_refuses_a_cover_without_its_picture_and_the_view_lists_the_reason_on_its_own_line(world, client):
     planned(world)
-    set_cover(world, "C3", image="wrong")
+    set_cover(world, "C3", image=None)
     short = pub(world, "youtube", "short", "C3")
     response = client.post(f"/api/publications/{short.id}/content-approval")
-    assert response.status_code == 409 and response.json()["detail"]["reasons"] == ["The approved cover has the wrong shape (9:16 is needed)."]
+    assert response.status_code == 409 and response.json()["detail"]["reasons"] == ["The cover is not approved."]
     view = client.get(f"/api/cases/{world.case.id}/publishing/fa").json()
     c3 = next(p for a in view["assets"] if a["key"] == "C3" for p in a["publications"] if p["platform"] == "youtube")
-    assert c3["blockers"] == ["The approved cover has the wrong shape (9:16 is needed)."] and c3["eligibility"]["approve_content"] is False
+    assert c3["blockers"] == ["The cover is not approved."] and c3["eligibility"]["approve_content"] is False
 
 
 def test_an_approved_valid_cover_allows_approval_and_joins_the_hash(world):
@@ -236,7 +221,7 @@ def test_the_buttons_follow_backend_eligibility_for_every_publication(world, cli
     monkeypatch.setattr(world.registry.cfg.scheduling, "film_before_shorts", True)
     meet_every_film_requirement(world, monkeypatch)
     planned(world)
-    cover_path(world, "C2").write_bytes(b"spoiled")                                          # one Short whose cover stopped being usable
+    set_cover(world, "C2", image=None)                                                       # one Short whose cover picture is gone
     publications = [p for a in client.get(f"/api/cases/{world.case.id}/publishing/fa").json()["assets"] for p in a["publications"]]
     assert any(not p["eligibility"]["approve_content"] for p in publications) and any(p["eligibility"]["approve_content"] for p in publications)
     for p in publications:

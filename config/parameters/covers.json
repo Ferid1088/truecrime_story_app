@@ -283,62 +283,6 @@
         "standHand2"
       ]
     },
-    "layout": {
-      "long": {
-        "margin": 0.045,
-        "logo_height": 0.39,
-        "logo_top": 0.45,
-        "logo_x": 0.045,
-        "title": {
-          "x": 0.045,
-          "y": 0.07,
-          "width": 0.5,
-          "size": 0.1,
-          "max_lines": 3,
-          "max_height": 0.3,
-          "min_size": 0.06
-        },
-        "avatar": {
-          "x": 0.29,
-          "y": 0.4,
-          "width": 0.255,
-          "height": 0.54,
-          "face_widths": 2.8
-        }
-      },
-      "short": {
-        "margin": 0.0556,
-        "logo_top": 0.126,
-        "logo_height": 0.21,
-        "title": {
-          "x": 0.0556,
-          "y": 0.34,
-          "width": 0.89,
-          "size": 0.065,
-          "max_lines": 3,
-          "max_height": 0.15,
-          "min_size": 0.04
-        },
-        "avatar": {
-          "x": 0.3444,
-          "y": 0.65,
-          "width": 0.6,
-          "height": 0.315,
-          "face_widths": 2.8
-        }
-      }
-    },
-    "min_title_contrast": 4.5,
-    "proposal": {
-      "min_confidence": 0.6,
-      "repairs": 2,
-      "reason_max_words": 40,
-      "knowledge": "before_payoff",
-      "preview_scale": 0.25,
-      "auto_approve": true,
-      "scene_min_words": 6,
-      "scene_max_words": 40
-    },
     "scene_image": {
       "enabled": true,
       "model": "gpt-image-2.6-flare",
@@ -356,79 +300,6 @@
       },
       "ledger_stage": "image:cover",
       "note": "One image for each cover; a failed call is tried again up to `attempts` times and every attempt is recorded (tokens, runtime, cost)."
-    },
-    "scrim": {
-      "start_peak": 0.62,
-      "max_peak": 0.97,
-      "step": 0.05,
-      "extent": {
-        "long": 0.62,
-        "short": 0.62
-      },
-      "plateau": 0.8,
-      "percentile": 5,
-      "note": "The veil behind the words is made stronger, step by step, until the worst 5% of the picture's pixels under the title still give the title colour the contrast the configuration asks for."
-    },
-    "watermark": {
-      "text": "TrueCrime",
-      "opacity": 0.8,
-      "min_contrast": 3.0,
-      "clearance": 0.03,
-      "colors": [
-        "ink",
-        "accent",
-        "#ffffff",
-        "#101418"
-      ],
-      "veil": {
-        "start_peak": 0.35,
-        "max_peak": 1.0,
-        "step": 0.1,
-        "spread": 0.35
-      },
-      "fields": {
-        "long": [
-          {
-            "x": 0.6,
-            "y": 0.045,
-            "width": 0.34,
-            "height": 0.1
-          },
-          {
-            "x": 0.56,
-            "y": 0.17,
-            "width": 0.38,
-            "height": 0.1
-          },
-          {
-            "x": 0.045,
-            "y": 0.335,
-            "width": 0.4,
-            "height": 0.09
-          },
-          {
-            "x": 0.58,
-            "y": 0.87,
-            "width": 0.26,
-            "height": 0.09
-          }
-        ],
-        "short": [
-          {
-            "x": 0.0556,
-            "y": 0.5,
-            "width": 0.55,
-            "height": 0.09
-          },
-          {
-            "x": 0.0556,
-            "y": 0.68,
-            "width": 0.24,
-            "height": 0.07
-          }
-        ]
-      },
-      "note": "The channel mark in Latin letters, the same in every language (never translated), drawn small on the calmest free field of the picture: a field is a place in the picture away from the title, the portrait and the logo (fractions of the cover, mirrored for a right-to-left language, inside the platforms' reserved margins). Its colour is the first of `colors` that reads on the picture under it (`min_contrast`, at `opacity`); when none does, the theme's ink is used in full colour and a soft veil in the theme's background colour is made stronger step by step behind it."
     },
     "triptych": {
       "formats": {
@@ -455,7 +326,11 @@
         "gold": "#ffd23f"
       },
       "plate": {
-        "pose_roles": ["front", "stand", "standHand"]
+        "pose_roles": [
+          "front",
+          "stand",
+          "standHand"
+        ]
       },
       "banner": {
         "labels": {

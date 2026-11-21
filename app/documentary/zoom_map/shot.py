@@ -28,7 +28,11 @@ from app.documentary.zoom_map.server import Fetcher
 
 
 class ZoomMapUnavailable(RuntimeError):
-    """Why a map beat could not get its zoom shot (the old map is used and this is reported)."""
+    """Why a map beat could not get its zoom shot (the stage tries again, then stops the film)."""
+
+
+class ZoomMapFailed(RuntimeError):
+    """A map beat of the film could not get its zoom shot after every attempt: the film stops (resumable) and no other map is put in its place."""
 
 
 def variant_for(info: dict) -> str:
@@ -183,14 +187,3 @@ def zoom_shot(plan_shot: dict, assets: dict[str, VisualAsset], language: str) ->
         fields["panel"] = {"names": [n for n, _ in reached], "step_times": [t for _, t in reached],
                            "camera": spec.get("camera") or [], "target": [spec["lat"], spec["lon"]]}
     return {"fields": fields}
-
-
-def fallback_chain(assets: dict[str, VisualAsset], place: str) -> list[VisualAsset]:
-    """The old map (stills from wide to close) of a place, when its zoom shot could not be made."""
-    prefix = f"map|{place.lower()}|"
-    found = []
-    for a in assets.values():
-        spec = json.loads(a.spec_json or "{}") if a.asset_type == "map" else {}
-        if str(spec.get("key") or "").startswith(prefix):
-            found.append((spec.get("zoom") or 0, a))
-    return [a for _, a in sorted(found, key=lambda x: x[0])]

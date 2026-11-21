@@ -696,6 +696,8 @@ class PipelineGen:
                 "summary": "fine",
                 "_mock_request_sha256": fingerprint,
             }, self._res(role)
+        if role == "spoken_addition_inspector":              # the cheap check of what the spoken text adds: nothing here
+            return {"beats": [], "_mock_request_sha256": fingerprint}, self._res(role)
         raise AssertionError(f"unexpected role {role}")
 
 
@@ -1063,28 +1065,8 @@ def documentary_env(tmp_path, monkeypatch):
         )
         return {"lat": -34.15, "lon": 115.67, "display_name": place, "request_hash": fingerprint}
 
-    async def fake_map(lat, lon, zoom, out, W=2400, H=1350, client=None):
-        from mock_payload import provider_request
-
-        fingerprint = provider_request(
-            "maps",
-            "render_map",
-            None,
-            "map",
-            lat=lat,
-            lon=lon,
-            zoom=zoom,
-            out=out,
-            width=W,
-            height=H,
-            client=client,
-        )
-        _jpg(Path(out), (W // 4, H // 4), (30, 40, 50))
-        return {"path": str(out), "marker": [W // 8, H // 8], "request_hash": fingerprint}
-
     monkeypatch.setattr("app.agents.visual_research.VisualResearchAgent.run", fake_research)
     monkeypatch.setattr("app.documentary.visuals.generated.MAPS.geocode", fake_geocode)
-    monkeypatch.setattr("app.documentary.visuals.generated.MAPS.render_map", fake_map)
     return gen
 
 

@@ -151,12 +151,6 @@ def test_visual_search_geocode_and_map_fakes_hash_complete_requests(
     g3 = asyncio.run(geo("Nannup", near=(1, 2)))
     assert g1 == g2 and g1["request_hash"] != g3["request_hash"]
 
-    out = tmp_path / "map.jpg"
-    m1 = asyncio.run(generated_mod.MAPS.render_map(1, 2, 3, out))
-    m2 = asyncio.run(generated_mod.MAPS.render_map(1, 2, 3, out))
-    m3 = asyncio.run(generated_mod.MAPS.render_map(9, 2, 3, out))
-    assert m1 == m2 and m1["request_hash"] != m3["request_hash"]
-
 
 def test_request_hash_changes_for_each_payload_field():
     base = {

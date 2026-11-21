@@ -105,7 +105,6 @@ function LanguageTitles({ caseId, view, onChanged }: { caseId: number; view: Fil
                 <img src={apiFileUrl((view.cover.approved_url ?? view.cover.preview_url) as string)} alt={`Film cover in ${langLabel(view.language)}`} className="w-full max-w-xl rounded border" />
               ) : <p className="text-xs text-muted-foreground">No preview yet.</p>}
               <p className="text-xs text-muted-foreground">Thumbnail text: <span dir={dir} lang={view.language}>{view.cover.title}</span> · cover {view.cover.status}</p>
-              {view.pairing && <p className="text-xs text-muted-foreground" data-testid={`${test}-pairing`}>Paired with option {view.pairing.pick} ({view.pairing.angle}): {view.pairing.reason}</p>}
             </>
           ) : <p className="text-xs text-muted-foreground">The cover is not planned yet (Film cover tab).</p>}
         </CardContent>
@@ -114,7 +113,7 @@ function LanguageTitles({ caseId, view, onChanged }: { caseId: number; view: Fil
   );
 }
 
-/** The film titles of the case, one tab per language: chosen by the app from the title writer's options and the cover planner's pairing, with your own title always first. */
+/** The film titles of the case, one tab per language: chosen by the app from the title writer's options, with your own title always first. */
 export function TitlesTab({ caseId, language, onLanguageChange, refreshKey }: LanguageTabProps) {
   const [data, setData] = useState<TitlesOverview | null>(null);
   const [error, setError] = useState<string | null>(null);

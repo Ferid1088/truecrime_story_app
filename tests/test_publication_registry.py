@@ -22,6 +22,7 @@ from app.core.files import file_sha256
 from app.db.models import (
     Case,
     CoverProposal,
+    CoverVariant,
     FileHashCache,
     PolicyEvent,
     ProductionScript,
@@ -79,11 +80,11 @@ def world(db_session, tmp_path, monkeypatch):
     shutil.copy(variants[0], film_file)
     film = V.register_render(db_session, None, script, {"path": storage.rel(film_file), "duration": 4})
     db_session.commit()
-    from app.covers import service as covers_service
+    from cover_fixtures import approved_cover
 
     for key in ("long", "C1", "C2", "C3", "C4", "C5"):                       # every cover approved, with a real file of the right shape: covers are required by default
         db_session.add(CoverProposal(case_id=case.id, language="fa", cover_key=key, kind="long" if key == "long" else "short", status="approved", version=1))
-        Image.new("RGB", (64, 36) if key == "long" else (36, 64), (30, 60, 90)).save(covers_service.covers_dir(case.id, "fa") / ("long.jpg" if key == "long" else f"short_{key}.jpg"))
+        approved_cover(db_session, case.id, "fa", key, tmp_path / "covers")
     db_session.commit()
     sleeps = {"now": utc_now()}
     registry = PublicationRegistry(db_session, now=lambda: sleeps["now"])
@@ -96,6 +97,7 @@ def world(db_session, tmp_path, monkeypatch):
     db_session.query(RoutingLink).filter(RoutingLink.publication_id.in_(ids)).delete(synchronize_session=False)
     db_session.query(Publication).filter_by(case_id=case.id).delete()
     db_session.query(PolicyEvent).filter_by(case_id=case.id).delete()
+    db_session.query(CoverVariant).filter_by(case_id=case.id).delete()
     db_session.commit()
     _delete_case_tree(db_session, case.id)
 
@@ -131,11 +133,12 @@ def test_a_plan_approves_by_default_what_is_ready_and_leaves_what_is_not(world, 
     assert len(events(world, "publication_approved")) == 1                              # nothing is approved twice
 
 
-def test_a_plan_first_approves_the_planners_covers_that_have_their_picture(world, monkeypatch):
-    seen = []
-    monkeypatch.setattr("app.covers.service.auto_approve", lambda db, case, language: seen.append((case.id, language)) or [])
+def test_a_plan_never_approves_a_cover_by_itself(world):
+    from app.db.models import CoverVariant
+
+    before = world.db.query(CoverVariant).filter_by(case_id=world.case.id).count()
     planned(world)
-    assert seen == [(world.case.id, "fa")]
+    assert world.db.query(CoverVariant).filter_by(case_id=world.case.id).count() == before and not hasattr(world.registry, "_default_covers")
 
 
 def texts(world, **by_platform):
@@ -249,7 +252,7 @@ def test_a_plan_covers_the_film_and_five_shorts_on_every_destination_and_is_idem
 def test_the_plan_times_come_from_the_farsi_schedule_in_utc(world):
     planned(world)
     film = pub(world, "youtube", "film", f"V{world.film.id}")
-    assert film.scheduled_at.isoformat().startswith("2030-01-07T17:00:00")          # 20:30 in Tehran
+    assert film.scheduled_at.isoformat().startswith("2030-01-07T14:30:00")          # 18:00 in Tehran
     assert film.window_ends_at - film.scheduled_at == timedelta(minutes=60)
     from app.shortform.release_plan import load_config
 
@@ -260,7 +263,7 @@ def test_the_plan_times_come_from_the_farsi_schedule_in_utc(world):
 
 def test_a_language_without_a_schedule_has_no_plan(world):
     with pytest.raises(PublishingRefused, match="no publishing schedule"):
-        world.registry.plan(world.case.id, "en")
+        world.registry.plan(world.case.id, "tr")
 
 
 def test_the_accounts_are_filled_from_the_existing_configuration_without_secrets(world):
@@ -558,7 +561,7 @@ def test_the_studio_api_end_to_end(world, client, monkeypatch):
     base = f"/api/cases/{world.case.id}/publishing/fa"
     before = client.get(base).json()
     assert before["planned"] is False and [a["key"] for a in before["assets"]] == [f"V{world.film.id}", "C1", "C2", "C3", "C4", "C5"]
-    assert before["schedule"] == {"timezone": "Asia/Tehran", "publish_time_local": "20:30"} and before["approval_max_age_days"] == 7
+    assert before["schedule"] == {"timezone": "Asia/Tehran", "publish_time_local": "18:00"} and before["approval_max_age_days"] == 7
     planned_view = client.post(f"{base}/plan", json={"start_date": START.isoformat()}).json()
     assert planned_view["planned"] is True and all(len(a["publications"]) == (2 if a["kind"] == "film" else 4) for a in planned_view["assets"])
     youtube = next(p for a in planned_view["assets"] if a["key"] == "C1" for p in a["publications"] if p["platform"] == "youtube")
@@ -576,7 +579,7 @@ def test_the_studio_api_end_to_end(world, client, monkeypatch):
     again = next(p for a in reloaded["assets"] if a["key"] == "C1" for p in a["publications"] if p["platform"] == "youtube")
     assert (again["status"], again["caption"], again["scheduled_local"]) == ("publication_approved", "My caption", "2030-03-03T20:30")
     assert client.post(f"/api/publications/{youtube['id']}/revoke").json()["status"] == "draft"
-    assert client.post(f"/api/cases/{world.case.id}/publishing/en/plan", json={}).status_code == 409
+    assert client.post(f"/api/cases/{world.case.id}/publishing/tr/plan", json={}).status_code == 409
     assert client.get("/api/cases/999999/publishing/fa").status_code == 404
     assert client.post("/api/publications/999999/content-approval").status_code == 409
 
@@ -667,10 +670,11 @@ def test_the_release_plan_uses_the_publishing_schedule_per_language(world):
     fa = [s for s in document["slots"] if s["language"] == "fa"]
     en = [s for s in document["slots"] if s["language"] == "en"]
     assert fa and en
-    assert all(s["publish_at"].endswith("+03:30") and "T20:30:00" in s["publish_at"] for s in fa)          # 20:30 in Tehran, not 18:00 Berlin
-    assert all(s["publish_at"] is None and s["status"] == "language_not_scheduled" for s in en)
-    assert document["timezone"] == "Asia/Tehran" and document["publish_time_local"] == "20:30"
-    assert document["schedules"] == {"fa": {"timezone": "Asia/Tehran", "publish_time_local": "20:30", "start_date": START.isoformat()}}
+    assert all(s["publish_at"].endswith("+03:30") and "T18:00:00" in s["publish_at"] for s in fa)          # 18:00 in Tehran
+    assert all(s["publish_at"].endswith(("-05:00", "-04:00")) and "T18:00:00" in s["publish_at"] for s in en)          # 18:00 in New York
+    assert document["timezone"] == "Asia/Tehran" and document["publish_time_local"] == "18:00"
+    assert document["schedules"] == {"fa": {"timezone": "Asia/Tehran", "publish_time_local": "18:00", "start_date": START.isoformat()},
+                                     "en": {"timezone": "America/New_York", "publish_time_local": "18:00", "start_date": START.isoformat()}}
     stored = release_plan.store_draft(world.db, world.case.id, document)
     assert json.loads(stored.plan_json)["slots"] == document["slots"]                                       # a saved plan keeps its times as computed
     world.db.query(RenderedShort).filter_by(case_id=world.case.id).delete()
@@ -742,6 +746,9 @@ def test_every_shorts_delivery_copy_is_prepared_with_its_approved_reel_cover_and
 
     for key in ("C2", "C3", "C4", "C5"):
         (world.clips / f"clip_{key}.mp4").unlink()                                             # a small test: one clip is enough
+    from cover_fixtures import remove_covers
+
+    remove_covers(world.db, world.case.id, "C1")                                           # no approved cover yet: the tests add it
     picture = world.tmp / "reel.jpg"
     Image.new("RGB", (1080, 1920), (200, 20, 20)).save(picture)
     first = prepare_shorts(world.db, world.case.id, "fa")
@@ -761,6 +768,9 @@ def test_planning_makes_the_delivery_copies_with_the_approved_reel_cover_and_the
     monkeypatch.setattr(world.registry.cfg.plan, "make_delivery_copies", True)
     for key in ("C2", "C3", "C4", "C5"):
         (world.clips / f"clip_{key}.mp4").unlink()
+    from cover_fixtures import remove_covers
+
+    remove_covers(world.db, world.case.id, "C1")                                           # no approved cover yet: the tests add it
     picture = world.tmp / "reel.jpg"
     Image.new("RGB", (1080, 1920), (200, 20, 20)).save(picture)
     world.db.add(CoverVariant(case_id=world.case.id, language="fa", cover_key="C1", shape="reel", version=1, status="approved", title="t", highlight="h", subject_name="n", file_path=str(picture),

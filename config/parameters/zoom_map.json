@@ -291,7 +291,9 @@
       "min_seconds": 6.0,
       "max_seconds": 10.0,
       "place_label_after_seconds": 7.0,
-      "max_stretch_seconds": 3.0
+      "max_stretch_seconds": 3.0,
+      "stage_retries": 3,
+      "stage_retry_wait_seconds": 30
     },
     "crime_maps": {
       "enabled": true,

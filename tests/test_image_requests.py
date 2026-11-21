@@ -16,6 +16,14 @@ from app.providers.image import apimaster as AM
 from app.providers.image.apimaster import APIMasterImageProvider, ImageResult
 
 
+def _paint(db, case, row, provider):
+    """One picture through the shared painter (the opening block uses it the same way)."""
+    from app.core.ai_config import ai_config
+
+    cfg = ai_config.covers_settings().scene_image
+    return IM.paint(db, case, "en", row.cover_key, row.id, "a scene", cfg["sizes"]["long"], IM.image_dir(case.id, "en"), f"{row.cover_key}_{row.id}", cfg["ledger_stage"], provider)
+
+
 @pytest.fixture(autouse=True)
 def _keep_the_call_ledger_clean(db_session):
     """The mocked answers of these tests (429, 503, timeouts) would otherwise stay in the shared outgoing-call ledger and make a later monitoring test see a failing provider."""
@@ -139,7 +147,7 @@ def test_the_next_attempt_waits_for_the_retry_after_and_never_longer_than_the_co
     monkeypatch.setattr(IM.asyncio, "sleep", record)
     limited = ImageResult(ok=False, error="429: busy", rate_limited=True, retry_after_s=9.0)
     far = ImageResult(ok=False, error="429: busy", rate_limited=True, retry_after_s=100000.0)
-    asyncio.run(IM.make_image(db_session, case, "en", row, FakeImages([limited, far, good()])))
+    asyncio.run(_paint(db_session, case, row, FakeImages([limited, far, good()])))
     assert slept == [9.0, 60.0], "the gateway's pause is given, but a wrong or huge value cannot stall the work for longer than the cap"
 
 
@@ -147,7 +155,7 @@ def test_an_attempt_that_got_no_answer_is_recorded_and_logged_before_the_next_on
     case, row = cover
     silent = ImageResult(ok=False, error="ReadTimeout: x (the request was sent and not answered: it may have been billed)", uncertain=True)
     with caplog.at_level("WARNING"):
-        asyncio.run(IM.make_image(db_session, case, "en", row, FakeImages([silent, good()])))
+        asyncio.run(_paint(db_session, case, row, FakeImages([silent, good()])))
     from app.db.models import CoverImage
 
     attempts = db_session.query(CoverImage).filter(CoverImage.case_id == case.id).order_by(CoverImage.id).all()

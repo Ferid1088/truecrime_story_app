@@ -12,9 +12,8 @@ import logging
 from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
-from app.covers import compose as C
 from app.covers import service as SV
-from app.db.models import Case, CoverImage, CoverProposal
+from app.db.models import Case, CoverImage
 from app.documentary import storage
 from app.providers.image.apimaster import APIMasterImageProvider, ImageProviderError
 from app.services.budget import BudgetService
@@ -23,20 +22,6 @@ from app.services.cost_model import load_pricing
 log = logging.getLogger(__name__)
 
 RTL = ("fa", "ar")
-
-
-def prompt_for(language: str, kind: str, scene: str) -> str:
-    """The text sent to the image model: the language's look, the scene, what the picture never shows and where it stays empty."""
-    cfg = ai_config.covers_settings()
-    theme = cfg.themes[language]
-    empty = round(cfg.scene_image["empty_fraction"][kind] * 100)
-    corner = cfg.layout["short"]["avatar"]
-    where = (("Tall 2:3 frame. Keep the top {n}% of the frame dark and empty (calm negative space). Also keep the lower " + ("left" if language in RTL else "right")
-              + f" corner, {round(corner['width'] * 100)}% of the width and {round(corner['height'] * 100)}% of the height, calm and free of the main subject: "
-              "put the subject in the middle of the frame.") if kind == "short"
-             else "Wide 3:2 frame. Keep the " + ("right" if language in RTL else "left") + " {n}% of the frame dark and empty (calm negative space).").format(n=empty)
-    return (f"Photorealistic, restrained, cinematic documentary still for a true-crime film cover. The look of the channel: {theme.look}. The scene: {scene.strip().rstrip('.')}. "
-            f"Absolutely no text, no letters, no logo, no watermark, no people, no faces, no gore, no weapons. Also avoid: {', '.join(theme.forbidden)}. {where}")
 
 
 def scene_issues(scene: str) -> list[str]:
@@ -96,22 +81,3 @@ async def paint(db: Session, case: Case, language: str, key: str, proposal_id: i
         if result.rate_limited and attempt < cfg["attempts"]:
             await asyncio.sleep(min(result.retry_after_s or 0.0, float(cfg.get("max_retry_after_s", 60))))          # the gateway asked for a pause: it is given, then the next attempt
     raise ImageProviderError(f"{cfg['attempts']} attempts failed: {last_error}")
-
-
-async def make_image(db: Session, case: Case, language: str, row: CoverProposal, provider: APIMasterImageProvider | None = None, *, again: bool = False) -> CoverImage:
-    """The scene picture of a cover row: the one it has (unless `again`), else a new one. Raises ImageProviderError when every attempt failed."""
-    from app.covers import text_gate as TG
-
-    TG.guard_cover(db, case, language)               # a language whose texts the owner reviews gets no picture, preview or approved cover before he released them
-    cfg = ai_config.covers_settings().scene_image
-    if row.image_id and not again:
-        return db.get(CoverImage, row.image_id)
-    if not row.scene_prompt.strip():
-        raise C.CoverError("the cover has no scene description")
-    if problems := scene_issues(row.scene_prompt):
-        raise C.CoverError(problems[0])
-    record = await paint(db, case, language, row.cover_key, row.id, prompt_for(language, row.kind, row.scene_prompt), cfg["sizes"][row.kind], image_dir(case.id, language),
-                         f"{row.cover_key}_{row.id}", cfg["ledger_stage"], provider)
-    row.image_id = record.id
-    db.commit()
-    return record

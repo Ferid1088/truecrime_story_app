@@ -93,8 +93,9 @@ import uuid  # noqa: E402
 from pathlib import Path  # noqa: E402
 from types import SimpleNamespace  # noqa: E402
 
+from app.agents import shorts as SA  # noqa: E402
 from app.core import files  # noqa: E402
-from app.covers import service as SV  # noqa: E402
+from app.covers import subject as SU  # noqa: E402
 from app.covers import variants as V  # noqa: E402
 from app.db.models import (  # noqa: E402
     Case,
@@ -106,8 +107,6 @@ from app.db.models import (  # noqa: E402
     VisualAsset,
 )
 from app.documentary import storage  # noqa: E402
-from app.agents import shorts as SA  # noqa: E402
-from app.covers import subject as SU  # noqa: E402
 from app.outfits import registry  # noqa: E402
 
 OUTFIT = Path(__file__).resolve().parents[1] / "data" / "outfits" / "en" / "navyBlazerBeigeChinos" / "en_navyBlazerBeigeChinos_front.png"
@@ -197,10 +196,8 @@ def test_each_shape_is_approved_on_its_own_and_a_newer_version_never_replaces_an
     with pytest.raises(V.VariantError) as caught:
         V.approve(review.db, rows["grid"].id)
     assert caught.value.reason == "not_proposed"
-    review.db.query(CoverProposal).filter_by(case_id=review.case.id).update({"status": "proposed"})
-    SV.auto_approve(review.db, review.case, "en")                                                  # the default approval of covers never touches the three shapes
     latest = {r.shape: r.status for r in review.db.query(CoverVariant).filter_by(case_id=review.case.id, cover_key="C1").order_by(CoverVariant.version)}
-    assert latest == {"reel": "approved", "feed": "proposed", "grid": "rejected"}                  # the default approval of covers did not approve the shapes that were waiting
+    assert latest == {"reel": "approved", "feed": "proposed", "grid": "rejected"}                  # the shapes that were waiting stay as they are
 
 
 @needs_assets
@@ -426,7 +423,7 @@ def test_the_film_cover_is_one_16_by_9_picture_mirrored_for_right_to_left_langua
         made = T.compose_set(language, title, assets / "plate.png", assets / "logo.png", highlight=key, subject="Name", shapes=T.FILM_SHAPES)
         assert list(made) == ["film"] and made["film"]["image"].size == (1920, 1080)
         title_box, logo = made["film"]["elements"]["title"], made["film"]["elements"]["logo"]
-        assert (title_box[0] + title_box[2] / 2 < 960) == host_on_the_right and 0 <= logo[0] and logo[0] + logo[2] <= 1920 and logo[1] + logo[3] < title_box[1] + title_box[3]      # the words on the side the host is not on; the logo above the host's shoulder, inside the picture
+        assert (title_box[0] + title_box[2] / 2 < 960) == host_on_the_right and logo[0] >= 0 and logo[0] + logo[2] <= 1920 and logo[1] + logo[3] < title_box[1] + title_box[3]      # the words on the side the host is not on; the logo above the host's shoulder, inside the picture
         assert not [p for p in made["film"]["problems"] if "outside the picture" in p]
     lay = T.settings()["layout"]["film"]
     assert T._mirrored(lay)["host"]["face_x"] == pytest.approx(1 - lay["host"]["face_x"]) and "safe_band" not in lay

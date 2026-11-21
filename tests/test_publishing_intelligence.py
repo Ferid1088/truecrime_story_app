@@ -124,8 +124,8 @@ def test_the_estimate_names_the_models_and_is_not_a_price(world):
 
 def test_a_language_without_a_schedule_cannot_be_planned(world):
     with pytest.raises(S.PlanRunError, match="no publishing schedule"):
-        S.start(world.db, world.registry, world.case, "en")
-    assert S.state(world.db, world.registry, world.case, "en")["reason"].startswith("Language 'en' has no publishing schedule")
+        S.start(world.db, world.registry, world.case, "tr")
+    assert S.state(world.db, world.registry, world.case, "tr")["reason"].startswith("Language 'tr' has no publishing schedule")
 
 
 # --- a run: saved, read back, applied ---------------------------------------------------------------------------------------------------------------------------------
@@ -403,13 +403,13 @@ def test_the_one_click_approval_cannot_bypass_a_blocker_or_a_missing_piece(world
     from test_publication_safeguards import remove_cover, set_cover
 
     remove_cover(world, "C1")                                                              # no cover
-    set_cover(world, "C2", image="wrong")                                                  # an unusable cover
+    set_cover(world, "C2", image=None)                                                     # a cover whose picture is gone
     pub(world, "youtube", "short", "C3").scheduled_at = None                              # no time
     world.db.commit()
     pub(world, "tiktok", "short", "C4").metadata_source = "default"                       # no metadata
     world.db.commit()
     excluded = {(r["platform"], r["asset_key"]): r["reasons"] for r in world.registry.plan_approval(world.case.id, "fa")["excluded"]}
-    assert any("cover is not approved" in r for r in excluded[("youtube", "C1")]) and any("wrong shape" in r for r in excluded[("instagram", "C2")])
+    assert any("cover is not approved" in r for r in excluded[("youtube", "C1")]) and any("cover is not approved" in r for r in excluded[("instagram", "C2")])
     assert any("No publication time" in r for r in excluded[("youtube", "C3")]) and any("no platform metadata" in r for r in excluded[("tiktok", "C4")])
     assert ("youtube", f"V{world.film.id}") not in excluded                                  # the film meets every rule now
     report = world.registry.approve_plan(world.case.id, "fa")
@@ -496,7 +496,7 @@ def test_the_api_end_to_end_with_a_scripted_model(world, client):
     studio = client.get(base).json()
     instagram = next(p for a in studio["assets"] if a["key"] == "C1" for p in a["publications"] if p["platform"] == "instagram")
     assert instagram["metadata_source"] == "ai" and instagram["metadata"]["hashtags"] and instagram["limit"]["text_max"] == 2200 and instagram["sequence"] == 5
-    assert studio["assets"][1]["preview_url"] == f"/api/cases/{world.case.id}/short-clips/fa/C1/video" and studio["assets"][1]["cover_url"].endswith("/file?row=" + studio["assets"][1]["cover_url"].split("=")[-1])
+    assert studio["assets"][1]["preview_url"] == f"/api/cases/{world.case.id}/short-clips/fa/C1/video" and studio["assets"][1]["cover_url"].startswith("/api/cover-variants/") and studio["assets"][1]["cover_url"].endswith("/image")
     edited = client.patch(f"/api/publications/{instagram['id']}", json={"caption": "کپشن ویرایش‌شده", "metadata": {"hashtags": ["#یک", "#دو"]}}).json()
     assert edited["caption"] == "کپشن ویرایش‌شده" and edited["metadata"]["hashtags"] == ["#یک", "#دو"] and edited["metadata_source"] == "owner"
     order = ["C1", "C2", "C3", "C4", "C5"]

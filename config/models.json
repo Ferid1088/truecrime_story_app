@@ -92,7 +92,6 @@
         "host_director": "sol",
         "host_angle": "premium",
         "opening_director": "sol",
-        "cover_planner": "sol",
         "tag_generator": "sol",
         "publishing_planner": "sol",
         "publishing_metadata_writer": "sol",
@@ -289,11 +288,6 @@
     },
     "opening_director": {
       "temperature": 0.7,
-      "max_tokens": 8000,
-      "reasoning_effort": "medium"
-    },
-    "cover_planner": {
-      "temperature": 0.5,
       "max_tokens": 8000,
       "reasoning_effort": "medium"
     },

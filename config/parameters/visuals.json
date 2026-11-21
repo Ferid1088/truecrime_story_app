@@ -387,11 +387,8 @@
     ]
   },
   "maps": {
-    "tile_url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     "attribution": "© OpenStreetMap contributors",
-    "geocoder_url": "https://nominatim.openstreetmap.org/search",
-    "tile_size": 256,
-    "darken": 0.55
+    "geocoder_url": "https://nominatim.openstreetmap.org/search"
   },
   "visual_direction": {
     "tier_weights": {

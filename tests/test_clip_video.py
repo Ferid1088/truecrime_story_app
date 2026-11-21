@@ -30,7 +30,7 @@ def test_the_timeline_puts_the_hook_first_the_pictures_in_the_middle_and_the_ava
     assert plan.starts["hook"] == 0 and plan.starts["context"] == round(1.8 + cfg.gap_seconds, 3)
     assert [s["kind"] for s in plan.segments] == ["avatar", "pictures", "avatar"] and plan.segments[0]["end"] == plan.starts["context"] == plan.segments[1]["start"]
     assert plan.segments[1]["end"] == plan.starts["reaction"] == plan.segments[2]["start"] and plan.segments[2]["end"] == plan.total
-    assert plan.total == round(plan.starts["cta"] + 2.5 + cfg.tail_seconds, 3) and plan.music_start == 1.8              # the music begins when the hook ends
+    assert plan.total == round(plan.starts["cta"] + 2.5 + cfg.tail_seconds, 3) and plan.music_start == 0.0 and plan.music_end == plan.segments[2]["start"]              # the music plays from the first second until the second avatar part begins
 
 
 def test_the_pictures_fill_the_middle_each_for_a_few_seconds():

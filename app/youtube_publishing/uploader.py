@@ -445,16 +445,11 @@ class YouTubeUploader:
                     self._save(session, captions_status=f"failed: {self.oauth.tokens.redact(str(exc))[:120]}")
 
     def _cover_file(self, pub: Publication) -> Path | None:
-        from app.covers import service as CS
-
-        if not pub.cover_ref:
+        if not pub.cover_ref or pub.cover_ref.partition(":")[0] not in ("film", "reel"):          # only a cover made in the three-shape style and approved (CoverVariant)
             return None
-        if pub.cover_ref.partition(":")[0] in ("film", "reel"):        # a cover made in the new style and approved (CoverVariant)
-            from app.covers import variants as CV
+        from app.covers import variants as CV
 
-            return CV.file_of_ref(self.db, pub.cover_ref)
-        final = CS.covers_dir(pub.case_id, pub.language) / ("long.jpg" if pub.kind == "film" else f"short_{pub.asset_key}.jpg")
-        return final if final.is_file() else None
+        return CV.file_of_ref(self.db, pub.cover_ref)
 
     def _subtitle_file(self, pub: Publication) -> Path | None:
         if pub.kind != "film" or pub.language not in self.cfg.upload.caption_languages or not pub.video_path:

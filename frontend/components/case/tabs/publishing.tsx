@@ -274,15 +274,7 @@ function PublicationCard({ pub, language, advice, onChanged, extra }: { pub: Pub
   );
 }
 
-function CoverBlock({ caseId, language, asset, newCover, onChanged }: { caseId: number; language: string; asset: StudioAsset; newCover?: NewCover; onChanged: () => void }) {
-  const [asking, setAsking] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const key = asset.kind === "film" ? "long" : asset.key;
-  const make = async () => {
-    setBusy(true); setNote(null); setAsking(false);
-    try { await api.makeCoverImage(caseId, language, key, true); setNote("A new picture was made and the planner's cover is approved by default. If you changed this cover yourself, approve it in the Covers tab of the documentary workspace."); } catch (e) { setNote(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); onChanged(); }
-  };
+function CoverBlock({ asset, newCover }: { asset: StudioAsset; newCover?: NewCover }) {
   return (
     <div className="space-y-1 text-xs" data-testid={`cover-${asset.key}`}>
       {newCover && (
@@ -297,15 +289,8 @@ function CoverBlock({ caseId, language, asset, newCover, onChanged }: { caseId: 
           {/* eslint-disable-next-line @next/next/no-img-element -- the cover is served by our own API, not an optimizable static asset */}
           {asset.cover_url ? <img src={apiFileUrl(asset.cover_url)} alt={`Cover ${asset.key}`} className={asset.kind === "film" ? "aspect-video w-48 rounded object-cover" : "aspect-[9/16] w-20 rounded object-cover"} /> : <p className="text-muted-foreground">No cover picture yet.</p>}
           <p className="text-muted-foreground">Cover: {asset.cover_state}</p>
-          {asking ? (
-            <span className="flex items-center gap-2">Asks the image model (paid).
-              <Button type="button" size="sm" onClick={() => void make()}>Yes, make one</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAsking(false)}>Cancel</Button></span>
-          ) : (
-            <Button type="button" size="sm" variant="outline" className={DISABLED} disabled={busy} onClick={() => setAsking(true)}>{busy ? "Making…" : "Generate an alternative cover"}</Button>
-          )}
         </>
       )}
-      {note && <p role="status" className="max-w-56 text-muted-foreground">{note}</p>}
     </div>
   );
 }
@@ -327,7 +312,7 @@ function AssetBlock({ caseId, asset, language, advice, onChanged, youtube, faceb
       <CardContent className="space-y-3">
         <div className="flex flex-wrap items-start gap-4">
           <Preview url={asset.preview_url} kind={asset.kind} />
-          <CoverBlock caseId={caseId} language={language} asset={asset} newCover={asset.kind === "short" ? newCovers.reel : newCovers.film} onChanged={onChanged} />
+          <CoverBlock asset={asset} newCover={asset.kind === "short" ? newCovers.reel : newCovers.film} />
         </div>
         {asset.kind === "short" && <PlacementPreviews coverUrl={asset.cover_url} covers={newCovers} label={asset.key} />}
         {<CoverTriptych caseId={caseId} language={language} coverKey={asset.kind === "film" ? "long" : asset.key} onChanged={() => { setCoverTick((t) => t + 1); onChanged(); }} />}

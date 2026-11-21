@@ -3735,16 +3735,6 @@ export type BlockReviewReplace = { applied: false; blocks_found: number; places_
 
 export type CoverStatus = "proposed" | "open" | "approved" | "skipped";
 
-export interface CoverImageInfo {
-  id: number;
-  url: string;
-  attempt: number;
-  cost_usd: number | null;
-  cost_eur: number | null;
-  duration_s: number;
-  image_tokens_out: number | null;
-}
-
 export interface CoverItem {
   id: number;
   key: string;
@@ -3753,45 +3743,10 @@ export interface CoverItem {
   source: "agent" | "owner";
   status: CoverStatus;
   title: string;
-  scene_prompt: string;
-  image: CoverImageInfo | null;
-  confidence: number | null;
   reason: string;
   validation: { issues?: { type: string; fix?: string }[] };
   preview_url: string | null;
   approved_url: string | null;
-  problems?: string[];
-}
-
-export interface CoverCostRow {
-  id: number;
-  cover_key: string;
-  attempt: number;
-  ok: boolean;
-  error: string | null;
-  text_tokens_in: number | null;
-  image_tokens_in: number | null;
-  text_tokens_out: number | null;
-  image_tokens_out: number | null;
-  cost_usd: number | null;
-  cost_eur: number | null;
-  cost_source: string | null;
-  duration_s: number;
-}
-
-export interface CoverCosts {
-  model: string;
-  attempts: number;
-  pictures: number;
-  failed: number;
-  image_tokens_out: number;
-  text_tokens_in: number;
-  cost_usd: number;
-  cost_eur: number;
-  seconds: number;
-  estimated: boolean;
-  rate_status: string;
-  rows: CoverCostRow[];
 }
 
 export interface CoversOverview {
@@ -3800,7 +3755,6 @@ export interface CoversOverview {
   look: string;
   expected: number;
   covers: CoverItem[];
-  costs: CoverCosts;
   platform_cover_ways: Record<string, string>;
   safe_zones: string;
 }
@@ -3874,7 +3828,6 @@ export interface FilmTitles {
   published: boolean;
   options: TitleOption[];
   hook: string | null;
-  pairing: { pick: string; title: string; angle: string; reason: string } | null;
   cover: { status: string; title: string; preview_url: string | null; approved_url: string | null } | null;
   validation: { ok: boolean; issues: string[] };
 }

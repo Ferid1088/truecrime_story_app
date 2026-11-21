@@ -8,8 +8,8 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.files import serve as serve_file
-from app.covers import triptych as T
 from app.covers import photo_gate as PG
+from app.covers import triptych as T
 from app.covers import variants as V
 from app.db.base import get_db
 from app.db.models import Case, CoverVariant

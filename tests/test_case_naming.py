@@ -298,7 +298,7 @@ def real_rules(monkeypatch):
     ("She Called Police at 2 AM. Hours Later, She Was Missing", "en", True),
     ("A Man Was Found Dead in His Hotel Room. What Happened?", "en", True),
     ("Um 2 Uhr rief sie die Polizei – Stunden später war sie verschwunden", "de", True),
-    ("The Midnight Mystery", "en", True),
+    ("The Midnight Mystery", "en", False),                       # a title says what happened: at least 8 words
     ("She Called Police at 2 AM and Hours Later She Was Missing From Her Home After a Strange Night", "en", False)])
 def test_a_title_may_say_what_happened_in_a_sentence_or_two(real_rules, title, language, fits):
     assert (G.gate_length(title, language) is None) is fits and (G.gate_style(title, language) is None) is True
@@ -315,8 +315,8 @@ def test_no_title_is_longer_than_what_youtube_leaves_once_status_and_channel_are
 
     for language in ("en", "de", "fa", "ar", "es", "it", "fr", "pt", "tr"):
         title = "x" * title_budget(language)
-        assert "…" not in build_youtube_title(title, "UNSOLVED", language) and G.gate_length("word " * 6 + "x" * (title_budget(language) - 30), language) is None
-        assert G.gate_length("word " * 6 + "x" * (title_budget(language) - 28), language)
+        assert "…" not in build_youtube_title(title, "UNSOLVED", language) and G.gate_length("word " * 7 + "x" * (title_budget(language) - 35), language) is None
+        assert G.gate_length("word " * 7 + "x" * (title_budget(language) - 33), language)
 
 
 def test_the_critic_rejects_an_abstract_title_and_the_ranking_prefers_clear_over_short(real_rules):

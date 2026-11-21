@@ -14,11 +14,18 @@ from pathlib import Path
 import httpx
 import pytest
 from conftest import _delete_case_tree
-from PIL import Image
 from sqlalchemy.exc import IntegrityError
 
 from app.core.provider_guard import RealProviderUseError
-from app.db.models import Case, CoverProposal, ProviderCall, Publication, RoutingLink, ShortClip
+from app.db.models import (
+    Case,
+    CoverProposal,
+    CoverVariant,
+    ProviderCall,
+    Publication,
+    RoutingLink,
+    ShortClip,
+)
 from app.documentary import storage
 from app.meta_publishing.config import meta_config
 from app.meta_publishing.graph import MetaGraphClient
@@ -97,11 +104,11 @@ def world(db_session, tmp_path, monkeypatch):
     video = _video(tmp_path / "cases" / str(case.id) / "clips" / "fa" / "clip_C1.mp4")
     db_session.add(ShortClip(case_id=case.id, language="fa", clip_key="C1", status="valid", media_json=json.dumps({"video": {"path": storage.rel(video), "seconds": 5}})))
     db_session.commit()
-    from app.covers import service as covers_service
+    from cover_fixtures import approved_cover
 
     db_session.add(CoverProposal(case_id=case.id, language="fa", cover_key="C1", kind="short", status="approved", version=1))
     db_session.commit()
-    Image.new("RGB", (36, 64), (30, 60, 90)).save(covers_service.covers_dir(case.id, "fa") / "short_C1.jpg")
+    approved_cover(db_session, case.id, "fa", "C1", tmp_path / "covers")
     registry = PublicationRegistry(db_session)
     monkeypatch.setattr(registry.cfg.plan, "make_delivery_copies", False)       # these tests upload the clip as it is; the delivery copy has its own test
     monkeypatch.setattr(registry.cfg.scheduling, "film_before_shorts", False)   # these tests upload a Reel with no film; the film-first rule has its own tests
@@ -125,6 +132,7 @@ def world(db_session, tmp_path, monkeypatch):
     ids = [p.id for p in db_session.query(Publication).filter_by(case_id=case.id).all()]
     db_session.query(RoutingLink).filter(RoutingLink.publication_id.in_(ids)).delete(synchronize_session=False)
     db_session.query(Publication).filter_by(case_id=case.id).delete()
+    db_session.query(CoverVariant).filter_by(case_id=case.id).delete()
     db_session.query(ProviderCall).filter(ProviderCall.host.in_(["graph.facebook.com", "rupload.facebook.com"])).delete(synchronize_session=False)      # the ledger records mocked calls too
     db_session.commit()
     _delete_case_tree(db_session, case.id)

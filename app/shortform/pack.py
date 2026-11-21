@@ -492,7 +492,7 @@ def _store_title(db: Session, case: Case, language: str, title: str) -> int:
 
 
 def _store_cover(db: Session, case: Case, language: str, key: str, text: str, skipped: list[str], replace_approved: bool = False) -> int:
-    """A cover text as an open proposal (the scene picture is made later by the cover planner). A key whose current cover is approved or the owner's is left as it is."""
+    """A cover text as an open proposal (the cover itself is made in the three-shape review). A key whose current cover is approved or the owner's is left as it is."""
     if not text:
         return 0
     earlier = P.current(db, case.id, language).get(key)
@@ -500,7 +500,7 @@ def _store_cover(db: Session, case: Case, language: str, key: str, text: str, sk
         skipped.append(f"{language}/{key}")
         return 0
     db.add(CoverProposal(case_id=case.id, language=language, cover_key=key, kind="long" if key == "long" else "short", version=(earlier.version + 1) if earlier else 1, source="agent", status="open",
-                         title=text, scene_prompt="", reason="from the creative pack: the picture is still to be planned",
+                         title=text, scene_prompt="", reason="from the creative pack",
                          validation_json=json.dumps({"issues": [], "format": "16:9" if key == "long" else "9:16", "pack": True})))
     return 1
 

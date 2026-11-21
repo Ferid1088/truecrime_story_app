@@ -454,10 +454,12 @@ def test_the_films_addresses_are_added_to_the_description_of_a_reel_that_is_publ
 
 
 def test_a_reel_that_goes_public_gets_its_approved_cover_and_the_film_comment_without_a_step_of_the_owner(fb):
+    from cover_fixtures import remove_covers
     from PIL import Image
 
     from app.db.models import CoverVariant, PolicyEvent
 
+    remove_covers(fb.w.db, fb.w.case.id, "C1")                                         # the cover of this test replaces the world's default one
     cover = fb.w.tmp / "tri_C1_reel_v1.jpg"
     Image.new("RGB", (1080, 1920), (200, 30, 30)).save(cover, quality=90)
     fb.w.db.add(CoverVariant(case_id=fb.w.case.id, language="fa", cover_key="C1", shape="reel", version=1, status="approved", title="t", highlight="h", subject_name="n", file_path=str(cover),
@@ -679,10 +681,12 @@ def test_a_film_draft_is_finished_hidden_and_followed_until_meta_is_ready(fb, mo
 
 
 def test_the_approved_film_cover_goes_along_with_the_film_as_its_thumbnail(fb, monkeypatch):
+    from cover_fixtures import remove_covers
     from PIL import Image
 
     from app.db.models import CoverVariant
 
+    remove_covers(fb.w.db, fb.w.case.id, "long")
     cover = fb.w.tmp / "tri_long_film_v1.jpg"
     Image.new("RGB", (1920, 1080), (200, 30, 30)).save(cover, quality=90)
     fb.w.db.add(CoverVariant(case_id=fb.w.case.id, language="fa", cover_key="long", shape="film", version=1, status="approved", title="t", highlight="h", subject_name="n", file_path=str(cover),
@@ -1018,7 +1022,7 @@ def test_a_reel_cover_is_set_only_on_an_uploaded_video_with_the_extra_permission
     picture = tmp_path / "tri_C1_reel_v1.jpg"
     picture.write_bytes(b"\xff\xd8\xff-cover")
 
-    numbers = iter(range(1, 20))
+    numbers = iter(range(10, 30))                                                      # after the version the world already approved
 
     def variant(**kw) -> CoverVariant:
         row = CoverVariant(case_id=fb.w.case.id, language="fa", cover_key="C1", shape="reel", version=next(numbers), status="proposed", title="t", highlight="h", subject_name="n", file_path=str(picture), file_hash="abc",

@@ -20,7 +20,6 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.db.models import (
-    Case,
     CoverProposal,
     PolicyEvent,
     Publication,
@@ -138,39 +137,14 @@ class PublicationRegistry:
         """(cover reference, cover hash, state, problem) of the newest cover proposal of a key. Reference and hash exist only for an approved cover whose final file is a readable
         image of the right shape; `problem` says what is wrong with a cover that is not usable."""
         from app.covers import proposals as P
-        from app.covers import service as CS
         from app.covers import variants as CV
 
-        if (made := CV.approved_cover(self.db, case_id, language, cover_key)) is not None:       # a cover made in the new style and approved wins over the planner's picture
+        if (made := CV.approved_cover(self.db, case_id, language, cover_key)) is not None:       # only a cover made in the three-shape style and approved counts
             return f"{made.shape}:{made.id}", cached_file_sha256(self.db, storage.resolve(made.file_path)), "approved", None
         proposal: CoverProposal | None = P.current(self.db, case_id, language).get(cover_key)
         if proposal is None:
             return None, None, "none", "The cover is not approved."
-        if proposal.status != "approved":
-            return None, None, proposal.status, "The cover is not approved."
-        final = CS.covers_dir(case_id, language) / ("long.jpg" if cover_key == "long" else f"short_{cover_key}.jpg")
-        if not final.is_file():
-            return None, None, "approved", "The cover is not approved."          # an approval whose file is gone is no approval
-        problem = self._cover_file_problem(final, cover_key)
-        if problem:
-            return None, None, "invalid", problem
-        return str(proposal.id), cached_file_sha256(self.db, final), "approved", None
-
-    @staticmethod
-    def _cover_file_problem(final: Path, cover_key: str) -> str | None:
-        from PIL import Image, UnidentifiedImageError
-
-        from app.core.ai_config import ai_config
-
-        try:
-            with Image.open(final) as image:
-                width, height = image.size
-        except (OSError, UnidentifiedImageError):
-            return "The approved cover file is not a readable image."
-        shape = ai_config.covers_settings().formats["long" if cover_key == "long" else "short"]
-        if abs(width / height - shape.width / shape.height) > 0.02 * shape.width / shape.height:
-            return f"The approved cover has the wrong shape ({'16:9' if cover_key == 'long' else '9:16'} is needed)."
-        return None
+        return None, None, proposal.status, "The cover is not approved."
 
     # -- plan ----------------------------------------------------------------------------------
     def _destinations(self, kind: Kind) -> list[Destination]:
@@ -224,15 +198,6 @@ class PublicationRegistry:
         pub.scheduled_at = self.cfg.slot_utc(language, start + timedelta(days=day))
         pub.window_ends_at = pub.scheduled_at + timedelta(minutes=self.cfg.automatic_publishing.missed_window_minutes)
 
-    def _default_covers(self, case_id: int, language: str) -> None:
-        """The planner's covers that have their picture are approved by default (covers.proposal.auto_approve) before the plan reads them; the owner's own changes are left alone."""
-        from app.core.ai_config import ai_config
-        from app.covers import service as covers_service
-
-        case = self.db.get(Case, case_id)
-        if case is not None and language in ai_config.covers_settings().themes:
-            covers_service.auto_approve(self.db, case, language)
-
     def plan(self, case_id: int, language: str, *, start_date: date | None = None, reset_schedule: bool = False, revise: frozenset[str] = frozenset()) -> list[Publication]:
         """Create the missing publications of the language (every asset on every destination that supports its kind) and refresh the existing ones. A plan can only be made for a
         language that has a publishing schedule. Publications of an older render that were never published are voided. A Short whose key is in `revise`, whose newest publication is already
@@ -240,7 +205,6 @@ class PublicationRegistry:
         if not self.cfg.language_enabled(language):
             raise PublishingRefused(f"Language '{language}' has no publishing schedule (config/publishing.json): its publishing is not active.")
         accounts = self.ensure_accounts(language)
-        self._default_covers(case_id, language)
         self._delivery_copies(case_id, language)
         assets = self.assets(case_id, language)
         start = start_date or self.default_start(language)
@@ -1074,20 +1038,11 @@ class PublicationRegistry:
         return versioned_url(f"/api/documentary/production/{asset.video.production_script_id}/video.mp4", asset.path)
 
     def _cover_url(self, case_id: int, language: str, cover_key: str) -> str | None:
-        """The cover's picture: the approved file, else the preview of the newest proposal, else nothing."""
-        from app.covers import proposals as P
+        """The cover's picture: the approved three-shape cover, else nothing."""
         from app.covers import variants as CV
-        from app.covers.api import final_path, preview_path
 
         if (made := CV.approved_cover(self.db, case_id, language, cover_key)) is not None:
             return f"/api/cover-variants/{made.id}/image"
-        proposal = P.current(self.db, case_id, language).get(cover_key)
-        if proposal is None:
-            return None
-        if proposal.status == "approved" and final_path(case_id, language, cover_key).is_file():
-            return f"/api/cases/{case_id}/covers/{language}/{cover_key}/file?row={proposal.id}"
-        if preview_path(case_id, language, proposal).is_file():
-            return f"/api/cases/{case_id}/covers/{language}/{cover_key}/preview?row={proposal.id}"
         return None
 
     def _limit_view(self, pub: Publication) -> dict:

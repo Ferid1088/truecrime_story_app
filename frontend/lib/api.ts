@@ -672,14 +672,8 @@ export const api = {
   dropTagSuggestion: (caseId: number, language: string) => request<TagSetView>(`/api/cases/${caseId}/tags/${language}/candidate/drop`, { method: "POST", body: "{}" }),
   coversSummary: (caseId: number) => request<CoversSummary>(`/api/cases/${caseId}/covers/summary`),
   covers: (caseId: number, language: string) => request<CoversOverview>(`/api/cases/${caseId}/covers/${language}`),
-  proposeCovers: (caseId: number, language: string) =>
-    request<CoversOverview>(`/api/cases/${caseId}/covers/${language}/propose`, { method: "POST", body: "{}", timeoutMs: 600_000 }),
-  changeCover: (caseId: number, language: string, key: string, body: { title?: string; scene?: string }) =>
+  changeCover: (caseId: number, language: string, key: string, body: { title: string }) =>
     put<CoverItem>(`/api/cases/${caseId}/covers/${language}/${key}`, body),
-  makeCoverImage: (caseId: number, language: string, key: string, again = false) =>
-    request<CoverItem>(`/api/cases/${caseId}/covers/${language}/${key}/image`, { method: "POST", body: JSON.stringify({ again }), timeoutMs: 900_000 }),
-  previewCover: (caseId: number, language: string, key: string) => post<CoverItem>(`/api/cases/${caseId}/covers/${language}/${key}/preview`),
-  approveCover: (caseId: number, language: string, key: string) => post<CoverItem>(`/api/cases/${caseId}/covers/${language}/${key}/approve`),
   skipCover: (caseId: number, language: string, key: string) => post<CoverItem>(`/api/cases/${caseId}/covers/${language}/${key}/skip`),
   openingReview: (versionId: number) => request<BlockReview>(`/api/documentary/versions/${versionId}/opening-voice-review`),
   openOpeningReview: (versionId: number) => post<BlockReviewOverview>(`/api/documentary/versions/${versionId}/opening-voice-review/open`),

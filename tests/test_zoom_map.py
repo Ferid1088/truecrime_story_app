@@ -439,13 +439,51 @@ def test_a_returning_place_counts_as_a_new_appearance_for_the_repetition_rule():
     assert SHOT.usage_place("Fall River", 1) != SHOT.usage_place("Fall River", 0)
 
 
-def test_the_old_map_is_found_when_no_zoom_video_exists():
-    old = SimpleNamespace(asset_code="VIS_000001", asset_type="map",
-                          spec_json=json.dumps({"key": "map|fall river|9", "zoom": 9}))
-    close = SimpleNamespace(asset_code="VIS_000002", asset_type="map",
-                            spec_json=json.dumps({"key": "map|fall river|14", "zoom": 14}))
-    assert [a.asset_code for a in SHOT.fallback_chain({"x": close, "y": old}, "Fall River")] == ["VIS_000001", "VIS_000002"]
-    assert SHOT.fallback_chain({"x": close}, "Providence") == []
+def _stage_with(monkeypatch, outcomes):
+    """The zoom stage with a renderer that answers from `outcomes` (an exception is raised, anything else is returned), without waiting between attempts."""
+    from app.documentary.zoom_map import stage
+
+    calls = []
+
+    async def zoom_asset(db, case, language, info):
+        calls.append(info["place"])
+        result = outcomes[min(len(calls), len(outcomes)) - 1]
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    async def no_wait(seconds):
+        return None
+
+    monkeypatch.setattr(stage, "zoom_asset", zoom_asset)
+    monkeypatch.setattr(stage.asyncio, "sleep", no_wait)
+    plan = SimpleNamespace(plan_json=json.dumps({"beats": [{"beat_id": "B7", "shots": [{"command": "SHOW_MAP", "map_zoom": {"place": "North Road"}}]}]}))
+    return stage, plan, calls
+
+
+def _made():
+    return SimpleNamespace(asset_code="A", spec_json=json.dumps({"variant": "zoom_in", "render_seconds": 1.0, "bytes": 1, "within_budget": True}))
+
+
+def test_a_map_that_fails_is_tried_again_and_the_film_goes_on_when_a_later_attempt_works(monkeypatch):
+    stage, plan, calls = _stage_with(monkeypatch, [SHOT.ZoomMapUnavailable("no map data"), _made()])
+    out = asyncio.run(stage.render_zoom_maps(None, None, plan, "en"))
+    assert len(calls) == 2 and [s["asset"] for s in out["shots"]] == ["A"] and "fallbacks" not in out and "degraded" not in out
+
+
+def test_a_map_that_keeps_failing_stops_the_film_and_no_other_map_takes_its_place(monkeypatch):
+    attempts = int(AC.ai_config.zoom().limits["stage_retries"]) + 1
+    stage, plan, calls = _stage_with(monkeypatch, [SHOT.ZoomMapUnavailable("no Protomaps build")])
+    with pytest.raises(SHOT.ZoomMapFailed, match=r"North Road.*B7.*No other map is used.*resume"):
+        asyncio.run(stage.render_zoom_maps(None, None, plan, "en"))
+    assert len(calls) == attempts
+
+
+def test_a_film_with_a_map_beat_and_no_zoom_video_is_not_built_with_another_map():
+    from app.documentary.production.script import zoom_shot_or_stop
+
+    with pytest.raises(RuntimeError, match="no video in en.*another map"):
+        zoom_shot_or_stop({"map_zoom": {"place": "Fall River", "return": 0, "after": None, "lat": 41.7, "lon": -71.15}}, {}, "en")
 
 
 def test_the_page_config_ends_the_imagery_at_the_best_level_of_the_place():

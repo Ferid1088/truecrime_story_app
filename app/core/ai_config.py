@@ -94,7 +94,6 @@ REQUIRED_ROLES = {
     "host_angle",
     "opening_director",
     "opening_native_writer",
-    "cover_planner",
     "tag_generator",
     "publishing_planner",
     "publishing_metadata_writer",
@@ -3141,12 +3140,8 @@ class MotionConfig(BaseModel):
 
 
 class MapsConfig(BaseModel):
-    tile_url: str = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
     attribution: str = "© OpenStreetMap contributors"
     geocoder_url: str = "https://nominatim.openstreetmap.org/search"
-    tile_size: int = 256
-    # Zoom steps of an orientation sequence (wide -> close).
-    darken: float = Field(default=0.55, ge=0.0, le=1.0)
     # A place with the same name as one of the case, but this far from it, is asked for again with the
     # geocoder preferring the area (viewbox: this many degrees around the case's place).
     near_retry_km: float = Field(default=30.0, gt=0)
@@ -3722,13 +3717,8 @@ class CoversConfig(BaseModel):
     title: dict[str, int]
     scene: dict
     scene_image: dict
-    proposal: dict
     avatar: dict
-    layout: dict[str, dict]
-    scrim: dict
-    min_title_contrast: float = Field(gt=1.0)
     text_review_languages: list[str] = []           # languages whose titles and cover texts the owner reviews (and may correct) before any cover is made
-    watermark: dict
     themes: dict[str, CoverThemeConfig]
     triptych: dict
 

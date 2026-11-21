@@ -41,19 +41,18 @@ from app.db.models import (
     VisualAsset,
     VisualPlan,
 )
-from app.documentary import storage
-from app.documentary.graphics.shots import finalize as finalize_graphics
-from app.documentary.mvp.overlays import crop_of
-from app.documentary.drawing import script as DRS
-from app.documentary.mvp import describe as DS
 from app.documentary import names as NS
+from app.documentary import storage
+from app.documentary.drawing import script as DRS
+from app.documentary.graphics.shots import finalize as finalize_graphics
+from app.documentary.mvp import describe as DS
 from app.documentary.mvp import people as PE
+from app.documentary.mvp.overlays import crop_of
 from app.documentary.production import outro as OUTRO
 from app.documentary.production import picture_rules as PR
 from app.documentary.production import preflight as PF
 from app.documentary.visuals import rights as R
 from app.documentary.visuals import spoilers as SP
-from app.services.video_rights import TRUE_CRIME_CHANNEL
 from app.documentary.visuals.generated import LABELS, localize_texts
 from app.documentary.visuals.usage import (
     UsageTracker,
@@ -62,7 +61,8 @@ from app.documentary.visuals.usage import (
     named_between,
     record_media_usage,
 )
-from app.documentary.zoom_map.shot import fallback_chain, zoom_shot
+from app.documentary.zoom_map.shot import zoom_shot
+from app.services.video_rights import TRUE_CRIME_CHANNEL
 
 IMAGE_COMMANDS = {"NEW_IMAGE", "ATMOSPHERIC_BROLL", "CROP_EXISTING", "ZOOM_EXISTING"}
 # A cut moves at most this far to land where a sentence begins.
@@ -562,7 +562,7 @@ def _vary_long_holds(shots: list[dict], plan: dict, assets: dict[str, VisualAsse
                         else {**dict(alts.get(c) or {}), "kind": "image", "command": "NEW_IMAGE"})
                 if is_map:  # a picture after the map: none of the map's fields
                     base = {k2: v for k2, v in base.items()
-                            if k2 not in ("map_paths", "place", "marker", "held", "zoom_video", "attribution")}
+                            if k2 not in ("place", "marker", "held", "zoom_video", "attribution")}
                 if info.get("kind") == "video":
                     base.pop("motion", None)
                 seg = {**base, **info,
@@ -609,8 +609,6 @@ def credit_overlays(shots: list[dict], duration: float) -> list[dict]:
     for sh in shots:
         if sh.get("kind") == "map" and sh.get("attribution"):
             text = " · ".join(sh["attribution"])
-        elif sh.get("kind") == "map":
-            text = ai_config.maps.attribution
         elif sh.get("credit") and sh.get("credit_on_screen"):
             text = sh["credit"]
         else:
@@ -902,15 +900,18 @@ def _stretch_seconds() -> float:
     return float(ai_config.zoom().limits["max_stretch_seconds"])
 
 
-def _zoom_fits(fields: dict, slot: float) -> bool:
-    """The zoom may take at most ``max_stretch_seconds`` more than the narration's slot for its
-    place, so the pictures after it never run far behind their sentences."""
-    return zoom_seconds(fields) - slot <= _stretch_seconds() + 1e-6
+def zoom_shot_or_stop(plan_shot: dict, assets: dict, language: str) -> dict:
+    """The zoom video fields of a map beat. The zoom stage makes every map beat's video or stops the film, so a beat without one is an error: no other map is ever put in its place."""
+    zoom = zoom_shot(plan_shot, assets, language)
+    if zoom is None:
+        place = (plan_shot.get("map_zoom") or {}).get("place") or plan_shot.get("map_place")
+        raise RuntimeError(f"The zoom map of {place} has no video in {language}: the film is not built with another map. Make the zoom map again and resume.")
+    return zoom
 
 
 def _zoom_slot(shot: dict, start: float, end: float, film_end: float) -> tuple[float, bool]:
     """(end of the zoom shot, whether the video had to be trimmed): the full clip when it fits
-    the slot plus the stretch, else (no old map to show instead) the clip cut at the stretch."""
+    the slot plus the stretch, else the clip cut at the stretch."""
     need = zoom_seconds(shot)
     reach = min(start + need, end + _stretch_seconds(), film_end)
     return max(end, reach), start + need > reach + 1e-6
@@ -1217,43 +1218,25 @@ def compose(manifest: dict, plan: dict, assets: dict[str, VisualAsset],
                 if shot.get("asset_id"):
                     tracker.add(shot["asset_id"], shot["start"], shot["end"])
             elif cmd == "SHOW_MAP":
-                zoom = zoom_shot(s, assets, language)
-                old_map = fallback_chain(assets, s["map_zoom"]["place"]) if s.get("map_zoom") else []
-                if zoom is not None and not _zoom_fits(zoom["fields"], end - start) and old_map:
-                    zoom = None     # too long for what the narration gives it: the old map shows
-                maps = [] if zoom else (old_map if s.get("map_zoom")
-                                        else [assets[c] for c in s.get("map_assets") or [] if c in assets])
+                zoom = zoom_shot_or_stop(s, assets, language)
                 place = (s.get("map_info") or {}).get("place") or s.get("map_place")
-                if zoom is not None:
-                    shot.update({**zoom["fields"], "tier": facts[zoom["fields"]["asset_id"]]["tier"],
-                                 "place": place})
-                    # the zoom plays to its last frame, whatever the beat's slot: it takes the
-                    # time it needs (the film's end is the only limit) and the pictures after
-                    # it start later (_hold_zoom_maps)
-                    end, trimmed = _zoom_slot(shot, start, end, duration)
-                    shot["end"] = round(end, 3)
-                    if trimmed:
-                        shot["clip_end"] = round(shot["clip_start"] + (end - start), 3)
-                        shot["zoom_trimmed"] = True
-                    for line in zoom["fields"]["attribution"]:
-                        credits.add(line)
-                    if "panel" not in zoom["fields"]:     # the panel names the places; the label is for a bare map
-                        add_overlay("place", texts.get(text_key),
-                                    start + ai_config.zoom().limits["place_label_after_seconds"], end - 0.3)
-                    tracker.add(zoom["fields"]["asset_id"], start, end)
-                    current = shot
-                elif not maps:
-                    shot.update({"command": "BLACK_SCREEN", "kind": "black", "motion": "NONE"})
-                else:
-                    shot.update({"kind": "map", "map_paths": [m.local_path for m in maps],
-                                 "marker": json.loads(maps[-1].spec_json or "{}").get("marker"),
-                                 "asset_id": maps[-1].asset_code, "path": maps[-1].local_path,
-                                 "type": "map", "tier": facts[maps[-1].asset_code]["tier"],
-                                 "place": place, "map_fallback": bool(s.get("map_zoom"))})
-                    credits.add(ai_config.maps.attribution)
-                    add_overlay("place", texts.get(text_key), start + 1.0, min(start + 6.0, end - 0.5))
-                    tracker.add(maps[-1].asset_code, start, end)
-                    current = shot
+                shot.update({**zoom["fields"], "tier": facts[zoom["fields"]["asset_id"]]["tier"],
+                             "place": place})
+                # the zoom plays to its last frame, whatever the beat's slot: it takes the
+                # time it needs (the film's end is the only limit) and the pictures after
+                # it start later (_hold_zoom_maps)
+                end, trimmed = _zoom_slot(shot, start, end, duration)
+                shot["end"] = round(end, 3)
+                if trimmed:
+                    shot["clip_end"] = round(shot["clip_start"] + (end - start), 3)
+                    shot["zoom_trimmed"] = True
+                for line in zoom["fields"]["attribution"]:
+                    credits.add(line)
+                if "panel" not in zoom["fields"]:     # the panel names the places; the label is for a bare map
+                    add_overlay("place", texts.get(text_key),
+                                start + ai_config.zoom().limits["place_label_after_seconds"], end - 0.3)
+                tracker.add(zoom["fields"]["asset_id"], start, end)
+                current = shot
             elif cmd == "SHOW_GRAPHIC":
                 shot.update({"kind": "graphic", "motion": "NONE", "graphic": json.loads(json.dumps(s["graphic"]))})
                 if s.get("detective_action_key"):
@@ -1490,7 +1473,10 @@ async def build_production_script(db: Session, version: StoryVersion, plan_row: 
     detective_actions = None
     reveal_graph = db.query(RevealGraph).filter(RevealGraph.blueprint_id == plan_row.blueprint_id).first()
     if reveal_graph is not None:
-        from app.documentary.detective.dispatch import has_detective_plan, resolve_dispatchable_actions
+        from app.documentary.detective.dispatch import (
+            has_detective_plan,
+            resolve_dispatchable_actions,
+        )
 
         if has_detective_plan(db, reveal_graph.id):
             detective_actions = resolve_dispatchable_actions(db, reveal_graph.id)

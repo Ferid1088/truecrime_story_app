@@ -34,14 +34,14 @@ def test_automatic_publishing_defaults_are_the_owners_decisions():
     assert cfg.approval.max_age_days == 7
 
 
-def test_only_farsi_has_a_schedule_and_it_is_2030_in_tehran():
+def test_farsi_english_and_german_have_a_schedule_at_six_in_the_evening_of_their_own_time():
     cfg = publishing_config()
-    fa = cfg.languages["fa"]
-    assert (fa.enabled, fa.timezone, fa.publish_time_local) == (True, "Asia/Tehran", "20:30")
-    others = {code: lang for code, lang in cfg.languages.items() if code != "fa"}
-    assert set(others) == {"en", "de", "ar", "es", "it", "fr", "pt", "tr"}
+    assert {code: (cfg.languages[code].enabled, cfg.languages[code].timezone, cfg.languages[code].publish_time_local) for code in ("fa", "en", "de")} == {
+        "fa": (True, "Asia/Tehran", "18:00"), "en": (True, "America/New_York", "18:00"), "de": (True, "Europe/Berlin", "18:00")}
+    others = {code: lang for code, lang in cfg.languages.items() if code not in ("fa", "en", "de")}
+    assert set(others) == {"ar", "es", "it", "fr", "pt", "tr"}
     assert all(not lang.enabled and lang.timezone is None and lang.publish_time_local is None for lang in others.values())
-    assert [code for code in cfg.languages if cfg.language_enabled(code)] == ["fa"]
+    assert [code for code in cfg.languages if cfg.language_enabled(code)] == ["fa", "en", "de"]
 
 
 def test_the_languages_are_the_applications_languages():
@@ -52,16 +52,14 @@ def test_the_languages_are_the_applications_languages():
 def test_the_farsi_slot_is_the_same_utc_moment_all_year_unlike_berlin_time():
     cfg = publishing_config()
     winter, summer = cfg.slot_utc("fa", date(2026, 12, 1)), cfg.slot_utc("fa", date(2026, 7, 1))
-    assert (winter.hour, winter.minute, summer.hour, summer.minute) == (17, 0, 17, 0)
+    assert (winter.hour, winter.minute, summer.hour, summer.minute) == (14, 30, 14, 30)           # Tehran has no daylight saving time
     assert winter.utcoffset().total_seconds() == 0
-    from zoneinfo import ZoneInfo
-
-    berlin_6pm = {m: datetime(2026, m, 1, 18, 0, tzinfo=ZoneInfo("Europe/Berlin")).astimezone(ZoneInfo("Asia/Tehran")) for m in (12, 7)}
-    assert (berlin_6pm[12].hour, berlin_6pm[12].minute) == (20, 30) and (berlin_6pm[7].hour, berlin_6pm[7].minute) == (19, 30)
+    de_winter, de_summer = cfg.slot_utc("de", date(2026, 12, 1)), cfg.slot_utc("de", date(2026, 7, 1))
+    assert (de_winter.hour, de_summer.hour) == (17, 16)                                                # Berlin moves with the clocks
 
 
 def test_a_language_without_a_schedule_has_no_slot():
-    for code in ("en", "tr", "xx"):
+    for code in ("tr", "ar", "xx"):
         with pytest.raises(ValueError, match="no publishing schedule"):
             publishing_config().slot_utc(code, date(2026, 12, 1))
 
@@ -119,8 +117,8 @@ def test_the_shipped_file_validates_and_is_cached():
 
 
 @pytest.mark.parametrize("change, message", [
-    (lambda d: d["languages"]["en"].update(timezone="Europe/London"), "disabled language has no schedule"),
-    (lambda d: d["languages"]["en"].update(publish_time_local="18:00"), "disabled language has no schedule"),
+    (lambda d: d["languages"]["tr"].update(timezone="Europe/London"), "disabled language has no schedule"),
+    (lambda d: d["languages"]["tr"].update(publish_time_local="18:00"), "disabled language has no schedule"),
     (lambda d: d["languages"]["fa"].pop("timezone"), "needs timezone and publish_time_local"),
     (lambda d: d["languages"]["fa"].pop("publish_time_local"), "needs timezone and publish_time_local"),
     (lambda d: d["languages"]["fa"].update(timezone="Mars/Olympus"), "unknown time zone"),
@@ -146,10 +144,10 @@ def test_a_broken_configuration_is_refused(change, message):
 
 # --- Phase 1 contracts: capabilities, modes, approvals, routing, scheduling, monitoring --------------------------------------------------------------------------
 
-def test_all_nine_languages_are_supported_and_only_farsi_is_schedulable():
+def test_all_nine_languages_are_supported_and_only_farsi_english_and_german_are_schedulable():
     cfg = publishing_config()
     assert sorted(cfg.supported_languages) == sorted(["fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"])
-    assert [c for c in cfg.supported_languages if cfg.language_enabled(c)] == ["fa"]
+    assert [c for c in cfg.supported_languages if cfg.language_enabled(c)] == ["fa", "en", "de"]
     assert not cfg.language_enabled("xx")
 
 

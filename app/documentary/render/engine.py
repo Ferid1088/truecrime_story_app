@@ -329,17 +329,6 @@ class FrameMaker:
         p = (t - shot["start"]) / length
         if kind == "map" and shot.get("zoom_video"):
             return self._video_frame(shot, t)
-        if kind == "map":
-            paths = shot.get("map_paths") or [shot["path"]]
-            seg = min(int(max(p, 0) * len(paths)), len(paths) - 1)
-            sp = max(p, 0) * len(paths) - seg
-            frame = self._map_frame(paths[seg], sp, shot)
-            blend = 0.25  # crossfade into the next zoom level
-            if seg + 1 < len(paths) and sp > 1 - blend:
-                a = (sp - (1 - blend)) / blend
-                nxt = self._map_frame(paths[seg + 1], 0.0, shot)
-                frame = cv2.addWeighted(frame, 1 - a, nxt, a, 0)
-            return frame
         cut = shot.get("crop")
         canvas = _canvas(shot["path"], W, H, "image", tuple(cut[k] for k in "xywh") if cut else None)
         ch, cw = canvas.shape[:2]
@@ -431,12 +420,6 @@ class FrameMaker:
             if t is None or reader.shot_end + CLIP_RELEASE_AFTER_S < t:
                 reader.close()
                 del self._clips[key]
-
-    def _map_frame(self, path: str, p: float, shot: dict) -> np.ndarray:
-        canvas = _canvas(path, self.W, self.H, "map")
-        ch, cw = canvas.shape[:2]
-        z = MARGIN * 0.97 * (1 + 0.12 * _ease(p))
-        return _warp(canvas, z, cw / 2, ch / 2, self.W, self.H)
 
     def _parallax_frame(self, shot, canvas, p, z, vx, vy, frame):
         """Foreground (soft central ellipse) drifts slightly more than the

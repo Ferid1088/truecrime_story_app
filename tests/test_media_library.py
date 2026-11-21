@@ -644,8 +644,8 @@ def test_render_plays_clips_muted_under_the_script_audio(tmp_path):
                   {"index": 1, "start": 2.5, "end": 3.5, "kind": "image", "path": str(img),
                    "width": 800, "height": 600, "motion": "SLOW_PUSH",
                    "transition_in": "CROSSFADE"},
-                  {"index": 2, "start": 3.5, "end": 6.0, "kind": "map", "path": maps[-1],
-                   "map_paths": maps, "motion": "MAP_ZOOM", "transition_in": "CROSSFADE"}],
+                  {"index": 2, "start": 3.5, "end": 6.0, "kind": "image", "path": str(img),
+                   "width": 800, "height": 600, "motion": "SLOW_PUSH", "transition_in": "CROSSFADE"}],
               "overlays": [], "subtitles": [{"start": 0.2, "end": 1.5, "text": "A clip."}]}
     out = tmp_path / "out.mp4"
     info = VideoRenderer(320, 180).render(script, out)
@@ -693,43 +693,6 @@ def test_place_granularity(result, gran):
     assert MAPS.granularity(result) == gran
 
 
-@pytest.mark.parametrize("info, chain", [
-    # a country is one orientation map
-    ({**STENDAL, "granularity": "country"}, [5]),
-    # a state: country, then the region
-    ({**STENDAL, "granularity": "state", "bbox": [50.9, 53.04, 10.56, 13.19]}, [5, 7]),
-    # a city: country, region, city
-    ({**STENDAL, "granularity": "city"}, [5, 7, 11]),
-    # a town whose extent needs a little more zoom
-    ({**STENDAL, "granularity": "town", "bbox": [52.4848, 52.7008, 11.5687, 11.9792]}, [5, 7, 12]),
-    ({**STENDAL, "granularity": "village"}, [5, 7, 11, 13]),
-    # a church: down to street level, never stopping at the country
-    ({**STENDAL, "granularity": "building", "bbox": [52.6046, 52.6052, 11.858, 11.8592]},
-     [5, 7, 11, 17]),
-    ({**STENDAL, "granularity": "road", "bbox": [52.600, 52.602, 11.85, 11.86]}, [5, 7, 11, 16]),
-    # a forest: the whole forest fits the frame
-    ({"lat": 53.53, "lon": 10.37, "granularity": "area",
-      "bbox": [53.4875, 53.5735, 10.2833, 10.4697]}, [5, 7, 12]),
-    ({"lat": 50.0, "lon": 8.0, "granularity": "area", "bbox": [49.5, 50.5, 7.3, 8.8]}, [5, 7, 9]),
-    # unknown granularity (an old cached geocode): the former default chain
-    ({**STENDAL}, [5, 7, 11]),
-])
-def test_zoom_chain_follows_the_place(info, chain):
-    assert MAPS.zoom_chain(info) == chain
-    assert len(chain) <= MAPS.MAX_STEPS and chain == sorted(chain)
-
-
-def test_nearby_second_place_starts_at_city_level():
-    church = {"lat": 52.6049, "lon": 11.8586, "granularity": "building"}
-    village = {"lat": 52.70, "lon": 11.70, "granularity": "village"}
-    town = {**STENDAL, "granularity": "town", "bbox": [52.4848, 52.7008, 11.5687, 11.9792]}
-    assert MAPS.zoom_chain(church, previous=STENDAL) == [11, 14, 17]
-    assert MAPS.zoom_chain(village, previous=(52.6, 11.86)) == [11, 13]
-    assert MAPS.zoom_chain(town, previous={"lat": 52.55, "lon": 11.9}) == [12]
-    # far away (Hamburg -> Munich): the full chain again
-    assert MAPS.zoom_chain(church, previous={"lat": 48.14, "lon": 11.58}) == [5, 7, 11, 17]
-
-
 def test_geocode_returns_granularity_and_bbox(media_env, monkeypatch):
     async def fake_get(client, url, params=None):
         class R:
@@ -749,23 +712,20 @@ def test_geocode_returns_granularity_and_bbox(media_env, monkeypatch):
     assert geo["granularity"] == "building" and geo["bbox"] == [52.6046, 52.6052, 11.858, 11.8592]
     assert (geo["addresstype"], geo["osm_class"], geo["osm_type"]) == (
         "amenity", "amenity", "place_of_worship")
-    assert MAPS.zoom_chain(geo) == [5, 7, 11, 17]
 
 
 def _fake_maps(monkeypatch, places: dict[str, dict]):
     calls = []
 
     async def fake_geocode(place, client=None, near=None):
+        calls.append(place)
         return dict(places[place], display_name=place) if place in places else None
 
-    async def fake_render(lat, lon, zoom, out, W=2400, H=1350, client=None):
-        calls.append(zoom)
-        Path(out).parent.mkdir(parents=True, exist_ok=True)
-        Path(out).write_bytes(_jpeg(zoom, (W // 8, H // 8)))
-        return {"path": str(out), "marker": [W // 16, H // 16]}
+    async def no_wait(seconds):
+        return None
 
     monkeypatch.setattr("app.documentary.visuals.generated.MAPS.geocode", fake_geocode)
-    monkeypatch.setattr("app.documentary.visuals.generated.MAPS.render_map", fake_render)
+    monkeypatch.setattr("app.documentary.visuals.generated.asyncio.sleep", no_wait)
     return calls
 
 
@@ -777,35 +737,11 @@ PLACES = {
 }
 
 
-def test_ensure_map_creates_one_asset_per_zoom(db_session, media_env, monkeypatch):
-    from app.documentary.visuals.generated import ensure_map
-
-    renders = _fake_maps(monkeypatch, PLACES)
-    case = _case(db_session)
-    codes = asyncio.run(ensure_map(db_session, case, "St. Marien, Stendal"))
-    assert len(codes) == 4 and renders == [5, 7, 11, 17]
-    assets = [db_session.query(VisualAsset).filter_by(asset_code=c).one() for c in codes]
-    for a, z in zip(assets, [5, 7, 11, 17]):
-        spec = json.loads(a.spec_json)
-        assert spec["zoom"] == z and spec["zooms"] == [5, 7, 11, 17]
-        assert spec["granularity"] == "building" and spec["bbox"] == PLACES["St. Marien, Stendal"]["bbox"]
-        assert (a.relevance_tier, a.case_relevance, a.entity_type) == (3, "exact_place", "place")
-        assert a.asset_type == "map" and a.found_during == "generated"
-    # cached: the same assets, nothing rendered again
-    assert asyncio.run(ensure_map(db_session, case, "St. Marien, Stendal")) == codes
-    assert len(renders) == 4
-    # nearby previous place: starts at city level, reusing the zooms it shares
-    near = asyncio.run(ensure_map(db_session, case, "St. Marien, Stendal", previous=STENDAL))
-    assert len(near) == 3 and near[0] == codes[2] and near[2] == codes[3]
-    assert near[1] not in codes
-    assert renders == [5, 7, 11, 17, 14]
-    assert asyncio.run(ensure_map(db_session, case, "Nowhere")) == []
-
-
-def test_materialize_passes_the_previous_map_place(db_session, media_env, monkeypatch):
+def test_materialize_gives_each_map_beat_its_zoom_info_and_the_previous_place(db_session, media_env, monkeypatch):
     from app.documentary.visuals.generated import materialize
 
     _fake_maps(monkeypatch, PLACES)
+    monkeypatch.setattr(ai_config.zoom_map, "enabled", True)
     case = _case(db_session)
     plan = {"beats": [
         {"beat_id": "B01", "shots": [{"command": "NEW_IMAGE", "asset_id": "VIS_1"}]},
@@ -820,10 +756,26 @@ def test_materialize_passes_the_previous_map_place(db_session, media_env, monkey
     assert stats["maps"] == 2
     shots = {b["beat_id"]: b["shots"][0] for b in json.loads(row.plan_json)["beats"]}
     first, second = shots["B02"]["map_info"], shots["B03"]["map_info"]
-    assert first["zooms"] == [5, 7, 12] and first["after_place"] is None
-    assert second["zooms"] == [11, 14, 17] and second["starts_at_city"] is True
+    assert first["after_place"] is None and first["granularity"] == "town"
     assert second["after_place"] == "Stendal, Germany" and second["granularity"] == "building"
-    assert len(shots["B03"]["map_assets"]) == 3
+    assert shots["B03"]["map_zoom"]["after"]["place"] == "Stendal, Germany"
+    assert "map_assets" not in shots["B03"]
+
+
+def test_a_place_that_cannot_be_found_is_asked_again_and_then_stops_the_plan_instead_of_dropping_the_map(db_session, media_env, monkeypatch):
+    from app.documentary.visuals.generated import materialize
+    from app.documentary.zoom_map.shot import ZoomMapFailed
+
+    asked = _fake_maps(monkeypatch, PLACES)
+    monkeypatch.setattr(ai_config.zoom_map, "enabled", True)
+    case = _case(db_session)
+    plan = {"beats": [{"beat_id": "B02", "shots": [{"command": "SHOW_MAP"}]}]}
+    row = VisualPlan(case_id=case.id, blueprint_id=0, plan_json=json.dumps(plan),
+                     requirements_json=json.dumps({"beats": [{"beat_id": "B02", "map_place": "Nowhere At All"}]}))
+    with pytest.raises(ZoomMapFailed, match="Nowhere At All.*No other map or picture"):
+        asyncio.run(materialize(db_session, case, row))
+    assert len(asked) == int(ai_config.zoom().limits["stage_retries"]) + 1
+    assert json.loads(row.plan_json)["beats"][0]["shots"][0]["command"] == "SHOW_MAP"          # nothing was swapped for another picture
 
 
 def test_source_page_images_on_news_pages_are_editorial_material():

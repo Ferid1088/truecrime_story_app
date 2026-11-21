@@ -1,2 +1,0 @@
-#! Language guide for cover hooks: Persian (Farsi), the channel's main language.
-Write fluent, literary Persian in Persian script: the pattern is a noun with «که» and a clause that holds the irony, with the natural ezafe and the Persian word for the thing (فریاد for a scream, not a borrowed word). Digits as Persian digits only when part of the idea. Never a calque of an English phrase; a native speaker must find it natural.

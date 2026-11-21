@@ -30,9 +30,6 @@ Each language is judged on its own; scores are never inherited.
 
 from __future__ import annotations
 
-
-from app.core.prompts import prompt
-
 import json
 import statistics
 from collections import Counter
@@ -40,11 +37,15 @@ from collections import Counter
 from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
+from app.core.prompts import prompt
 from app.db.models import ProductionScript, VisualAsset
 from app.documentary.visuals import rights as R
 from app.documentary.visuals import spoilers as SP
 from app.documentary.visuals.usage import (
-    PICTURE_KINDS, UsageTracker, asset_facts, named_between,
+    PICTURE_KINDS,
+    UsageTracker,
+    asset_facts,
+    named_between,
 )
 
 # Cross-film variety: how many earlier films (other cases, same language)
@@ -309,7 +310,7 @@ def describe_cut(script: dict, assets: dict[str, VisualAsset], words: list[dict]
     music = script.get("music") or []
     for s in script.get("shots") or []:
         a = assets.get(s.get("asset_id") or "")
-        what = {"black": "black frame", "map": "map"}.get(s.get("kind"), None)
+        what = {"black": "black frame", "map": "map"}.get(s.get("kind"))
         card = s.get("card") or {}
         if s.get("kind") == "chapter":
             what = f"chapter card: {card.get('label')}" + (
@@ -368,7 +369,7 @@ def _replace(shots: list[dict], i: int, script: dict | None = None,
         return None
     c = choice["asset_id"]
     info = _asset_info(assets[c]) if c in assets else dict(alts[c])
-    for k in ("reframe", "clip_start", "clip_end", "map_paths", "place", "marker",
+    for k in ("reframe", "clip_start", "clip_end", "place", "marker",
               "repeat_reason", "repeat_justified", "fill_reason", "black_filled"):
         s.pop(k, None)
     s.update({**info, "command": "NEW_IMAGE", "kind": "image",
