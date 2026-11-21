@@ -217,12 +217,21 @@ class StoryPlanService:
         if not ai_config.story_plan.automatic_approval_in_pipeline:
             raise StoryPlanError("an approved story plan is required before the writer runs")
         draft = self.latest(case.id, language)
-        if (draft is None or draft.status != "draft"
+        invalid = draft is not None and draft.status == "draft" and json.loads(draft.validation_json or "{}").get("status") == "invalid"
+        if (draft is None or draft.status != "draft" or invalid
                 or abs(draft.target_minutes - float(target_minutes)) > 1e-6):
             draft = await self.create(case, target_minutes, language, follow_up=follow_up,
-                                      instruction=instruction,
+                                      instruction=instruction or (self.repair_instruction(draft) if invalid else None),
                                       supersedes=draft if draft and draft.status == "draft" else None)
         return self.approve(draft, "automatic")
+
+    @staticmethod
+    def repair_instruction(plan: StoryPlan) -> str:
+        """What the director is told when its plan did not pass the checks: the errors, so that the next plan fixes exactly those and nothing else (an invalid draft is never approved, never reused)."""
+        errors = json.loads(plan.validation_json or "{}").get("errors") or []
+        return ("Your previous plan was invalid and was refused. Write the plan again and fix exactly these errors, keeping everything else that was right: "
+                + json.dumps(errors, ensure_ascii=False)
+                + ". A beat may not name, show or lead to a fact that the plan reserves for a later beat (do_not_reveal, reveal_map): move the fact or take it out of the earlier beat.")
 
 
 def plan_dict(plan: StoryPlan) -> dict:

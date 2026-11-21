@@ -164,6 +164,28 @@ def test_ensure_approved_plans_by_itself_only_when_the_config_allows(db_session,
 
 
 
+def test_an_invalid_draft_is_written_again_with_its_errors_and_never_reused(db_session, director, monkeypatch):
+    """The autopilot's three attempts used to meet the same invalid draft again and again ("an invalid plan cannot be approved")."""
+    monkeypatch.setattr(ai_config.story_plan, "automatic_approval_in_pipeline", True)
+    case = _case(db_session)
+    service = StoryPlanService(db_session)
+    first = _create(db_session, case)
+    first.validation_json = json.dumps({"status": "invalid", "errors": [{"code": "beat_reveals_what_it_reserves", "beat": "act2", "ids": ["F002"]}], "warnings": []})
+    db_session.commit()
+    seen = []
+    original = StoryPlanService.create
+
+    async def create(self, case, target_minutes, language, instruction=None, follow_up=None, supersedes=None):
+        seen.append((instruction, supersedes.id if supersedes else None))
+        return await original(self, case, target_minutes, language, instruction=instruction, follow_up=follow_up, supersedes=supersedes)
+
+    monkeypatch.setattr(StoryPlanService, "create", create)
+    plan = asyncio.run(service.ensure_approved(case, 10, "fa"))
+    assert plan.id != first.id and (plan.status, plan.approved_by) == ("approved", "automatic")
+    instruction, superseded = seen[0]
+    assert superseded == first.id and "beat_reveals_what_it_reserves" in instruction and "act2" in instruction and "F002" in instruction
+
+
 def test_prompt_sha256_is_the_hash_of_the_file_bytes():
     import hashlib
     from pathlib import Path
