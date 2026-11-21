@@ -9,14 +9,13 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.agents.story import _parse_sections, strip_section_markers
+from app.agents.story import strip_section_markers
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt_sha256
 from app.db.base import SessionLocal
@@ -51,7 +50,6 @@ from app.language_pipeline.review import (
 from app.language_pipeline.review import counts as review_counts
 from app.language_pipeline.stages import (
     AUDIT_FIX_STAGE,
-    DETERMINISTIC_FIX_STAGE,
     DRAFT_REVIEW_STAGE,
     FIDELITY_STAGE,
     REVIEW_STAGE,
@@ -76,7 +74,7 @@ from app.language_pipeline.store import (
     pipeline_of,
     structure_of,
 )
-from app.providers.generation.base import GenerationError, GenerationResult
+from app.providers.generation.base import GenerationError
 from app.services import writer_metrics
 from app.services.budget import BudgetStopped
 from app.utils import utc_now
@@ -775,8 +773,9 @@ class LanguagePipeline:
             return final, self._unresolved(notes)
         findings = report.get("items") or []
         if findings and self._fix_rounds_so_far(db, case.id, language) >= ai_config.language_pipeline.audit_fix.max_fix_rounds:
-            return await self._deterministic_fix(db, case, store, material, base, rewrite, inspection,
-                                                 final, language, span, requested, report, findings, sections)
+            blocking = ai_config.language_pipeline.review.blocking_severities          # the repair rounds are used up: what the audit still finds is reported and the text is accepted (see _decide)
+            return final, [{"severity": f["severity"], "kind": f["kind"], "act": f["act"], "quote": f["quote"], "problem": f["problem"], "decision": "confirmed"}
+                           for f in findings if f["severity"] in blocking]
         self._emit(event="stage_started", stage=AUDIT_FIX_STAGE, language=language, version_id=final.id)
         fix_started = utc_now()
         fix = await self.fixer.run(db, case, material, report, sections)
@@ -834,84 +833,12 @@ class LanguagePipeline:
 
     @staticmethod
     def _fix_rounds_so_far(db: Session, case_id: int, language: str) -> int:
-        """Every audit_fix or deterministic_fix version already produced for this case+language —
-        across every StoryVersion chain, not just the current one (a new /revise call starts a fresh
-        chain from an earlier final, so counting only the current chain would never see the cap)."""
+        """Every audit_fix version already produced for this case+language — across every StoryVersion chain, not just the current one (a revise or an improve starts a fresh chain from an
+        earlier final, so counting only the current chain would never see the cap)."""
         rows = (db.query(StoryVersion)
                 .filter(StoryVersion.case_id == case_id, StoryVersion.kind == FINAL,
                         StoryVersion.language == language, StoryVersion.status != "retired").all())
-        return sum(1 for r in rows if pipeline_of(r).get("stage") in (AUDIT_FIX_STAGE, DETERMINISTIC_FIX_STAGE,
-                                                                      "audit_fix", "deterministic_fix"))
-
-    async def _deterministic_fix(self, db, case, store, material, base, rewrite, inspection, final,
-                                 language, span, requested, report, findings, sections) -> tuple[StoryVersion, list[dict]]:
-        """audit_fix.max_fix_rounds LLM rounds without a clean result: remove each finding's flagged
-        quote verbatim — no model call, so this never adds another unconverging round. Safer than a
-        hedge rewrite, which would itself need a model to read naturally; a clean cut never does. A
-        finding whose quote is not found verbatim (the text moved on) is left for the next report."""
-        self._emit(event="stage_started", stage=DETERMINISTIC_FIX_STAGE, language=language, version_id=final.id)
-        severities = ai_config.language_pipeline.audit_fix.severities
-        before_ids = [s["id"] for s in _parse_sections(final.story_text)]
-        text = final.story_text
-        removed: list[dict] = []
-        no_quote_match: list[dict] = []
-        acts_touched: set[str] = set()
-        for f in findings:
-            if f.get("severity") not in severities:
-                continue                                    # the fixer itself would not have touched this one
-            quote = (f.get("quote") or "").strip()
-            candidate = text.replace(quote, "", 1) if quote and quote in text else None
-            # A removal that merges, drops or reorders an act boundary is never applied — only a
-            # cut that leaves every act exactly where it was is safe without a model to check it.
-            if candidate is None or [s["id"] for s in _parse_sections(candidate)] != before_ids:
-                no_quote_match.append(f)
-                continue
-            text = candidate
-            removed.append(f)
-            acts_touched.update(a.strip() for a in (f.get("act") or "").split(","))
-        text = re.sub(r"[ \t]{2,}", " ", text)
-        text = re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t]+\n", "\n", text))
-        new_sections = self.stages._sections(text, material)[0]
-        result = GenerationResult(text="", model="deterministic", provider="none")
-        output = StageOutput(stage=DETERMINISTIC_FIX_STAGE, language=language, text=text, sections=new_sections,
-                             markers_ok=True, result=result, prompt_name="", prompt_sha256="")
-        gates = await self.gates.run(db, case, material, language, output, self._gate_span(db, span, final),
-                                     gates=ai_config.language_pipeline.blocking_gates_for(language))
-        failures = [f["gate"] for f in gates.failures]
-        self._emit(event="stage_done", stage=DETERMINISTIC_FIX_STAGE, language=language,
-                   removed=len(removed), unmatched=len(no_quote_match), gates_passed=gates.passed)
-        if not gates.passed:
-            # Never save a version that fails its own gates — the previous final stands (case 15
-            # v238: saved anyway as "needs_revision", silently shadowing v235 as the chain's latest).
-            log.warning("language %s: the deterministic fix's result failed the gates (%s); keeping version %s",
-                       language, ", ".join(failures), final.id)
-            self._emit(event="deterministic_fix_rejected", stage=DETERMINISTIC_FIX_STAGE, language=language,
-                       version_id=final.id, failures=failures)
-            return final, [{"severity": "high", "kind": "gates_failed", "decision": "confirmed",
-                           "problem": f"the deterministic fix's result failed the gates: {', '.join(failures)}; "
-                                      f"version {final.id} was kept"}]
-        targets = self.stages.act_targets(material, language, span)
-        corrected_notes = {
-            "quality_gates": gates.as_dict(), "gate_history": [{"words": len(text.split()), "failures": failures}],
-            "inspection_version_id": inspection.id, "rewrite_version_id": rewrite.id,
-            "act_lengths": act_length_report(targets, new_sections),
-            "fact_report": self._fact_report(material, language, base, text),
-            "deterministic_fix": {"removed": removed, "no_quote_match": no_quote_match},
-            "deterministic_fix_from": final.id}
-        row = store.save(
-            case_id=case.id, kind=FINAL, language=language, output=output, material=material,
-            started=utc_now(), requested_minutes=requested, base=base, critic_notes=corrected_notes,
-            status="ready",
-            parents={"parent_id": inspection.id, "rewrite_id": rewrite.id},
-            extra={"stage": "deterministic_fix", "fixes_version_id": final.id, "acts_changed": sorted(acts_touched)},
-            similarity=(None, "not_evaluated"))
-        EvidenceAudit.carry_over(db, row, report, acts_touched, material, new_sections)
-        self._emit(event="stage_started", stage="evidence_audit", language=language, version_id=row.id,
-                   acts=sorted(acts_touched))
-        again = await self.audit.run(db, case, material, row, new_sections)
-        self._emit(event="stage_done", stage="evidence_audit", language=language, status=again["status"],
-                   items=len(again.get("items") or []), cost_eur=(again.get("usage") or {}).get("cost_eur"))
-        return row, self._unresolved(json.loads(row.critic_notes), previous=report)
+        return sum(1 for r in rows if pipeline_of(r).get("stage") in (AUDIT_FIX_STAGE, "audit_fix"))
 
     @staticmethod
     def _unresolved(notes: dict, previous: dict | None = None) -> list[dict]:
@@ -937,8 +864,13 @@ class LanguagePipeline:
         stays open with its reasons; nothing is approved and nothing downstream starts from it."""
         problems = open_issues(review_items, check_items)
         notes = json.loads(final.critic_notes or "{}")
+        accepted = None
+        rounds = self._fix_rounds_so_far(store.db, final.case_id, final.language)
+        if problems and rounds >= ai_config.language_pipeline.audit_fix.max_fix_rounds:
+            accepted, problems = {"rounds": rounds, "open_issues": problems}, []           # after the repair rounds the text is accepted as it is; what was still open stays on record
         notes["checks"] = {"review_counts": review_counts(review_items), "check_counts": review_counts(check_items),
-                           "open_issues": problems, "revision": pipeline_of(final).get("stage") == "revision"}
+                           "open_issues": problems, "revision": pipeline_of(final).get("stage") == "revision",
+                           **({"accepted_after_rounds": accepted} if accepted else {})}
         final.critic_notes = json.dumps(notes, ensure_ascii=False)
         decidable = final.status in ("ready", OPEN_ISSUES)           # a text that was left open earlier is decided again when the chain runs again
         if decidable and not problems and \

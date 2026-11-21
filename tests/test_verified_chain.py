@@ -14,15 +14,12 @@ from app.core.ai_config import ai_config
 from app.db.models import Case, Fact, StoryPlan, StoryVersion
 from app.language_pipeline import review
 from app.language_pipeline.audit_fix import AuditFix, FixAnswer, FixDecision, FixEdit, carries
-from app.language_pipeline.lengths import final_range
 from app.language_pipeline.stages import StageFailed
 from app.language_pipeline.state import case_state
 from app.language_pipeline.store import (
     FIDELITY,
     FINAL,
-    INSPECTION,
     REVIEW,
-    REWRITE,
     StageStore,
     pipeline_of,
 )
@@ -407,104 +404,30 @@ def test_fix_rounds_so_far_counts_every_audit_fix_version_across_chains(setup, d
     assert pipeline._fix_rounds_so_far(db_session, setup.id, "de") == 0
 
 
-def test_after_max_fix_rounds_a_confirmed_finding_is_removed_by_code_not_asked_to_a_model_again(
-        setup, db_session, monkeypatch):
-    """Case 15: each model fixer round introduced new unsupported claims while fixing old ones —
-    6 rounds, never converged. After audit_fix.max_fix_rounds, the next confirmed finding's flagged
-    quote is deleted deterministically (no "language_audit_fix" call), then re-audited once."""
-    monkeypatch.setattr(ai_config.language_pipeline.audit_fix, "max_fix_rounds", 1)
-    gen = Confirms([finding("high")], edit_enxword)
-    run(gen, setup)                                                # round 1: a real audit_fix version
-    (original, fixed) = rows(db_session, setup, kind=FINAL)
-    material = asyncio.run(_pipeline(gen)._material(db_session, db_session.get(Case, setup.id)))
-    store = StageStore(db_session)
-    rewrite_row = rows(db_session, setup, kind=REWRITE)[0]
-    inspection_row = rows(db_session, setup, kind=INSPECTION)[0]
-    base = db_session.get(StoryVersion, fixed.draft_version_id)
+def test_after_the_repair_rounds_the_text_is_accepted_with_what_was_still_open_on_record(setup, db_session, monkeypatch):
+    """Case 442: each model repair round fixed most findings and added new ones (3, 6, 6 open). The owner's decision: after audit_fix.max_fix_rounds the text is accepted anyway, and nothing is
+    cut by code and no model repairs it again."""
+    from app.language_pipeline.orchestrator import LanguagePipeline
 
-    def fixer_calls():
-        return sum(1 for c in gen.calls if c["role"] == "english_evidence_auditor" and "findings" in c["user"])
-
-    pipeline = _pipeline(gen)
-    span = final_range("en", 60.0)
-    second_finding = finding("high", quote="enact2final0 enact2final1")
-    report = {"status": "ok", "items": [second_finding]}
-    calls_before = fixer_calls()
-    row, unresolved = asyncio.run(pipeline._deterministic_fix(
-        db_session, db_session.get(Case, setup.id), store, material, base, rewrite_row, inspection_row,
-        fixed, "en", span, 60.0, report, [second_finding],
-        pipeline.stages._sections(fixed.story_text, material)[0]))
-    assert fixer_calls() == calls_before                               # no new model call for the fix itself
-    assert "enact2final0 enact2final1" not in row.story_text
-    assert json.loads(row.narrative_structure)["pipeline"]["stage"] == "deterministic_fix"
-    assert json.loads(row.critic_notes)["deterministic_fix"]["removed"][0]["quote"] == second_finding["quote"]
-    assert unresolved == []                                          # the re-audit found nothing new
+    gen = Confirms([finding("high")], lambda task: [])
+    monkeypatch.setattr(LanguagePipeline, "_fix_rounds_so_far", staticmethod(lambda db, case_id, language: ai_config.language_pipeline.audit_fix.max_fix_rounds))
+    out = run(gen, setup)
+    english = out["languages"][0]
+    assert english["status"] == "done" and english["open_issues"] == 0
+    final = rows(db_session, setup, kind=FINAL)[-1]
+    notes = json.loads(final.critic_notes)
+    accepted = notes["checks"]["accepted_after_rounds"]
+    assert final.approved_by == "automatic" and accepted["rounds"] == ai_config.language_pipeline.audit_fix.max_fix_rounds and accepted["open_issues"]
+    assert notes["checks"]["open_issues"] == [] and "deterministic_fix" not in notes
+    assert not any(c["role"] == "english_evidence_auditor" and "findings" in c["user"] for c in gen.calls)          # no repair round was asked
 
 
-def test_a_removal_that_would_empty_out_a_whole_act_is_never_applied(setup, db_session, monkeypatch):
-    """Removing a quote must never merge or delete act boundaries: a finding whose quote is an
-    entire act's content would delete that act outright if applied — it is left for the next
-    report instead, exactly like a quote the text has already moved past."""
-    monkeypatch.setattr(ai_config.language_pipeline.audit_fix, "max_fix_rounds", 1)
-    gen = Confirms([finding("high")], edit_enxword)
-    run(gen, setup)
-    (original, fixed) = rows(db_session, setup, kind=FINAL)
-    material = asyncio.run(_pipeline(gen)._material(db_session, db_session.get(Case, setup.id)))
-    store = StageStore(db_session)
-    rewrite_row = rows(db_session, setup, kind=REWRITE)[0]
-    inspection_row = rows(db_session, setup, kind=INSPECTION)[0]
-    base = db_session.get(StoryVersion, fixed.draft_version_id)
-
-    from app.agents.story import _parse_sections
-    act2_body = next(s["text"] for s in _parse_sections(fixed.story_text) if s["id"] == "act2")
-    whole_act_finding = finding("high", quote=act2_body)
-
-    pipeline = _pipeline(gen)
-    span = final_range("en", 60.0)
-    report = {"status": "ok", "items": [whole_act_finding]}
-    row, _ = asyncio.run(pipeline._deterministic_fix(
-        db_session, db_session.get(Case, setup.id), store, material, base, rewrite_row, inspection_row,
-        fixed, "en", span, 60.0, report, [whole_act_finding],
-        pipeline.stages._sections(fixed.story_text, material)[0]))
-
-    assert "act2" in [s["id"] for s in _parse_sections(row.story_text)]
-    fix_notes = json.loads(row.critic_notes)["deterministic_fix"]
-    assert fix_notes["removed"] == [] and fix_notes["no_quote_match"][0]["quote"] == act2_body
-
-
-def test_a_deterministic_fix_that_fails_its_own_gates_is_never_saved(setup, db_session, monkeypatch):
-    """The deterministic fix must run the same gates on its result before saving a new version and
-    never leave a failed version as the latest (case 15 v238: saved anyway as "needs_revision",
-    silently shadowing v235, the chain's last good version, as the latest final)."""
-    monkeypatch.setattr(ai_config.language_pipeline.audit_fix, "max_fix_rounds", 1)
-    gen = Confirms([finding("high")], edit_enxword)
-    run(gen, setup)
-    (original, fixed) = rows(db_session, setup, kind=FINAL)
-    material = asyncio.run(_pipeline(gen)._material(db_session, db_session.get(Case, setup.id)))
-    store = StageStore(db_session)
-    rewrite_row = rows(db_session, setup, kind=REWRITE)[0]
-    inspection_row = rows(db_session, setup, kind=INSPECTION)[0]
-    base = db_session.get(StoryVersion, fixed.draft_version_id)
-
-    from app.language_pipeline.gates import GateResult
-
-    pipeline = _pipeline(gen)
-
-    async def always_fails(*a, **k):
-        return GateResult(failures=[{"gate": "length", "problem": "too short", "passages": []}])
-
-    monkeypatch.setattr(pipeline.gates, "run", always_fails)
-    span = final_range("en", 60.0)
-    second_finding = finding("high", quote="enact2final0 enact2final1")
-    report = {"status": "ok", "items": [second_finding]}
-    row, unresolved = asyncio.run(pipeline._deterministic_fix(
-        db_session, db_session.get(Case, setup.id), store, material, base, rewrite_row, inspection_row,
-        fixed, "en", span, 60.0, report, [second_finding],
-        pipeline.stages._sections(fixed.story_text, material)[0]))
-
-    assert row.id == fixed.id                                          # the previous version stands
-    assert len(rows(db_session, setup, kind=FINAL)) == 2                # no broken version was saved
-    assert unresolved[0]["kind"] == "gates_failed" and "length" in unresolved[0]["problem"]
+def test_before_the_repair_rounds_are_used_up_an_open_blocking_finding_still_leaves_the_text_open(setup, db_session):
+    gen = Confirms([finding("high")], lambda task: [{"finding_id": 1, "decision": "confirmed", "reason": "r", "evidence_ids": [],
+                                                      "edits": [{"act": "act1", "old": "not in the text", "new": ""}]}])
+    out = run(gen, setup)
+    assert out["languages"][0]["status"] == "open"
+    assert rows(db_session, setup, kind=FINAL)[-1].approved_at is None
 
 
 def test_a_confirmed_finding_whose_edit_cannot_be_applied_keeps_the_text_open(setup, db_session):
