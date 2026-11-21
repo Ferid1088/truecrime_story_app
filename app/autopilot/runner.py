@@ -565,12 +565,19 @@ class AutopilotRunner:
         return not TG.required("en") or TG.status(db, case, "en")["released"]
 
     async def _titles(self, db: Session, run: AutopilotRun, case: Case, languages) -> bool:
+        from app.shortform import pack as creative_pack
+
         target = ai_config.case_naming.candidates_per_language
         ready = [lang for lang in languages if approved_final(db, case.id, lang) is not None]      # a title needs the case and the language's approved final text, not its film
         tried = S.recall(run, "titles", "tried", [])
         english_released = "en" not in languages or self._english_texts_released(db, case)
+
+        def lacks(lang: str) -> bool:
+            """Titles are not enough: the language also needs its creative pack (Short titles, cover texts), made once."""
+            return len(live_titles(db, case.id, lang)) < target or not creative_pack.has_pack(db, case.id, lang)
+
         short = [lang for lang in ready
-                 if len(live_titles(db, case.id, lang)) < target and lang not in tried
+                 if lacks(lang) and lang not in tried
                  and (lang == "en" or english_released)]          # English first: the other languages' titles and cover texts are made from the English ones the owner released
         if short:
             self._budget(db, case)
@@ -580,6 +587,7 @@ class AutopilotRunner:
             S.set_attempts(run, "titles", 0)           # each batch of newly ready languages is its own call: the limit counts failures in a row
             db.commit()
             db.expire_all()
+            tried = S.recall(run, "titles", "tried", [])
         if "en" in ready and not english_released:
             S.add_need(run, "texts:en:release", "texts_release",
                        "Review and correct the English film title, cover texts and Short titles in the Texts tab, then release them: "
@@ -590,8 +598,12 @@ class AutopilotRunner:
                 S.add_need(run, f"titles:{lang}:titles_short", "titles_short",
                            f"Only {have} of {target} title suggestions exist for {lang}.",
                            language=lang)
-        return len(ready) == len(languages) and all(
-            len(live_titles(db, case.id, lang)) >= target for lang in ready)
+            if lang in tried and not creative_pack.has_pack(db, case.id, lang):
+                S.add_need(run, f"titles:{lang}:pack_missing", "pack_missing",
+                           f"The Short titles and cover texts of {lang} could not be made (the creative pack failed); see the log, then run the titles again.",
+                           language=lang, blocking=False)
+        return len(ready) == len(languages) and english_released and all(
+            len(live_titles(db, case.id, lang)) >= target and (lang in tried or not lacks(lang)) for lang in ready)
 
     async def _shorts(self, db: Session, run: AutopilotRun, case: Case, languages) -> bool:
         from app.shortform.pipeline import enqueue_for_finished_job

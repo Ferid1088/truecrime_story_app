@@ -198,6 +198,29 @@ def test_english_titles_come_first_and_the_other_languages_wait_for_the_owner_to
     assert not any(n["kind"] == "texts_release" for n in S.needs(run))
 
 
+def test_title_candidates_that_already_exist_do_not_finish_the_titles_before_the_pack_and_the_english_release(db_session, run, case, monkeypatch):
+    """Case 442: the naming step had made the candidates of all languages, so the titles step looked done and the creative pack (Short titles, cover texts) was never made."""
+    from app.covers import text_gate as TG
+
+    monkeypatch.setattr(ai_config.covers_settings(), "text_review_languages", ["en", "fa"])
+    target = ai_config.case_naming.candidates_per_language
+    for lang in ("en", "de"):
+        for n in range(target):
+            db_session.add(CaseTitleCandidate(case_id=case.id, language=lang, title=f"{lang} early {n}", title_norm=f"{lang}early{n}-{case.id}"))
+    db_session.commit()
+    ports = FakePorts(titles=0)
+    passes(db_session, run, ports)
+    approve_english(db_session, run)
+    passes(db_session, run, ports)
+    finish_films(db_session, run)
+    passes(db_session, run, ports)
+    assert "titles:en" in ports.calls and not any(call.startswith("titles:") and "de" in call for call in ports.calls)          # the pack of English is asked for, German waits
+    assert S.step_status(run, "titles") != "done" and any(n["kind"] == "texts_release" for n in S.needs(run))
+    monkeypatch.setattr(TG, "status", lambda db, c, lang: {"released": True})
+    passes(db_session, run, ports, n=2)
+    assert "titles:de" in ports.calls and S.step_status(run, "titles") == "done"
+
+
 def test_titles_are_made_for_languages_that_lack_their_candidates_and_never_confirmed(
         db_session, run, case):
     short_by_one = ai_config.case_naming.candidates_per_language - 1
