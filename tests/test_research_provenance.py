@@ -838,3 +838,35 @@ def test_without_the_primary_source_config_the_query_limit_holds():
     asyncio.run(orch.research_case({"title": "Flynn case"}, ["en"]))
 
     assert [q for q, _lang in backend.calls] == ["one", "two"]
+
+
+def test_a_poll_from_a_process_that_does_not_hold_the_job_never_fails_it(db_session, monkeypatch):
+    """The engine's registry is in the memory of the process that started the job: the API listing the worker's research jobs must not mark them failed (it did)."""
+    import asyncio
+    from datetime import timedelta
+
+    from app.db.models import Case, ResearchJob
+    from app.providers.base import ProviderJob
+    from app.services import research_jobs
+    from app.utils import utc_now
+
+    case = Case(canonical_title="Poll test", slug="poll-test-unknown-job", language="en")
+    db_session.add(case)
+    db_session.commit()
+    job = ResearchJob(case_id=case.id, job_type="research", status="running", external_job_id="not-in-this-process", provider="x", created_at=utc_now())
+    db_session.add(job)
+    db_session.commit()
+
+    class Elsewhere:
+        async def poll(self, external_id):
+            return ProviderJob(external_id=external_id, status="failed", error="unknown research job (engine restarted?)", meta={"kind": "unknown_job"})
+
+    monkeypatch.setattr(research_jobs, "_provider_for", lambda job: Elsewhere())
+    assert asyncio.run(research_jobs.poll_job(db_session, job)).status == "running"
+    job.created_at = utc_now() - timedelta(minutes=research_jobs.ai_config.research.job_timeout_minutes + 1)
+    db_session.commit()
+    lost = asyncio.run(research_jobs.poll_job(db_session, job))
+    assert lost.status == "failed" and lost.error_code == "timeout"
+    db_session.delete(job)
+    db_session.delete(case)
+    db_session.commit()

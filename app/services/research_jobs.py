@@ -763,6 +763,17 @@ async def poll_job(db: Session, job: ResearchJob, ingest: bool = True) -> Resear
         db.refresh(job)
         return job
 
+    if (getattr(pjob, "meta", None) or {}).get("kind") == "unknown_job":
+        # The engine's registry is in the memory of the process that started the job: the worker polling its own job finds it, the API polling a job of the worker does not.
+        # "Unknown" here is no proof that the job is lost, so a poll from another process never fails it; a job nobody has finished within the timeout is lost.
+        if job.created_at and utc_now() - ensure_utc(job.created_at) > _job_timeout():
+            job.status, job.current_stage, job.error_code = "failed", "failed", "timeout"
+            job.error = "Research job timed out: no process reported it finished."
+            job.completed_at = utc_now()
+            db.commit()
+            db.refresh(job)
+        return job
+
     # Live progress (Parts 9-10): stage + telemetry meta land on the job
     # row on every poll, so the UI shows planning/searching:de/… directly.
     meta = getattr(pjob, "meta", None) or {}
