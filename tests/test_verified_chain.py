@@ -417,7 +417,7 @@ def test_after_the_repair_rounds_the_text_is_accepted_with_what_was_still_open_o
     final = rows(db_session, setup, kind=FINAL)[-1]
     notes = json.loads(final.critic_notes)
     accepted = notes["checks"]["accepted_after_rounds"]
-    assert final.approved_by == "automatic" and accepted["rounds"] == ai_config.language_pipeline.audit_fix.max_fix_rounds and accepted["open_issues"]
+    assert final.approved_by == "automatic" and final.status == "ready" and accepted["rounds"] == ai_config.language_pipeline.audit_fix.max_fix_rounds and accepted["open_issues"]
     assert notes["checks"]["open_issues"] == [] and "deterministic_fix" not in notes
     assert not any(c["role"] == "english_evidence_auditor" and "findings" in c["user"] for c in gen.calls)          # no repair round was asked
 

@@ -875,6 +875,7 @@ class LanguagePipeline:
         decidable = final.status in ("ready", OPEN_ISSUES)           # a text that was left open earlier is decided again when the chain runs again
         if decidable and not problems and \
                 ai_config.language_pipeline.automatic_approval_for(final.language):
+            final.status = "ready"                          # an open text that is accepted now is a ready, approved text
             store.mark_best_final(final)
             store.approve_automatically(final, {"rewrite": rewrite, "inspection": inspection})
             outcome.status = "done"
