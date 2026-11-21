@@ -402,11 +402,11 @@ class LanguagePipeline:
         else:
             outcome.reused.append(FINAL)
         outcome.final_id = final.id
-        if final.status != "ready":
+        if final.status == "needs_revision":           # only a text that failed a blocking gate is corrected; one with open items goes on to its checks and its decision
             final = await self._correct_length(db, case, store, material, base, rewrite, inspection,
                                                final, language, span, requested)
             outcome.final_id = final.id
-        if final.status != "ready":
+        if final.status == "needs_revision":
             notes = json.loads(final.critic_notes or "{}")
             correction = notes.get("length_correction") or {}
             raise StageFailed(FINAL, f"{language}: the blocking gates failed "
@@ -940,12 +940,13 @@ class LanguagePipeline:
         notes["checks"] = {"review_counts": review_counts(review_items), "check_counts": review_counts(check_items),
                            "open_issues": problems, "revision": pipeline_of(final).get("stage") == "revision"}
         final.critic_notes = json.dumps(notes, ensure_ascii=False)
-        if final.status == "ready" and not problems and \
+        decidable = final.status in ("ready", OPEN_ISSUES)           # a text that was left open earlier is decided again when the chain runs again
+        if decidable and not problems and \
                 ai_config.language_pipeline.automatic_approval_for(final.language):
             store.mark_best_final(final)
             store.approve_automatically(final, {"rewrite": rewrite, "inspection": inspection})
             outcome.status = "done"
-        elif final.status == "ready":
+        elif decidable:
             final.status = OPEN_ISSUES
             store.db.commit()
             outcome.status = "open"

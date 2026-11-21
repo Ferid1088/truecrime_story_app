@@ -147,6 +147,17 @@ def test_a_blocking_item_that_remains_after_the_one_revision_leaves_the_text_ope
     block = next(b for b in state["languages"] if b["language"] == "en")
     assert block["open"] is True and block["approved"] is False and block["stages"]["review"]["id"]
 
+def test_running_the_chain_again_on_a_text_with_open_items_is_no_gate_failure(setup, db_session):
+    """A final whose status is open_issues passed its gates; the autopilot's retry used to length-correct it and stop with "the blocking gates failed ()"."""
+    gen = FakeGen()
+    gen.review_severity = "high"
+    first = run(gen, setup)["languages"][0]
+    assert first["status"] == "open"
+    again = run(gen, setup)["languages"][0]
+    assert again["status"] == "open" and "blocking gates failed" not in json.dumps(again)
+    assert all(f.approved_at is None for f in rows(db_session, setup, kind=FINAL))
+
+
 
 def test_a_language_with_no_approved_english_base_says_why_instead_of_looking_blank(setup, db_session):
     """de/fa/ar are re-told from the approved English final; while English is stuck open they have no
