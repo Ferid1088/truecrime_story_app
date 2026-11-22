@@ -101,7 +101,7 @@ class InstagramReelsPublisher:
     def account(self) -> dict:
         return {"ig_account_id": self.s.account.ig_account_id, "username": self.s.account.username, "brand": self.s.account.brand}
 
-    def resolve(self, db: Session, language: str, clip_key: str) -> Target:
+    def resolve(self, db: Session, language: str, clip_key: str, case_id: int | None = None) -> Target:
         """The clip, its file (the delivery copy, else a prepared copy beside the original, when one exists), its caption and its preflight. Refuses any other language."""
         from app.documentary import storage
         from app.shortform import clips as C
@@ -109,7 +109,7 @@ class InstagramReelsPublisher:
 
         if language != self.s.language:
             raise Refused("language_blocked", f"Only the '{self.s.language}' account is connected; '{language}' is blocked.")
-        case_id = meta_config().preflight.case_id
+        case_id = case_id or meta_config().preflight.case_id          # the case of the publication; the preflight case only for a call that names none
         row = next((r for r in C.clips_of(db, case_id, language) if r.clip_key == clip_key), None)
         video = (json.loads(row.media_json or "{}").get("video") or {}).get("path") if row else None
         original = storage.resolve(video) if video else None
@@ -145,7 +145,7 @@ class InstagramReelsPublisher:
         report.steps += [Step(name, "planned", detail) for name, detail in planned]
         return report
 
-    def guard_live(self, target: Target, mode: Mode, confirm: str | None) -> None:
+    def guard_live(self, target: Target, mode: Mode, confirm: str | None, *, automatic: bool = False) -> None:
         if not self.s.live_enabled:
             raise Refused("live_disabled", "Live calls are off (config/meta_publishing.json: instagram.live_enabled is false).")
         try:
@@ -154,7 +154,7 @@ class InstagramReelsPublisher:
             raise Refused("token_missing", str(exc)) from exc
         if target.preflight.error or target.preflight.verdict(LEGACY_PLATFORM) is Verdict.FAIL:
             raise Refused("video_invalid", self._validation_step(target).detail)
-        if mode is Mode.PUBLISH and confirm != confirmation_text(target.language, target.clip_key, self.s.account.ig_account_id):
+        if mode is Mode.PUBLISH and not automatic and confirm != confirmation_text(target.language, target.clip_key, self.s.account.ig_account_id):
             raise Refused("confirmation_missing", "PUBLISH needs the owner's confirmation text for this clip and account.")
 
     async def authorize(self) -> list[Step]:
@@ -206,11 +206,13 @@ class InstagramReelsPublisher:
             await self.sleep(self.s.poll_interval_s)
             waited += self.s.poll_interval_s
 
-    async def run(self, db: Session, *, language: str, clip_key: str, mode: Mode, confirm: str | None = None) -> Report:
-        target = self.resolve(db, language, clip_key)
+    async def run(self, db: Session, *, language: str, clip_key: str, mode: Mode, confirm: str | None = None, case_id: int | None = None,
+                  automatic: bool = False) -> Report:
+        """`automatic`: the publisher of the owner's approved plan at its planned time; it needs no typed confirmation, the plan approval is the owner's decision."""
+        target = self.resolve(db, language, clip_key, case_id)
         if mode is Mode.DRY_RUN:
             return self.dry_run(target)
-        self.guard_live(target, mode, confirm)
+        self.guard_live(target, mode, confirm, automatic=automatic)
         content_hash = fresh_file_sha256(target.path)
         report = Report(mode, clip_key, language, self.account, manual_steps=target.manual_steps)
         report.steps.append(self._validation_step(target))

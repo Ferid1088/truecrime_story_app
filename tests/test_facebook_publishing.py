@@ -850,7 +850,7 @@ def make_due(fb, p: Publication, *, minutes_ago: int = 5, window: int = 55) -> N
 
 
 def run_due(fb):
-    return asyncio.run(automatic.publish_due(fb.w.db, publisher_factory=lambda db, language=None: fb.publisher))
+    return asyncio.run(automatic.publish_due(fb.w.db, publisher_factories={"facebook": lambda db, language=None: fb.publisher}))
 
 
 def test_the_automatic_publisher_does_nothing_while_it_is_switched_off(fb, monkeypatch):

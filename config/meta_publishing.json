@@ -136,7 +136,7 @@
   },
   "instagram": {
     "default_mode": "DRY_RUN",
-    "live_enabled": false,
+    "live_enabled": true,
     "graph_host": "https://graph.facebook.com",
     "upload_host": "https://rupload.facebook.com",
     "api_version": "v27.0",

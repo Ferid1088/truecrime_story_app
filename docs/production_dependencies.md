@@ -48,7 +48,7 @@ switch and is off).
          │     dry-run publish queue ◄── film rendered + titles + Shorts settled (done/skipped)   (`sent: false` always)
          ▼
  Publishing Studio: plan (AI plan: only on the owner's Generate click) ─► [H] content approval ─► [H] publication approval (hash + expiry) ─► Emergency Stop check ─► publisher
-                    automatic publishing: ON since 2026-11-22 (`automatic_publishing.enabled`), Facebook only, and only what the owner approved in the plan (`approval.default_approved` is false: nothing is approved by default); public posting: ON (`facebook.allow_public_publish`); YouTube uploads are private until the owner says otherwise
+                    automatic publishing: ON since 2026-11-22 (`automatic_publishing.enabled`) on Facebook, YouTube and Instagram (TikTok has no publisher), and only what the owner approved in the plan (`approval.default_approved` is false: nothing is approved by default); public posting: ON (`facebook.allow_public_publish`); YouTube uploads go private and are made public after processing (`upload.public_after_processing`; Google may keep them private until its API audit)
 ```
 
 ### What runs together, what waits

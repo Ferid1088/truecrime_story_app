@@ -181,9 +181,10 @@ class YouTubeUploader:
     def _event(self, pub: Publication, decision: str, detail: str = "", **context) -> None:
         self.registry.event(pub, decision, detail, "owner", **context)
 
-    async def run(self, publication_id: int, confirm: str | None) -> YouTubeUploadSession:
-        """Upload (or resume) one publication privately and follow it until YouTube has processed it. Returns the session; an interruption leaves it resumable."""
-        target = self.prepare(publication_id, confirm)
+    async def run(self, publication_id: int, confirm: str | None, *, automatic: bool = False) -> YouTubeUploadSession:
+        """Upload (or resume) one publication privately and follow it until YouTube has processed it. Returns the session; an interruption leaves it resumable.
+        `automatic`: the publisher of the owner's approved plan at its planned time; it needs no typed confirmation, the plan approval is the owner's decision."""
+        target = self.prepare(publication_id, confirm, need_confirmation=not automatic)
         pub = target.publication
         if pub.id in _RUNNING:
             raise Refused("already_running", "An upload of this publication is already running.")
