@@ -129,3 +129,22 @@ def test_a_clean_cover_is_approved_by_the_app_without_the_owner_when_the_publish
     asyncio.run(automatic.publish_due(db_session, publisher_factories={}))
     db_session.refresh(cover)
     assert cover.status == "approved" and cover.approved_by == "automatic"
+
+
+def test_a_finished_private_upload_is_made_public_when_its_time_has_come(db_session, monkeypatch):
+    case, rows, draft = _plan(db_session, monkeypatch)
+    film = rows[("youtube", "V1")]
+    film.status = "ready"
+    db_session.commit()
+    calls = []
+
+    class YouTube:
+        async def run(self, pub_id, confirm, *, automatic=False):
+            calls.append(("run", pub_id))
+
+        async def publish_ready(self, pub_id):
+            calls.append(("publish_ready", pub_id))
+
+    asyncio.run(automatic.publish_due(db_session, publisher_factories={"youtube": lambda db, pub_id: YouTube(), "facebook": lambda db, language=None: type("F", (), {"run": staticmethod(lambda *a: asyncio.sleep(0))})(),
+                                                                       "instagram": lambda language: type("I", (), {"run": staticmethod(lambda *a, **k: asyncio.sleep(0))})()}))
+    assert ("publish_ready", film.id) in calls and ("run", film.id) not in calls

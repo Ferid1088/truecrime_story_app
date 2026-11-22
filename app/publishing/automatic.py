@@ -18,7 +18,7 @@ from app.publishing.registry import PublicationRegistry
 from app.utils import utc_now
 
 log = logging.getLogger(__name__)
-WAITING = ("publication_approved", "scheduled")      # what the owner approved in the plan: a draft is never published
+WAITING = ("publication_approved", "scheduled", "ready")      # what the owner approved in the plan: a draft is never published; "ready" is an upload that waits, private, for its time
 _task: asyncio.Task | None = None
 _reported: set[tuple[int, str]] = set()          # (publication, reason) already recorded: a refusal is written once, not at every poll
 
@@ -50,7 +50,11 @@ def _youtube(db: Session, pub: Publication, factory):
     from app.youtube_publishing.uploader import YouTubeUploader
 
     async def run():
-        await (factory or YouTubeUploader.for_publication)(db, pub.id).run(pub.id, None, automatic=True)
+        uploader = (factory or YouTubeUploader.for_publication)(db, pub.id)
+        if pub.status == "ready":                                            # uploaded and processed, private: it goes public now
+            await uploader.publish_ready(pub.id)
+        else:
+            await uploader.run(pub.id, None, automatic=True)
 
     return run
 

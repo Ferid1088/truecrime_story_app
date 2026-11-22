@@ -302,6 +302,17 @@ class YouTubeUploader:
         if self.cfg.upload.public_after_processing:
             await self.make_public(session, pub)
 
+    async def publish_ready(self, publication_id: int) -> None:
+        """An upload that is finished and still private (status ready) is made public: the owner's approved plan says so. The same checks as an upload: the Emergency Stop, a current approval."""
+        pub, session = self.registry.get(publication_id), self.session_of(publication_id)
+        if self.registry._stopped():
+            raise Refused("emergency_stop", "The Emergency Stop is active: nothing is made public.")
+        if pub.status != "ready" or session is None or session.status != "processed" or not session.remote_video_id:
+            raise Refused("not_ready", "This publication has no finished private upload to make public.")
+        if not self.registry.approval_current(pub):
+            raise Refused("not_approved", "This publication has no current approval: approve its content and publication first.")
+        await self.make_public(session, pub)
+
     async def make_public(self, session: YouTubeUploadSession, pub: Publication) -> None:
         """Make an uploaded and processed video public (config upload.public_after_processing). Never while the Emergency Stop is active; a failure leaves the video private and says so."""
         if self.registry._stopped():
