@@ -43,6 +43,18 @@ def test_scenes_are_found_once_stored_and_never_asked_again(db_session, monkeypa
     assert first[0].kind == "address" and calls == ["mvp.crime_scenes"]
 
 
+def test_languages_asking_at_the_same_time_find_the_scenes_once(db_session, monkeypatch):
+    case, calls = _case(db_session), []
+    _patch(monkeypatch, {"scenes": [{"place": "Cunningham Court, Tipp City, Ohio, United States", "kind": "address",
+                                     "evidence": "Cunningham Court home"}]}, calls)
+
+    async def nine_films():
+        return await asyncio.gather(*(CS.ensure(db_session, case) for _ in range(9)))
+
+    rows = asyncio.run(nine_films())
+    assert calls == ["mvp.crime_scenes"] and all(len(r) == 1 for r in rows)
+
+
 def test_a_place_the_evidence_never_names_is_dropped(db_session, monkeypatch):
     case = _case(db_session)
     _patch(monkeypatch, {"scenes": [{"place": "Elm Street 5, Dayton, Ohio", "kind": "address"},

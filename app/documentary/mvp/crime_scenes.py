@@ -5,6 +5,7 @@ when nothing survives; a case with no location either has no crime scene and the
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 
@@ -103,8 +104,18 @@ def english_story(db: Session, case_id: int) -> str:
     return row.story_text if row is not None else ""
 
 
+_ASKING: dict[int, asyncio.Lock] = {}          # one lock per case: the languages' films run side by side and each asks
+
+
 async def ensure(db: Session, case: Case) -> list[CaseCrimeScene]:
-    """The case's crime scenes: the stored ones, else found now (one model call), stored and returned."""
+    """The case's crime scenes: the stored ones, else found now (one model call), stored and returned. The films of all languages
+    ask at the same time: the first one finds and stores them, the others wait and read what it stored."""
+    async with _ASKING.setdefault(case.id, asyncio.Lock()):
+        return await _find_once(db, case)
+
+
+async def _find_once(db: Session, case: Case) -> list[CaseCrimeScene]:
+    db.expire_all()                                  # another film may have stored the scenes while this one waited
     stored = load(db, case.id)
     if stored:
         return stored
