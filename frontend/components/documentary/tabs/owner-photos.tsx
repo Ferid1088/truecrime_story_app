@@ -13,6 +13,7 @@ export function OwnerPhotos({ caseId, tick }: { caseId: number; tick: number }) 
   const photos = useApi(() => api.listVisuals(caseId, {}), [caseId, tick]);
   const [persons, setPersons] = useState<{ key: string; name: string }[]>([]);
   const [saved, setSaved] = useState<Record<number, string[]>>({});
+  const [state, setState] = useState<Record<number, string>>({});
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -27,9 +28,15 @@ export function OwnerPhotos({ caseId, tick }: { caseId: number; tick: number }) 
     const next = on ? [...current, key] : current.filter((k) => k !== key);
     setSaved((s) => ({ ...s, [asset.id]: next }));
     setError(null);
+    setState((st) => ({ ...st, [asset.id]: "Saving…" }));
     try {
-      await api.setPhotoPeople(caseId, asset.id, next);
+      const done = await api.setPhotoPeople(caseId, asset.id, next);
+      setState((st) => ({
+        ...st,
+        [asset.id]: done.approved_for > 0 ? `Saved — approved for ${done.approved_for} places in the film` : "Saved — no one ticked yet",
+      }));
     } catch (err) {
+      setState((st) => ({ ...st, [asset.id]: "Not saved" }));
       setError(err instanceof Error ? err.message : String(err));
     }
   }
@@ -39,7 +46,7 @@ export function OwnerPhotos({ caseId, tick }: { caseId: number; tick: number }) 
       <div>
         <h3 className="text-sm font-semibold">Your photos ({mine.length})</h3>
         <p className="text-xs text-muted-foreground">
-          Approved and kept approved. Tick who is on each photo: it is then approved for those persons in the film.
+          Approved and kept approved. Tick who is on each photo: every tick is saved at once (there is no Save button) and the photo is approved for those persons in the film.
         </p>
       </div>
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
@@ -60,6 +67,9 @@ export function OwnerPhotos({ caseId, tick }: { caseId: number; tick: number }) 
                     </label>
                   ))}
                 </div>
+                <p className="text-xs text-muted-foreground" aria-live="polite">
+                  {state[a.id] ?? (chosen.length ? "Saved" : "Tick who is on this photo")}
+                </p>
               </div>
             </li>
           );
