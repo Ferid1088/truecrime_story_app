@@ -146,3 +146,16 @@ def test_the_owner_can_name_the_persons_of_a_photo_afterwards(db_session, monkey
     r = client.put(f"/api/cases/{case.id}/mvp/assets/{asset.id}/people", json={"people": ["caleb"]})
     assert r.status_code == 200 and r.json()["people"] == ["Caleb Hart"] and r.json()["approved_for"] == 1
     assert client.put(f"/api/cases/{case.id}/mvp/assets/{asset.id}/people", json={"people": ["nobody"]}).status_code == 422
+
+
+def test_the_review_shows_who_the_owner_said_is_on_a_photo(db_session, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    monkeypatch.setattr(DS, "describe_asset", _describer([]))
+    case, plan, asset = _seed(db_session)
+    OP.set_people(asset, ["caleb", "jill"])
+    asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
+    rows = TestClient(app).get(f"/api/cases/{case.id}/mvp/candidates?status=approved&group=true").json()
+    assert {tuple(r["photo_people"]) for r in rows} == {("Caleb", "Jill")}

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.ai_config import ai_config
 from app.db.base import get_db
 from app.db.models import Case, MvpCandidate, MvpFilmReview, MvpRequirement, VisualAsset, VisualPlan
+from app.documentary.mvp import describe as DS
 from app.documentary.mvp import direct as DR
 from app.documentary.mvp import overlays as OV
 from app.documentary.mvp import rejected_media as RM
@@ -96,6 +97,8 @@ def candidate_dict(db: Session, cand: MvpCandidate, req: MvpRequirement) -> dict
             "clip_start": asset.clip_start, "clip_end": asset.clip_end,
             "width": asset.width, "height": asset.height, "cut": OV.cut_view(asset),
             "duration_seconds": asset.duration_seconds,
+            "photo_people": [DR.readable(k) for k in json.loads(asset.spec_json or "{}").get("owner_people") or []],
+            "picture_shows": (DS.card_of(asset) or {}).get("shows"),
             "owner_note": asset.owner_note, "must_use": asset.must_use, "draw_priority": asset.draw_priority, "cover_photo": asset.cover_photo,
             "thumb_url": f"/api/visuals/{asset.id}/file?thumb=1", "role": cand.role,
             "status": cand.final_status, "provenance": cand.provenance_status,

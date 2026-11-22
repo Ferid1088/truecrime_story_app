@@ -2359,6 +2359,9 @@ export interface MvpCandidate {
   width: number | null;
   height: number | null;
   cut: MvpCut | null;
+  /** The persons the owner said an uploaded photo shows, and what the app saw on the picture. */
+  photo_people: string[];
+  picture_shows: string | null;
   clip_start: number | null;
   clip_end: number | null;
   duration_seconds: number | null;

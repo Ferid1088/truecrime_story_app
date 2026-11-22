@@ -597,6 +597,12 @@ export function ReviewQueuePage({
               </div>
               <div className="text-lg font-medium">{labelOf(item)}</div>
               {item.need && <p className="text-sm text-muted-foreground">{item.need}</p>}
+              {item.photo_people.length > 0 && (
+                <p className="text-sm" data-testid="review-queue-photo-people">
+                  On this photo (you said): <span className="font-medium">{item.photo_people.join(", ")}</span>
+                </p>
+              )}
+              {item.picture_shows && <p className="text-xs text-muted-foreground">The app sees: {item.picture_shows}</p>}
               <p className="mt-1 text-xs text-muted-foreground" data-testid="review-queue-requirements">
                 <span className="font-mono">{item.beat_id}</span> · needs {item.role_needed} · {item.function.replace("_", " ")}
                 {item.requirements.length > 1 && (
