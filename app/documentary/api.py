@@ -277,6 +277,8 @@ def asset_dict(a: VisualAsset) -> dict:
         "thumbnail_url": f"/api/visuals/{a.id}/file?thumb=1",
         "created_at": a.created_at,
         "video": _video_info(a),
+        "owner_photo": a.found_during == "owner_upload",
+        "owner_people": _loads(a.spec_json, {}).get("owner_people") or [],
     }
 
 
@@ -942,7 +944,7 @@ async def cut_video_again(asset_id: int, db: Session = Depends(get_db)):
 async def upload_visual(case_id: int, file: UploadFile = File(...),
                         title: str | None = Form(None), caption: str | None = Form(None),
                         role: str = Form("evidence"), rights: str = Form("owned"),
-                        start: float = Form(0.0),
+                        start: float = Form(0.0), people: str = Form(""),
                         db: Session = Depends(get_db)):
     """A photo or a video supplied by the production. Either starts unverified: the Main Visual
     Planner judges it for every requirement it is a candidate of, and nothing goes on screen
@@ -987,11 +989,11 @@ async def upload_visual(case_id: int, file: UploadFile = File(...),
             a = add_uploaded_image(db, case, data, name, title, caption, role, rights)
         except ImageError as e:
             raise HTTPException(status_code=422, detail=str(e)) from e
-        return {**asset_dict(a), "owner_photo": await _settle_owner_photo(db, case, a)}
+        return {**asset_dict(a), "owner_photo": await _settle_owner_photo(db, case, a, [p for p in people.split(",") if p.strip()])}
     return asset_dict(a)
 
 
-async def _settle_owner_photo(db: Session, case: Case, asset: VisualAsset) -> dict:
+async def _settle_owner_photo(db: Session, case: Case, asset: VisualAsset, people: list[str]) -> dict:
     """An owner's photo is approved at once and for good; the persons it shows are detected. Before the planner has made its needs plan
     there are no requirements to approve it for: it is approved the moment the planner builds them."""
     from app.documentary.mvp import owner_photos as OP
@@ -999,6 +1001,8 @@ async def _settle_owner_photo(db: Session, case: Case, asset: VisualAsset) -> di
     from app.documentary.mvp.pipeline import entities_with_dossiers, requirements_of
 
     asset.found_during = OP.UPLOAD
+    if people:
+        OP.set_people(asset, people)
     db.commit()
     try:
         plan = needs_plan_of(db, case.id)

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
 from app.db.base import get_db
-from app.db.models import MvpCandidate, MvpFilmReview, MvpRequirement, VisualAsset, VisualPlan
+from app.db.models import Case, MvpCandidate, MvpFilmReview, MvpRequirement, VisualAsset, VisualPlan
 from app.documentary.mvp import direct as DR
 from app.documentary.mvp import overlays as OV
 from app.documentary.mvp import rejected_media as RM
@@ -296,6 +296,44 @@ def set_asset_selection(case_id: int, asset_id: int, payload: AssetSelection, db
     asset.must_use, asset.draw_priority, asset.cover_photo = must_use, draw_priority, cover_photo
     db.commit()
     return {"asset_id": asset.id, "must_use": asset.must_use, "draw_priority": asset.draw_priority, "cover_photo": asset.cover_photo}
+
+
+class AssetPeople(BaseModel):
+    people: list[str]
+
+
+@router.get("/api/cases/{case_id}/mvp/persons")
+def mvp_persons(case_id: int, db: Session = Depends(get_db)):
+    """The persons of the case an owner's photo can be said to show."""
+    from app.documentary.mvp import owner_photos as OP
+    from app.documentary.mvp.pipeline import entities_with_dossiers, requirements_of
+
+    case = db.get(Case, case_id)
+    if case is None:
+        raise HTTPException(404, "No such case")
+    return OP.persons_of_case(entities_with_dossiers(db, case, requirements_of(needs_plan_of(db, case_id))))
+
+
+@router.put("/api/cases/{case_id}/mvp/assets/{asset_id}/people")
+async def set_asset_people(case_id: int, asset_id: int, payload: AssetPeople, db: Session = Depends(get_db)):
+    """The owner says which persons of the case an uploaded photo shows; it is approved for them at once and stays approved."""
+    from app.documentary.mvp import owner_photos as OP
+    from app.documentary.mvp.pipeline import entities_with_dossiers, requirements_of
+
+    asset = db.get(VisualAsset, asset_id)
+    if asset is None or asset.case_id != case_id or asset.found_during != OP.UPLOAD:
+        raise HTTPException(404, "No uploaded photo of this case with that id")
+    case, plan = db.get(Case, case_id), needs_plan_of(db, case_id)
+    entities = entities_with_dossiers(db, case, requirements_of(plan))
+    known = {p["key"] for p in OP.persons_of_case(entities)}
+    unknown = [k for k in payload.people if k not in known]
+    if unknown:
+        raise HTTPException(422, f"Not persons of this case: {', '.join(unknown)}")
+    OP.set_people(asset, payload.people)
+    db.commit()
+    await OP.attach(db, case, plan, entities)
+    db.refresh(asset)
+    return OP.summary(db, case, asset, entities)
 
 
 def reject_scope(db: Session, case_id: int, cands: list[MvpCandidate]) -> list[MvpCandidate]:

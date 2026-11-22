@@ -35,9 +35,30 @@ def approve(db: Session, cand: MvpCandidate) -> None:
         apply_decision(db, cand, "approve", "photo supplied by the owner")
 
 
+def named_by_owner(asset: VisualAsset) -> list[str]:
+    """The persons the owner said the photo shows (the describer cannot name a person from a face, so the owner does)."""
+    return list(json.loads(asset.spec_json or "{}").get("owner_people") or [])
+
+
+def shown_persons(asset: VisualAsset) -> set[str]:
+    """Who the photo shows: what the owner said, else what the picture's card names from caption and context."""
+    return {plain_key(k) for k in (named_by_owner(asset) or DS.people_of(asset))}
+
+
+def set_people(asset: VisualAsset, keys: list[str]) -> None:
+    spec = json.loads(asset.spec_json or "{}")
+    spec["owner_people"] = [plain_key(k) for k in keys]
+    asset.spec_json = json.dumps(spec, ensure_ascii=False)
+
+
+def persons_of_case(entities: list[dict]) -> list[dict]:
+    return [{"key": plain_key(e["key"]), "name": e.get("name") or e["key"]} for e in entities
+            if e.get("key") and e.get("type") == "person"]
+
+
 def requirements_for(asset: VisualAsset, requirements: list[MvpRequirement], entities: dict[str, dict]) -> list[MvpRequirement]:
     """The requirements the photo is approved for: those of the persons it shows, else of the best matching entities."""
-    shown = {plain_key(k) for k in DS.people_of(asset)}
+    shown = shown_persons(asset)
     hit = [r for r in requirements if plain_key(r.entity_key) in shown]
     if hit:
         return hit
@@ -78,7 +99,7 @@ async def attach(db: Session, case: Case, plan: VisualPlan, entities: list[dict]
 def people_shown(asset: VisualAsset, entities: list[dict]) -> list[str]:
     """The names of the case's persons the picture's card says it shows."""
     names = {plain_key(e["key"]): e.get("name") or e["key"] for e in entities if e.get("key")}
-    return [names[plain_key(k)] for k in DS.people_of(asset) if plain_key(k) in names]
+    return [names[k] for k in sorted(shown_persons(asset)) if k in names]
 
 
 def summary(db: Session, case: Case, asset: VisualAsset, entities: list[dict]) -> dict:

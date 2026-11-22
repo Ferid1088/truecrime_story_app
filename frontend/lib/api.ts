@@ -893,6 +893,9 @@ export const api = {
     request<VisualAsset & { pieces: number }>(`/api/visuals/${assetId}/cut-again`, {
       method: "POST",
     }),
+  casePersons: (caseId: number) => request<{ key: string; name: string }[]>(`/api/cases/${caseId}/mvp/persons`),
+  setPhotoPeople: (caseId: number, assetId: number, people: string[]) =>
+    put<{ people: string[]; approved_for: number }>(`/api/cases/${caseId}/mvp/assets/${assetId}/people`, { people }),
   uploadVisual: (caseId: number, upload: VisualUpload) => {
     const form = new FormData();
     form.set("file", upload.file);
@@ -900,6 +903,7 @@ export const api = {
     if (upload.caption.trim()) form.set("caption", upload.caption.trim());
     form.set("role", upload.role);
     form.set("rights", upload.rights);
+    if (upload.people?.length) form.set("people", upload.people.join(","));
     if (upload.start && upload.start > 0) form.set("start", String(upload.start));
     // Empty headers drop the JSON content type: the browser sets the
     // multipart boundary itself.

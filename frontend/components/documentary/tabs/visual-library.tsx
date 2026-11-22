@@ -13,6 +13,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { OwnerPhotos } from "./owner-photos";
 import { EmptyState, ErrorState } from "@/components/state";
 import {
   type DocumentaryTabProps,
@@ -117,6 +118,8 @@ export function VisualLibraryTab({ caseId, overview, refreshKey }: DocumentaryTa
         />
         <FilterSelect id={`${ids}-rights`} label="Rights" value={rights} onChange={setRights} options={RIGHTS_OPTIONS} />
       </div>
+
+      <OwnerPhotos caseId={caseId} tick={tick} />
 
       {error && data && <InlineAlert tone="error">{error}</InlineAlert>}
 
@@ -731,6 +734,12 @@ function UploadDialog({
   const ids = useId();
   const [files, setFiles] = useState<File[]>([]);
   const [results, setResults] = useState<string[]>([]);
+  const [persons, setPersons] = useState<{ key: string; name: string }[]>([]);
+  const [who, setWho] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (open) api.casePersons(caseId).then(setPersons).catch(() => setPersons([]));
+  }, [open, caseId]);
   const file = files.length === 1 ? files[0] : null;
   const [title, setTitle] = useState("");
   const [caption, setCaption] = useState("");
@@ -757,12 +766,13 @@ function UploadDialog({
           caption: files.length === 1 ? caption : "",
           role,
           rights,
+          people: video ? undefined : who,
           start: video ? Number(start) || 0 : undefined,
         });
-        const found = asset.owner_photo;
+        const found = typeof asset.owner_photo === "object" ? asset.owner_photo : undefined;
         done.push(
           found
-            ? `${f.name}: approved — ${found.people.length ? found.people.join(", ") : "no person of the case recognised"}${
+            ? `${f.name}: approved — ${found.people.length ? found.people.join(", ") : "no person named — say who is on it under Your photos"}${
                 found.waiting_for_plan ? " (the planner places it when it has the case's persons)" : ""
               }`
             : `${f.name}: added, the auditor checks it`,
@@ -803,6 +813,25 @@ function UploadDialog({
             className="h-auto py-1.5 file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-muted file:px-2 file:py-1 file:text-xs file:text-foreground"
           />
         </div>
+        {persons.length > 0 && !isVideo && (
+          <fieldset>
+            <legend className="mb-1 text-xs font-medium text-muted-foreground">
+              Who is on these photos? (all photos of this upload — you can change it per photo later)
+            </legend>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {persons.map((p) => (
+                <label key={p.key} className="flex items-center gap-1.5 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={who.includes(p.key)}
+                    onChange={(e) => setWho(e.target.checked ? [...who, p.key] : who.filter((k) => k !== p.key))}
+                  />
+                  {p.name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         {isVideo && (
           <div>
             <label htmlFor={`${ids}-start`} className="mb-1 block text-xs font-medium text-muted-foreground">

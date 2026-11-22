@@ -2280,7 +2280,9 @@ export interface MediaCoverage {
 
 export interface VisualAsset {
   /** Only in the answer of an upload of a photo: what the app found out about the owner's photo. */
-  owner_photo?: { people: string[]; approved_for: number; card: string | null; waiting_for_plan?: boolean };
+  owner_photo?: boolean | { people: string[]; approved_for: number; card: string | null; waiting_for_plan?: boolean };
+  /** The keys of the case's persons the owner said the photo shows. */
+  owner_people?: string[];
   id: number;
   asset_id: string;
   type: string;
@@ -2545,6 +2547,8 @@ export interface VisualUpload {
   caption: string;
   role: AssetRole;
   rights: string;
+  /** Keys of the case's persons the photos show (the app cannot name a person from a face). */
+  people?: string[];
   /** Video only: second of the file where the kept part starts (max. 10 min are kept). */
   start?: number;
 }

@@ -119,3 +119,30 @@ def test_the_upload_approves_the_photo_and_names_the_people_it_shows(db_session,
     r = TestClient(app).post(f"/api/cases/{case.id}/visuals/upload", files={"file": ("a.png", _png(), "image/png")})
     assert r.status_code == 200
     assert r.json()["owner_photo"]["people"] == ["Caleb Hart"] and r.json()["owner_photo"]["approved_for"] == 1
+
+
+def test_the_persons_the_owner_names_decide_where_the_photo_is_approved(db_session, monkeypatch):
+    monkeypatch.setattr(DS, "describe_asset", _describer([]))          # the describer names nobody from a face
+    case, plan, asset = _seed(db_session)
+    OP.set_people(asset, ["jill"])
+    out = asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
+    cand = db_session.query(MvpCandidate).filter_by(visual_asset_id=asset.id).one()
+    assert out["approved_for"] == 1 and cand.final_status == "approved"
+    assert db_session.get(MvpRequirement, cand.requirement_id).entity_key == "jill"
+    assert OP.people_shown(asset, ENTITIES) == ["Jill Roe"]
+
+
+def test_the_owner_can_name_the_persons_of_a_photo_afterwards(db_session, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.documentary.mvp import pipeline as PL
+    from app.main import app
+
+    monkeypatch.setattr(DS, "describe_asset", _describer([]))
+    monkeypatch.setattr(PL, "entities_with_dossiers", lambda db, case, requirements: ENTITIES)
+    case, plan, asset = _seed(db_session)
+    client = TestClient(app)
+    assert [p["key"] for p in client.get(f"/api/cases/{case.id}/mvp/persons").json()] == ["caleb", "jill"]
+    r = client.put(f"/api/cases/{case.id}/mvp/assets/{asset.id}/people", json={"people": ["caleb"]})
+    assert r.status_code == 200 and r.json()["people"] == ["Caleb Hart"] and r.json()["approved_for"] == 1
+    assert client.put(f"/api/cases/{case.id}/mvp/assets/{asset.id}/people", json={"people": ["nobody"]}).status_code == 422
