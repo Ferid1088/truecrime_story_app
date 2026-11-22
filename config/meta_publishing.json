@@ -194,7 +194,7 @@
   },
   "facebook": {
     "live_enabled": true,
-    "allow_public_publish": false,
+    "allow_public_publish": true,
     "pages": {
       "fa": {
         "page_id": "1524968800689127",

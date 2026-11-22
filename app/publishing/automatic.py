@@ -18,7 +18,7 @@ from app.publishing.registry import PublicationRegistry
 from app.utils import utc_now
 
 log = logging.getLogger(__name__)
-WAITING = ("draft", "content_approved", "publication_approved", "scheduled")
+WAITING = ("publication_approved", "scheduled")      # what the owner approved in the plan: a draft is never published
 _task: asyncio.Task | None = None
 _reported: set[tuple[int, str]] = set()          # (publication, reason) already recorded: a refusal is written once, not at every poll
 

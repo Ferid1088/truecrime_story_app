@@ -424,6 +424,7 @@ def test_save_draft_alone_uploads_and_drafts_in_one_run(fb):
 
 def test_public_publishing_needs_its_own_switch_and_then_one_click_uploads_and_publishes_with_no_typed_text(fb):
     p = approved(fb)
+    fb.m.facebook.allow_public_publish = False
     with pytest.raises(Refused) as caught:
         go(fb, p, Mode.PUBLISH, confirm=None)
     assert caught.value.reason == "public_publish_off" and fb.m.fake.requests == []
@@ -765,7 +766,7 @@ def test_the_api_shows_the_connection_and_the_uploads_without_any_secret_and_ref
     shown = client.get(f"/api/facebook-publishing/cases/{fb.w.case.id}/fa/uploads")
     assert shown.status_code == 200
     entry = shown.json()["uploads"][str(p.id)]
-    assert entry["confirmations"]["UPLOAD_ONLY"] == f"UPLOAD FACEBOOK {p.id} {PAGE}" and entry["session"] is None and shown.json()["allow_public_publish"] is False
+    assert entry["confirmations"]["UPLOAD_ONLY"] == f"UPLOAD FACEBOOK {p.id} {PAGE}" and entry["session"] is None and shown.json()["allow_public_publish"] is True
     refused = client.post(f"/api/facebook-publishing/publications/{p.id}/upload", json={"mode": "UPLOAD_ONLY", "confirm": "nope"})
     assert refused.status_code == 409 and refused.json()["detail"]["reason"] == "confirmation_missing"
     assert client.post(f"/api/facebook-publishing/publications/{p.id}/upload", json={"mode": "DRY_RUN"}).status_code == 422
@@ -802,7 +803,7 @@ def test_monitoring_shows_a_draft_waiting_a_stopped_upload_an_unknown_finish_and
 def test_the_facebook_settings_reuse_the_instagram_token_and_graph_settings_and_hold_no_credential():
     config = meta_config()
     assert config.facebook.page.page_id == "1524968800689127" and config.facebook.page.linked_instagram_id == config.instagram.account.ig_account_id
-    assert config.facebook.allow_public_publish is False                              # public publishing stays off; live uploads are the owner's switch for the controlled tests
+    assert config.facebook.allow_public_publish is True                               # the owner switched public publishing on (2026-11-22): it publishes what the plan approved
     assert not any("token" in name or "secret" in name for name in type(config.facebook).model_fields)
 
 
@@ -852,11 +853,12 @@ def run_due(fb):
     return asyncio.run(automatic.publish_due(fb.w.db, publisher_factory=lambda db, language=None: fb.publisher))
 
 
-def test_the_automatic_publisher_does_nothing_while_it_is_switched_off(fb):
+def test_the_automatic_publisher_does_nothing_while_it_is_switched_off(fb, monkeypatch):
     p = approved(fb)
     make_due(fb, p)
     fb.m.facebook.allow_public_publish = True
-    assert publishing_config().automatic_publishing.enabled is False and run_due(fb) == [] and fb.m.fake.requests == []
+    monkeypatch.setattr(publishing_config().automatic_publishing, "enabled", False)
+    assert run_due(fb) == [] and fb.m.fake.requests == []
 
 
 def test_a_due_publication_is_published_at_its_time_by_the_automatic_publisher_when_it_is_on(fb, monkeypatch):
@@ -891,14 +893,24 @@ def test_a_refused_automatic_publication_is_recorded_once_and_never_retried_at_e
     automatic._reported.clear()
     p = approved(fb)
     make_due(fb, p)
-    assert fb.m.facebook.allow_public_publish is False
+    fb.m.facebook.allow_public_publish = False
     for _ in range(3):
         assert run_due(fb) == []
     assert len(events(fb.w, "automatic_blocked")) == 1 and fb.m.fake.requests == []
 
 
-def test_the_automatic_publisher_is_off_in_the_shipped_configuration():
-    assert publishing_config().automatic_publishing.enabled is False and meta_config().facebook.allow_public_publish is False and publishing_config().approval.default_approved is True
+def test_the_automatic_publisher_is_on_in_the_shipped_configuration_and_publishes_only_what_the_owner_approved():
+    assert publishing_config().automatic_publishing.enabled is True and meta_config().facebook.allow_public_publish is True and publishing_config().approval.default_approved is False
+
+
+def test_a_draft_is_never_due(fb, monkeypatch):
+    monkeypatch.setattr(publishing_config().automatic_publishing, "enabled", True)
+    fb.m.facebook.allow_public_publish = True
+    p = approved(fb)
+    make_due(fb, p)
+    fb.w.db.query(Publication).filter_by(id=p.id).update({"status": "draft"})
+    fb.w.db.commit()
+    assert automatic.due(fb.w.db) == [] and run_due(fb) == [] and fb.m.fake.requests == []
 
 
 def test_meta_starts_processing_only_at_the_finish_step_so_a_complete_upload_is_ready_before_it_and_the_draft_waits_for_processing_after_it(fb):
@@ -932,8 +944,8 @@ def test_a_persian_publication_waits_for_the_owners_own_approval_but_another_lan
     assert fb.w.registry.approved_by_default(pub(fb.w, "facebook", "short", "C1")) is False
 
 
-def test_the_shipped_configuration_approves_persian_by_hand_and_every_other_language_by_default():
-    assert publishing_config().approval.manual_languages == ["fa"] and publishing_config().approval.default_approved is True
+def test_the_shipped_configuration_approves_every_language_only_by_the_owners_plan():
+    assert publishing_config().approval.manual_languages == ["fa"] and publishing_config().approval.default_approved is False
 
 
 def test_the_api_reads_which_thumbnail_meta_uses_without_changing_anything_and_without_a_secret(fb, client, monkeypatch):

@@ -287,14 +287,14 @@
   },
   "automatic_publishing": {
     "default_enabled": false,
-    "enabled": false,
+    "enabled": true,
     "poll_seconds": 60,
     "missed_window_minutes": 60,
     "automatic_retries": 0
   },
   "approval": {
     "max_age_days": 7,
-    "default_approved": true,
+    "default_approved": false,
     "manual_languages": [
       "fa"
     ],
