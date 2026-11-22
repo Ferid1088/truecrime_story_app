@@ -618,8 +618,10 @@ def test_publishing_findings_reach_the_monitoring_page(world, client):
     assert any("Publishing failed" in i["title"] for i in mine) and client.get("/api/monitoring").json()["state"] == "problem"
 
 
-def test_a_published_short_with_an_open_link_is_a_finding_and_a_scheduled_one_past_its_window_too(world):
+def test_a_published_short_with_an_open_link_is_a_finding_and_a_scheduled_one_past_its_window_too(world, monkeypatch):
     from app.publishing.monitoring import publishing_issues
+
+    monkeypatch.setattr(publishing_config().automatic_publishing, "publish_overdue", False)          # with it on, an overdue publication is published, not reported
 
     planned(world)
     done = pub(world, "instagram", "short", "C1")
@@ -631,6 +633,8 @@ def test_a_published_short_with_an_open_link_is_a_finding_and_a_scheduled_one_pa
     titles = [i.title for i in publishing_issues(world.db, world.case.id)]
     assert any(t.startswith("A link still needs doing: instagram short C1") for t in titles)
     assert any(t.startswith("Publication window missed: facebook short C2") for t in titles)
+    monkeypatch.setattr(publishing_config().automatic_publishing, "publish_overdue", True)
+    assert not any(i.title.startswith("Publication window missed") for i in publishing_issues(world.db, world.case.id))
 
 
 def test_a_public_youtube_short_without_its_related_video_is_a_finding_with_the_studio_address(world):
