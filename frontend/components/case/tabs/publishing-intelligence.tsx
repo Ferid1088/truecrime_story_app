@@ -75,7 +75,11 @@ export function AiPanel({ caseId, language, studio, data, error, refetch, onChan
     try { await publishingAiApi.order(caseId, language, platform, order); onChanged(); } catch (e) { setProblem(message(e)); }
   };
   const orderOf = (platform: string): string[] => {
-    const pubs = studio.assets.flatMap((a) => a.publications).filter((p) => p.platform === platform && p.kind === "short");
+    const all = studio.assets.flatMap((a) => a.publications).filter((p) => p.platform === platform && p.kind === "short" && p.status !== "voided");
+    // a Short replaced by a newer clip has several revisions: only the latest one is in the order
+    const latest = new Map<string, (typeof all)[number]>();
+    for (const p of all) if (!latest.has(p.asset_key) || p.revision > latest.get(p.asset_key)!.revision) latest.set(p.asset_key, p);
+    const pubs = [...latest.values()];
     return [...pubs].sort((a, b) => (a.sequence ?? 99) - (b.sequence ?? 99) || a.asset_key.localeCompare(b.asset_key)).map((p) => p.asset_key);
   };
   const reasons = (platform: string) => Object.fromEntries((result?.analysis.sequences[platform] ?? []).map((s) => [s.clip_key, s.reason]));

@@ -1479,7 +1479,7 @@ export type PublicationLink = {
   verified_at: string | null; automatable: boolean; note: string;
 };
 export type PublicationView = {
-  id: number; platform: string; kind: string; asset_key: string; status: string; visibility: string; mode: string; caption: string;
+  id: number; platform: string; kind: string; asset_key: string; revision: number; status: string; visibility: string; mode: string; caption: string;
   scheduled_at: string | null; scheduled_local: string | null; window_ends_at: string | null; content_approved_at: string | null;
   publication_approved_at: string | null; approval_valid: boolean; content_approved: boolean;
   eligibility: { edit: boolean; approve_content: boolean; approve_publication: boolean; schedule: boolean; withdraw: boolean }; approval_expires_at: string | null; blockers: string[]; warnings: string[];
