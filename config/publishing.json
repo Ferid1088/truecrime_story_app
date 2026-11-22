@@ -290,6 +290,7 @@
     "enabled": true,
     "poll_seconds": 60,
     "missed_window_minutes": 60,
+    "publish_overdue": true,
     "automatic_retries": 0
   },
   "approval": {

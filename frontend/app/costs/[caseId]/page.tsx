@@ -1,5 +1,5 @@
 import { PageHeader } from "@/components/page-header";
-import { CaseCosts } from "@/components/costs/case-costs";
+import { CostsHub } from "@/components/costs/hub";
 
 export default async function CaseCostsPage({ params }: PageProps<"/costs/[caseId]">) {
   const { caseId } = await params;
@@ -9,8 +9,8 @@ export default async function CaseCostsPage({ params }: PageProps<"/costs/[caseI
   }
   return (
     <div>
-      <PageHeader title="Case costs" description="Steps by language, each vendor, and a click-through from every figure down to the single paid call." />
-      <CaseCosts caseId={id} standalone />
+      <PageHeader title="Costs" description="The money really spent: over all cases or for one case, by vendor, phase and language. Compare cases side by side." />
+      <CostsHub initialCase={id} />
     </div>
   );
 }

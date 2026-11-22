@@ -10,11 +10,13 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 from pathlib import Path
 
 from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
+from app.covers.compose import CoverError
 from app.covers import proposals as P
 from app.covers import service as SV
 from app.covers import subject as SU
@@ -32,6 +34,8 @@ from app.db.models import (
 from app.documentary import storage
 from app.outfits.registry import OutfitRegistry
 from app.utils import utc_now
+
+log = logging.getLogger(__name__)
 
 OPEN_RIGHTS = ("owned", "licensed", "public_domain", "creative_commons")
 LABELS = {"reel": "Reel 9:16", "feed": "Feed 4:5", "grid": "Profile grid 1:1", "film": "Film 16:9"}
@@ -252,12 +256,50 @@ def render(db: Session, case: Case, language: str, key: str, *, shapes: list[str
     for old in earlier:
         old.status = "superseded"                                          # an older proposal the new render replaces; an approved version is never touched
     db.commit()
+    approve_by_rule(db, rows)
+    return rows
+
+
+def approve_by_rule(db: Session, rows: list[CoverVariant]) -> list[CoverVariant]:
+    """The shapes that get uploaded are approved by the app itself when they have no problem (covers.approval, owner decision 2026-11-20)."""
     rule = T.settings()["approval"]
+    done = []
     if rule["auto_approve_upload_shapes"]:
         for row in rows:
             if row.shape in rule["upload_shapes"] and not json.loads(row.problems_json):
-                approve(db, row.id, actor="automatic")                     # the shapes that get uploaded are approved by the app itself when they have no problem
-    return rows
+                try:
+                    approve(db, row.id, actor="automatic")
+                except VariantError as exc:
+                    log.warning("cover %s/%s/%s was not approved by rule: %s", row.language, row.cover_key, row.shape, exc)      # it stays proposed: the plan shows "the cover is not approved"
+                    continue
+                done.append(row)
+    return done
+
+
+def approve_ready(db: Session, case: Case) -> list[CoverVariant]:
+    """The same rule for versions that were rendered before it applied or while their language's texts were not released: the newest version of each uploaded shape that has no problem,
+    no approved version yet, and a language whose texts the owner released (a language the owner reviews, English and Persian, waits for that release)."""
+    from app.covers import text_gate as TG
+
+    rows = db.query(CoverVariant).filter_by(case_id=case.id, status="proposed").order_by(CoverVariant.version.desc()).all()
+    approved = {(r.language, r.cover_key, r.shape) for r in db.query(CoverVariant).filter_by(case_id=case.id, status="approved").all()}
+    newest: dict[tuple[str, str, str], CoverVariant] = {}
+    for row in rows:
+        newest.setdefault((row.language, row.cover_key, row.shape), row)
+    released: dict[str, bool] = {}
+    ready = []
+    for key, row in newest.items():
+        if key in approved:
+            continue
+        if row.language not in released:
+            try:
+                TG.guard_cover(db, case, row.language)
+                released[row.language] = True
+            except CoverError:
+                released[row.language] = False
+        if released[row.language]:
+            ready.append(row)
+    return approve_by_rule(db, ready)
 
 
 def _row(db: Session, variant_id: int) -> CoverVariant:

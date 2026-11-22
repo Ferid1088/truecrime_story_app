@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.db.models import (
+    Case,
     CoverProposal,
     PolicyEvent,
     Publication,
@@ -852,11 +853,20 @@ class PublicationRegistry:
                 row["notes"] = ["Approved here; the platform requires a person to post it."]
         return {"stopped": self._stopped(), "approve": approve, "excluded": excluded, "already_approved": already}
 
+    def _approve_covers_by_rule(self, case_id: int) -> None:
+        """The covers the app approves by its own rule (no problem, texts released) are approved before the plan is read, so that no publication waits for one."""
+        from app.covers import variants as CV
+
+        case = self.db.get(Case, case_id)
+        if case is not None:
+            CV.approve_ready(self.db, case)
+
     def approve_plan(self, case_id: int, language: str, actor: str = "owner") -> dict:
         """Approve every publication the preview lists as approvable: content, then publication, each on its own and each recorded. Everything else stays as it is, with its reasons.
         Refused while the Emergency Stop is active. Nothing is scheduled or published."""
         if self._stopped():
             raise PublishingRefused("The Emergency Stop is active: nothing is approved until it is released.")
+        self._approve_covers_by_rule(case_id)
         preview = self.plan_approval(case_id, language)
         approved, excluded = [], list(preview["excluded"])
         for row in preview["approve"]:

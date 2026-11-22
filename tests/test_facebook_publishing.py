@@ -875,6 +875,7 @@ def test_a_due_publication_is_published_at_its_time_by_the_automatic_publisher_w
 
 def test_the_automatic_publisher_leaves_alone_what_is_outside_its_window_or_not_facebook_or_stopped(fb, monkeypatch):
     monkeypatch.setattr(publishing_config().automatic_publishing, "enabled", True)
+    monkeypatch.setattr(publishing_config().automatic_publishing, "publish_overdue", False)
     fb.m.facebook.allow_public_publish = True
     p = approved(fb)
     make_due(fb, p, minutes_ago=120, window=-60)                                      # the window closed an hour ago

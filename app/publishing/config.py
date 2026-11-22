@@ -130,6 +130,7 @@ class AutomaticPublishingConfig(BaseModel):
     enabled: bool                 # the master switch of the automatic publisher: publications whose time has come are published by the application (off until the owner says go)
     poll_seconds: int = Field(ge=10)
     missed_window_minutes: int = Field(ge=1)
+    publish_overdue: bool         # an approved publication whose time passed (the window too) is published at the next poll instead of being left to the owner
     automatic_retries: int = Field(ge=0)
 
 

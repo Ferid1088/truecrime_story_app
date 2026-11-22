@@ -54,7 +54,7 @@ def publishing_issues(db: Session, case_id: int | None = None, *, exclude_cases:
         elif pub.status == "expired":
             raise_issue(EventCategory.APPROVAL_EXPIRED, pub, f"Approval expired: {what}",
                         f"A publication approval is valid for {cfg.approval.max_age_days} days. Approve it again.")
-        elif pub.status == "scheduled" and pub.window_ends_at is not None and pub.window_ends_at.replace(tzinfo=pub.window_ends_at.tzinfo or now.tzinfo) < now:
+        elif pub.status == "scheduled" and not cfg.automatic_publishing.publish_overdue and pub.window_ends_at is not None and pub.window_ends_at.replace(tzinfo=pub.window_ends_at.tzinfo or now.tzinfo) < now:
             raise_issue(EventCategory.WINDOW_MISSED, pub, f"Publication window missed: {what}",
                         f"It was due {pub.scheduled_at:%Y-%m-%d %H:%M} UTC and the {cfg.automatic_publishing.missed_window_minutes}-minute window has passed. Reschedule or publish by hand.")
         if pub.status == "published" and pub.kind == "short":

@@ -103,3 +103,29 @@ def test_a_refusal_of_any_publisher_is_recorded_once_and_the_next_publication_st
 
     blocked = [e for e in db_session.query(PolicyEvent).all() if "automatic_blocked" in (e.decision or "") or "film_first" in (e.detail or "")]
     assert len(blocked) >= 1
+
+
+def test_an_approved_publication_whose_window_has_passed_is_published_at_the_next_poll(db_session, monkeypatch):
+    case, rows, draft = _plan(db_session, monkeypatch)
+    late = rows[("facebook", "C1")]
+    late.scheduled_at, late.window_ends_at = utc_now() - timedelta(days=3), utc_now() - timedelta(days=3, minutes=-60)
+    db_session.commit()
+    monkeypatch.setattr(publishing_config().automatic_publishing, "publish_overdue", True)
+    assert late.id in {p.id for p in automatic.due(db_session)}
+    monkeypatch.setattr(publishing_config().automatic_publishing, "publish_overdue", False)
+    assert late.id not in {p.id for p in automatic.due(db_session)}
+
+
+def test_a_clean_cover_is_approved_by_the_app_without_the_owner_when_the_publisher_looks(db_session, monkeypatch):
+    import json
+
+    from app.db.models import CoverVariant
+
+    case, rows, draft = _plan(db_session, monkeypatch)
+    cover = CoverVariant(case_id=case.id, language="en", cover_key="C2", shape="reel", version=1, status="proposed", title="T", file_path="x.jpg", file_hash="h",
+                         width=10, height=10, problems_json=json.dumps([]))
+    db_session.add(cover)
+    db_session.commit()
+    asyncio.run(automatic.publish_due(db_session, publisher_factories={}))
+    db_session.refresh(cover)
+    assert cover.status == "approved" and cover.approved_by == "automatic"

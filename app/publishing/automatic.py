@@ -1,7 +1,7 @@
 """The automatic publisher: a publication of the owner's approved plan whose planned time has come is published by the application, when the owner has switched it on (config/publishing.json:
 automatic_publishing.enabled; on since the owner said go on 2026-11-22). It is the same publisher as the owner's click, with the same checks (the Emergency Stop, the owner's approval, the
-media rules, the file hashed afresh, one upload per file) and nothing more: it never retries a failed publication (`automatic_retries` is 0), never publishes a draft, never touches a
-publication outside its window, and only publishes where a publisher is built (Facebook, YouTube, Instagram; TikTok has none). Everything else is left for the owner, whom Monitoring tells."""
+media rules, the file hashed afresh, one upload per file) and nothing more: it never retries a failed publication (`automatic_retries` is 0), never publishes a draft, publishes what the plan left
+overdue at the next poll (`publish_overdue`; otherwise nothing outside its window), and only publishes where a publisher is built (Facebook, YouTube, Instagram; TikTok has none). Everything else is left for the owner, whom Monitoring tells."""
 
 from __future__ import annotations
 
@@ -29,8 +29,10 @@ AUTOMATIC_PLATFORMS = ("facebook", "youtube", "instagram")      # where a publis
 def due(db: Session, registry: PublicationRegistry | None = None) -> list[Publication]:
     """The publications of the owner's approved plan whose time has come and whose window is still open, in the order of their times (a read: nothing is changed)."""
     now = utc_now()
-    found = (db.query(Publication).filter(Publication.platform.in_(AUTOMATIC_PLATFORMS), Publication.status.in_(WAITING), Publication.scheduled_at.isnot(None), Publication.scheduled_at <= now,
-                                          Publication.window_ends_at.isnot(None), Publication.window_ends_at >= now).order_by(Publication.scheduled_at, Publication.id).all())
+    query = db.query(Publication).filter(Publication.platform.in_(AUTOMATIC_PLATFORMS), Publication.status.in_(WAITING), Publication.scheduled_at.isnot(None), Publication.scheduled_at <= now)
+    if not publishing_config().automatic_publishing.publish_overdue:
+        query = query.filter(Publication.window_ends_at.isnot(None), Publication.window_ends_at >= now)
+    found = query.order_by(Publication.scheduled_at, Publication.id).all()
     registry = registry or PublicationRegistry(db)
     return [p for p in found if (d := registry.cfg.destination(p.platform, p.kind)) is not None and d.automation_allowed]
 
@@ -87,6 +89,8 @@ async def publish_due(db: Session, *, publisher_factories: dict | None = None) -
     registry = PublicationRegistry(db)
     if registry._stopped():
         return []
+    for case_id in {c for (c,) in db.query(Publication.case_id).filter(Publication.status.in_(("draft",) + WAITING)).distinct()}:
+        registry._approve_covers_by_rule(case_id)          # no cover waits for the owner: the app approves a clean one by its own rule as soon as it exists
     factories = publisher_factories or {}
     started = []
     for pub in due(db, registry):

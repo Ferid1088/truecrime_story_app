@@ -1,11 +1,11 @@
 import { PageHeader } from "@/components/page-header";
-import { CostsOverview } from "@/components/costs/overview";
+import { CostsHub } from "@/components/costs/hub";
 
 export default function CostsPage() {
   return (
     <div>
-      <PageHeader title="Costs" description="The money really spent on every case: by vendor, step and language. Click a case to open its analysis." />
-      <CostsOverview />
+      <PageHeader title="Costs" description="The money really spent: over all cases or for one case, by vendor, phase and language. Compare cases side by side." />
+      <CostsHub />
     </div>
   );
 }
