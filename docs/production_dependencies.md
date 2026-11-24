@@ -129,5 +129,5 @@ Classes: **provider quota** (stated by the provider), **measured** (measured on 
 
 The Publishing Studio reads the case's short clips (`short_clips`, C1 to C5 per language). Each finished Short (`rendered_shorts`) becomes the newest version of the clip at its place in the film
 (`app/shortform/studio_clip.py`: C1 is the first Short in the film's order), with its own hook, body, invitation and its video, so the Studio plays and publishes the file that was made.
-`studio_clip.sync_case(db, case_id)` does the same for Shorts made before this. A clip slot that no Short fills (C5 while a film has four Shorts) keeps its text and has no video, so the Studio shows
+`studio_clip.sync_case(db, case_id)` does the same for Shorts made before this. A clip slot that no Short fills (none now: a film has five Shorts, `short_form.production.target_count`) keeps its text and has no video, so the Studio shows
 "No preview" and blocks its publication.
