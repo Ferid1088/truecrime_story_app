@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.agents.opening import OpeningWriter
 from app.core.ai_config import ai_config
-from app.db.models import AppSetting, Case, FilmOpening
+from app.db.models import AppSetting, Case, DocumentaryJob, FilmOpening, RenderedShort, ShortCandidate
 from app.utils import utc_now
 from app.documentary.pipeline.opening import _blueprint_of, english_version
 from app.shortform.agents import _sync
@@ -52,3 +52,13 @@ def hook_at(db: Session, case: Case, index: int) -> str:
     if index >= len(hooks):
         raise HooksError(f"Short {index + 1} of case {case.id} has no hook of its own: only {len(hooks)} were written")
     return hooks[index]
+
+
+def index_of(db: Session, job: DocumentaryJob, candidate: ShortCandidate) -> int:
+    """The place of a Short among the Shorts of its film job (those with a render row; in the film's order): the hook it gets."""
+    rows = (db.query(ShortCandidate).join(RenderedShort, RenderedShort.candidate_id == ShortCandidate.id)
+            .filter(RenderedShort.film_job_id == job.id).distinct().order_by(ShortCandidate.source_start_seconds, ShortCandidate.id).all())
+    keys = [row.id for row in rows]
+    if candidate.id not in keys:
+        raise RuntimeError(f"candidate {candidate.stable_key} is not one of the Shorts of film job {job.id}")
+    return keys.index(candidate.id)

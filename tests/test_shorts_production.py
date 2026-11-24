@@ -43,6 +43,7 @@ def _voiced_without_a_provider(monkeypatch, tmp_path):
         return pipeline.V.Voiced(voices={}, starts={}, seconds=11.0, cues=cues, audio=audio)
 
     monkeypatch.setattr(pipeline, "_voice_script", voiced)
+    monkeypatch.setattr(pipeline.studio_clip, "sync", lambda db, render, seconds=None: None)         # the Studio's clip is proved in test_voiced_short.py
 
 
 def _job(db, tmp_path, status="completed"):

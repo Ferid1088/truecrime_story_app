@@ -46,6 +46,7 @@ from app.db.models import (
 from app.documentary import storage
 from app.services.artifacts import ArtifactRegistry
 from app.shortform import hooks as H
+from app.shortform import studio_clip
 from app.shortform import voiced as V
 from app.shortform.agents import MockShortsTextAdapter, ProviderShortsTextAdapter, ShortsTextAdapter, _sync
 from app.shortform.director import ShortFormDirectorAgent
@@ -346,16 +347,6 @@ class ShortFeedback(RuntimeError):
         self.problems, self.previous = problems, previous
 
 
-def _index_of(db: Session, job: DocumentaryJob, candidate: ShortCandidate) -> int:
-    """The place of a Short among the Shorts of its film job (those with a render row; in the film's order): the hook it gets."""
-    rows = (db.query(ShortCandidate).join(RenderedShort, RenderedShort.candidate_id == ShortCandidate.id)
-            .filter(RenderedShort.film_job_id == job.id).distinct().order_by(ShortCandidate.source_start_seconds, ShortCandidate.id).all())
-    keys = [row.id for row in rows]
-    if candidate.id not in keys:
-        raise RuntimeError(f"candidate {candidate.stable_key} is not one of the Shorts of film job {job.id}")
-    return keys.index(candidate.id)
-
-
 def _write_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
                   language: str, adapter: ShortsTextAdapter,
                   on_provider_result=None, feedback: ShortFeedback | None = None) -> tuple[ShortFormScript, dict]:
@@ -367,7 +358,7 @@ def _write_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
     voiced = ai_config.short_form.voiced
     case = db.get(Case, job.case_id)
     writer_payload = {
-        "candidate": candidate.id, "language": language, "hook_seed": H.hook_at(db, case, _index_of(db, job, candidate)),
+        "candidate": candidate.id, "language": language, "hook_seed": H.hook_at(db, case, H.index_of(db, job, candidate)),
         "hook_max_words": voiced.hook_max_words, "words": list(V.word_budget(language)),
         "spoken_text": spoken_text, "allowed_reveals": json.loads(candidate.gate_results_json or "{}").get(
             "RevealFirewall", {}).get("metadata", {}).get("allowed_reveals", []),
@@ -768,7 +759,7 @@ def _process_short_job(db: Session, queue: ShortProductionJob, *, adapter: Short
         db.commit()
         _refresh_language_stage(db, job, queue.language)
         return {"status": render.status, "error": render.error}
-    _render_one(db, job, candidate, script, film, voiced)
+    studio_clip.sync(db, _render_one(db, job, candidate, script, film, voiced), voiced.seconds)
     queue.rendered_short_id = render.id
     queue.output_hash = render.content_hash
     queue.status, queue.error = "done", None

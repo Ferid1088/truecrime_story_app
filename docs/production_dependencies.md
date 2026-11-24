@@ -124,3 +124,10 @@ Classes: **provider quota** (stated by the provider), **measured** (measured on 
 - **Length gate:** estimated from the words (the speaking rate divided by the voice's local speed), then measured on the real voice (`pipeline._voice_script`). Outside `short_form.production.min_seconds` to `max_seconds` the writer gets the measured seconds and the words it should have, up to `max_redos` times. The platform minimums in `short_form.distribution` were lowered to 10 s for this (Facebook documents 3 s; the other minimums are our own targets, not platform rules).
 - **No auditor (decided 2026-11-24):** a Short has no independent truth auditor; the writer sees the film's spoken text, claims and allowed reveals, and the code checks language, hook length and the measured voice length.
 - **Known limit:** the voice of Arabic and Persian runs longer than the estimate, so those languages need more rewrites and some Shorts end skipped or failed after the redos; they can be started again.
+
+### The Studio plays the Shorts that were made (decided 2026-11-24)
+
+The Publishing Studio reads the case's short clips (`short_clips`, C1 to C5 per language). Each finished Short (`rendered_shorts`) becomes the newest version of the clip at its place in the film
+(`app/shortform/studio_clip.py`: C1 is the first Short in the film's order), with its own hook, body, invitation and its video, so the Studio plays and publishes the file that was made.
+`studio_clip.sync_case(db, case_id)` does the same for Shorts made before this. A clip slot that no Short fills (C5 while a film has four Shorts) keeps its text and has no video, so the Studio shows
+"No preview" and blocks its publication.

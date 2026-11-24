@@ -137,9 +137,9 @@ def test_a_short_has_the_place_of_its_start_among_the_shorts_of_its_film_job(db_
         for language in ("en", "de"):
             db_session.add(pipeline.RenderedShort(case_id=job.case_id, candidate_id=row.id, film_job_id=job.id, language=language, status="queued"))
     db_session.commit()
-    assert [pipeline._index_of(db_session, job, r) for r in (rows[2], rows[0])] == [0, 1]
+    assert [H.index_of(db_session, job, r) for r in (rows[2], rows[0])] == [0, 1]
     with pytest.raises(RuntimeError, match="not one of the Shorts"):
-        pipeline._index_of(db_session, job, rows[1])
+        H.index_of(db_session, job, rows[1])
 
 
 def test_a_script_that_does_not_fit_the_short_is_given_back_to_the_writer_with_the_problem(db_session, monkeypatch):
@@ -197,3 +197,30 @@ def test_a_voice_that_is_too_long_comes_back_to_the_writer_with_the_words_it_sho
 def test_a_language_with_a_measured_short_rate_gets_a_smaller_word_budget_than_the_narrators_rate():
     assert V._wpm("ar") == 118 and V._wpm("en") == ai_config.host.words_per_minute["en"]
     assert V.word_budget("ar")[1] < 21
+
+
+def test_a_finished_short_becomes_the_clip_the_studio_plays_and_publishes(db_session, tmp_path, monkeypatch):
+    from app.shortform import studio_clip
+    from test_shorts_production import _job
+
+    job = _job(db_session, tmp_path)
+    candidate = ShortCandidate(case_id=job.case_id, film_job_id=job.id, stable_key="a", status="selected", source_start_seconds=5.0)
+    db_session.add(candidate)
+    db_session.flush()
+    video = tmp_path / "short.mp4"
+    video.write_bytes(b"x" * 10)
+    monkeypatch.setattr(studio_clip.storage, "resolve", lambda path: video)
+    monkeypatch.setattr(studio_clip, "_seconds", lambda path: 10.5)
+    script = pipeline.ShortFormScript(concept_id=1, candidate_id=candidate.id, language="en", hook="A hook", body="A body.", cta=V.invitation("en"), target_duration=11, caption_text="", captions_json="[]", content_hash="x", audit_json="{}")
+    db_session.add(script)
+    db_session.flush()
+    render = pipeline.RenderedShort(case_id=job.case_id, candidate_id=candidate.id, film_job_id=job.id, language="en", status="done", script_id=script.id, video_path="shorts/a.mp4")
+    db_session.add(render)
+    db_session.commit()
+    clip = studio_clip.sync(db_session, render)
+    assert clip.clip_key == "C1" and clip.status == "valid" and json.loads(clip.media_json)["video"]["seconds"] == 10.5
+    assert json.loads(clip.script_json)["narration"] == f"A hook A body. {V.invitation('en')}"
+    assert studio_clip.sync(db_session, render).id == clip.id          # the same Short is not made a clip twice
+    script.body = "A new body."
+    db_session.commit()
+    assert studio_clip.sync(db_session, render).version == 2
