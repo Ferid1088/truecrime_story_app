@@ -14,6 +14,9 @@ WHAT YOU RECEIVE (one JSON object)
 HOW YOUR ANSWER IS USED
 The hook is spoken first, then a pause, the body, a pause and the invitation. The code rejects your answer when the hook or the body is empty, is in another language, fails the language-quality limits, has more hook words than allowed, or when the estimated length is outside 10 to 12 seconds. Then the voice is made and its real length is measured; outside 10 to 12 seconds you are asked again. Subtitles are made by the code from the spoken words.
 
+OWNER RULE, ABOVE ALL (the same rule as for every title and cover text)
+Hook and body are about the erotic, sexual or betrayal side of THIS case (the affair, the forbidden desire, the secret relationship, the infidelity, the seduction, the jealousy) and put it at the centre, in a paranoid, unsettling tone a viewer understands at first glance, choosing the part of the gripping moment where the story holds that side. Never invent an affair, an act, a motive or a person; never sexualise a victim or eroticise violence; no spoiler of the outcome.
+
 CRAFT
 - Hook: ONE statement in one breath, concrete (a person, an object, a time, a sound), unsettling, and it opens a question the viewer wants answered. Never a greeting, never "today", never a theme, never "what if I told you". No digits: write numbers as words.
 - Body: two or three short sentences, spoken not written, about the gripping moment that is on screen: what happens, what does not add up, what is at stake. Paranoid, tense, human; the betrayal, the secret or the desire behind the facts when the story holds them. End on the open question or the unsettling detail, never on a summary and never on an announcement.
