@@ -154,7 +154,7 @@ def test_a_script_that_does_not_fit_the_short_is_given_back_to_the_writer_with_t
     monkeypatch.setattr(pipeline.H, "hook_at", lambda db, case, index: "The log fixed the last known time")
 
     class Writer:
-        call_counts = {"shorts.write": 0, "shorts.audit": 0}
+        call_counts = {"shorts.write": 0}
 
         def __init__(self):
             self.asked = []
@@ -192,3 +192,8 @@ def test_a_voice_that_is_too_long_comes_back_to_the_writer_with_the_words_it_sho
     with pytest.raises(pipeline.ShortFeedback) as refused:
         pipeline._voice_script(db_session, job, candidate, script)
     assert "30 words and take 10.0 s" in refused.value.problems[0] and "write 21 words in all" in refused.value.problems[0]
+
+
+def test_a_language_with_a_measured_short_rate_gets_a_smaller_word_budget_than_the_narrators_rate():
+    assert V._wpm("ar") == 118 and V._wpm("en") == ai_config.host.words_per_minute["en"]
+    assert V.word_budget("ar")[1] < 21

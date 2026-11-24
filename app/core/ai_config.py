@@ -4825,6 +4825,7 @@ class ShortFormVoicedConfig(BaseModel):
     music_fade_seconds: float = Field(default=0.6, ge=0, le=3)
     caption_words: int = Field(default=4, ge=1, le=10)
     caption_chars: int = Field(default=30, ge=8, le=42)
+    words_per_minute: dict[str, int] = {}                                    # measured speaking rate of the Short's voice where it differs from host.words_per_minute
     invitation: dict[str, str] = {}                                          # "click the link, and I will tell you the whole story" in each language's own manner
 
 class ShortFormConfig(BaseModel):

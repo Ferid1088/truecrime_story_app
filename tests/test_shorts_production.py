@@ -268,7 +268,6 @@ def test_provider_adapter_counter_and_native_language_payload(db_session, tmp_pa
     result = pipeline.produce_for_job(db_session, job, adapter=adapter)
 
     assert result["status"] == "completed"
-    assert adapter.call_counts["shorts.write"] == adapter.call_counts["shorts.audit"]
     assert adapter.call_counts["shorts.write"] == result["renders"]
     scripts = db_session.query(pipeline.ShortFormScript).filter(
         pipeline.ShortFormScript.language == "de").all()
@@ -355,9 +354,8 @@ class _RecordedProvider:
 
     name = "recorded-provider"
 
-    def __init__(self, writer, auditor, *, cost=0.01):
+    def __init__(self, writer, *, cost=0.01):
         self.writer = writer
-        self.auditor = auditor
         self.cost = cost
         self.calls = []
 
@@ -372,7 +370,7 @@ class _RecordedProvider:
 
     async def generate_structured(self, role, system, user, images=None):
         self.calls.append(role)
-        payload = self.writer if role == "chapter_writer" else self.auditor
+        payload = self.writer
         return payload, GenerationResult(
             text=json.dumps(payload), model="recorded-model", provider=self.name,
             input_tokens=100, output_tokens=50, total_tokens=150, cost_usd=self.cost,
@@ -408,7 +406,7 @@ def _recorded_queue_row(db_session, tmp_path, provider, monkeypatch, *, cap=None
 
 
 def test_recorded_provider_empty_answer_is_failed_with_persisted_reason(db_session, tmp_path, monkeypatch):
-    provider = _RecordedProvider({}, {"approved": True})
+    provider = _RecordedProvider({})
     _, row, result = _recorded_queue_row(db_session, tmp_path, provider, monkeypatch, language="en")
     assert result["status"] == row.status == "failed"
     assert "incomplete" in row.error
@@ -423,7 +421,7 @@ def test_recorded_provider_wrong_language_is_failed_with_persisted_reason(db_ses
         "cta": "Watch the full story.",
         "captions": [{"start": 0.1, "end": 4.0, "text": "The evidence shows the final timeline."}],
     }
-    provider = _RecordedProvider(writer, {"approved": True})
+    provider = _RecordedProvider(writer)
     job, row, result = _recorded_queue_row(db_session, tmp_path, provider, monkeypatch)
     assert result["status"] == row.status == "failed"
     assert "requested language de" in row.error
@@ -433,7 +431,7 @@ def test_recorded_provider_wrong_language_is_failed_with_persisted_reason(db_ses
 def test_recorded_provider_over_length_answer_is_failed_with_persisted_reason(db_session, tmp_path, monkeypatch):
     body = " ".join(["evidence"] * 106)
     writer = {"hook": "What happened next?", "body": body}
-    provider = _RecordedProvider(writer, {"approved": True})
+    provider = _RecordedProvider(writer)
     _, row, result = _recorded_queue_row(
         db_session, tmp_path, provider, monkeypatch, language="en"
     )
@@ -448,14 +446,14 @@ def test_provider_cost_cap_skips_short_without_blocking_long_film(db_session, tm
         "cta": "Watch the full story.",
         "captions": [{"start": 0.1, "end": 4.0, "text": "The evidence shows the final timeline."}],
     }
-    provider = _RecordedProvider(writer, {"approved": True}, cost=0.01)
+    provider = _RecordedProvider(writer, cost=0.01)
     job, row, result = _recorded_queue_row(
-        db_session, tmp_path, provider, monkeypatch, cap=0.015, language="en"
+        db_session, tmp_path, provider, monkeypatch, cap=0.005, language="en"
     )
     assert result["status"] == row.status == "skipped", row.error
     assert "cost cap reached" in row.error
-    assert row.provider_cost_usd == pytest.approx(0.02)
-    assert row.provider_call_count == 2
+    assert row.provider_cost_usd == pytest.approx(0.01)
+    assert row.provider_call_count == 1
     assert job.status == "completed"
     assert db_session.query(pipeline.RenderedShort).filter_by(film_job_id=job.id, status="done").count() == 0
 

@@ -9,10 +9,10 @@ WHAT YOU RECEIVE (one JSON object)
 - "words": [min, max]: the words the hook and the body together have, counted together. The Short must be 10 to 12 seconds with the invitation, so stay inside this range.
 - "window_narration": the words the film speaks in the stretch that is shown (when present). It is the gripping moment itself: build the body from what it tells, in new, shorter words written for this Short.
 - "spoken_text": the film's own narration in this language, the only source of truth. "claims" and "allowed_reveals": what may be stated and revealed.
-- On a repeat call: "previous" (your last answer) and "problems": for example the real length of the voice (too long or too short) or what the auditor refused. Fix exactly that.
+- On a repeat call: "previous" (your last answer) and "problems": for example the real length of the voice (too long or too short) or how many words to write. Fix exactly that.
 
 HOW YOUR ANSWER IS USED
-The hook is spoken first, then a pause, the body, a pause and the invitation. The code rejects your answer when the hook or the body is empty, is in another language, fails the language-quality limits, has more hook words than allowed, or when the estimated length is outside 10 to 12 seconds. Then the voice is made and its real length is measured; outside 10 to 12 seconds you are asked again. An independent auditor checks the text against spoken_text and claims. Subtitles are made by the code from the spoken words.
+The hook is spoken first, then a pause, the body, a pause and the invitation. The code rejects your answer when the hook or the body is empty, is in another language, fails the language-quality limits, has more hook words than allowed, or when the estimated length is outside 10 to 12 seconds. Then the voice is made and its real length is measured; outside 10 to 12 seconds you are asked again. Subtitles are made by the code from the spoken words.
 
 CRAFT
 - Hook: ONE statement in one breath, concrete (a person, an object, a time, a sound), unsettling, and it opens a question the viewer wants answered. Never a greeting, never "today", never a theme, never "what if I told you". No digits: write numbers as words.

@@ -17,7 +17,6 @@ from app.documentary import opening_block as OB
 from app.documentary import opening_media as OM
 from app.documentary import storage
 from app.shortform import clip_music as CMU
-from app.shortform import clips as C
 from app.shortform.clip_video import caption_word
 
 PARTS = ("hook", "body", "cta")
@@ -46,15 +45,20 @@ def invitation(language: str) -> str:
 
 def _seconds(text: str, language: str) -> float:
     """The estimated time the narrator needs for a text: the words at the language's speaking rate, divided by the local speed the voice is made faster at."""
-    return C.narration_seconds(text, language) / OB.post_speed_for(language)
+    return round(len(str(text or "").split()) / (_wpm(language) / 60), 1) / OB.post_speed_for(language)
+
+
+def _wpm(language: str) -> float:
+    """The speaking rate of the Short's voice: the measured rate of the language where one is set, else the narrator's rate."""
+    own, host = ai_config.short_form.voiced.words_per_minute, ai_config.host.words_per_minute
+    return own.get(language) or host.get(language, host["en"])
 
 
 def word_budget(language: str) -> tuple[int, int]:
     """The words the hook and the body together may have so that the Short (hook, body, invitation, two pauses, the tail) is about its target length: from the language's speaking rate."""
     cfg, prod = ai_config.short_form.voiced, ai_config.short_form.production
     left = prod.target_seconds - cfg.tail_seconds - 2 * cfg.gap_seconds - _seconds(invitation(language), language)
-    wpm = ai_config.host.words_per_minute
-    per_second = wpm.get(language, wpm["en"]) / 60
+    per_second = _wpm(language) / 60
     return max(4, round(left * per_second * OB.post_speed_for(language) * 0.92)), max(5, round(left * per_second * OB.post_speed_for(language) * 1.04))
 
 

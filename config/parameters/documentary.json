@@ -1022,6 +1022,9 @@
       "music_fade_seconds": 0.6,
       "caption_words": 4,
       "caption_chars": 30,
+      "words_per_minute": {
+        "ar": 118
+      },
       "invitation": {
         "en": "Click the link, and I'll tell you the whole story.",
         "fa": "روی لینک کلیک کن تا داستان کامل رو واست تعریف کنم.",

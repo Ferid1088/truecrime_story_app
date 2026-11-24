@@ -84,7 +84,7 @@ class RecordedE2EGenerationProvider(GenerationProvider):
                      "cta": cta,
                      "captions": [{"start": 0.1, "end": min(float(payload.get("target_duration") or 8) - 0.1, 4.0),
                                    "text": spoken[:42]}], "language": language_code}, self._result(role))
-        if role in {"shorts.audit", "chapter_auditor"}:
+        if role in {"chapter_auditor"}:
             return ({"approved": True, "reasons": []}, self._result(role))
         return ({}, self._result(role))
 

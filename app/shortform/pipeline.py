@@ -58,10 +58,6 @@ log = logging.getLogger(__name__)
 SHORT_QUEUE_LEASE_SECONDS = 120
 
 
-class ShortsAuditRejected(RuntimeError):
-    pass
-
-
 class ShortsCostCapReached(RuntimeError):
     pass
 
@@ -363,7 +359,7 @@ def _index_of(db: Session, job: DocumentaryJob, candidate: ShortCandidate) -> in
 def _write_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
                   language: str, adapter: ShortsTextAdapter,
                   on_provider_result=None, feedback: ShortFeedback | None = None) -> tuple[ShortFormScript, dict]:
-    """The words of one Short in its language (the native writer, then the independent auditor): the hook of the Short's place in the film (the opening director's hook, written
+    """The words of one Short in its language (the native writer): the hook of the Short's place in the film (the opening director's hook, written
     again in the language), a body about the stretch of the film that is shown, and the channel's invitation to the full story. The estimated length must fit the Short."""
     spoken_text = _spoken_text(db, job, language)
     if not spoken_text.strip():
@@ -406,19 +402,13 @@ def _write_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
         problems.append(f"hook and body would make a Short of about {guess} s; it must be {prod.min_seconds} to {prod.max_seconds} s: write {V.word_budget(language)[0]} to {V.word_budget(language)[1]} words in all")
     if problems:
         raise ShortFeedback(problems, {"hook": hook, "body": body})
-    audit, audit_result = adapter.audit(db, job.case_id, {**writer_payload, "draft": {"hook": hook, "body": body, "cta": cta}})
-    if on_provider_result is not None:
-        on_provider_result(audit_result)
-    if not bool(audit.get("approved", audit.get("ok", False))):
-        reasons = "; ".join(str(reason) for reason in (audit.get("reasons") or ["auditor rejected script"]))
-        raise ShortsAuditRejected(reasons[:500])
     payload = {"candidate": candidate.id, "language": language, "hook": hook, "body": body, "cta": cta, "spoken_text_hash": _hash(spoken_text)}
     digest = _hash(payload)
     existing = (db.query(ShortFormScript)
                 .filter(ShortFormScript.candidate_id == candidate.id,
                         ShortFormScript.language == language)
                 .order_by(ShortFormScript.id.desc()).first())
-    audit_note = _json({"passed": True, "writer_adapter": type(adapter).__name__, "auditor_adapter": type(adapter).__name__})
+    audit_note = _json({"writer_adapter": type(adapter).__name__})
     if existing is None:
         # Existing legacy schema requires concept_id.  A production candidate
         # has no legacy concept row, so create a linked compatibility concept.
@@ -771,7 +761,7 @@ def _process_short_job(db: Session, queue: ShortProductionJob, *, adapter: Short
                 break
     if script is None:
         render.status = "skipped" if isinstance(
-            last_error, (ShortsAuditRejected, ShortsCostCapReached)
+            last_error, ShortsCostCapReached
         ) else "failed"
         render.error = f"{type(last_error).__name__}: {last_error}"[:1000]
         queue.status, queue.error = render.status, render.error

@@ -1,4 +1,4 @@
-"""Provider-backed Shorts writer/auditor boundary.
+"""Provider-backed Shorts writer boundary.
 
 The pipeline depends on this small adapter rather than a concrete provider.
 Tests inject ``MockShortsTextAdapter`` and can inspect its per-stage call
@@ -25,7 +25,6 @@ class ShortsTextAdapter(Protocol):
     call_counts: dict[str, int]
 
     def write(self, db: Session, case_id: int, payload: dict) -> tuple[dict, GenerationResult | None]: ...
-    def audit(self, db: Session, case_id: int, payload: dict) -> tuple[dict, GenerationResult | None]: ...
 
 
 def _sync(awaitable):
@@ -56,7 +55,7 @@ class ProviderShortsTextAdapter:
 
     def __init__(self, provider=None):
         self.provider = provider or get_generation_provider()
-        self.call_counts = {"shorts.write": 0, "shorts.audit": 0}
+        self.call_counts = {"shorts.write": 0}
 
     def write(self, db: Session, case_id: int, payload: dict):
         self.call_counts["shorts.write"] += 1
@@ -75,30 +74,12 @@ class ProviderShortsTextAdapter:
         raw, result = _sync(call())
         return raw if isinstance(raw, dict) else {}, result
 
-    def audit(self, db: Session, case_id: int, payload: dict):
-        self.call_counts["shorts.audit"] += 1
-
-        async def call():
-            with track_run(db, case_id, "Shorts Auditor", input_summary=payload["language"]):
-                raw, result = await run_agent("shorts.audit", self.provider,
-                                              json.dumps(payload, ensure_ascii=False))
-                run = db.query(AgentRun).filter(
-                    AgentRun.case_id == case_id, AgentRun.agent_name == "Shorts Auditor",
-                ).order_by(AgentRun.id.desc()).first()
-                if run and result is not None:
-                    stamp_run(run, result, "chapter_auditor")
-                return raw, result
-
-        raw, result = _sync(call())
-        return raw if isinstance(raw, dict) else {}, result
-
 
 class MockShortsTextAdapter:
     """Offline producer used only by tests and disposable E2E fixtures."""
 
-    def __init__(self, *, reject: bool = False):
-        self.reject = reject
-        self.call_counts = {"shorts.write": 0, "shorts.audit": 0}
+    def __init__(self):
+        self.call_counts = {"shorts.write": 0}
 
     def write(self, db: Session, case_id: int, payload: dict):
         self.call_counts["shorts.write"] += 1
@@ -106,7 +87,3 @@ class MockShortsTextAdapter:
         words = (payload["window_narration"] if payload.get("window_narration") else payload["spoken_text"]).split()
         body = " ".join((words * 3)[:max(low, min(high, 14)) - len(payload["hook_seed"].split())])
         return {"hook": payload["hook_seed"], "body": body}, None
-
-    def audit(self, db: Session, case_id: int, payload: dict):
-        self.call_counts["shorts.audit"] += 1
-        return {"approved": not self.reject, "reasons": ["mock rejection"] if self.reject else []}, None
