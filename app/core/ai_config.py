@@ -4775,7 +4775,7 @@ class ShortFormProductionConfig(BaseModel):
 
     min_count: int = Field(default=3, ge=1, le=20)
     max_count: int = Field(default=5, ge=1, le=20)
-    target_count: int = Field(default=4, ge=1, le=20)
+    target_count: int = Field(default=5, ge=1, le=20)
     min_seconds: int = Field(default=20, ge=1, le=60)
     max_seconds: int = Field(default=60, ge=1, le=60)
     target_seconds: int = Field(default=35, ge=1, le=60)
