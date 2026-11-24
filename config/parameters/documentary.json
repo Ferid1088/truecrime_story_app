@@ -1036,6 +1036,7 @@
         "pt": "Clique no link e eu te conto a história completa.",
         "tr": "Linke tıkla, hikâyenin tamamını sana anlatayım."
       },
+      "picture_min_count": 3,
       "picture_seconds": 3.2,
       "zoom": 0.12,
       "dim": 0.06,

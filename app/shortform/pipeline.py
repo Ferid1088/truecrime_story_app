@@ -458,7 +458,7 @@ def _women_pictures(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
     for other in db.query(RenderedShort).filter(RenderedShort.film_job_id == job.id, RenderedShort.language == language, RenderedShort.candidate_id != candidate.id, RenderedShort.status == "done"):
         used.update(p["asset_id"] for p in json.loads(other.files_json or "{}").get("pictures") or [])
     count = max(2, math.ceil(seconds / ai_config.short_form.voiced.picture_seconds))
-    return _sync(SP.with_women(db, db.get(Case, job.case_id), count, used))
+    return _sync(SP.with_women(db, db.get(Case, job.case_id), count, used, ai_config.short_form.voiced.picture_min_count))
 
 
 def _cues_for(db: Session, film: Video | None, candidate: ShortCandidate) -> list[dict] | None:

@@ -2721,9 +2721,9 @@ class AutopilotConfig(BaseModel):
     # A paid phase call (research, texts, titles) is tried at most this often per run; after
     # that the owner decides, the autopilot does not keep paying for the same failure.
     max_attempts_per_phase: int = Field(ge=1)
-    # A film in one of these languages counts as finished only after the owner approved its render; English is
-    # always one of them (the other languages start only after it). A language's own review never holds another one back.
-    owner_approval_languages: list[str] = ["en"]
+    # A film in one of these languages counts as finished only after the owner approved its render. A language's own review never holds
+    # another one back. English is not one of them (owner decision 2026-11-25: the rendered English film needs no owner review).
+    owner_approval_languages: list[str] = ["fa"]
     render_profile: Literal["preview", "publish"]
     schedule: AutopilotScheduleConfig
 
@@ -4825,6 +4825,7 @@ class ShortFormVoicedConfig(BaseModel):
     music_fade_seconds: float = Field(default=0.6, ge=0, le=3)
     caption_words: int = Field(default=4, ge=1, le=10)
     caption_chars: int = Field(default=30, ge=8, le=42)
+    picture_min_count: int = Field(default=3, ge=2, le=10)                   # fewest distinct pictures a Short needs; with fewer than the length asks for, each stays longer
     picture_seconds: float = Field(default=3.2, gt=0.5, le=10)               # how long one approved picture stays on screen
     zoom: float = Field(default=0.12, ge=0, le=0.5)                          # the slow push-in on each picture (share of its size over its time on screen)
     dim: float = Field(default=0.14, ge=0, le=0.6)                           # the pictures are a little darker, as in the film's opening

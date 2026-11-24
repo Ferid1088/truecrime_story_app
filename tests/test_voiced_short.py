@@ -286,3 +286,4 @@ def test_only_photographs_with_a_womans_face_are_chosen_and_too_few_is_an_error(
     assert [c["asset_id"] for c in chosen] == [3, 2]                     # the one with a located face first; the man's and the empty one never
     with pytest.raises(SP.NoWomenPictures, match="only 2 approved photographs"):
         asyncio.run(SP.with_women(db_session, case, 3))
+    assert len(asyncio.run(SP.with_women(db_session, case, 6, minimum=2))) == 2           # fewer than the length asks for is enough above the minimum: each stays longer
