@@ -24,6 +24,21 @@
       18,
       22,
       28
-    ]
+    ],
+    "signoff": {
+      "enabled": true,
+      "gap_seconds": 0.8,
+      "texts": {
+        "en": "If you liked it, follow me and give the video a like. I'm Fereidun, and I'll see you in the next video.",
+        "de": "Wenn es dir gefallen hat, folge mir und lass ein Like da. Ich bin Fereidun, und wir sehen uns im nächsten Video.",
+        "fa": "اگه خوشت اومد، منو فالو کن و لایک کن. من فریدون هستم و تو ویدیوی بعدی می‌بینمت.",
+        "ar": "إذا أعجبك الفيديو، تابعني وضع إعجابك. أنا فريدون، وأراك في الفيديو القادم.",
+        "es": "Si te ha gustado, sígueme y dale a me gusta. Soy Fereidun, y nos vemos en el próximo vídeo.",
+        "it": "Se ti è piaciuto, seguimi e metti un like. Sono Fereidun, e ci vediamo nel prossimo video.",
+        "fr": "Si ça t'a plu, suis-moi et mets un like. Moi, c'est Fereidun, et on se retrouve dans la prochaine vidéo.",
+        "pt": "Se você gostou, me segue e deixa o seu like. Eu sou o Fereidun, e a gente se vê no próximo vídeo.",
+        "tr": "Beğendiysen beni takip et ve videoyu beğen. Ben Fereidun, bir sonraki videoda görüşürüz."
+      }
+    }
   }
 }

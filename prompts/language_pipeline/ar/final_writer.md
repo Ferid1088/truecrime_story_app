@@ -25,6 +25,9 @@ Keep an episode because it contributes to the story; do not spend a paragraph ex
 
 {style_guide}
 
+THE CLOSING
+The last paragraph of the last act is the film's conclusion, spoken by the narrator and never by a host. It is two or three short sentences, about ten seconds of speech in this language (never more than twelve seconds), that say what the case leaves standing: what is established and what stays open. It adds no new fact, no moral, no question to the viewer, no call to act and no farewell. It follows the plan's ending_strategy and counts inside the last act's word target.
+
 ACT LENGTHS
 Use act_word_targets and last_version_word_counts when supplied. Aim to keep every act within the supplied 15 percent tolerance and the whole script within the total range.
 An act at or below target is not protected from editing. Remove or merge a repetitive passage first, then address any remaining shortfall with relevant material already present in the master. Do not reinsert the paragraph you correctly removed or append padding after the conclusion. Check the combined script against the total range as well as the act targets; meeting each act's tolerance does not by itself guarantee the total minimum. First develop useful master material that belongs in the act. If none remains, leave the clean version for the application's existing length check rather than pretending the constraint was met.

@@ -152,7 +152,9 @@ def asset(review, rights="editorial_review_required", approved_by=None) -> Visua
     Image.new("RGB", (900, 1100), (150, 140, 130)).save(path)
     row = VisualAsset(case_id=review.case.id, asset_code=f"VIS_T{uuid.uuid4().hex[:6]}", asset_type="image", entities_json="[]", asset_role="portrait", story_functions_json="[]", provider="test",
                       rights_status=rights, verification_status="verified", reveals_json="[]", has_original_audio=False, human_override=False, local_path=str(path), width=900, height=1100,
-                      editorial_approved_by=approved_by)
+                      editorial_approved_by=approved_by, sha256=uuid.uuid4().hex,
+                      spec_json="{}")
+    row.spec_json = json.dumps({"cover_face": {"faces": 1, "face_is": "female", "female_faces": 1, "box": None, "ok": True, "why": "one woman", "sha": row.sha256}})          # the owner's face rule is met unless a test says otherwise
     review.db.add(row)
     review.db.commit()
     return row
@@ -629,3 +631,30 @@ def test_a_host_pushed_against_the_side_is_reported_and_one_inside_the_picture_i
 def test_the_standard_layouts_keep_the_standing_host_inside_the_square_and_the_feed(assets):
     out = make(assets, subject="Name")
     assert not any("cut by the edge" in p for name in ("feed", "grid") for p in out[name]["problems"])
+
+
+def test_a_photograph_that_does_not_show_exactly_one_female_face_is_never_put_on_a_cover(review, monkeypatch):
+    monkeypatch.setattr(T, "problems_of", lambda *a, **k: [])
+    crowd = asset(review, approved_by="owner")
+    crowd.spec_json = json.dumps({"cover_face": {"faces": 2, "face_is": "female", "female_faces": 2, "box": None, "ok": False, "why": "two faces", "sha": crowd.sha256}})
+    review.db.commit()
+    candidates(monkeypatch, person(crowd))
+    with pytest.raises(V.VariantError) as caught:
+        V.render(review.db, review.case, "en", "C1", shapes=["reel"])
+    assert caught.value.reason == "photo_rule"
+    unchecked = asset(review, approved_by="owner")
+    unchecked.spec_json = "{}"
+    review.db.commit()
+    candidates(monkeypatch, person(unchecked))
+    with pytest.raises(V.VariantError, match="exactly one face"):
+        V.render(review.db, review.case, "en", "C1", shapes=["reel"])
+
+
+def test_a_photograph_that_breaks_the_face_rule_is_used_only_when_the_owner_chose_it(review, monkeypatch):
+    monkeypatch.setattr(T, "problems_of", lambda *a, **k: [])
+    family = asset(review, approved_by="owner")
+    family.spec_json = json.dumps({"cover_face": {"faces": 3, "face_is": "unclear", "female_faces": 1, "box": None, "ok": False, "why": "a family", "sha": family.sha256}})
+    review.db.commit()
+    candidates(monkeypatch, person(family))
+    made = V.render(review.db, review.case, "en", "C1", shapes=["reel"], photo_asset_id=family.id, face_override=True)[0]
+    assert made.photo_asset_id == family.id

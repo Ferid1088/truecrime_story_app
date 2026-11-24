@@ -108,7 +108,7 @@ def _fake_library(monkeypatch, track_file, fail=False):
     return calls, booked
 
 
-def test_the_script_gets_an_outro_shot_the_new_length_and_the_new_audio(tmp_path, db_session, monkeypatch):
+def _script_for_apply(tmp_path, db_session, monkeypatch):
     base, track = tmp_path / "film.wav", tmp_path / "closing.wav"
     tone(base, 12, 220); tone(track, 20, 440)
     db_session.query(MusicTrack).filter_by(track_code=ai_config.outro_settings().music.track_code).delete()
@@ -117,11 +117,63 @@ def test_the_script_gets_an_outro_shot_the_new_length_and_the_new_audio(tmp_path
     monkeypatch.setattr("app.documentary.storage.production_dir", lambda case, language: tmp_path)
     script = {"duration": 12.0, "audio": {"path": str(base)}, "shots": [{"kind": "video", "start": 6.0, "end": 12.0}],
               "host": [{"position": "final", "start": 6.0, "end": 12.0}], "music": []}
+    return script, booked
+
+
+def test_the_script_gets_an_outro_shot_the_new_length_and_the_new_audio(tmp_path, db_session, monkeypatch):
+    script, booked = _script_for_apply(tmp_path, db_session, monkeypatch)
+    monkeypatch.setattr(ai_config.outro_settings().signoff, "enabled", False)
     done = asyncio.run(REAL_APPLY(db_session, script, 1, "en", 7))
     assert done["duration"] == 42.0 and done["shots"][-1]["kind"] == "outro" and done["shots"][-1]["start"] == 12.0 and done["shots"][-1]["end"] == 42.0
     assert done["audio"]["outro"] is True and done["music"][-1]["start"] == 7.0 and done["music"][-1]["role"] == "outro"
     assert done["outro"] == {"start": 12.0, "seconds": 30.0, "music_start": 7.0}
     assert done["music"][-1]["track_code"] == "outro-deep-thinking (made now)" and booked == [("outro-deep-thinking", 1)], "paid once, booked to the case"
+
+
+def test_the_narrators_goodbye_comes_after_the_closing_and_the_music_starts_before_its_end(tmp_path, db_session, monkeypatch):
+    script, _ = _script_for_apply(tmp_path, db_session, monkeypatch)
+    spoken = tmp_path / "goodbye.wav"
+    tone(spoken, 5, 880)
+
+    async def goodbye(db, case_id, language, narration):
+        return spoken, 5.0, "See you."
+
+    monkeypatch.setattr(OUTRO, "signoff_voice", goodbye)
+    done = asyncio.run(REAL_APPLY(db_session, script, 1, "en", 7))
+    gap = ai_config.outro_settings().signoff.gap_seconds
+    assert done["outro"]["signoff"] == {"start": round(12.0 + gap, 3), "seconds": 5.0, "text": "See you."}
+    assert done["duration"] == round(12.0 + gap + 5.0 + 30.0, 3), "the film ends 30 s after the goodbye"
+    assert done["music"][-1]["start"] == round(12.0 + gap + 5.0 - 5.0, 3), "the music starts under the end of the goodbye"
+    assert done["shots"][-1]["start"] == 12.0, "the closing shot starts where the narrator ends"
+    heard = samples(storage_path(done["audio"]["path"]))
+    said = heard[int((12.0 + gap + 0.5) * RATE):int((12.0 + gap + 4.5) * RATE)]
+    assert rms_db(said) > -12, "the goodbye is in the film's audio"
+    assert rms_db(heard[int(12.1 * RATE):int((12.0 + gap - 0.1) * RATE)]) < -40, "silence between the closing and the goodbye"
+
+
+def storage_path(path):
+    from app.documentary import storage
+
+    return storage.resolve(path)
+
+
+def test_the_goodbye_exists_in_the_language_of_every_film_and_a_missing_text_stops_the_run(tmp_path, db_session, monkeypatch):
+    texts = ai_config.outro_settings().signoff.texts
+    assert set(ai_config.documentary.languages) <= set(texts), "all nine languages have the owner's line"
+    assert all("Fereidun" in t or "فریدون" in t or "فريدون" in t for t in texts.values())
+    monkeypatch.setitem(texts, "xx", "")
+    with pytest.raises(OUTRO.OutroError, match="no text in outro.signoff.texts"):
+        asyncio.run(OUTRO.signoff_voice(db_session, 1, "xx", tmp_path / "n.wav"))
+
+
+def test_a_voice_laid_into_the_mix_leaves_the_narration_and_the_music_as_they_were(tmp_path):
+    base, track, spoken, out = tmp_path / "film.wav", tmp_path / "bed.wav", tmp_path / "say.wav", tmp_path / "out.wav"
+    tone(base, 20, 220, 0.5); tone(track, 20, 440, 0.5); tone(spoken, 4, 880, 0.5)
+    assert subprocess.run(OUTRO.mix_command(base, track, out, 25.0, 55.0, (spoken, 21.0)), capture_output=True).returncode == 0
+    x = samples(out)
+    assert abs(len(x) / RATE - 55.0) < 0.1
+    assert np.allclose(x[:int(19 * RATE)], samples(base)[:int(19 * RATE)], atol=1e-4), "before the goodbye nothing changed"
+    assert rms_db(x[int(21.5 * RATE):int(24.5 * RATE)]) > -10, "the goodbye is there"
 
 
 def test_the_closing_track_is_made_once_kept_out_of_the_directors_choices_and_the_same_for_every_language(tmp_path, db_session, monkeypatch):
@@ -227,6 +279,7 @@ def test_the_outro_shot_is_numbered_like_every_shot_so_the_critique_can_describe
     base, track = tmp_path / "film.wav", tmp_path / "closing.wav"
     tone(base, 12, 220); tone(track, 20, 440)
     _fake_library(monkeypatch, track)
+    monkeypatch.setattr(ai_config.outro_settings().signoff, "enabled", False)
     monkeypatch.setattr("app.documentary.storage.production_dir", lambda case, language: tmp_path)
     shots = [{"kind": "image", "index": 0, "start": 0.0, "end": 6.0, "beat_id": "B01", "asset_id": None},
              {"kind": "video", "index": 1, "start": 6.0, "end": 12.0, "beat_id": "B02", "asset_id": None}]

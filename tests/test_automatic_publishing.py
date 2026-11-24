@@ -101,7 +101,7 @@ def test_a_refusal_of_any_publisher_is_recorded_once_and_the_next_publication_st
     assert rows[("facebook", "C1")].id in ok
     from app.db.models import PolicyEvent
 
-    blocked = [e for e in db_session.query(PolicyEvent).all() if "automatic_blocked" in (e.decision or "") or "film_first" in (e.detail or "")]
+    blocked = [e for e in db_session.query(PolicyEvent).all() if "automatic_blocked" in (e.decision or "") or "film_first" in (e.reason or "")]
     assert len(blocked) >= 1
 
 

@@ -5,8 +5,10 @@ generated, nothing is paid. The film's audio gets a new file with the music mixe
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
+import re
 import subprocess
 from pathlib import Path
 
@@ -124,9 +126,11 @@ def repeats_needed(track_seconds: float, total: float) -> tuple[int, float]:
     return n, fade
 
 
-def mix_command(base: Path, music: Path, out: Path, speech_end: float, new_duration: float) -> list[str]:
+def mix_command(base: Path, music: Path, out: Path, speech_end: float, new_duration: float,
+                voice: tuple[Path, float] | None = None) -> list[str]:
     """ffmpeg: the film's audio padded to its new length (its own sample rate and channels, untouched), the music looped, brought to that
-    format, shaped by the envelope and laid in at `speech_end - lead`."""
+    format, shaped by the envelope and laid in at `speech_end - lead`; `voice` (file, start second) is the spoken goodbye laid over the pad
+    at its start. `speech_end` is where the last voice ends (the goodbye when there is one)."""
     cfg = ai_config.outro_settings()
     rate, layout = audio_format(base)
     start = max(speech_end - cfg.lead_seconds, 0.0)
@@ -141,10 +145,61 @@ def mix_command(base: Path, music: Path, out: Path, speech_end: float, new_durat
         joined = f"[c{n}]"
     graph = (f"[0:a]apad=whole_dur={new_duration:.3f}[b];" + "".join(c + ";" for c in chain) +
              f"{joined}aformat=channel_layouts={layout},aresample={rate},atrim=0:{total:.3f},asetpts=PTS-STARTPTS,"
-             f"volume='{expression(lead, total)}':eval=frame,adelay={delay}|{delay}[m];"
-             f"[b][m]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,atrim=0:{new_duration:.3f}[a]")
+             f"volume='{expression(lead, total)}':eval=frame,adelay={delay}|{delay}[m];")
     inputs = [item for _ in range(copies) for item in ("-i", str(music))]
+    if voice is None:
+        graph += f"[b][m]amix=inputs=2:normalize=0:duration=first:dropout_transition=0,atrim=0:{new_duration:.3f}[a]"
+    else:
+        said, said_at = voice
+        said_delay = round(said_at * 1000)
+        graph += (f"[{copies + 1}:a]aformat=channel_layouts={layout},aresample={rate},adelay={said_delay}|{said_delay}[v];"
+                  f"[b][m][v]amix=inputs=3:normalize=0:duration=first:dropout_transition=0,atrim=0:{new_duration:.3f}[a]")
+        inputs += ["-i", str(said)]
     return [ffmpeg_bin(), "-y", "-v", "error", "-i", str(base), *inputs, "-filter_complex", graph, "-map", "[a]", "-c:a", "pcm_s16le", str(out)]
+
+
+def integrated_lufs(path: Path) -> float:
+    """The integrated loudness of an audio file (EBU R128)."""
+    run = subprocess.run([ffmpeg_bin(), "-hide_banner", "-nostats", "-i", str(path), "-af", "ebur128=framelog=quiet", "-f", "null", "-"],
+                         capture_output=True, text=True)
+    found = re.findall(r"I:\s+(-?\d+(?:\.\d+)?) LUFS", run.stderr)
+    if not found:
+        raise OutroError(f"the loudness of {path.name} could not be measured: {run.stderr[-200:]}")
+    return float(found[-1])
+
+
+async def signoff_voice(db: Session, case_id: int, language: str, narration: Path) -> tuple[Path, float, str]:
+    """The owner's goodbye line in the narrator's voice of the language, in the narration's default style, at the loudness of the film's own narration.
+    Made once per text, voice and settings and kept next to the film's audio; a language without a text or a voice is an error, never silence."""
+    from app.documentary import host_scenes as HS
+    from app.documentary.voice_render import VoiceRenderer
+
+    texts = ai_config.outro_settings().signoff.texts
+    text = texts.get(language)
+    vcfg = ai_config.voice.languages.get(language)
+    if not text or vcfg is None:
+        raise OutroError(f"the goodbye line cannot be voiced: {language!r} has no text in outro.signoff.texts or no voice in the voice config")
+    settings = ai_config.voice.settings_for(ai_config.voice.default_style, language)
+    tempo = ai_config.voice.post_speed.get(language, 1.0)
+    key = hashlib.sha256(json.dumps([text, vcfg.voice_id, vcfg.model_id, settings, tempo, round(integrated_lufs(narration), 1)],
+                                    ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
+    folder = storage.production_dir(case_id, language)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"signoff_{key}.wav"
+    if not path.exists():
+        renderer = VoiceRenderer(db=db, budget_case_id=case_id, budget_stage=f"tts:signoff:{language}", use_asr=False)
+        block = {"block_id": f"signoff_{language}", "text": text, "beats": [], "sentences": [{"speech": text, "display": text, "tts": text, "level": None}]}
+        result = await renderer.speak_block(block, language, vcfg, settings, ai_config.voice.seed, folder / "signoff_takes")
+        take = result["take"]
+        audio, _ = HS.sped_up(Path(take["raw_path"]).read_bytes(), tempo, take["alignment"])
+        raw = folder / f"signoff_{key}.mp3"
+        raw.write_bytes(audio)
+        run = subprocess.run([ffmpeg_bin(), "-y", "-v", "error", "-i", str(raw), "-af", f"loudnorm=I={integrated_lufs(narration):.1f}:TP=-1.5:LRA=7",
+                              "-ar", str(audio_format(narration)[0]), "-c:a", "pcm_s16le", str(path)], capture_output=True, text=True)
+        raw.unlink()
+        if run.returncode != 0:
+            raise OutroError(f"ffmpeg could not level the goodbye line: {run.stderr[-300:]}")
+    return path, audio_seconds(path), text
 
 
 def speech_end_of(script: dict) -> float:
@@ -154,29 +209,37 @@ def speech_end_of(script: dict) -> float:
 
 
 async def apply(db: Session, script: dict, case_id: int, language: str, version_id: int) -> dict:
-    """The ending of this film: the script is `after_seconds` longer, ends with an `outro` shot, and its audio carries the music."""
+    """The ending of this film: the narrator's closing, then the narrator's goodbye, and the music rises; the script is `after_seconds`
+    longer than the goodbye, ends with an `outro` shot, and its audio carries the music and the goodbye."""
     cfg = ai_config.outro_settings()
     if not cfg.enabled:
         return script
     base = storage.resolve(script["audio"]["path"])
     music, music_note = await track_path(db, case_id)
-    speech_end = speech_end_of(script)
+    story_end = speech_end_of(script)
+    voice, speech_end, signoff = None, story_end, None
+    if cfg.signoff.enabled:
+        said, seconds, text = await signoff_voice(db, case_id, language, base)
+        said_at = round(story_end + cfg.signoff.gap_seconds, 3)
+        voice, speech_end = (said, said_at), round(said_at + seconds, 3)
+        signoff = {"start": said_at, "seconds": round(seconds, 3), "text": text}
     new_duration = round(speech_end + cfg.after_seconds, 3)
     out = storage.production_dir(case_id, language) / f"audio_outro_v{version_id}.wav"
     out.parent.mkdir(parents=True, exist_ok=True)
-    run = subprocess.run(mix_command(base, music, out, speech_end, new_duration), capture_output=True, text=True)
+    run = subprocess.run(mix_command(base, music, out, speech_end, new_duration, voice), capture_output=True, text=True)
     if run.returncode != 0:
         raise OutroError(f"ffmpeg could not mix the music of the ending: {run.stderr[-300:]}")
     start = max(speech_end - cfg.lead_seconds, 0.0)
     script["shots"].append({"kind": "outro", "command": "OUTRO", "beat_id": None, "index": len(script["shots"]),
-                            "start": round(speech_end, 3), "end": new_duration,
+                            "start": round(story_end, 3), "end": new_duration,
                             "motion": "NONE", "speed": 1.0, "transition_in": "CROSSFADE",
-                            "why": "the story is told: the music goes on and the logo fades in"})
+                            "why": "the story is told: the narrator says goodbye, the music goes on and the logo fades in"})
     script["audio"] = {**script["audio"], "path": storage.rel(out), "outro": True}
     script["duration"] = new_duration
     script["music"] = [*(script.get("music") or []), {"role": "outro", "cue_id": None, "mood": "reflective", "start": round(start, 3),
                                                        "duration": round(new_duration - start, 3), "level_db": cfg.full_db,
                                                        "track_code": music_note,
-                                                       "why": "deep, reflective music from the avatar's last words to the end"}]
-    script["outro"] = {"start": round(speech_end, 3), "seconds": cfg.after_seconds, "music_start": round(start, 3)}
+                                                       "why": "deep, reflective music from the narrator's goodbye to the end"}]
+    script["outro"] = {"start": round(story_end, 3), "seconds": round(new_duration - story_end, 3), "music_start": round(start, 3),
+                       **({"signoff": signoff} if signoff else {})}
     return script

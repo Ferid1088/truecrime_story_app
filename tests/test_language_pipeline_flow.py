@@ -132,6 +132,7 @@ def setup(db_session, monkeypatch):
     monkeypatch.setattr(ai_config.language_pipeline, "words_per_minute",
                         {language: 10 for language in ai_config.multilingual.producible_languages})
     monkeypatch.setattr(ai_config.language_pipeline, "long_draft_minutes", 90)
+    monkeypatch.setattr(ai_config.language_pipeline, "rewrite_headroom_minutes", 10)     # the flow tests work with a 60-70 minute range; the production headroom is in config
     monkeypatch.setattr(ai_config.language_pipeline.gates, "max_unsupported_figures", 99)
     # the draft's editorial review is one more inspector call; its own tests turn it on (test_draft_review)
     monkeypatch.setattr(ai_config.language_pipeline.draft_review, "enabled", False)

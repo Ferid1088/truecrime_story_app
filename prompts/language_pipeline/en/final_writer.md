@@ -35,6 +35,9 @@ Let the final passage deliver its strongest appropriate thought and stop. Remove
 
 {style_guide}
 
+THE CLOSING
+The last paragraph of the last act is the film's conclusion, spoken by the narrator and never by a host. It is two or three short sentences, about 25 words (ten seconds of speech, never more than 30), that say what the case leaves standing: what is established and what stays open. It adds no new fact, no moral, no question to the viewer, no call to act and no farewell. It follows the plan's ending_strategy and counts inside the last act's word target.
+
 HARD LIMITS (they outrank style)
 - CONTENT AND AUTHORITY: The master is the reference for case content and necessary uncertainty; the plan controls required beats, act structure and protected reveals; the last version is editable prose. A stylistic suggestion never overrides those content constraints. Correct a mistranslation or drift by returning to the master. Do not adjudicate contradictions in the master from memory or silently invent a reconciliation. This adaptation does not constitute a new historical verification. Preserve semantic content, not English surface strings. Keep the supplied wording of English direct quotations, or use reported speech for paraphrase; keep names recognizable and consistently spelled. Preserve marker IDs and assigned act order. Brief source context is allowed when already material to the story; do not narrate the research workflow.
 

@@ -684,10 +684,10 @@ class PipelineGen:
             }, self._res(role)
         if role == "opening_director":
             return {"candidates": [{"text": "A door stood open that night.", "kind": "moment", "why": "w"}, {"text": "Nobody heard a single sound.", "kind": "moment", "why": "w"}],
-                    "chosen": 0, "context": "Something in that house was wrong. Very wrong. The people who lived there told two different stories about the same hours, and nobody could say why.",
+                    "chosen": 0, "context": "Something in that house was wrong. Very wrong. The people who lived there told two different stories about the same hours.",
                     "music": {"mood": "tension", "prompt": "slow low drone"}, "scenes": OPENING_SCENES, "_mock_request_sha256": fingerprint}, self._res(role)
         if role == "opening_native_writer":
-            return {"hook": "A door stood open that night.", "context": "Something in that house was wrong. Very wrong. The people who lived there told two different stories about the same hours, and nobody could say why.",
+            return {"hook": "A door stood open that night.", "context": "Something in that house was wrong. Very wrong. The people who lived there told two different stories about the same hours.",
                     "_mock_request_sha256": fingerprint}, self._res(role)
         if role.endswith("_critic"):
             return {
@@ -1615,7 +1615,7 @@ def test_full_film_refuses_short_stories(db_session, documentary_env):
     asyncio.run(J.run_job(job.id))
     db_session.expire_all()
     job = db_session.get(DocumentaryJob, job.id)
-    assert job.status == "failed" and "Film length outside 45" in job.error
+    assert job.status == "failed" and "Film length outside 20" in job.error
     stages = {s["name"]: s["status"] for s in json.loads(job.stages_json)}
     assert stages["film_length"] == "failed" and stages["render:en"] == "pending"
 
@@ -1631,7 +1631,7 @@ def test_documentary_api(client, db_session, monkeypatch, tmp_path):
     monkeypatch.setattr("app.documentary.jobs.launch", lambda job_id: launched.append(job_id))
     case, master = _story(db_session)
     s = client.get("/api/documentary/settings").json()
-    assert s["film_minutes"] == {"min": 45.0, "max": 120.0}
+    assert s["film_minutes"] == {"min": 20.0, "max": 30.0}
     assert "api_key" not in json.dumps(s).lower()
     ov = client.get(f"/api/cases/{case.id}/documentary").json()
     assert ov["final_version_id"] == master.id and ov["blueprint"] is None

@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.ai_config import ai_config
 from app.db.models import Case, HostLook, HostOutfit, HostScene, OutfitItem, StoryVersion
 from app.documentary import looks as LK
 from app.documentary import outfits as OF
@@ -185,6 +186,7 @@ def test_a_scene_whose_video_is_made_keeps_its_look_until_the_owner_has_it_made_
 
 
 def test_creating_the_host_of_one_scene_makes_only_that_video_again(db_session, library, monkeypatch):
+    monkeypatch.setattr(ai_config.avatar, "enabled", True)        # the avatar is off in config; this test is about one scene's video
     case = _case(db_session)
     _language_outfit(db_session, case, library)
     one, other = _scene(db_session, case, "composited"), _scene(db_session, case, "composited")

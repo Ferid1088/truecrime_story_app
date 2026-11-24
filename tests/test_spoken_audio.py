@@ -398,7 +398,7 @@ def test_audio_plan_structural_rules_and_clamps(monkeypatch):
     monkeypatch.setattr(ai_config.chapters, "enabled", False)
     raw = {"beats": [
         _plan_item("B01", "sting", 3),              # hook is not a turn
-        _plan_item("B02", "emotional_moment", 30),  # load medium: ok, clamped
+        _plan_item("B02", "emotional_moment", 60),  # load medium: ok, clamped
         _plan_item("B03", "end"),                   # end only at the last beat
         _plan_item("B04", "breath", 0.2),           # clamped up
         _plan_item("B05", "breath", 1),             # last beat ends the film

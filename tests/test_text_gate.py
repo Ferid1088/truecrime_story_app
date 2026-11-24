@@ -8,6 +8,7 @@ from test_host import _plan_story
 
 from app.core.ai_config import ai_config
 from app.covers import text_gate as TG
+from app.covers import theme_gate as TH
 from app.covers import variants as V
 from app.db.models import CoverProposal, ShortClip, TextApproval
 
@@ -31,6 +32,25 @@ def review(db_session, monkeypatch):
     return case
 
 
+def _pass_theme(db, case, language="fa"):
+    """Every text as it is now has passed the owner's theme rule (the judge's verdicts are kept by the hash of the text)."""
+    saved = {TH._hash(t["text"]): {"ok": True, "why": ""} for t in TG.items(db, case, language) if t["text"].strip()}
+    TH._keep(db, case.id, language, saved)
+
+
+@pytest.fixture()
+def judge_says_ok(monkeypatch):
+    """The theme judge, answered without a model: every text it is asked about is on theme."""
+    from app.providers.generation.base import GenerationResult
+
+    async def fake(name, gen, user, **kw):
+        sent = json.loads(user)
+        return {"verdicts": [{"id": t["id"], "ok": True, "why": ""} for t in sent["texts"]]}, GenerationResult(text="{}", model="m", provider="fake")
+
+    monkeypatch.setattr(TH, "run_agent", fake)
+    monkeypatch.setattr("app.covers.text_api._gen", lambda: object())
+
+
 def test_every_text_the_owner_reviews_is_listed_in_the_order_of_the_film(db_session, review):
     listed = TG.items(db_session, review, "fa")
     assert [(t["kind"], t["key"]) for t in listed] == [("film_title", "film"), ("cover_text", "long"), *[(kind, key) for key in KEYS[1:] for kind in ("short_title", "cover_text")]]
@@ -43,6 +63,7 @@ def test_no_cover_is_made_before_the_release_and_the_release_is_bound_to_the_tex
     with pytest.raises(V.VariantError) as refused:
         V.render(db_session, review, "fa", "C1")
     assert refused.value.reason == "texts_not_released"
+    _pass_theme(db_session, review)
     done = TG.release(db_session, review, "fa", "owner")
     assert done["released"] is True and done["released_by"] == "owner"
     TG.guard(db_session, review, "fa")                                                          # released: nothing stops a cover now
@@ -71,17 +92,19 @@ def test_a_bad_correction_is_refused_and_an_empty_text_blocks_the_release(db_ses
     clip = db_session.query(ShortClip).filter_by(case_id=review.id, language="fa", clip_key="C5").one()
     clip.script_json = json.dumps({"package": {"title": ""}})
     db_session.commit()
+    _pass_theme(db_session, review)
     with pytest.raises(TG.TextError, match="empty"):
         TG.release(db_session, review, "fa")
     assert db_session.query(TextApproval).filter_by(case_id=review.id).count() == 0
 
 
-def test_a_language_that_is_not_reviewed_is_not_held_and_the_routes_work(db_session, review, client):
+def test_a_language_that_is_not_reviewed_is_not_held_and_the_routes_work(db_session, review, client, judge_says_ok):
     TG.guard(db_session, review, "en")                                                          # English has no review
     assert client.get(f"/api/cases/{review.id}/texts/fa").json()["released"] is False
     bad = client.put(f"/api/cases/{review.id}/texts/fa/cover_text/C1", json={"text": "کوتاه"})
     assert bad.status_code == 422
     ok = client.put(f"/api/cases/{review.id}/texts/fa/short_title/C1", json={"text": "عنوان اصلاح شده از راه مسیر"})
+    _pass_theme(db_session, review)
     assert ok.status_code == 200 and client.post(f"/api/cases/{review.id}/texts/fa/release", json={}).json()["released"] is True
     assert client.delete(f"/api/cases/{review.id}/texts/fa/release").json()["released"] is False
     assert client.get("/api/cases/999999/texts/fa").status_code == 404

@@ -102,12 +102,10 @@ class MockShortsTextAdapter:
 
     def write(self, db: Session, case_id: int, payload: dict):
         self.call_counts["shorts.write"] += 1
-        text = payload["spoken_text"][:240].strip() or payload["hook"]
-        return {
-            "hook": text[:96], "body": text, "cta": "Watch the full evidence-led story.",
-            "captions": [{"start": 0.1, "end": min(payload["target_duration"] - 0.1, 4.0),
-                          "text": text[:42]}],
-        }, None
+        low, high = payload["words"]
+        words = (payload["window_narration"] if payload.get("window_narration") else payload["spoken_text"]).split()
+        body = " ".join((words * 3)[:max(low, min(high, 14)) - len(payload["hook_seed"].split())])
+        return {"hook": payload["hook_seed"], "body": body}, None
 
     def audit(self, db: Session, case_id: int, payload: dict):
         self.call_counts["shorts.audit"] += 1

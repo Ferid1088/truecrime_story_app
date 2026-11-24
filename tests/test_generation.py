@@ -84,7 +84,7 @@ def test_invalid_story_config_fails():
         AIConfig.model_validate(raw)
 
     raw = _raw_config()
-    raw["language_pipeline"]["long_draft_minutes"] = 40     # shorter than the final it feeds
+    raw["language_pipeline"]["long_draft_minutes"] = 20     # shorter than the final it feeds
     with pytest.raises(ValueError, match="long_draft_minutes"):
         AIConfig.model_validate(raw)
 

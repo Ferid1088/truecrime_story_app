@@ -616,6 +616,13 @@
       "description": "Just before the film is planned: what each approved picture or clip shows and which of the case's people it shows (vision).",
       "used_by": "app/documentary/mvp/describe.py"
     },
+    "covers.face_check": {
+      "role": "cover_face_inspector",
+      "prompt": "covers/face_check",
+      "output": "json",
+      "description": "Looks at one photograph and says how many faces are visible and whether the only face is a woman's: the owner's rule for every photograph on a cover (vision).",
+      "used_by": "app/covers/face_rule.py"
+    },
     "mvp.person_inspector": {
       "role": "mvp_person_inspector",
       "prompt": "documentary/mvp/person_inspector_system",
@@ -699,6 +706,20 @@
       "output": "json",
       "description": "After a Persian narration block is voiced (and after its avatar video is made): listens to the audio and judges meaning, dates, numbers, names, pronunciation and delivery against the source text.",
       "used_by": "app/documentary/semantic_review.py"
+    },
+    "texts_theme_judge": {
+      "role": "texts_theme_judge",
+      "prompt": "covers/theme_judge",
+      "output": "json",
+      "description": "Judges every title and cover text of a case in one language against the owner's rule: it must be about the erotic, sexual or betrayal side of the case, supported by the approved story.",
+      "used_by": "app/covers/theme_gate.py"
+    },
+    "texts_theme_writer": {
+      "role": "texts_theme_writer",
+      "prompt": "covers/theme_writer",
+      "output": "json",
+      "description": "Writes again one title or cover text that the theme judge refused, from the approved story and the judge's reason.",
+      "used_by": "app/covers/theme_gate.py"
     },
     "tag_generator": {
       "role": "tag_generator",

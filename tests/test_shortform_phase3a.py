@@ -6,7 +6,7 @@ def test_short_form_settings_endpoint_defaults(client):
     assert response.status_code == 200
     data = response.json()
     assert data["distribution"]["youtube_short"]["count"] == 5
-    assert data["distribution"]["instagram_reel"]["target_seconds"] == 30
+    assert data["distribution"]["instagram_reel"]["target_seconds"] == 11
     assert data["candidate_count"] == 14
 
 

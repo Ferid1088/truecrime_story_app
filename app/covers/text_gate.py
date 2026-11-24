@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.ai_config import ai_config
 from app.covers import compose as C
 from app.covers import proposals as P
+from app.covers import theme_gate as TH
 from app.db.models import Case, CoverProposal, TextApproval
 from app.shortform import clips as SC
 
@@ -48,12 +49,33 @@ def fingerprint(texts: list[dict]) -> str:
     return hashlib.sha256(json.dumps([[t["kind"], t["key"], t["text"]] for t in texts], ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
+def _identified(texts: list[dict]) -> list[dict]:
+    return [{**t, "id": f"{t['kind']}:{t['key']}"} for t in texts]
+
+
+def shown(db: Session, case: Case, language: str, texts: list[dict]) -> list[dict]:
+    """The texts as the owner sees them: only a text that passed the theme judge is shown; one that was refused, or not judged yet, is withheld (its text left out, the reason given)."""
+    verdicts = TH.verdicts_of(db, case.id, language, _identified(texts))
+    out = []
+    for t in _identified(texts):
+        verdict = verdicts.get(t["id"])
+        if not t["text"].strip():
+            out.append({**t, "theme": "empty", "withheld": None})
+        elif verdict is None:
+            out.append({**t, "text": "", "theme": "unjudged", "withheld": "Not checked against the owner's rule yet (erotic, sexual or betrayal side of the case)."})
+        elif not verdict["ok"]:
+            out.append({**t, "text": "", "theme": "refused", "withheld": verdict["why"] or "Not about the erotic, sexual or betrayal side of the case."})
+        else:
+            out.append({**t, "theme": "ok", "withheld": None})
+    return out
+
+
 def status(db: Session, case: Case, language: str) -> dict:
     texts = items(db, case, language)
     row = db.query(TextApproval).filter_by(case_id=case.id, language=language).first()
     valid = row is not None and row.texts_hash == fingerprint(texts)
     return {"language": language, "required": required(language), "released": valid, "changed_since_release": row is not None and not valid, "released_by": row.approved_by if row else None,
-            "released_at": row.approved_at.isoformat() if row else None, "items": texts}
+            "released_at": row.approved_at.isoformat() if row else None, "items": shown(db, case, language, texts)}
 
 
 def guard(db: Session, case: Case, language: str) -> None:
@@ -111,6 +133,8 @@ def release(db: Session, case: Case, language: str, approved_by: str = "owner") 
     texts = items(db, case, language)
     if empty := [t["label"] for t in texts if not t["text"].strip()]:
         raise TextError(f"These texts are empty: {', '.join(empty)}")
+    if held := [t["label"] for t in shown(db, case, language, texts) if t["theme"] != "ok"]:
+        raise TextError(f"These texts are not about the erotic, sexual or betrayal side of the case (or were not checked yet): {', '.join(held)}")
     row = db.query(TextApproval).filter_by(case_id=case.id, language=language).first() or TextApproval(case_id=case.id, language=language, approved_by=approved_by, texts_hash="")
     row.approved_by, row.texts_hash, row.texts_json = approved_by, fingerprint(texts), json.dumps(texts, ensure_ascii=False)
     db.add(row)
@@ -122,3 +146,47 @@ def withdraw(db: Session, case: Case, language: str) -> dict:
     db.query(TextApproval).filter_by(case_id=case.id, language=language).delete()
     db.commit()
     return status(db, case, language)
+
+
+async def edit_checked(db: Session, case: Case, language: str, kind: str, key: str, text: str, gen) -> dict:
+    """The owner's correction, which has to keep the owner's own rule too: a text that is not about the erotic, sexual or betrayal side of the case is refused with the reason."""
+    text = " ".join(text.split())
+    verdict = (await TH.judge(db, case, language, gen, [{"id": f"{kind}:{key}", "kind": kind, "text": text}]))[f"{kind}:{key}"] if text else None
+    if verdict is not None and not verdict["ok"]:
+        raise TextError(f"This text is not about the erotic, sexual or betrayal side of the case: {verdict['why']}")
+    return edit(db, case, language, kind, key, text)
+
+
+def _limits(kind: str) -> dict:
+    if kind == "cover_text":
+        cfg = ai_config.covers_settings().title
+        return {"words_min": cfg["min_words"], "words_max": cfg["max_words"]}
+    return {"characters_max": ai_config.creative_pack.short_title_max_characters if kind == "short_title" else 100}
+
+
+async def enforce(db: Session, case: Case, language: str, gen) -> dict:
+    """Judges every text of the language and writes each refused one again (`theme_gate.attempts` tries, each judged); what still fails stays withheld and is reported."""
+    texts = _identified(items(db, case, language))
+    verdicts = await TH.judge(db, case, language, gen, [t for t in texts if t["text"].strip()])
+    refused = [t for t in texts if t["id"] in verdicts and not verdicts[t["id"]]["ok"]]
+    empty = [t for t in texts if not t["text"].strip()]
+    attempts = ai_config.covers_settings().theme_gate.attempts
+    failed, fixed = [t["label"] for t in empty], []
+    for item in refused:
+        reason, done = verdicts[item["id"]]["why"], False
+        for _ in range(attempts):
+            others = [t["text"] for t in items(db, case, language) if t["text"].strip() and t["key"] != item["key"] and t["text"] != item["text"]]
+            candidate = await TH.rewrite(db, case, language, gen, item, reason, others, _limits(item["kind"]))
+            if item["kind"] == "cover_text" and C.title_issues(candidate):
+                reason = C.title_issues(candidate)[0]
+                continue
+            verdict = (await TH.judge(db, case, language, gen, [{"id": item["id"], "kind": item["kind"], "text": candidate}]))[item["id"]]
+            if verdict["ok"]:
+                edit(db, case, language, item["kind"], item["key"], candidate)
+                fixed.append(item["label"])
+                done = True
+                break
+            reason = verdict["why"]
+        if not done:
+            failed.append(item["label"])
+    return {"language": language, "judged": len(texts) - len(empty), "refused": len(refused), "rewritten": fixed, "failed": failed}

@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.files import serve as serve_file
+from app.covers import face_rule as FR
 from app.covers import photo_gate as PG
 from app.covers import triptych as T
 from app.covers import variants as V
@@ -86,6 +87,8 @@ def image(variant_id: int, db: Session = Depends(get_db)):
 
 class FinishBody(BaseModel):
     approved_by: str = "owner"
+    assignment: dict[str, int]
+    override: list[int] = []          # photographs the owner chose although they do not meet the face rule
 
 
 @router.get("/api/cases/{case_id}/cover-photos/finished")
@@ -95,11 +98,20 @@ def cover_photos_status(case_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/api/cases/{case_id}/cover-photos/finished")
-def cover_photos_finish(case_id: int, body: FinishBody, db: Session = Depends(get_db)):
-    """The owner is finished with the photographs for the covers: records it with the approved photographs and makes every cover with them (no paid call; new proposed versions only)."""
+async def cover_photos_finish(case_id: int, body: FinishBody, db: Session = Depends(get_db)):
+    """The owner is finished: he chose one photograph for each cover (each with exactly one visible face, a woman's); the covers of the case are made with them (new proposed versions only)."""
     try:
-        return PG.finish(db, _case(db, case_id), body.approved_by)
-    except PG.PhotoGateError as exc:
+        return await PG.finish(db, _case(db, case_id), body.approved_by, body.assignment, body.override)
+    except (PG.PhotoGateError, FR.FaceRuleError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/api/cases/{case_id}/cover-photos/check")
+async def cover_photos_check(case_id: int, db: Session = Depends(get_db)):
+    """Check every approved photograph of the person against the face rule (one visible face, a woman's) and keep the answers."""
+    try:
+        return {"photos": await PG.check(db, _case(db, case_id))}
+    except FR.FaceRuleError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 

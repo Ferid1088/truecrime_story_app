@@ -1517,26 +1517,30 @@ export type CoverVariantView = {
     photo?: { code: string; authorized: boolean; why: string; rights_status: string; license: string | null; credit: string | null; source: string | null; copyright_note: string }; paid_calls?: number };
   image_url: string; approved_by: string | null; approved_at: string | null; created_at: string | null;
 };
-export type CoverPerson = { entity_key: string; name: string; photos: { asset_id: number; code: string; authorized: boolean; why: string; rights_status: string; license: string | null; credit: string | null; source: string | null; width: number | null; height: number | null; editorial_approved_by: string | null; image_url: string }[] };
+export type CoverFace = { faces: number; face_is: "female" | "male" | "unclear" | "none"; ok: boolean; why: string };
+export type CoverPerson = { entity_key: string; name: string; photos: { asset_id: number; code: string; authorized: boolean; why: string; rights_status: string; license: string | null; credit: string | null; source: string | null; width: number | null; height: number | null; editorial_approved_by: string | null; face: CoverFace | null; image_url: string }[] };
 export type CoverShapes = {
   case_id: number; language: string; key: string; rights_note: string; can_render: boolean; people: CoverPerson[];
   shapes: Record<CoverShapeKey, { label: string; newest: CoverVariantView | null; approved: CoverVariantView | null; history: CoverVariantView[] }>;
   platforms: { destination: string; takes: string; candidate_shape: CoverShapeKey | null; uploaded_now: string; preview_only: CoverShapeKey[] }[];
   hook: { title: string | null; status: string | null; confidence: number | null; reason: string | null }; plate: { available: boolean; outfit: string | null; problem: string | null };
 };
-export type TextReviewItem = { kind: "film_title" | "cover_text" | "short_title"; key: string; label: string; text: string };
+export type TextReviewItem = { kind: "film_title" | "cover_text" | "short_title"; key: string; label: string; text: string; id: string; theme: "ok" | "refused" | "unjudged" | "empty"; withheld: string | null };
+export type TextEnforceResult = { language: string; judged: number; refused: number; rewritten: string[]; failed: string[]; state: TextReviewState };
 export type TextReviewState = { language: string; required: boolean; released: boolean; changed_since_release: boolean; released_by: string | null; released_at: string | null; items: TextReviewItem[] };
 export const textReviewApi = {
   status: (caseId: number, language: string) => request<TextReviewState>(`/api/cases/${caseId}/texts/${language}`),
   edit: (caseId: number, language: string, kind: string, key: string, text: string) =>
     request<TextReviewState>(`/api/cases/${caseId}/texts/${language}/${kind}/${key}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) }),
-  release: (caseId: number, language: string) => post<TextReviewState>(`/api/cases/${caseId}/texts/${language}/release`, { approved_by: "owner" }),
+  enforce: (caseId: number, language: string) => post<TextEnforceResult>(`/api/cases/${caseId}/texts/${language}/enforce`, {}),
+  release: (caseId: number, language: string) => post<TextReviewState & { covers?: { made: number; skipped: { key: string; reason: string }[] } | null }>(`/api/cases/${caseId}/texts/${language}/release`, { approved_by: "owner" }),
   withdraw: (caseId: number, language: string) => request<TextReviewState>(`/api/cases/${caseId}/texts/${language}/release`, { method: "DELETE" }),
 };
-export type CoverPhotosState = { finished: boolean; approved_by: string | null; photo_ids: number[]; finished_at: string | null; made?: number; skipped?: { language: string; key: string; reason: string }[] };
+export type CoverPhotosState = { finished: boolean; approved_by: string | null; assignment: Record<string, number>; override: number[]; photo_ids: number[]; finished_at: string | null; made?: number; skipped?: { language: string; key: string; reason: string }[] };
 export const coverPhotosApi = {
   status: (caseId: number) => request<CoverPhotosState>(`/api/cases/${caseId}/cover-photos/finished`),
-  finish: (caseId: number) => post<CoverPhotosState>(`/api/cases/${caseId}/cover-photos/finished`, { approved_by: "owner" }),
+  check: (caseId: number) => post<{ photos: (CoverFace & { asset_id: number; code: string })[] }>(`/api/cases/${caseId}/cover-photos/check`, {}),
+  finish: (caseId: number, assignment: Record<string, number>, override: number[]) => post<CoverPhotosState>(`/api/cases/${caseId}/cover-photos/finished`, { approved_by: "owner", assignment, override }),
   withdraw: (caseId: number) => request<CoverPhotosState>(`/api/cases/${caseId}/cover-photos/finished`, { method: "DELETE" }),
 };
 export const coverShapesApi = {

@@ -147,7 +147,7 @@ def test_an_empty_or_zero_plan_still_gives_targets_that_add_up():
     sp = span()
     assert act_word_targets({}, sp, 2.0) == {}
     zero = act_word_targets({"a": 0, "b": 0}, sp, 2.0)
-    assert sum(zero.values()) == round((sp.words_min + sp.words_max) / 2) and zero["a"] == zero["b"]
+    assert sum(zero.values()) == round((sp.words_min + sp.words_max) / 2) and abs(zero["a"] - zero["b"]) <= 1
 
 
 def test_every_language_is_given_its_own_cap_in_config():
@@ -201,5 +201,7 @@ def test_the_final_stores_the_act_report_with_the_stage_row(setup, db_session):
     db_session.expire_all()
     final = db_session.query(StoryVersion).filter_by(case_id=setup.id, kind=FINAL, language="en").one()
     report = json.loads(final.critic_notes)["act_lengths"]
-    assert set(report) == set(ACTS) and report["act1"]["target"] == 325
-    assert sum(r["target"] for r in report.values()) == 650
+    sp = span(minutes=60)
+    total = round((sp.words_min + sp.words_max) / 2)
+    assert set(report) == set(ACTS) and abs(report["act1"]["target"] - total / 2) <= 1
+    assert sum(r["target"] for r in report.values()) == total

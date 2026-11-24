@@ -155,8 +155,8 @@ def everything_said(report) -> str:
     return json.dumps([report.steps, report.operation], default=lambda o: o.__dict__)
 
 
-async def test_the_default_mode_is_dry_run_and_live_calls_start_off():
-    assert meta_config().instagram.default_mode == "DRY_RUN" and meta_config().instagram.live_enabled is False
+async def test_the_default_mode_is_dry_run_and_live_calls_are_on_for_the_approved_plan():
+    assert meta_config().instagram.default_mode == "DRY_RUN" and meta_config().instagram.live_enabled is True
 
 
 async def test_dry_run_sends_nothing_and_lists_the_requests(world):

@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
 from app.covers.compose import CoverError
+from app.covers import face_rule as FR
 from app.covers import proposals as P
 from app.covers import service as SV
 from app.covers import subject as SU
@@ -110,7 +111,7 @@ def subject_candidates(db: Session, case: Case, language: str) -> list[dict]:
             ok, why = authorization(asset)
             person["photos"].append({"asset_id": asset.id, "code": asset.asset_code, "authorized": ok, "why": why, "rights_status": asset.rights_status, "license": asset.license, "credit": asset.credit,
                                      "source": asset.source_name or asset.page_url or asset.provider, "width": asset.width, "height": asset.height, "editorial_approved_by": asset.editorial_approved_by,
-                                     "image_url": f"/api/visuals/{asset.id}/file"})
+                                     "face": FR.verdict(asset), "image_url": f"/api/visuals/{asset.id}/file"})
     mentions: dict[str, int] = {}
     for row in rows:
         mentions[row.entity_key] = mentions.get(row.entity_key, 0) + 1
@@ -123,7 +124,7 @@ def subject_candidates(db: Session, case: Case, language: str) -> list[dict]:
             ok, why = authorization(asset)
             person["photos"].append({"asset_id": asset.id, "code": asset.asset_code, "authorized": ok, "why": why, "rights_status": asset.rights_status, "license": asset.license, "credit": asset.credit,
                                      "source": asset.source_name or asset.page_url or asset.provider, "width": asset.width, "height": asset.height, "editorial_approved_by": asset.editorial_approved_by,
-                                     "image_url": f"/api/visuals/{asset.id}/file", "cover_photo": True})
+                                     "face": FR.verdict(asset), "image_url": f"/api/visuals/{asset.id}/file", "cover_photo": True})
         mentions[key] = mentions.get(key, 0) + 100                # the owner's choice makes this person the one the covers show
     return sorted(people.values(), key=lambda p: (-mentions[p["entity_key"]], p["name"]))
 
@@ -201,7 +202,7 @@ def _next_version(db: Session, case_id: int, language: str, key: str, shape: str
 
 
 def render(db: Session, case: Case, language: str, key: str, *, shapes: list[str] | None = None, highlight: str | None = None, subject_entity: str | None = None,
-           use_photo: bool = True, photo_asset_id: int | None = None, subject_name: str | None = None) -> list[CoverVariant]:
+           use_photo: bool = True, photo_asset_id: int | None = None, subject_name: str | None = None, face_override: bool = False) -> list[CoverVariant]:
     """New versions (status proposed) of the chosen shapes (all three by default). The title is the cover's current one; the person is `subject_entity` (the most photographed when not given,
     "none" for no person; `subject_name` is how the banner writes the name, the person's name as the story holds it when not given); the photograph is `photo_asset_id`, else the first authorized one of that person, and none when nothing is authorized or `use_photo` is false. Approved versions are
     never touched."""
@@ -231,6 +232,8 @@ def render(db: Session, case: Case, language: str, key: str, *, shapes: list[str
     if person is not None and use_photo:
         found = [db.get(VisualAsset, p["asset_id"]) for p in person["photos"] if photo_asset_id is None or p["asset_id"] == photo_asset_id]
         usable = [a for a in found if a is not None and cleared(a)[0]]
+        if usable and not face_override and not (usable := [a for a in usable if FR.passes(a)]):          # the owner's rule: only a photograph with exactly one visible face, a woman's
+            raise VariantError("photo_rule", "No photograph of this person shows exactly one face that is a woman's (or none was checked yet): no cover is made with another photograph.")
         solo = [a for a in usable if json.loads(a.entities_json or "[]") == [person["entity_key"]] and a.subject_type in ("person", "portrait_person")]        # the person alone, not in a group
         chosen_by_owner = [a for a in usable if a.cover_photo]                                                  # what the owner chose in the picture review is used first
         photo = max(chosen_by_owner or solo or usable, key=lambda a: (a.width or 0) * (a.height or 0)) if usable else None          # the sharpest, largest picture of the person

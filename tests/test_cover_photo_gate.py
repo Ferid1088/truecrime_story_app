@@ -7,7 +7,7 @@ from test_host import _plan_story
 
 from app.covers import photo_gate as PG
 from app.covers import variants as V
-from app.db.models import CoverPhotoApproval, CoverProposal
+from app.db.models import CoverPhotoApproval, CoverProposal, VisualAsset
 
 
 def _cover(db, case, language, key):
@@ -19,15 +19,15 @@ def test_finishing_needs_an_approved_photograph_and_records_the_approved_ones(db
     case, _, _ = _plan_story(db_session)
     db_session.query(CoverPhotoApproval).delete()
     db_session.commit()
-    monkeypatch.setattr(PG, "approved_photos", lambda db, c, language: ("victim", []))
-    refused = client.post(f"/api/cases/{case.id}/cover-photos/finished", json={})
-    assert refused.status_code == 409 and "approve at least one photograph" in refused.json()["detail"] and client.get(f"/api/cases/{case.id}/cover-photos/finished").json()["finished"] is False
+    monkeypatch.setattr(PG, "owners_of_photos", lambda db, c, language: {})
+    refused = client.post(f"/api/cases/{case.id}/cover-photos/finished", json={"assignment": {}})
+    assert refused.status_code == 409 and "at least one cover" in refused.json()["detail"] and client.get(f"/api/cases/{case.id}/cover-photos/finished").json()["finished"] is False
 
 
-def test_finishing_makes_every_cover_with_the_approved_photographs_in_turn_and_reports_what_it_could_not(db_session, client, monkeypatch):
+def test_finishing_makes_each_cover_with_the_photograph_the_owner_chose_for_it_and_reports_what_it_could_not(db_session, client, monkeypatch):
     case, _, _ = _plan_story(db_session)
     db_session.query(CoverPhotoApproval).delete()
-    for key in ("long", "C1", "C2"):
+    for key in ("long", "C1", "C2", "C3"):
         _cover(db_session, case, "fa", key)
     db_session.commit()
     used = []
@@ -38,11 +38,78 @@ def test_finishing_makes_every_cover_with_the_approved_photographs_in_turn_and_r
         used.append((language, key, kw["photo_asset_id"], kw["subject_entity"]))
         return [object()]
 
-    monkeypatch.setattr(PG, "approved_photos", lambda db, c, language: ("victim", [11, 22]))
+    monkeypatch.setattr(PG, "owners_of_photos", lambda db, c, language: {11: "victim", 22: "victim", 33: "other"})
     monkeypatch.setattr(V, "render", render)
-    done = client.post(f"/api/cases/{case.id}/cover-photos/finished", json={"approved_by": "owner"})
+
+    class Asset:
+        def __init__(self, key):
+            self.asset_code = f"VIS_{key}"
+
+    real_get = db_session.get
+    monkeypatch.setattr(db_session, "get", lambda model, key: Asset(key) if model.__name__ == "VisualAsset" else real_get(model, key))
+
+    async def passed(db, c, asset):
+        return {"faces": 1, "face_is": "female", "ok": True, "why": ""}
+
+    monkeypatch.setattr(PG.FR, "inspect", passed)
+    done = client.post(f"/api/cases/{case.id}/cover-photos/finished", json={"approved_by": "owner", "assignment": {"long": 11, "C1": 22, "C2": 22}})
     body = done.json()
-    assert done.status_code == 200 and body["finished"] is True and body["photo_ids"] == [11, 22] and body["made"] == 2
-    assert used == [("fa", "long", 11, "victim"), ("fa", "C1", 22, "victim")] and body["skipped"] == [{"language": "fa", "key": "C2", "reason": "plate_missing"}]
+    assert done.status_code == 200 and body["finished"] is True and body["assignment"] == {"long": 11, "C1": 22, "C2": 22} and body["photo_ids"] == [11, 22] and body["made"] == 2
+    assert used == [("fa", "long", 11, "victim"), ("fa", "C1", 22, "victim")]
+    assert body["skipped"] == [{"language": "fa", "key": "C2", "reason": "plate_missing"}, {"language": "fa", "key": "C3", "reason": "no_photo_chosen"}]          # no photograph chosen: not made, and said so
     assert client.delete(f"/api/cases/{case.id}/cover-photos/finished").json()["finished"] is False
     assert client.get("/api/cases/999999/cover-photos/finished").status_code == 404 and uuid.uuid4()
+
+
+def test_a_photograph_that_is_not_an_approved_one_or_fails_the_face_rule_is_refused(db_session, client, monkeypatch):
+    case, _, _ = _plan_story(db_session)
+    db_session.query(CoverPhotoApproval).delete()
+    db_session.commit()
+    monkeypatch.setattr(PG, "owners_of_photos", lambda db, c, language: {11: "victim"})
+    foreign = client.post(f"/api/cases/{case.id}/cover-photos/finished", json={"assignment": {"long": 99}})
+    unknown = client.post(f"/api/cases/{case.id}/cover-photos/finished", json={"assignment": {"C9": 11}})
+    assert [r.status_code for r in (foreign, unknown)] == [409, 409] and "not approved photographs" in foreign.json()["detail"] and "Unknown covers" in unknown.json()["detail"]
+
+    row = VisualAsset(case_id=case.id, asset_code="VIS_GATE_CROWD", asset_type="image", entities_json="[]", asset_role="portrait", story_functions_json="[]", provider="test", rights_status="open",
+                      verification_status="verified", reveals_json="[]", has_original_audio=False, human_override=False, local_path="x.jpg", sha256="c" * 64)
+    db_session.add(row)
+    db_session.commit()
+    monkeypatch.setattr(PG, "owners_of_photos", lambda db, c, language: {row.id: "victim"})
+
+    async def crowd(db, c, asset):
+        return {"faces": 2, "face_is": "female", "ok": False, "why": "two faces"}
+
+    monkeypatch.setattr(PG.FR, "inspect", crowd)
+    refused = client.post(f"/api/cases/{case.id}/cover-photos/finished", json={"assignment": {"long": row.id}})
+    assert refused.status_code == 409 and "exactly one face" in refused.json()["detail"]
+    assert client.get(f"/api/cases/{case.id}/cover-photos/finished").json()["finished"] is False
+    db_session.delete(row)
+    db_session.commit()
+
+
+def test_the_owner_may_choose_a_photograph_that_breaks_the_face_rule_and_the_cover_is_made_with_it(db_session, client, monkeypatch):
+    case, _, _ = _plan_story(db_session)
+    db_session.query(CoverPhotoApproval).delete()
+    _cover(db_session, case, "fa", "long")
+    row = VisualAsset(case_id=case.id, asset_code="VIS_GATE_FAMILY", asset_type="image", entities_json="[]", asset_role="portrait", story_functions_json="[]", provider="test", rights_status="open",
+                      verification_status="verified", reveals_json="[]", has_original_audio=False, human_override=False, local_path="x.jpg", sha256="d" * 64)
+    db_session.add(row)
+    db_session.commit()
+    monkeypatch.setattr(PG, "owners_of_photos", lambda db, c, language: {row.id: "victim"})
+    made = []
+
+    def render(db, c, language, key, **kw):
+        made.append((language, key, kw["photo_asset_id"], kw["face_override"]))
+        return [object()]
+
+    monkeypatch.setattr(V, "render", render)
+
+    async def crowd(db, c, asset):
+        return {"faces": 3, "face_is": "unclear", "ok": False, "why": "a family"}
+
+    monkeypatch.setattr(PG.FR, "inspect", crowd)
+    chosen = client.post(f"/api/cases/{case.id}/cover-photos/finished", json={"assignment": {"long": row.id}, "override": [row.id]})
+    assert chosen.status_code == 200 and chosen.json()["override"] == [row.id] and made == [("fa", "long", row.id, True)]
+    assert client.get(f"/api/cases/{case.id}/cover-photos/finished").json()["assignment"] == {"long": row.id}
+    db_session.delete(row)
+    db_session.commit()

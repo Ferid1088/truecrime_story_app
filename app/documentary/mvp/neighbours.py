@@ -3,7 +3,9 @@ topical match: the neighbours cover them. Half of the moment goes to the picture
 the picture after it. A neighbour that is not a still picture (a video, a map, a graphic) is never stretched; its half
 is covered by a photo of its own instead, one that spoils nothing: it belongs to this beat or an earlier one, the
 reveal graph allows it here, and it is not shown elsewhere in the film at or after this moment. A still is never
-held longer than `max_still_seconds`; what the neighbour cannot take is covered by a photo as well."""
+held longer than `max_still_seconds`; what the neighbour cannot take is covered by a photo as well. When no such photo is left,
+the moment is covered by a portrait of a person of the case (shown again if need be, as long as the reveal graph allows it
+here), so that no moment is ever left black."""
 
 from __future__ import annotations
 
@@ -174,6 +176,9 @@ class NeighbourCover:
         for n in range(count):
             a, b = start + n * piece, start + (n + 1) * piece
             pick = self._pick(bid, a, b, said, beside | {previous})
+            reason = ("a photo that spoils nothing, covering a moment its neighbours cannot (approved by the owner)" if pick else
+                      "a portrait of a person of the case, shown again because nothing else is left for this moment")
+            pick = pick or self._portrait(bid, said, beside | {previous})
             previous = pick.code if pick else None
             if pick is None:
                 out.append({"command": "BLACK_SCREEN", "share": piece / length, "motion": "NONE", "speed": 1.0,
@@ -181,9 +186,7 @@ class NeighbourCover:
                             "why": "no approved visual for this moment"})
                 continue
             self.tracker.add(pick.code, a, b)
-            out.append({**self.shot_of({"start": a, "end": b}, pick, length, n,
-                                   "a photo that spoils nothing, covering a moment its neighbours cannot (approved by "
-                                   "the owner)"), "neighbour_cover": True, "said": said})
+            out.append({**self.shot_of({"start": a, "end": b}, pick, length, n, reason), "neighbour_cover": True, "said": said})
         return out
 
     def _pick(self, bid: str, start: float, end: float, said: str, avoid: set[str | None]) -> Item | None:
@@ -193,6 +196,17 @@ class NeighbourCover:
                 and self._spoils_nothing(i.code, start)]
         pool.sort(key=lambda i: (not self.related(i, said, self.names), self.tracker.appearances(i.code), i.rank))
         return next((i for i in pool if self.tracker.allows(i.code, start, end)[0]), None)
+
+    def _portrait(self, bid: str, said: str, avoid: set[str | None]) -> Item | None:
+        """The last resort: a photo that shows a person of the case, the least shown first. It may be shown again, never where the
+        reveal graph forbids it."""
+        from app.documentary.mvp.owner_photos import shown_persons      # imported here: owner_photos imports direct, which imports this module
+
+        here = self.order.get(bid, 0)
+        pool = [i for other, group in self.items.items() if self.order.get(other, 99) <= here for i in group
+                if i.asset.asset_type in STILL_TYPES and i.code not in avoid and not self.blocked(bid, i) and shown_persons(i.asset)]
+        pool.sort(key=lambda i: (not self.related(i, said, self.names), self.tracker.appearances(i.code), i.rank))
+        return pool[0] if pool else None
 
     def _spoils_nothing(self, code: str, start: float) -> bool:
         """Unused in the film, or only shown before this moment (never one the film shows later)."""

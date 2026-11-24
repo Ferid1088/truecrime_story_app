@@ -158,6 +158,11 @@ class VideoUseClassifier:
                 return self._research_only("no_license_evidence")
             return self._candidate(candidate, "creative_commons",
                                    f"YouTube Data API license {cfg.film_candidate_license}", evidence)
+        allowance = cfg.true_crime_allowance
+        if allowance.enabled and allowance.include_news_reports and kind == "news":
+            return self._candidate(candidate, TRUE_CRIME_CHANNEL,
+                                   f"the owner allows {allowance.max_videos_per_case} short, credited clips of news reports "
+                                   "(the crime scenes only; the source credit stays on screen)", None)
         return self._research_only("no_class")
 
 

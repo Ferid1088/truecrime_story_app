@@ -32,6 +32,14 @@ THREE = ["en", "de", "fa"]
 
 
 @pytest.fixture(autouse=True)
+def english_texts_settled(monkeypatch):
+    """The other languages' titles start when every English text passed the owner's theme rule; here they have."""
+    from app.shortform import pack as PK
+
+    monkeypatch.setattr(PK, "settled_english", lambda db, c: {})
+
+
+@pytest.fixture(autouse=True)
 def no_english_film_rule(monkeypatch):
     monkeypatch.setattr(ai_config.mvp().review, "require_english_first", False)         # the owner's rule: the English final STORY is the gate, not the English film
     concurrency.reset_throttles()
@@ -157,7 +165,7 @@ def test_skipped_languages_never_start(db_session, case, monkeypatch):  # noqa: 
         await settle(runner(db_session, ports), db_session, run, passes=3)
 
     asyncio.run(drive())
-    assert ports.asked == [["en", "fa"]], "the texts are asked for the chosen languages only"
+    assert ports.asked and all(asked == ["en", "fa"] for asked in ports.asked), "the texts are asked for the chosen languages only (the other languages' stories are written from the English one, but no film is made for them)"
     assert set(S.film_job_ids(run)) == {"en", "fa"} and len(launched) == 2
 
 

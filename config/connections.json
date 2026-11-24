@@ -68,7 +68,7 @@
     "provider": "heygen",
     "secret_env": "TRUECRIME_HEYGEN_API_KEY",
     "avatar_id_env": "TRUECRIME_AVATAR_ID_HEYGEN",
-    "enabled": true,
+    "enabled": false,
     "base_url": "https://api.heygen.com",
     "output_format": "webm",
     "resolution": "1080p",

@@ -80,6 +80,29 @@ class OpeningWriter:
             issues = problems + (OB.opening_issues(opening, story, language, self.cfg) if not problems else [])
         return self._store(db, case, version, language, "master", opening, issues, repairs, getattr(res, "model", None))
 
+    async def short_hooks(self, db: Session, case: Case, version: StoryVersion, taken: list[str], count: int, max_words: int,
+                          bp_row: EditorialBlueprint | None = None) -> list[dict]:
+        """`count` different English hooks for the Shorts of the film, from the same director as the film's own hook, none of them saying what a text in `taken` says; each is checked
+        against the opening's hook rules (one statement, its word limit, no digits) and the whole set is asked again, with the problems, while a hook fails them."""
+        story = self._story(db, case, version, bp_row)
+        told = self._first_act(story)
+        payload = {
+            "mode": "short_hooks", "case": story.case_title, "central_question": story.central_question, "open_questions": open_questions(story, 0), "story_first_act": told,
+            "facts_you_may_use": visible_facts(story, self.cfg.knowledge_acts), "later_titles": [a.title for a in story.hidden(self.cfg.knowledge_acts)], "quotes": quotes_of(told),
+            "already_used": taken, "limits": {"hook_max_words": max_words, "candidates": count}}
+        system = voiced_prompt("documentary/opening/director_system", "en")
+        raw, _ = await self._json(db, case.id, "Short Hooks Director", "opening_director", system, payload)
+        for _ in range(self.cfg.repairs + 1):
+            hooks = [{"text": str(c["text"]).strip(), "kind": c.get("kind"), "why": str(c.get("why") or "")}
+                     for c in (raw.get("candidates") or []) if isinstance(c, dict) and str(c.get("text") or "").strip()]
+            problems = [] if len(hooks) >= count else [{"type": "too_few_hooks", "fix": f"Return {count} different hooks."}]
+            problems += [{"type": "hook_rule", "hook": h["text"], "fix": f"At most {max_words} words, one statement, no digits."}
+                         for h in hooks if len(h["text"].split()) > max_words or any(ch.isdigit() for ch in h["text"])]
+            if not problems:
+                return hooks[:count]
+            raw, _ = await self._json(db, case.id, "Short Hooks Director repair", "opening_director", system, {**payload, "previous": raw, "problems_to_fix": problems})
+        raise ValueError(f"the opening director did not give {count} valid short hooks: {problems}")
+
     async def write_native(self, db: Session, case: Case, version: StoryVersion, master: FilmOpening,
                            bp_row: EditorialBlueprint | None = None) -> FilmOpening:
         """The opening of one language, written again in it from the English opening and this language's own story."""

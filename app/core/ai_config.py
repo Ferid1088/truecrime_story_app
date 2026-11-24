@@ -95,6 +95,8 @@ REQUIRED_ROLES = {
     "opening_director",
     "opening_native_writer",
     "tag_generator",
+    "texts_theme_judge",
+    "texts_theme_writer",
     "publishing_planner",
     "publishing_metadata_writer",
     "publishing_orthography_fixer",
@@ -149,6 +151,7 @@ REQUIRED_ROLES = {
     "mvp_overlay_scanner",
     # Just before the film is planned: what each approved picture or clip shows and which of the case's people it shows (vision).
     "mvp_picture_describer",
+    "cover_face_inspector",
     # Before the film is planned: for each person the text names for the first time, which approved photos of them give nothing away there.
     "mvp_person_inspector",
     # Before the film is directed in a language with its own script: how that language's narration writes the names of the case's people and places.
@@ -833,6 +836,7 @@ class TrueCrimeAllowance(BaseModel):
     enabled: bool
     max_videos_per_case: int = Field(ge=1)
     max_clip_seconds: float = Field(gt=1)
+    include_news_reports: bool                  # a news broadcaster's edited report counts like another channel's film: a short credited clip, the same limits
 
 
 class VideoRightsYouTube(BaseModel):
@@ -3705,6 +3709,23 @@ class TagsConfig(BaseModel):
         return self
 
 
+class FaceRuleConfig(BaseModel):
+    """The owner's face rule for the photograph on a cover (covers/face_rule.py): a photograph with other faces beside one woman's is cut to her face: the crop is her face box widened by each of
+    `margins` in turn (the first crop that passes the rule is kept), `aspect` wide per height, and never narrower than `min_crop_width` pixels."""
+
+    min_crop_width: int = Field(ge=50)
+    margins: list[float] = Field(min_length=1)
+    aspect: float = Field(gt=0.2, lt=2.0)
+
+
+class ThemeGateConfig(BaseModel):
+    """The owner's rule for every title and cover text (covers/theme_gate.py): it must be about the erotic, sexual or betrayal side of the case. `story_chars` of the approved English story are what
+    the judge reads; a text that fails is written again `attempts` times before it is reported as failed."""
+
+    story_chars: int = Field(ge=1000)
+    attempts: int = Field(ge=1, le=6)
+
+
 class CoversConfig(BaseModel):
     """The covers of a film (config/parameters/covers.json): one long cover per language and `shorts_per_episode` short covers, each made from a real picture of the
     film, the avatar of the film's outfit, the channel's logo and a localized title of at most `title.max_words` words, in the language's theme. `safe_zones`
@@ -3718,7 +3739,9 @@ class CoversConfig(BaseModel):
     scene: dict
     scene_image: dict
     avatar: dict
-    text_review_languages: list[str] = []           # languages whose titles and cover texts the owner reviews (and may correct) before any cover is made
+    text_review_languages: list[str] = []           # languages whose titles and cover texts wait for the owner's release before any cover is made (none now: the owner's theme rule decides, not a click)
+    theme_gate: ThemeGateConfig
+    face_rule: FaceRuleConfig
     themes: dict[str, CoverThemeConfig]
     triptych: dict
 
@@ -3729,6 +3752,15 @@ class CoversConfig(BaseModel):
         if self.title["min_words"] > self.title["max_words"]:
             raise ValueError("covers: title.min_words must not exceed title.max_words")
         return self
+
+
+class OutroSignoffConfig(BaseModel):
+    """The narrator's spoken goodbye after the closing and before the closing music's peak: the owner's line in every language, voiced by the narrator's
+    voice of that language. `gap_seconds` of silence lie between the closing and the line."""
+
+    enabled: bool
+    gap_seconds: float = Field(ge=0.0)
+    texts: dict[str, str]
 
 
 class OutroConfig(BaseModel):
@@ -3748,6 +3780,7 @@ class OutroConfig(BaseModel):
     fade_out_seconds: float = Field(ge=0.0)
     logo: OutroLogoConfig
     ground: list[int]
+    signoff: OutroSignoffConfig
 
 
 class LogoLapConfig(BaseModel):
@@ -4781,8 +4814,22 @@ class ShortFormProductionConfig(BaseModel):
         return self
 
 
+class ShortFormVoicedConfig(BaseModel):
+    """A Short is told by the narrator for the Short itself: a hook, a few words about a gripping stretch of the film, and the invitation to the full story (10 to 12 seconds all in all)."""
+
+    hook_count: int = Field(default=5, ge=1, le=10)                        # different hooks asked from the opening director, one for each Short of the film
+    hook_max_words: int = Field(default=10, ge=3, le=30)
+    gap_seconds: float = Field(default=0.25, ge=0, le=2)                    # silence between hook, body and invitation
+    tail_seconds: float = Field(default=0.4, ge=0, le=3)                    # picture and music go on after the last word
+    music_volume: float = Field(default=0.16, ge=0, le=2)
+    music_fade_seconds: float = Field(default=0.6, ge=0, le=3)
+    caption_words: int = Field(default=4, ge=1, le=10)
+    caption_chars: int = Field(default=30, ge=8, le=42)
+    invitation: dict[str, str] = {}                                          # "click the link, and I will tell you the whole story" in each language's own manner
+
 class ShortFormConfig(BaseModel):
     production: ShortFormProductionConfig = Field(default_factory=ShortFormProductionConfig)
+    voiced: ShortFormVoicedConfig = Field(default_factory=ShortFormVoicedConfig)
     candidate_multiplier: float = Field(default=1.75, gt=0.0, le=10.0)
     publish_target: int = Field(default=8, ge=0, le=20)
     distribution: dict[str, ShortFormPlatformConfig] = Field(default_factory=lambda: {
@@ -4820,6 +4867,9 @@ class ShortFormConfig(BaseModel):
         lo, hi = self.release_window_days
         if lo <= 0 or hi < lo:
             raise ValueError("short_form.release_window_days must be positive ascending bounds")
+        missing = [lang for lang in self.production.languages if not self.voiced.invitation.get(lang, "").strip()]
+        if missing:
+            raise ValueError(f"short_form.voiced.invitation has no text for {missing}")
         return self
 
     def candidate_count(self) -> int:

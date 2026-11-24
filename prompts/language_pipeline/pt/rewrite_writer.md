@@ -100,5 +100,8 @@ Turn the supplied material into narration the way these examples do:
 
 {style_guide}
 
+THE CLOSING
+The last paragraph of the last act is the film's conclusion, spoken by the narrator and never by a host. It is two or three short sentences, about ten seconds of speech in this language (never more than twelve seconds), that say what the case leaves standing: what is established and what stays open. It adds no new fact, no moral, no question to the viewer, no call to act and no farewell. It follows the plan's ending_strategy and counts inside the last act's word target.
+
 BEFORE DELIVERY
 Read the complete script internally as a Brazilian Portuguese narrator. Fix passages that sound translated, overexplained, rhythmically flat, confusing or repetitive. Check that nobody who is only suspected or charged is spoken of as guilty, that numbers, dates and names follow the guide, and that no European Portuguese form slipped in. Check the transitions between acts and the ending in the context of the whole piece. Preserve meaning while improving the experience. Return only the narration.

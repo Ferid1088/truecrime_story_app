@@ -42,7 +42,8 @@ def test_an_official_government_or_court_file_on_its_own_host_is_an_official_bod
     assert "courts.state.gov" in use.class_evidence
 
 
-def test_raw_footage_from_a_news_agency_is_a_film_candidate_but_its_edited_report_is_not():
+def test_raw_footage_from_a_news_agency_is_a_film_candidate_but_its_edited_report_is_not(monkeypatch):
+    monkeypatch.setattr(ai_config.video_rights.youtube.true_crime_allowance, "include_news_reports", False)      # the owner's news report allowance has its own test
     raw = classify(classification="news", channel_name="Associated Press", title="RAW VIDEO: suspect arrives at court")
     assert raw.use == FILM_CANDIDATE and raw.source_class == "news_raw"
     assert "raw video" in raw.class_evidence.lower()

@@ -24,7 +24,8 @@
       "true_crime_allowance": {
         "enabled": true,
         "max_videos_per_case": 5,
-        "max_clip_seconds": 40.0
+        "max_clip_seconds": 40.0,
+        "include_news_reports": true
       },
       "film_candidate_classifications": [
         "official",

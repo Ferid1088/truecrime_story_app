@@ -180,6 +180,7 @@ def test_host_config_rejects_inconsistent_values():
 
 
 def test_time_accounting_adds_the_host_or_counts_it_inside_the_requested_minutes(monkeypatch):
+    monkeypatch.setattr(ai_config.language_pipeline, "rewrite_headroom_minutes", 10)
     assert ai_config.host.time_accounting == "added"
     assert ai_config.host.story_minutes(60) == 60.0
     assert ai_config.language_pipeline.minutes_range(60) == (60.0, 70.0)

@@ -14,8 +14,7 @@ from app.documentary import opening_block as OB
 from app.providers.generation.base import GenerationResult
 
 GOOD_HOOK = "Someone locked the door from the inside, and nobody was there."
-GOOD_CONTEXT = ("A lantern in the hall. A door that should have been open. Nobody explains it. "
-                "That night two people tell very different stories, and only one of them can be true.")
+GOOD_CONTEXT = "A lantern in the hall. A door that should have been open. Two people tell different stories, and only one is true."
 
 
 def codes(issues):

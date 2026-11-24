@@ -119,3 +119,15 @@ def test_a_film_that_waits_for_review_is_decided_the_usual_way_not_with_findings
     RV.submit_for_review(db_session, review, production_script_id=None, render_path=film, validation={"review_ready": True})
     with pytest.raises(RV.ReviewError, match="only a rendered film"):
         RV.approve_with_findings(db_session, review, review.render_sha256)
+
+
+def test_a_new_render_of_an_approved_language_starts_a_new_review_instead_of_failing_on_the_old_approval(db_session, tmp_path):
+    case = _case(db_session)
+    review, film = _to_validating(db_session, case, tmp_path)
+    RV.submit_for_review(db_session, review, production_script_id=None, render_path=film,
+                         validation={"review_ready": True, "blocking": []})
+    RV.decide(db_session, review, "APPROVED", render_sha256=review.render_sha256)
+    fresh = RV.open_review(db_session, case.id, "en")
+    assert fresh.id != review.id and fresh.state == "IMPLEMENTING"
+    RV.advance(db_session, fresh, "PRODUCING")
+    assert RV.current(db_session, case.id, "en").id == fresh.id and review.state == "APPROVED"

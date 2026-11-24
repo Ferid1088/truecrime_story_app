@@ -137,22 +137,33 @@ def short_form_workspace(case_id: int | None = None, db: Session = Depends(get_d
     query = db.query(DocumentaryJob).filter(DocumentaryJob.status.in_(("completed", "completed_warnings")))
     if case_id is not None:
         query = query.filter(DocumentaryJob.case_id == case_id)
-    job = query.order_by(DocumentaryJob.id.desc()).first()
+    finished = query.order_by(DocumentaryJob.id.desc()).all()
+    job = finished[0] if finished else None
     from app.core.ai_config import ai_config
     base = {"defaults": ai_config.short_form.production.model_dump(mode="json"),
             "shorts_enabled": True}
     if job is None:
         return {**base, "case": None, "candidates": [], "renders": [], "languages": []}
+    # a film job makes one language: the Shorts of the case are those of the newest finished film of each of its languages
+    current: dict[str, DocumentaryJob] = {}
+    for row in finished:
+        if row.case_id != job.case_id:
+            continue
+        for language in json.loads(row.languages_json or "[]"):
+            current.setdefault(language, row)
+    job_ids = sorted({row.id for row in current.values()} | {job.id})
     setting = db.get(AppSetting, f"shorts:enabled:{job.case_id}")
     enabled = True if setting is None else bool(json.loads(setting.value_json or "{}").get("enabled", True))
-    candidates = db.query(ShortCandidate).filter(ShortCandidate.film_job_id == job.id).order_by(ShortCandidate.id).all()
-    renders = db.query(RenderedShort).filter(RenderedShort.film_job_id == job.id).order_by(RenderedShort.language, RenderedShort.id).all()
-    films = db.query(Video).filter(Video.job_id == job.id, Video.state == "rendered").order_by(Video.language).all()
+    candidates = db.query(ShortCandidate).filter(ShortCandidate.film_job_id.in_(job_ids)).order_by(ShortCandidate.id).all()
+    renders = [r for r in db.query(RenderedShort).filter(RenderedShort.film_job_id.in_(job_ids)).order_by(RenderedShort.language, RenderedShort.id).all()
+               if r.language is None or current.get(r.language) is None or r.film_job_id == current[r.language].id]
+    films = [f for f in db.query(Video).filter(Video.job_id.in_(job_ids), Video.state == "rendered").order_by(Video.language).all()
+             if current.get(f.language) is None or f.job_id == current[f.language].id]
     case = db.get(__import__("app.db.models", fromlist=["Case"]).Case, job.case_id)
     return {**base, "shorts_enabled": enabled,
             "case": {"id": job.case_id, "title": case.canonical_title if case else "", "job_id": job.id,
                      "film_status": job.status},
-            "languages": [film.language for film in films],
+            "languages": sorted({film.language for film in films}),
             "candidates": [_candidate_payload(row) for row in candidates],
             "renders": [_render_payload(db, row) for row in renders]}
 

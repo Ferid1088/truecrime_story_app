@@ -29,6 +29,7 @@ from app.db.base import SessionLocal
 from app.db.models import (
     AppSetting,
     Artifact,
+    Case,
     DocumentaryJob,
     EditLog,
     EditorialBlueprint,
@@ -44,7 +45,9 @@ from app.db.models import (
 )
 from app.documentary import storage
 from app.services.artifacts import ArtifactRegistry
-from app.shortform.agents import MockShortsTextAdapter, ProviderShortsTextAdapter, ShortsTextAdapter
+from app.shortform import hooks as H
+from app.shortform import voiced as V
+from app.shortform.agents import MockShortsTextAdapter, ProviderShortsTextAdapter, ShortsTextAdapter, _sync
 from app.shortform.director import ShortFormDirectorAgent
 from app.shortform.export import CAPTION_ALIGNMENT, LABEL_ALIGNMENT, build_export_package
 from app.shortform.platform_packages import build_platform_packages
@@ -339,62 +342,83 @@ def _spoken_text(db: Session, job: DocumentaryJob, language: str) -> str:
     return ""
 
 
+class ShortFeedback(RuntimeError):
+    """A script that does not fit the Short (too many words, too long or too short): the writer is asked again with these problems."""
+
+    def __init__(self, problems: list[str], previous: dict):
+        super().__init__("; ".join(problems))
+        self.problems, self.previous = problems, previous
+
+
+def _index_of(db: Session, job: DocumentaryJob, candidate: ShortCandidate) -> int:
+    """The place of a Short among the Shorts of its film job (those with a render row; in the film's order): the hook it gets."""
+    rows = (db.query(ShortCandidate).join(RenderedShort, RenderedShort.candidate_id == ShortCandidate.id)
+            .filter(RenderedShort.film_job_id == job.id).distinct().order_by(ShortCandidate.source_start_seconds, ShortCandidate.id).all())
+    keys = [row.id for row in rows]
+    if candidate.id not in keys:
+        raise RuntimeError(f"candidate {candidate.stable_key} is not one of the Shorts of film job {job.id}")
+    return keys.index(candidate.id)
+
+
 def _write_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
                   language: str, adapter: ShortsTextAdapter,
-                  on_provider_result=None) -> tuple[ShortFormScript, dict]:
-    """Call the native-language writer and independent auditor."""
+                  on_provider_result=None, feedback: ShortFeedback | None = None) -> tuple[ShortFormScript, dict]:
+    """The words of one Short in its language (the native writer, then the independent auditor): the hook of the Short's place in the film (the opening director's hook, written
+    again in the language), a body about the stretch of the film that is shown, and the channel's invitation to the full story. The estimated length must fit the Short."""
     spoken_text = _spoken_text(db, job, language)
     if not spoken_text.strip():
         raise RuntimeError(f"finished film has no approved spoken text for {language}")
-    target = ai_config.short_form.production.target_seconds
+    voiced = ai_config.short_form.voiced
+    case = db.get(Case, job.case_id)
     writer_payload = {
-        "candidate": candidate.id, "language": language, "hook": candidate.hook,
+        "candidate": candidate.id, "language": language, "hook_seed": H.hook_at(db, case, _index_of(db, job, candidate)),
+        "hook_max_words": voiced.hook_max_words, "words": list(V.word_budget(language)),
         "spoken_text": spoken_text, "allowed_reveals": json.loads(candidate.gate_results_json or "{}").get(
             "RevealFirewall", {}).get("metadata", {}).get("allowed_reveals", []),
         "claims": json.loads(candidate.claims_json or "[]"),
-        "target_duration": target,
     }
     film = (db.query(Video).filter_by(job_id=job.id, language=language, state="rendered")
             .order_by(Video.id.desc()).first())
     cues = _cues_for(db, film, candidate)
-    if cues:       # the words really spoken in the stretch of the film this short is cut from
+    if cues:       # the words really spoken in the stretch of the film that is shown
         writer_payload["window_narration"] = " ".join(c["text"] for c in cues)
-    draft, writer_result = adapter.write(db, job.case_id, writer_payload)
+    asked = {**writer_payload, "previous": feedback.previous, "problems": feedback.problems} if feedback else writer_payload
+    draft, writer_result = adapter.write(db, job.case_id, asked)
     if on_provider_result is not None:
         on_provider_result(writer_result)
     draft = draft if isinstance(draft, dict) else {}
-    hook = str(draft.get("hook") or candidate.hook).strip()
+    hook = str(draft.get("hook") or "").strip()
     body = str(draft.get("body") or "").strip()
-    cta = str(draft.get("cta") or candidate.cta or "Watch the full evidence-led story.").strip()
-    captions = draft.get("captions") or []
-    if not hook or not body or not isinstance(captions, list):
+    if not hook or not body:
         raise RuntimeError("short writer returned an incomplete script")
-    combined_text = " ".join([hook, body, cta] + [str(c.get("text", "")) for c in captions])
-    detected, confidence = detect_language(combined_text, min_chars=30)
+    cta = V.invitation(language)
+    detected, confidence = detect_language(" ".join([hook, body]), min_chars=30)
     if detected is not None and detected != language and confidence >= 0.6:
         raise RuntimeError(f"short writer returned {detected} text for requested language {language}")
     quality = ai_config.language_quality_for(language)
-    if quality is not None and not language_quality(combined_text, language, quality)["pass"]:
+    if quality is not None and not language_quality(" ".join([hook, body]), language, quality)["pass"]:
         raise RuntimeError(f"short writer returned text outside the {language} language-quality limits")
-    max_words = max(30, target * 3)
-    if len(body.split()) > max_words:
-        raise RuntimeError(f"short writer returned over-length body ({len(body.split())} words; max {max_words})")
-    audit, audit_result = adapter.audit(db, job.case_id, {
-        **writer_payload, "draft": {"hook": hook, "body": body, "cta": cta, "captions": captions},
-    })
+    problems = []
+    if len(hook.split()) > voiced.hook_max_words:
+        problems.append(f"the hook has {len(hook.split())} words; at most {voiced.hook_max_words}")
+    guess, prod = V.estimate_seconds(hook, body, language), ai_config.short_form.production
+    if not prod.min_seconds - 0.5 <= guess <= prod.max_seconds + 0.5:
+        problems.append(f"hook and body would make a Short of about {guess} s; it must be {prod.min_seconds} to {prod.max_seconds} s: write {V.word_budget(language)[0]} to {V.word_budget(language)[1]} words in all")
+    if problems:
+        raise ShortFeedback(problems, {"hook": hook, "body": body})
+    audit, audit_result = adapter.audit(db, job.case_id, {**writer_payload, "draft": {"hook": hook, "body": body, "cta": cta}})
     if on_provider_result is not None:
         on_provider_result(audit_result)
     if not bool(audit.get("approved", audit.get("ok", False))):
         reasons = "; ".join(str(reason) for reason in (audit.get("reasons") or ["auditor rejected script"]))
         raise ShortsAuditRejected(reasons[:500])
-    payload = {"candidate": candidate.id, "language": language, "hook": hook,
-               "body": body, "cta": cta, "target": target, "captions": captions,
-               "spoken_text_hash": _hash(spoken_text)}
+    payload = {"candidate": candidate.id, "language": language, "hook": hook, "body": body, "cta": cta, "spoken_text_hash": _hash(spoken_text)}
     digest = _hash(payload)
     existing = (db.query(ShortFormScript)
                 .filter(ShortFormScript.candidate_id == candidate.id,
                         ShortFormScript.language == language)
                 .order_by(ShortFormScript.id.desc()).first())
+    audit_note = _json({"passed": True, "writer_adapter": type(adapter).__name__, "auditor_adapter": type(adapter).__name__})
     if existing is None:
         # Existing legacy schema requires concept_id.  A production candidate
         # has no legacy concept row, so create a linked compatibility concept.
@@ -406,22 +430,42 @@ def _write_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
         db.flush()
         existing = ShortFormScript(
             concept_id=concept.id, candidate_id=candidate.id, language=language,
-            hook=hook, body=body, cta=cta, target_duration=target,
-            caption_text=" ".join(str(c.get("text", "")) for c in captions),
-            captions_json=_json(captions), content_hash=digest,
-            audit_json=_json({"passed": True, "writer_adapter": type(adapter).__name__,
-                              "auditor_adapter": type(adapter).__name__}),
-            status="approved", approval_state="pending")
+            hook=hook, body=body, cta=cta, target_duration=prod.target_seconds,
+            caption_text="", captions_json="[]", content_hash=digest,
+            audit_json=audit_note, status="approved", approval_state="pending")
         db.add(existing)
     else:
         existing.hook, existing.body, existing.cta = hook, body, cta
-        existing.caption_text = " ".join(str(c.get("text", "")) for c in captions)
-        existing.captions_json = _json(captions)
+        existing.caption_text, existing.captions_json = "", "[]"
         existing.content_hash, existing.status = digest, "approved"
-        existing.audit_json = _json({"passed": True, "writer_adapter": type(adapter).__name__,
-                                     "auditor_adapter": type(adapter).__name__})
+        existing.audit_json = audit_note
     db.flush()
     return existing, payload
+
+
+def _voice_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate, script: ShortFormScript) -> V.Voiced:
+    """The voice of a written Short, its subtitles and its audio (the narrator over a music bed). The measured length must be 10 to 12 seconds, else the writer is asked again with it."""
+    key = candidate.stable_key
+    voices = _sync(V.speak(db, job.case_id, script.language, key, {"hook": script.hook, "body": script.body, "cta": script.cta}))
+    starts, seconds = V.timeline(voices)
+    try:
+        V.checked_length(seconds)
+    except V.ShortLengthError as exc:
+        cfg, prod = ai_config.short_form.voiced, ai_config.short_form.production
+        said = sum(voices[p]["seconds"] for p in ("hook", "body"))
+        words = len(script.hook.split()) + len(script.body.split())
+        wanted = round(words * (prod.target_seconds - voices["cta"]["seconds"] - 2 * cfg.gap_seconds - cfg.tail_seconds) / said)
+        raise ShortFeedback([f"the voice of this text is {exc.seconds:.1f} s long; the Short must be {exc.low:g} to {exc.high:g} s: "
+                             f"hook and body have {words} words and take {said:.1f} s in this voice; write {wanted} words in all (about {wanted - len(script.hook.split())} in the body)"],
+                            {"hook": script.hook, "body": script.body}) from exc
+    cues = V.cues_of(voices, starts)
+    music = V.music_for(db, job.case_id, key)
+    digest = _hash({"voices": {p: v["path"] for p, v in voices.items()}, "music": music["code"]})[:16]
+    audio = V.mix(voices, starts, seconds, music["path"], V.folder(job.case_id, script.language) / f"mix_{key}_{digest}.m4a")
+    script.caption_text, script.captions_json = " ".join(c["text"] for c in cues), _json(cues)
+    script.content_hash = _hash({"script": [script.hook, script.body, script.cta], "voices": digest})
+    db.flush()
+    return V.Voiced(voices=voices, starts=starts, seconds=seconds, cues=cues, audio=audio)
 
 
 def _film_source(film: Video | None) -> Path | None:
@@ -453,7 +497,8 @@ def _labels_for(db: Session, film: Video | None, candidate: ShortCandidate) -> l
 
 
 def _render_one(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
-                script: ShortFormScript, film: Video | None, *, force: bool = False) -> RenderedShort:
+                script: ShortFormScript, film: Video | None, voiced: V.Voiced, *, force: bool = False) -> RenderedShort:
+    """The Short: the picture of the gripping stretch of the film (its own sound removed), the narrator's voice and the music bed, the subtitles of the spoken words burned in."""
     row = (db.query(RenderedShort)
            .filter(RenderedShort.candidate_id == candidate.id,
                    RenderedShort.language == script.language).one_or_none())
@@ -464,7 +509,7 @@ def _render_one(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
         db.add(row)
         db.flush()
     render_input = {"candidate": candidate.content_hash, "script": script.content_hash,
-                    "caption_text": script.caption_text,
+                    "caption_text": script.caption_text, "audio": voiced.audio.name, "seconds": voiced.seconds,
                     "film": film.file_path if film else None,
                     "language": script.language, "config": ai_config.short_form.production.model_dump(),
                     "labels": _labels_for(db, film, candidate),
@@ -484,13 +529,13 @@ def _render_one(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
     db.commit()
     try:
         manifest = build_export_package(
-            temp_dir, language=script.language, title=candidate.hook,
-            narration=[c["text"] for c in json.loads(script.captions_json or "[]")],
-            duration_seconds=ai_config.short_form.production.target_seconds,
+            temp_dir, language=script.language, title=script.hook,
+            narration=[script.hook, script.body, script.cta], audio_source=voiced.audio,
+            duration_seconds=voiced.seconds,
             rights_status="cleared", rights_source=f"film:{film.id if film else job.id}",
             rights_human_signoff=True, source_video=_film_source(film),
             source_start_seconds=float(candidate.source_start_seconds or 0),
-            cues=_cues_for(db, film, candidate), labels=_labels_for(db, film, candidate),
+            cues=voiced.cues, labels=_labels_for(db, film, candidate),
         )
         final_dir.parent.mkdir(parents=True, exist_ok=True)
         if final_dir.exists():
@@ -705,20 +750,23 @@ def _process_short_job(db: Session, queue: ShortProductionJob, *, adapter: Short
         db.commit()
         _refresh_language_stage(db, job, queue.language)
         return {"status": "skipped", "error": reason}
-    script = None
+    script = voiced = None
     last_error: Exception | None = None
+    feedback: ShortFeedback | None = None
     for _attempt in range(ai_config.short_form.production.max_redos + 1):
         try:
             script, script_payload = _write_script(
                 db, job, candidate, queue.language, adapter,
-                on_provider_result=lambda result: _record_provider_result(db, queue, result),
+                on_provider_result=lambda result: _record_provider_result(db, queue, result), feedback=feedback,
             )
+            voiced = _voice_script(db, job, candidate, script)
             _register(db, job, "short_script_captions", language=queue.language,
                       short_id=candidate.stable_key, inputs=script_payload,
                       output_ref=None, output_hash=script.content_hash)
             break
         except Exception as exc:
-            last_error = exc
+            last_error, script, voiced = exc, None, None
+            feedback = exc if isinstance(exc, ShortFeedback) else None
             if isinstance(exc, ShortsCostCapReached):
                 break
     if script is None:
@@ -730,7 +778,7 @@ def _process_short_job(db: Session, queue: ShortProductionJob, *, adapter: Short
         db.commit()
         _refresh_language_stage(db, job, queue.language)
         return {"status": render.status, "error": render.error}
-    _render_one(db, job, candidate, script, film)
+    _render_one(db, job, candidate, script, film, voiced)
     queue.rendered_short_id = render.id
     queue.output_hash = render.content_hash
     queue.status, queue.error = "done", None
@@ -840,7 +888,7 @@ def run_one(db: Session, rendered_id: int, *, force: bool = True) -> RenderedSho
     film = db.get(Video, row.film_version_id) if row.film_version_id else None
     if job is None or candidate is None or script is None:
         raise ValueError("short render is missing production inputs")
-    return _render_one(db, job, candidate, script, film, force=force)
+    return _render_one(db, job, candidate, script, film, _voice_script(db, job, candidate, script), force=force)
 
 
 def _update_scoped_stage(db: Session, edit: EditLog) -> dict:

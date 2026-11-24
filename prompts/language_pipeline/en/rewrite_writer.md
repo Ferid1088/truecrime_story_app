@@ -95,6 +95,9 @@ Turn the supplied material into narration the way these examples do:
 
 {style_guide}
 
+THE CLOSING
+The last paragraph of the last act is the film's conclusion, spoken by the narrator and never by a host. It is two or three short sentences, about 25 words (ten seconds of speech, never more than 30), that say what the case leaves standing: what is established and what stays open. It adds no new fact, no moral, no question to the viewer, no call to act and no farewell. It follows the plan's ending_strategy and counts inside the last act's word target.
+
 HARD LIMITS (they outrank style)
 - CONTENT: Preserve the identities, numerical values, dates, relationships, chronology, necessary qualifications and attributed meaning of retained material. Use the target language's normal spelling, grammar and number presentation, with consistent approved name forms when supplied. This is semantic fidelity, not a requirement to print every datum or copy English strings. An English direct quotation keeps its supplied wording; paraphrase must become reported speech. Add no case fact, private thought or scene.
 - DISAGREEMENTS: preserve consequential contradictions and their owners. Incidental variants may be summarized when the required meaning and uncertainty remain intact.

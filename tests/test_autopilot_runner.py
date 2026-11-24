@@ -61,6 +61,14 @@ def english_first(monkeypatch):
     monkeypatch.setattr(ai_config.mvp().review, "require_english_first", True)
 
 
+@pytest.fixture(autouse=True)
+def english_texts_pass_the_rule(monkeypatch):
+    """The other languages start when every English text passed the owner's theme rule; here the English texts have, unless a test says otherwise."""
+    from app.shortform import pack as PK
+
+    monkeypatch.setattr(PK, "settled_english", lambda db, c: {})
+
+
 @pytest.fixture
 def case(db_session, monkeypatch):
     monkeypatch.setattr("app.documentary.jobs.launch", lambda job_id: None)
@@ -180,10 +188,10 @@ def test_a_stopped_film_is_listed_with_its_reason_and_clears_when_the_job_is_res
     assert run.status == "running"
 
 
-def test_english_titles_come_first_and_the_other_languages_wait_for_the_owner_to_release_them(db_session, run, case, monkeypatch):
-    from app.covers import text_gate as TG
+def test_english_titles_come_first_and_the_other_languages_wait_until_every_english_text_passed_the_owners_rule(db_session, run, case, monkeypatch):
+    from app.shortform import pack as PK
 
-    monkeypatch.setattr(ai_config.covers_settings(), "text_review_languages", ["en", "fa"])           # the owner's review is off in the other tests
+    monkeypatch.setattr(PK, "settled_english", lambda db, c: None)
     ports = FakePorts(titles=ai_config.case_naming.candidates_per_language)
     passes(db_session, run, ports)
     approve_english(db_session, run)
@@ -191,18 +199,17 @@ def test_english_titles_come_first_and_the_other_languages_wait_for_the_owner_to
     finish_films(db_session, run)
     passes(db_session, run, ports)
     assert "titles:en" in ports.calls and not any(call.startswith("titles:") and "de" in call for call in ports.calls)
-    assert any(n["kind"] == "texts_release" and n["language"] == "en" and n["blocking"] for n in S.needs(run))
-    monkeypatch.setattr(TG, "status", lambda db, c, lang: {"released": True})
+    assert not any(n["kind"] == "texts_release" for n in S.needs(run))                       # no release is asked of the owner
+    monkeypatch.setattr(PK, "settled_english", lambda db, c: {})
     passes(db_session, run, ports)
     assert "titles:de" in ports.calls
-    assert not any(n["kind"] == "texts_release" for n in S.needs(run))
 
 
-def test_title_candidates_that_already_exist_do_not_finish_the_titles_before_the_pack_and_the_english_release(db_session, run, case, monkeypatch):
+def test_title_candidates_that_already_exist_do_not_finish_the_titles_before_the_pack_and_the_english_texts_passed_the_rule(db_session, run, case, monkeypatch):
     """Case 442: the naming step had made the candidates of all languages, so the titles step looked done and the creative pack (Short titles, cover texts) was never made."""
-    from app.covers import text_gate as TG
+    from app.shortform import pack as PK
 
-    monkeypatch.setattr(ai_config.covers_settings(), "text_review_languages", ["en", "fa"])
+    monkeypatch.setattr(PK, "settled_english", lambda db, c: None)
     target = ai_config.case_naming.candidates_per_language
     for lang in ("en", "de"):
         for n in range(target):
@@ -215,8 +222,8 @@ def test_title_candidates_that_already_exist_do_not_finish_the_titles_before_the
     finish_films(db_session, run)
     passes(db_session, run, ports)
     assert "titles:en" in ports.calls and not any(call.startswith("titles:") and "de" in call for call in ports.calls)          # the pack of English is asked for, German waits
-    assert S.step_status(run, "titles") != "done" and any(n["kind"] == "texts_release" for n in S.needs(run))
-    monkeypatch.setattr(TG, "status", lambda db, c, lang: {"released": True})
+    assert S.step_status(run, "titles") != "done"
+    monkeypatch.setattr(PK, "settled_english", lambda db, c: {})
     passes(db_session, run, ports, n=2)
     assert "titles:de" in ports.calls and S.step_status(run, "titles") == "done"
 
@@ -499,7 +506,7 @@ def test_a_text_the_owner_gets_approved_lets_the_autopilot_go_on_to_the_film_and
     assert set(S.film_job_ids(run)) == {"en"}
     approve_english(db_session, run)
     passes(db_session, run, ports)
-    assert ports.calls.count("texts") == 2             # now for all the languages
+    assert ports.calls.count("texts") == 3             # one as soon as English was approved (the stories of every other language are written then), one more when all the languages join the run
 
 
 def test_the_other_languages_start_only_after_the_english_film_is_finished_and_approved(db_session, run):
@@ -674,3 +681,22 @@ def test_a_failed_language_is_isolated_the_others_go_on_and_a_transient_failure_
     assert [n["language"] for n in stopped] == ["de"]
     assert fa.status == "running"                                          # a problem in another language touched nothing here
     assert tr.status == "queued" and tr.error is None and tr.auto_resumes == 1
+
+
+def test_the_stories_of_all_autopilot_languages_are_written_after_english_not_only_the_saved_film_languages():
+    from app.autopilot.runner import story_languages
+    from app.autopilot import service as SV
+
+    assert story_languages(["en"]) == ["en", *[lang for lang in SV.default_languages() if lang != "en"]]
+    assert story_languages(["de", "en"])[:2] == ["de", "en"] and len(set(story_languages(["de", "en"]))) == len(story_languages(["de", "en"]))
+
+
+def test_a_run_whose_texts_were_finished_earlier_still_gets_the_other_languages_stories(db_session, run, case):
+    ports = FakePorts(approve=["en"])
+    passes(db_session, run, ports, n=3)
+    before = ports.calls.count("texts")
+    S.remember(run, "texts", "other_stories_started", False)
+    S.set_step(run, "texts", "done")
+    db_session.commit()
+    passes(db_session, run, ports, n=2)
+    assert ports.calls.count("texts") >= before and S.recall(run, "texts", "other_stories_started", False)

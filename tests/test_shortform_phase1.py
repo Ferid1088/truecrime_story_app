@@ -25,13 +25,13 @@ def test_short_form_config_defaults_match_build_spec():
     assert cfg.distribution["youtube_short"].model_dump() == {
         "enabled": True,
         "count": 5,
-        "min_seconds": 20,
-        "target_seconds": 35,
+        "min_seconds": 10,
+        "target_seconds": 11,
         "max_seconds": 60,
     }
     assert cfg.distribution["instagram_reel"].count == 6
-    assert cfg.distribution["facebook_reel"].min_seconds == 25
-    assert cfg.distribution["tiktok_video"].target_seconds == 28
+    assert cfg.distribution["facebook_reel"].min_seconds == 10
+    assert cfg.distribution["tiktok_video"].target_seconds == 11
     assert cfg.hard_max_seconds == 60
 
 

@@ -150,3 +150,28 @@ def test_the_cover_is_off_until_the_owner_approves_it_and_the_choice_is_stored(d
         app.dependency_overrides.pop(get_db, None)
     db_session.refresh(plan)
     assert answer.status_code == 200 and answer.json()["approved"] is True and D.cover_approved(plan) is True
+
+
+def _portrait_item(code):
+    from app.documentary.mvp import owner_photos as OP
+
+    item = _item(code)
+    OP.set_people(item.asset, ["Ryan Magalhães"])
+    return item
+
+
+def test_when_no_photo_that_spoils_nothing_is_left_a_portrait_of_a_person_covers_the_moment_even_if_it_was_shown_before():
+    beats = [{"beat_id": "B01", "shots": [_clip("V1", 10), _gap(10), _clip("V2", 10), _photo("X", 10)]}]
+    report = cover(beats, [_item("V1", "video"), _item("V2", "video"), _portrait_item("PORTRAIT"), _item("LANDSCAPE")],
+                   shown=[("PORTRAIT", 100.0, 105.0), ("LANDSCAPE", 100.0, 105.0)])
+    shots = beats[0]["shots"]
+    assert not any(s.get("gap") for s in shots) and report[0]["bare_seconds"] == 0.0
+    covers = [s for s in shots if s.get("neighbour_cover")]
+    assert covers and {s["asset_id"] for s in covers} == {"PORTRAIT"} and "portrait" in covers[0]["why"]
+
+
+def test_a_portrait_is_never_shown_where_the_reveal_graph_forbids_it():
+    beats = [{"beat_id": "B01", "shots": [_clip("V1", 10), _gap(10), _clip("V2", 10), _photo("X", 10)]}]
+    report = cover(beats, [_item("V1", "video"), _item("V2", "video"), _portrait_item("PORTRAIT")],
+                   blocked=lambda bid, item: item.code == "PORTRAIT")
+    assert any(s.get("gap") for s in beats[0]["shots"]) and report[0]["bare_seconds"] == 10.0

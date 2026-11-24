@@ -54,7 +54,7 @@ def open_review(db: Session, case_id: int, language: str) -> MvpFilmReview:
     """The language's active review, or a new one after a finished (approved/rejected) cycle."""
     states()
     row = current(db, case_id, language)
-    if row is None:
+    if row is None or row.state == "APPROVED":          # an approved film is final: a new render of the language is a new cycle
         row = MvpFilmReview(case_id=case_id, language=language, state="IMPLEMENTING")
         db.add(row)
         db.commit()

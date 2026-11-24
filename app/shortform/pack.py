@@ -505,17 +505,9 @@ def _store_cover(db: Session, case: Case, language: str, key: str, text: str, sk
     return 1
 
 
-def released_english(db: Session, case: Case) -> dict | None:
-    """The English film title, cover texts and Short titles exactly as the owner released them, or None while he has not released them (config covers.text_review_languages; {} when English is not reviewed)."""
-    from app.covers import text_gate as TG
-
-    if not TG.required("en"):
-        return {}                                          # no review is configured for English: nothing is held and nothing is handed on
-    state = TG.status(db, case, "en")
-    if not state["released"]:
-        return None
+def _handed_on(items: list[dict]) -> dict:
     out: dict = {"film_title": "", "film_cover_text": "", "shorts": {}}
-    for item in state["items"]:
+    for item in items:
         if item["kind"] == "film_title":
             out["film_title"] = item["text"]
         elif item["kind"] == "cover_text" and item["key"] == "long":
@@ -527,30 +519,43 @@ def released_english(db: Session, case: Case) -> dict | None:
     return out
 
 
+def settled_english(db: Session, case: Case) -> dict | None:
+    """The English film title, cover texts and Short titles once every one of them passed the owner's theme rule (the erotic, sexual or betrayal side of the case): the texts the other languages are made from. None while
+    one is held back, empty or not judged yet."""
+    from app.covers import text_gate as TG
+
+    items = TG.status(db, case, "en")["items"]
+    return _handed_on(items) if items and all(i["theme"] == "ok" for i in items) else None
+
+
 def has_pack(db: Session, case_id: int, language: str) -> bool:
     return db.query(CaseTitleCandidate).filter(CaseTitleCandidate.case_id == case_id, CaseTitleCandidate.language == language, CaseTitleCandidate.origin == "pack").first() is not None
 
 
 async def ensure(db: Session, case: Case, gen, languages: list[str] | None = None) -> dict | None:
     """The pack of a case from its approved English final story, when the autopilot reaches the titles (`languages`: the case's selected languages). English comes first, alone: the owner reviews and
-    corrects its film title, cover texts and Short titles and releases them (the texts gate). The other languages are made only after that release, as native versions of the released English texts.
+    corrects its film title, cover texts and Short titles. Every other language is made after every English text passed the owner's theme rule, as a native version of those texts.
     Returns what was stored per stage, None when there is nothing to make now. A pack that cannot be made leaves the normal title writer to do its work (the failure is logged, never raised)."""
     version = (db.query(StoryVersion).filter(StoryVersion.case_id == case.id, StoryVersion.kind == "final", StoryVersion.language == "en", StoryVersion.approved_at.isnot(None))
                .order_by(StoryVersion.id.desc()).first())
     if version is None:
         return None
-    wanted = [c for c in (languages or ai_config.creative_pack.languages) if not has_pack(db, case.id, c)]
-    english_first = "en" in (languages or ai_config.creative_pack.languages)
-    stage = ["en"] if english_first and "en" in wanted else [c for c in wanted if c != "en"] if english_first else wanted
-    released = None
-    if english_first and stage != ["en"]:
-        released = released_english(db, case)
-        if released is None:
-            return None                                          # English first: the others wait for the owner's release of the English texts
+    chosen = list(languages or ai_config.creative_pack.languages)
+    wanted = [c for c in chosen if not has_pack(db, case.id, c)]
+    english = None
+    if "en" not in chosen:
+        stage = wanted
+    elif "en" in wanted:
+        stage = ["en"]                                         # English first, alone
+    else:
+        english = settled_english(db, case)
+        if english is None:
+            return None                                        # the others wait until every English text passed the owner's rule
+        stage = wanted
     if not stage:
         return None
     try:
-        result = await generate(gen, story_of(db, case, version), stage, case_key=str(case.id), ledger=lambda label: track_run(db, case.id, label), english_released=released)
+        result = await generate(gen, story_of(db, case, version), stage, case_key=str(case.id), ledger=lambda label: track_run(db, case.id, label), english_released=english)
     except GenerationError as exc:
         log.warning("the creative pack of case %s could not be made, the title writer works alone: %s", case.id, exc)
         return None

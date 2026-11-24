@@ -30,6 +30,21 @@ from app.shortform.agents import MockShortsTextAdapter
 from app.shortform.selection import evaluate_candidate
 
 
+@pytest.fixture(autouse=True)
+def _voiced_without_a_provider(monkeypatch, tmp_path):
+    """The hook of a Short and its voice come from paid providers: fakes stand in here (the voiced path itself is proved in test_voiced_short.py)."""
+    monkeypatch.setattr(pipeline.H, "hook_at", lambda db, case, index: "The log fixed the last known time")
+
+    def voiced(db, job, candidate, script):
+        audio = tmp_path / f"voice_{candidate.stable_key}_{script.language}.m4a"
+        audio.write_bytes(b"audio")
+        cues = [{"start": 0.1, "end": 1.0, "text": script.hook}]
+        script.caption_text, script.captions_json = script.hook, json.dumps(cues)
+        return pipeline.V.Voiced(voices={}, starts={}, seconds=11.0, cues=cues, audio=audio)
+
+    monkeypatch.setattr(pipeline, "_voice_script", voiced)
+
+
 def _job(db, tmp_path, status="completed"):
     suffix = db.query(Case).count() + 1
     case = Case(canonical_title=f"Shorts proof {suffix}", slug=f"shorts-proof-{suffix}", language="en")
@@ -417,16 +432,13 @@ def test_recorded_provider_wrong_language_is_failed_with_persisted_reason(db_ses
 
 def test_recorded_provider_over_length_answer_is_failed_with_persisted_reason(db_session, tmp_path, monkeypatch):
     body = " ".join(["evidence"] * 106)
-    writer = {
-        "hook": "What happened next?", "body": body, "cta": "Watch the full story.",
-        "captions": [{"start": 0.1, "end": 4.0, "text": "Evidence."}],
-    }
+    writer = {"hook": "What happened next?", "body": body}
     provider = _RecordedProvider(writer, {"approved": True})
     _, row, result = _recorded_queue_row(
         db_session, tmp_path, provider, monkeypatch, language="en"
     )
     assert result["status"] == row.status == "failed"
-    assert "over-length" in row.error
+    assert "must be 10 to 12 s" in row.error
 
 
 def test_provider_cost_cap_skips_short_without_blocking_long_film(db_session, tmp_path, monkeypatch):
@@ -541,7 +553,7 @@ def test_every_enabled_platform_gets_its_own_package_and_nothing_is_posted(tmp_p
     if not ffmpeg_bin():
         pytest.skip("ffmpeg is required")
     out = tmp_path / "short"
-    build_export_package(out, language="en", title="Hook", narration=["a", "b", "c"], duration_seconds=35)
+    build_export_package(out, language="en", title="Hook", narration=["a", "b", "c"], duration_seconds=11)
     packages = build_platform_packages(out, caption="Caption", cta="Watch the film", language="en")
     enabled = {n for n, p in ai_config.short_form.distribution.items() if p.enabled}
     assert set(packages) == enabled == {"youtube_short", "instagram_reel", "facebook_reel", "tiktok_video"}
@@ -553,7 +565,7 @@ def test_every_enabled_platform_gets_its_own_package_and_nothing_is_posted(tmp_p
         assert package["disclosure"]["required"] and package["caption"] == "Caption"
     # a short outside a platform's limits is flagged, not silently shipped
     shutil.rmtree(out / "platforms")
-    build_export_package(out, language="en", title="Hook", narration=["a"], duration_seconds=12)
+    build_export_package(out, language="en", title="Hook", narration=["a"], duration_seconds=6)
     short = build_platform_packages(out, caption="c", cta="x", language="en")
     assert short["tiktok_video"]["length_ok"] is False
     assert "outside" in short["tiktok_video"]["before_publishing"][0]

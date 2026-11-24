@@ -13,6 +13,7 @@ from app.db.models import Case
 from app.services.video_rights import (
     FILM_CANDIDATE,
     RESEARCH_ONLY,
+    TRUE_CRIME_CHANNEL,
     RightsRefused,
     VideoRightsGate,
     VideoUseClassifier,
@@ -50,7 +51,8 @@ def test_an_official_youtube_cc_video_with_evidence_is_a_film_candidate():
     assert use.license_evidence_url and use.attribution_text.endswith("State Archives")
 
 
-def test_a_cc_video_without_stored_evidence_or_from_a_reuploader_is_research_only():
+def test_a_cc_video_without_stored_evidence_or_from_a_reuploader_is_research_only(monkeypatch):
+    monkeypatch.setattr(ai_config.video_rights.youtube.true_crime_allowance, "include_news_reports", False)      # the news report allowance has its own test
     base = _youtube(classification="news", channel_name="A Local Station", license="creativeCommon")
     assert VideoUseClassifier().classify(base).use == RESEARCH_ONLY            # no evidence url
     assert "no stored license evidence" in VideoUseClassifier().classify(base).reason
@@ -160,3 +162,11 @@ def test_third_party_footage_is_capped_per_clip_and_in_total(monkeypatch):
     assert third <= 0.10 * 60 + 1e-6              # at most 10 percent of the film
     assert max(s["end"] - s["start"] for s in out if s["kind"] == "video") <= 5.0 + 1e-6
     assert [s["asset_id"] for s in out if s["kind"] == "image"]
+
+
+def test_a_news_report_is_a_credited_film_candidate_under_the_owners_allowance_and_research_only_without_it(monkeypatch):
+    report = _youtube(channel_name="WKBW TV | Buffalo, NY", classification="news", title="Man sentenced to 25 years")
+    use = VideoUseClassifier().classify(report)
+    assert use.use == FILM_CANDIDATE and use.source_class == TRUE_CRIME_CHANNEL and "Man sentenced" in use.attribution_text
+    monkeypatch.setattr(ai_config.video_rights.youtube.true_crime_allowance, "include_news_reports", False)
+    assert VideoUseClassifier().classify(report).use == RESEARCH_ONLY

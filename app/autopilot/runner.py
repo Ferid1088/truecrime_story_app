@@ -93,9 +93,11 @@ class Ports:
             raise Blocked("evidence", f"The evidence is not enough to write the film "
                                       f"({report['master_readiness']['reason']}).")
         return await LanguagePipeline(embedder=default_embedder()).run_case(
-            case.id, languages, minutes, parallel_languages=True)
+            case.id, story_languages(languages), minutes, parallel_languages=True)
 
     async def write_titles(self, db: Session, case: Case, languages: list[str], selected: list[str]) -> None:
+        from app.covers import photo_gate as photos
+        from app.covers import text_gate as texts
         from app.naming import agent as naming_agent
         from app.naming import api as naming_api
         from app.shortform import pack as creative_pack
@@ -103,6 +105,19 @@ class Ports:
         await creative_pack.ensure(db, case, naming_api._gen(), selected)         # every title, cover text and Short of the case's selected languages, once per case: two creative requests
         await naming_agent.generate_case_titles(
             db, case, naming_api._gen(), naming_api._embedder(), languages)
+        for lang in languages:          # the owner's rule: no title or cover text of any language stands unless it is about the erotic, sexual or betrayal side of the case
+            outcome = await texts.enforce(db, case, lang, naming_api._gen())
+            if outcome["failed"]:
+                raise RuntimeError(f"The {lang} texts that still fail the owner's theme rule after every rewrite: {', '.join(outcome['failed'])}")
+            photos.make_for_language(db, case, lang)          # the owner already chose the cover photographs: this language's covers are made with his choice
+
+
+def story_languages(selected: list[str]) -> list[str]:
+    """The languages whose story is written once the English final is approved: every autopilot language, not only the ones saved for a film. The stories of all of them are written
+    in parallel from the English version; which films are made stays the owner's saved choice."""
+    from app.autopilot import service as SV
+
+    return list(dict.fromkeys([*selected, *SV.default_languages()]))
 
 
 def approved_final(db: Session, case_id: int, language: str) -> StoryVersion | None:
@@ -229,6 +244,8 @@ class AutopilotRunner:
         S.drop_blocking_needs(run)
         run.status, run.error, run.updated_at = "running", None, utc_now()
         db.commit()
+        if S.step_status(run, "texts") == "done":
+            await self._other_stories(db, run, case, languages)           # a run whose texts were finished before the other languages joined still gets their stories
         for phase in S.PHASES:
             if S.step_status(run, phase) == "done":
                 continue
@@ -364,8 +381,22 @@ class AutopilotRunner:
         finally:
             db.rollback()  # release the connection; close() would detach shared fixtures
 
+    async def _other_stories(self, db: Session, run: AutopilotRun, case: Case, languages) -> None:
+        """The selected languages' stories are approved: the stories of every other autopilot language are written now, once per run, in parallel from the approved English final, off the pass
+        path (their films are not made unless the owner saved them)."""
+        others = [lang for lang in story_languages(list(languages)) if lang not in languages and approved_final(db, case.id, lang) is None]
+        if approved_final(db, case.id, ai_config.language_pipeline.draft_language) is None:
+            return
+        if not others or S.recall(run, "texts", "other_stories_started", False) or self._texts_tasks.get(run.id) is not None:
+            return
+        self._budget(db, case)
+        S.remember(run, "texts", "other_stories_started", True)
+        db.commit()
+        self._texts_tasks[run.id] = asyncio.create_task(self._write_texts(case.id, list(languages)))
+
     async def _texts(self, db: Session, run: AutopilotRun, case: Case, languages) -> bool:
         if all(approved_final(db, case.id, lang) is not None for lang in languages):
+            await self._other_stories(db, run, case, languages)
             return True
         self._budget(db, case)
         approved = sum(approved_final(db, case.id, lang) is not None for lang in languages)
@@ -559,10 +590,10 @@ class AutopilotRunner:
         return out
 
     @staticmethod
-    def _english_texts_released(db: Session, case: Case) -> bool:
-        from app.covers import text_gate as TG
+    def _english_texts_settled(db: Session, case: Case) -> bool:
+        from app.shortform import pack as creative_pack
 
-        return not TG.required("en") or TG.status(db, case, "en")["released"]
+        return creative_pack.settled_english(db, case) is not None
 
     async def _titles(self, db: Session, run: AutopilotRun, case: Case, languages) -> bool:
         from app.shortform import pack as creative_pack
@@ -570,7 +601,7 @@ class AutopilotRunner:
         target = ai_config.case_naming.candidates_per_language
         ready = [lang for lang in languages if approved_final(db, case.id, lang) is not None]      # a title needs the case and the language's approved final text, not its film
         tried = S.recall(run, "titles", "tried", [])
-        english_released = "en" not in languages or self._english_texts_released(db, case)
+        english_settled = "en" not in languages or self._english_texts_settled(db, case)
 
         def lacks(lang: str) -> bool:
             """Titles are not enough: the language also needs its creative pack (Short titles, cover texts), made once."""
@@ -578,7 +609,7 @@ class AutopilotRunner:
 
         short = [lang for lang in ready
                  if lacks(lang) and lang not in tried
-                 and (lang == "en" or english_released)]          # English first: the other languages' titles and cover texts are made from the English ones the owner released
+                 and (lang == "en" or english_settled)]          # English first: the other languages' titles and cover texts are made from the English ones that passed the owner's theme rule
         if short:
             self._budget(db, case)
             await self._try(db, run, "titles", lambda: self.ports.write_titles(db, case, short, languages),
@@ -588,13 +619,9 @@ class AutopilotRunner:
             db.commit()
             db.expire_all()
             tried = S.recall(run, "titles", "tried", [])
-        if "en" in ready and not english_released:
-            S.add_need(run, "texts:en:release", "texts_release",
-                       "Review and correct the English film title, cover texts and Short titles in the Texts tab, then release them: "
-                       "the other languages are made from them.", language="en")
         for lang in ready:
             have = len(live_titles(db, case.id, lang))
-            if have < target and (lang == "en" or english_released):
+            if have < target and (lang == "en" or english_settled):
                 S.add_need(run, f"titles:{lang}:titles_short", "titles_short",
                            f"Only {have} of {target} title suggestions exist for {lang}.",
                            language=lang)
@@ -602,7 +629,7 @@ class AutopilotRunner:
                 S.add_need(run, f"titles:{lang}:pack_missing", "pack_missing",
                            f"The Short titles and cover texts of {lang} could not be made (the creative pack failed); see the log, then run the titles again.",
                            language=lang, blocking=False)
-        return len(ready) == len(languages) and english_released and all(
+        return len(ready) == len(languages) and english_settled and all(
             len(live_titles(db, case.id, lang)) >= target and (lang in tried or not lacks(lang)) for lang in ready)
 
     async def _shorts(self, db: Session, run: AutopilotRun, case: Case, languages) -> bool:
