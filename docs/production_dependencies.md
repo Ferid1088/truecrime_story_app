@@ -131,3 +131,7 @@ The Publishing Studio reads the case's short clips (`short_clips`, C1 to C5 per 
 (`app/shortform/studio_clip.py`: C1 is the first Short in the film's order), with its own hook, body, invitation and its video, so the Studio plays and publishes the file that was made.
 `studio_clip.sync_case(db, case_id)` does the same for Shorts made before this. A clip slot that no Short fills (none now: a film has five Shorts, `short_form.production.target_count`) keeps its text and has no video, so the Studio shows
 "No preview" and blocks its publication.
+
+**The Studio's texts follow the Short.** A Short that becomes a clip version has no title, and the cover text of its place still belongs to the clip it replaced. `studio_texts.ensure` (called by the Short job right after
+`studio_clip.sync`) writes both from the Short's own words: the title to the title standard (`publishing/hook_titles`), the cover text through the theme writer, each judged against the owner's theme rule. A text that
+cannot be made raises (the job fails, the video and clip stay); an approved or owner-written cover keeps its text and is logged. Persian texts that change void the owner's release as before.

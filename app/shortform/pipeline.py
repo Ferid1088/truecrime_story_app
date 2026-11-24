@@ -49,7 +49,7 @@ from app.documentary import storage
 from app.services.artifacts import ArtifactRegistry
 from app.shortform import hooks as H
 from app.shortform import short_pictures as SP
-from app.shortform import studio_clip
+from app.shortform import studio_clip, studio_texts
 from app.shortform import voiced as V
 from app.shortform.agents import MockShortsTextAdapter, ProviderShortsTextAdapter, ShortsTextAdapter, _sync
 from app.shortform.director import ShortFormDirectorAgent
@@ -751,7 +751,7 @@ def _process_short_job(db: Session, queue: ShortProductionJob, *, adapter: Short
         db.commit()
         _refresh_language_stage(db, job, queue.language)
         return {"status": render.status, "error": render.error}
-    studio_clip.sync(db, _render_one(db, job, candidate, script, film, voiced), voiced.seconds)
+    studio_texts.ensure(db, studio_clip.sync(db, _render_one(db, job, candidate, script, film, voiced), voiced.seconds))
     queue.rendered_short_id = render.id
     queue.output_hash = render.content_hash
     queue.status, queue.error = "done", None
