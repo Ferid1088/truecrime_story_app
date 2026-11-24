@@ -85,5 +85,5 @@ class MockShortsTextAdapter:
         self.call_counts["shorts.write"] += 1
         low, high = payload["words"]
         words = (payload["window_narration"] if payload.get("window_narration") else payload["spoken_text"]).split()
-        body = " ".join((words * 3)[:max(low, min(high, 14)) - len(payload["hook_seed"].split())])
+        body = " ".join((words * 8)[:(low + high) // 2 - len(payload["hook_seed"].split())])
         return {"hook": payload["hook_seed"], "body": body}, None

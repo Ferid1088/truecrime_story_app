@@ -13,7 +13,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 from app.core.ai_config import ai_config
 from app.core.media_tools import ffmpeg_bin, ffprobe_bin
@@ -211,6 +211,70 @@ def _write_srt(path: Path, cues: list[SubtitleCue]) -> None:
     ) + "\n", encoding="utf-8")
 
 
+def _burn_in(output_dir: Path, subtitles: Path, language: str, labels: list[dict] | None) -> str:
+    """The filters that burn the subtitles (and the labels) into the picture, starting with a comma. libass handles Arabic/Persian shaping and bidi ordering; the capability check makes it a
+    fail-closed requirement."""
+    prod = ai_config.short_form.production
+    # libass sets an SRT to a 384x288 canvas: pixel sizes of the 1080x1920 frame are converted to that canvas (a size or margin written in frame pixels would be several times too large there)
+    across, down = ASS_CANVAS_WIDTH / WIDTH, ASS_CANVAS_HEIGHT / HEIGHT
+    force_style = (f"FontName={_caption_font_family(language)},Alignment={CAPTION_ALIGNMENT},"
+                   f"FontSize={prod.caption_font_px * down:.2f},"
+                   f"MarginL={round(prod.caption_side_margin_px * across)},"
+                   f"MarginR={round(prod.caption_side_margin_px * across)},"
+                   f"MarginV={round(prod.caption_bottom_margin_px * down)},"
+                   f"Outline={3 * down:.2f},Shadow=0")
+    out = "," + subtitles_filter(subtitles, language, force_style)
+    if labels:
+        # the "Illustration" label of the film sits in a corner the vertical crop cuts off: it is burned in again, top centre, for as long as an illustration is on screen
+        label_srt = output_dir / "labels.srt"
+        _write_srt(label_srt, [SubtitleCue(float(x["start"]), float(x["end"]), str(x["text"])) for x in labels])
+        label_style = (f"FontName={_caption_font_family(language)},Alignment={LABEL_ALIGNMENT},"
+                       f"FontSize={prod.caption_font_px * down * 0.6:.2f},"
+                       f"MarginV={round(SAFE_TOP * 1.1 * down)},Outline={3 * down:.2f},Shadow=0")
+        out += "," + subtitles_filter(label_srt, language, label_style)
+    return out
+
+
+def _picture_frame(picture: dict, out: Path) -> Path:
+    """One approved picture as a 9:16 frame (a little larger than the video, for the slow push-in). A photograph that is sharp enough is cut around the woman's face (her face box, else the middle) and
+    fills the frame; a smaller one is shown whole over a blurred, darkened copy of itself, so its faces stay and it is not stretched."""
+    cfg = ai_config.short_form.voiced
+    size = (round(WIDTH * 1.2), round(HEIGHT * 1.2))
+    with Image.open(picture["path"]) as image:
+        image = image.convert("RGB")
+        width, height = image.size
+        crop_w, crop_h = (min(width, round(height * WIDTH / HEIGHT)), height) if width / height > WIDTH / HEIGHT else (width, min(height, round(width * HEIGHT / WIDTH)))
+        box = picture.get("box")
+        cx, cy = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2) if box else (0.5, 0.5)
+        left = min(max(round(cx * width - crop_w / 2), 0), width - crop_w)
+        top = min(max(round(cy * height - crop_h / 2), 0), height - crop_h)
+        filled = image.crop((left, top, left + crop_w, top + crop_h)).resize(size, Image.LANCZOS)
+        if crop_h >= cfg.sharp_px:
+            filled.save(out)
+            return out
+        frame = ImageEnhance.Brightness(filled.filter(ImageFilter.GaussianBlur(cfg.blur))).enhance(0.6)
+        fit = min(size[0] * 0.9 / width, size[1] * 0.7 / height)
+        shown = image.resize((round(width * fit), round(height * fit)), Image.LANCZOS)
+        frame.paste(shown, ((size[0] - shown.width) // 2, (size[1] - shown.height) // 2 - round(size[1] * 0.06)))
+        frame.save(out)
+    return out
+
+
+def _pictures_command(executable: str, frames: list[Path], audio: Path, duration_seconds: float, video_filter: str, out: Path) -> list[str]:
+    """The Short from still pictures: each approved picture slowly pushed in, a little darker, one after the other for the whole length, with the narrator's audio."""
+    cfg = ai_config.short_form.voiced
+    seconds = duration_seconds / len(frames)
+    count = round(seconds * 30)
+    command = [executable, "-y", "-v", "error"]
+    for frame in frames:
+        command += ["-i", str(frame)]          # one frame: the push-in makes all of the picture's frames (zoompan d)
+    command += ["-i", str(audio)]
+    parts = [f"[{i}:v]zoompan=z='1+{cfg.zoom}*on/{count}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={count}:s={WIDTH}x{HEIGHT}:fps=30,setsar=1[v{i}]" for i in range(len(frames))]
+    chain = "".join(f"[v{i}]" for i in range(len(frames))) + f"concat=n={len(frames)}:v=1:a=0,eq=brightness=-{cfg.dim},vignette=PI/5{video_filter}[v]"
+    return command + ["-filter_complex", ";".join([*parts, chain]), "-map", "[v]", "-map", f"{len(frames)}:a:0", "-t", str(duration_seconds), "-r", "30", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                      "-c:a", "aac", "-shortest", str(out)]
+
+
 def build_export_package(
     output_dir: Path,
     *,
@@ -227,6 +291,7 @@ def build_export_package(
     captions_burned_in: bool | None = None,
     cues: list[dict] | None = None,
     labels: list[dict] | None = None,
+    pictures: list[dict] | None = None,
 ) -> dict:
     """Build a small, inspectable, watchable pilot package offline."""
     executable = ffmpeg_bin()
@@ -267,10 +332,17 @@ def build_export_package(
                   if captions_burned_in is None else captions_burned_in)
     if source is not None and not source.is_file():
         raise FileNotFoundError(f"long-film source is missing: {source}")
-    if source and source.is_file() and burned:
+    if (pictures or (source and source.is_file())) and burned:
         require_caption_capability()
     inputs = [executable, "-y", "-v", "error"]
-    if source and source.is_file():
+    if pictures:
+        if audio is None or not audio.is_file():
+            raise ValueError("a Short made from pictures needs the narrator's audio")
+        frames = [_picture_frame(picture, output_dir / f"frame_{n}.png") for n, picture in enumerate(pictures)]
+        subprocess.run(_pictures_command(executable, frames, audio, duration_seconds, _burn_in(output_dir, subtitles, language, labels) if burned else "", video), check=True)
+        for frame in frames:
+            frame.unlink()
+    elif source and source.is_file():
         if source_start_seconds > 0:
             inputs += ["-ss", str(source_start_seconds)]
         inputs += ["-i", str(source)]
@@ -281,30 +353,7 @@ def build_export_package(
             audio = source
         video_filter = f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,crop={WIDTH}:{HEIGHT}"
         if burned:
-            # libass handles Arabic/Persian shaping and bidi ordering. The
-            # capability check above makes this a fail-closed requirement.
-            prod = ai_config.short_form.production
-            # libass sets an SRT to a 384x288 canvas: pixel sizes of the 1080x1920 frame are
-            # converted to that canvas (a size or margin written in frame pixels would be
-            # several times too large there)
-            across, down = ASS_CANVAS_WIDTH / WIDTH, ASS_CANVAS_HEIGHT / HEIGHT
-            force_style = (f"FontName={_caption_font_family(language)},Alignment={CAPTION_ALIGNMENT},"
-                           f"FontSize={prod.caption_font_px * down:.2f},"
-                           f"MarginL={round(prod.caption_side_margin_px * across)},"
-                           f"MarginR={round(prod.caption_side_margin_px * across)},"
-                           f"MarginV={round(prod.caption_bottom_margin_px * down)},"
-                           f"Outline={3 * down:.2f},Shadow=0")
-            video_filter += "," + subtitles_filter(subtitles, language, force_style)
-            if labels:
-                # the "Illustration" label of the film sits in a corner the vertical crop cuts off:
-                # it is burned in again, top centre, for as long as an illustration is on screen
-                label_srt = output_dir / "labels.srt"
-                _write_srt(label_srt, [SubtitleCue(float(x["start"]), float(x["end"]), str(x["text"]))
-                                       for x in labels])
-                label_style = (f"FontName={_caption_font_family(language)},Alignment={LABEL_ALIGNMENT},"
-                               f"FontSize={prod.caption_font_px * down * 0.6:.2f},"
-                               f"MarginV={round(SAFE_TOP * 1.1 * down)},Outline={3 * down:.2f},Shadow=0")
-                video_filter += "," + subtitles_filter(label_srt, language, label_style)
+            video_filter += _burn_in(output_dir, subtitles, language, labels)
         command = inputs + ["-t", str(duration_seconds), "-vf", video_filter,
                             "-map", "0:v:0", "-map", "1:a:0" if separate_audio else "0:a:0",
                             "-r", "30", "-c:v", "libx264", "-pix_fmt", "yuv420p",
@@ -336,7 +385,8 @@ def build_export_package(
                         "platforms": ["youtube", "tiktok", "meta"]},
         "rights": {"status": rights_status, "source": rights_source,
                     "human_signoff": rights_human_signoff},
-        "audio": {"status": "language_source" if source and source.is_file() else "synthetic_silence",
+        "pictures": [picture.get("code") for picture in pictures or []],
+        "audio": {"status": "language_source" if source and source.is_file() else ("narrator" if pictures else "synthetic_silence"),
                    "original_media_segments": 1 if source and source.is_file() else 0,
                    "narrator_audio": str(audio) if audio and audio.is_file() else "unavailable",
                    "language": language},

@@ -40,9 +40,10 @@ def _voiced_without_a_provider(monkeypatch, tmp_path):
         audio.write_bytes(b"audio")
         cues = [{"start": 0.1, "end": 1.0, "text": script.hook}]
         script.caption_text, script.captions_json = script.hook, json.dumps(cues)
-        return pipeline.V.Voiced(voices={}, starts={}, seconds=11.0, cues=cues, audio=audio)
+        return pipeline.V.Voiced(voices={}, starts={}, seconds=16.0, cues=cues, audio=audio)
 
     monkeypatch.setattr(pipeline, "_voice_script", voiced)
+    monkeypatch.setattr(pipeline, "_women_pictures", lambda db, job, candidate, language, seconds: [{"asset_id": 1, "code": "VIS_1", "faces": 1, "female_faces": 1, "box": None, "path": "x.jpg"}])
     monkeypatch.setattr(pipeline.studio_clip, "sync", lambda db, render, seconds=None: None)         # the Studio's clip is proved in test_voiced_short.py
 
 
@@ -182,7 +183,6 @@ def test_caption_capability_failure_marks_each_language_short_failed(db_session,
     source = tmp_path / "finished-film.mp4"
     source.write_bytes(b"stand-in media")
     original_status = job.status
-    monkeypatch.setattr(pipeline, "_film_source", lambda _film: source)
     monkeypatch.setattr(pipeline, "build_export_package", export.build_export_package)
     monkeypatch.setattr(export, "ffmpeg_caption_capability", lambda: {
         "available": False, "reason": "FFmpeg lacks libass/subtitles",
@@ -437,7 +437,7 @@ def test_recorded_provider_over_length_answer_is_failed_with_persisted_reason(db
         db_session, tmp_path, provider, monkeypatch, language="en"
     )
     assert result["status"] == row.status == "failed"
-    assert "must be 10 to 12 s" in row.error
+    assert "must be 15 to 17 s" in row.error
 
 
 def test_provider_cost_cap_skips_short_without_blocking_long_film(db_session, tmp_path, monkeypatch):
@@ -552,7 +552,7 @@ def test_every_enabled_platform_gets_its_own_package_and_nothing_is_posted(tmp_p
     if not ffmpeg_bin():
         pytest.skip("ffmpeg is required")
     out = tmp_path / "short"
-    build_export_package(out, language="en", title="Hook", narration=["a", "b", "c"], duration_seconds=11)
+    build_export_package(out, language="en", title="Hook", narration=["a", "b", "c"], duration_seconds=16)
     packages = build_platform_packages(out, caption="Caption", cta="Watch the film", language="en")
     enabled = {n for n, p in ai_config.short_form.distribution.items() if p.enabled}
     assert set(packages) == enabled == {"youtube_short", "instagram_reel", "facebook_reel", "tiktok_video"}

@@ -4825,6 +4825,14 @@ class ShortFormVoicedConfig(BaseModel):
     music_fade_seconds: float = Field(default=0.6, ge=0, le=3)
     caption_words: int = Field(default=4, ge=1, le=10)
     caption_chars: int = Field(default=30, ge=8, le=42)
+    picture_seconds: float = Field(default=3.2, gt=0.5, le=10)               # how long one approved picture stays on screen
+    zoom: float = Field(default=0.12, ge=0, le=0.5)                          # the slow push-in on each picture (share of its size over its time on screen)
+    dim: float = Field(default=0.14, ge=0, le=0.6)                           # the pictures are a little darker, as in the film's opening
+    picture_min_px: list[int] = [240, 240]                                   # the smallest approved photograph a Short may show (width, height)
+    picture_skip_kinds: list[str] = ["document", "composite"]               # kinds of picture a Short does not show
+    sharp_px: int = Field(default=1100, ge=100)                              # a photograph whose cut (around the face) is at least this tall fills the frame; a smaller one is shown whole over a blurred copy of itself
+    blur: int = Field(default=38, ge=0, le=200)
+    face_checks_max: int = Field(default=60, ge=1, le=300)                   # most photographs of a case looked at (vision check) to find the ones with a woman's face
     words_per_minute: dict[str, int] = {}                                    # measured speaking rate of the Short's voice where it differs from host.words_per_minute
     invitation: dict[str, str] = {}                                          # "click the link, and I will tell you the whole story" in each language's own manner
 

@@ -1,6 +1,8 @@
 """A Short is told by the narrator for the Short itself: a different hook for each Short, a few words about the gripping stretch, and the invitation to the full story, 10 to 12 seconds in all."""
 
 import json
+from pathlib import Path
+from types import SimpleNamespace
 import subprocess
 
 import pytest
@@ -13,7 +15,7 @@ from app.shortform import pipeline
 from app.shortform import voiced as V
 
 
-def _voices(hook=3.0, body=4.5, cta=3.0):
+def _voices(hook=3.0, body=9.0, cta=3.0):
     def part(seconds, text):
         words = text.split()
         step = seconds / len(words)
@@ -29,27 +31,28 @@ def test_every_language_has_its_own_invitation_to_the_full_story():
     assert V.invitation("fa") == "روی لینک کلیک کن تا داستان کامل رو واست تعریف کنم."
 
 
-def test_the_word_budget_follows_the_speaking_rate_and_keeps_the_estimate_inside_ten_to_twelve_seconds():
-    for language in ai_config.short_form.production.languages:
+def test_the_word_budget_follows_the_speaking_rate_and_keeps_the_estimate_inside_the_length_of_a_short():
+    prod = ai_config.short_form.production
+    for language in prod.languages:
         low, high = V.word_budget(language)
         for words in (low, high):
             seconds = V.estimate_seconds("hook " * 4, "word " * (words - 4), language)
-            assert 9.9 <= seconds <= 12.1, (language, words, seconds)
+            assert prod.min_seconds - 0.1 <= seconds <= prod.max_seconds + 0.1, (language, words, seconds)
 
 
 def test_the_timeline_puts_a_pause_between_the_parts_and_a_tail_after_the_last_word():
     cfg = ai_config.short_form.voiced
     starts, seconds = V.timeline(_voices())
-    assert starts == {"hook": 0.0, "body": round(3.0 + cfg.gap_seconds, 3), "cta": round(7.5 + 2 * cfg.gap_seconds, 3)}
-    assert seconds == round(10.5 + 2 * cfg.gap_seconds + cfg.tail_seconds, 3)
+    assert starts == {"hook": 0.0, "body": round(3.0 + cfg.gap_seconds, 3), "cta": round(12.0 + 2 * cfg.gap_seconds, 3)}
+    assert seconds == round(15.0 + 2 * cfg.gap_seconds + cfg.tail_seconds, 3)
     V.checked_length(seconds)
 
 
-def test_a_voice_outside_ten_to_twelve_seconds_is_refused_with_its_measured_length():
-    starts, seconds = V.timeline(_voices(body=7.0))
+def test_a_voice_outside_the_length_of_a_short_is_refused_with_its_measured_length():
+    starts, seconds = V.timeline(_voices(body=12.0))
     with pytest.raises(V.ShortLengthError) as refused:
         V.checked_length(seconds)
-    assert refused.value.seconds == seconds > 12 and (refused.value.low, refused.value.high) == (10, 12)
+    assert refused.value.seconds == seconds > 17 and (refused.value.low, refused.value.high) == (15, 17)
     with pytest.raises(V.ShortLengthError):
         V.checked_length(V.timeline(_voices(1.5, 2.0, 2.0))[1])
 
@@ -169,7 +172,7 @@ def test_a_script_that_does_not_fit_the_short_is_given_back_to_the_writer_with_t
     writer = Writer()
     with pytest.raises(pipeline.ShortFeedback) as refused:
         pipeline._write_script(db_session, job, candidate, "en", writer)
-    assert "must be 10 to 12 s" in refused.value.problems[0] and refused.value.previous["hook"] == "The log fixed the last known time"
+    assert "must be 15 to 17 s" in refused.value.problems[0] and refused.value.previous["hook"] == "The log fixed the last known time"
     assert writer.asked[0]["hook_seed"] == "The log fixed the last known time" and writer.asked[0]["words"] == list(V.word_budget("en"))
     with pytest.raises(pipeline.ShortFeedback):
         pipeline._write_script(db_session, job, candidate, "en", writer, feedback=refused.value)
@@ -186,17 +189,17 @@ def test_a_voice_that_is_too_long_comes_back_to_the_writer_with_the_words_it_sho
     script = pipeline.ShortFormScript(concept_id=1, candidate_id=candidate.id, language="en", hook="one two three four five", body=" ".join(["word"] * 25), cta=V.invitation("en"), target_duration=11, caption_text="", captions_json="[]", content_hash="x", audit_json="{}")
 
     async def speak(db, case_id, language, key, texts, renderer=None):
-        return _voices(hook=4.0, body=6.0, cta=3.0)
+        return _voices(hook=5.0, body=9.0, cta=4.0)
 
     monkeypatch.setattr(pipeline.V, "speak", speak)
     with pytest.raises(pipeline.ShortFeedback) as refused:
         pipeline._voice_script(db_session, job, candidate, script)
-    assert "30 words and take 10.0 s" in refused.value.problems[0] and "write 21 words in all" in refused.value.problems[0]
+    assert "30 words and take 14.0 s" in refused.value.problems[0] and "words in all" in refused.value.problems[0]
 
 
 def test_a_language_with_a_measured_short_rate_gets_a_smaller_word_budget_than_the_narrators_rate():
     assert V._wpm("ar") == 118 and V._wpm("en") == ai_config.host.words_per_minute["en"]
-    assert V.word_budget("ar")[1] < 21
+    assert V.word_budget("ar")[1] < V.word_budget("en")[1]
 
 
 def test_a_finished_short_becomes_the_clip_the_studio_plays_and_publishes(db_session, tmp_path, monkeypatch):
@@ -224,3 +227,62 @@ def test_a_finished_short_becomes_the_clip_the_studio_plays_and_publishes(db_ses
     script.body = "A new body."
     db_session.commit()
     assert studio_clip.sync(db_session, render).version == 2
+
+
+def test_a_short_from_pictures_has_the_length_of_the_voice_and_a_frame_cut_around_the_womans_face(tmp_path):
+    from PIL import Image
+    from app.shortform.export import _picture_frame, build_export_package
+
+    wide = tmp_path / "wide.jpg"
+    Image.new("RGB", (1600, 900), (80, 60, 60)).save(wide)
+    frame = _picture_frame({"path": str(wide), "box": [0.8, 0.3, 0.9, 0.5]}, tmp_path / "frame.png")
+    with Image.open(frame) as made:
+        assert made.size == (round(1080 * 1.2), round(1920 * 1.2))
+    audio = tmp_path / "voice.m4a"
+    subprocess.run([ffmpeg_bin(), "-y", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=300:duration=6", "-c:a", "aac", str(audio)], check=True)
+    manifest = build_export_package(tmp_path / "out", language="en", title="T", narration=["a", "b"], duration_seconds=6, audio_source=audio, captions_burned_in=False,
+                                    pictures=[{"path": str(wide), "box": None, "code": "VIS_1"}, {"path": str(wide), "box": [0.8, 0.3, 0.9, 0.5], "code": "VIS_2"}])
+    seconds = float(subprocess.run([ffprobe_bin(), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(tmp_path / "out" / "short.mp4")], capture_output=True, text=True).stdout)
+    assert manifest["pictures"] == ["VIS_1", "VIS_2"] and 5.5 <= seconds <= 6.5
+
+
+def test_each_picture_of_a_short_is_shown_in_its_turn(tmp_path):
+    from PIL import Image, ImageStat
+    from app.shortform.export import build_export_package
+
+    red, blue = tmp_path / "red.jpg", tmp_path / "blue.jpg"
+    Image.new("RGB", (1600, 900), (200, 20, 20)).save(red)
+    Image.new("RGB", (1600, 900), (20, 20, 200)).save(blue)
+    audio = tmp_path / "voice.m4a"
+    subprocess.run([ffmpeg_bin(), "-y", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=300:duration=6", "-c:a", "aac", str(audio)], check=True)
+    build_export_package(tmp_path / "out", language="en", title="T", narration=["a"], duration_seconds=6, audio_source=audio, captions_burned_in=False,
+                         pictures=[{"path": str(red), "box": None, "code": "R"}, {"path": str(blue), "box": None, "code": "B"}])
+    colours = []
+    for at in (1, 5):
+        frame = tmp_path / f"at{at}.png"
+        subprocess.run([ffmpeg_bin(), "-y", "-v", "error", "-ss", str(at), "-i", str(tmp_path / "out" / "short.mp4"), "-frames:v", "1", str(frame)], check=True)
+        with Image.open(frame) as image:
+            colours.append(ImageStat.Stat(image.convert("RGB")).mean)
+    assert colours[0][0] > colours[0][2] and colours[1][2] > colours[1][0]
+
+
+def test_only_photographs_with_a_womans_face_are_chosen_and_too_few_is_an_error(db_session, monkeypatch):
+    import asyncio
+
+    from app.shortform import short_pictures as SP
+
+    case = SimpleNamespace(id=1)
+    assets = [SimpleNamespace(id=i, asset_code=f"VIS_{i}", local_path=f"p{i}.jpg") for i in (1, 2, 3, 4)]
+    verdicts = {1: {"faces": 1, "female_faces": 0, "box": None}, 2: {"faces": 2, "female_faces": 1, "box": None}, 3: {"faces": 1, "female_faces": 1, "box": [0.4, 0.2, 0.6, 0.4]}, 4: {"faces": 0, "female_faces": 0, "box": None}}
+    monkeypatch.setattr(SP, "approved", lambda db, case_id: assets)
+    monkeypatch.setattr(SP.storage, "resolve", lambda path: Path(path))
+    monkeypatch.setattr(SP.FR, "verdict", lambda asset: None)
+
+    async def inspect(db, case, asset):
+        return verdicts[asset.id]
+
+    monkeypatch.setattr(SP.FR, "inspect", inspect)
+    chosen = asyncio.run(SP.with_women(db_session, case, 2))
+    assert [c["asset_id"] for c in chosen] == [3, 2]                     # the one with a located face first; the man's and the empty one never
+    with pytest.raises(SP.NoWomenPictures, match="only 2 approved photographs"):
+        asyncio.run(SP.with_women(db_session, case, 3))

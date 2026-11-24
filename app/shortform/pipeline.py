@@ -12,9 +12,11 @@ import asyncio
 import hashlib
 import json
 import logging
+import math
 import os
 import shutil
 import tempfile
+from collections import Counter
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -46,11 +48,12 @@ from app.db.models import (
 from app.documentary import storage
 from app.services.artifacts import ArtifactRegistry
 from app.shortform import hooks as H
+from app.shortform import short_pictures as SP
 from app.shortform import studio_clip
 from app.shortform import voiced as V
 from app.shortform.agents import MockShortsTextAdapter, ProviderShortsTextAdapter, ShortsTextAdapter, _sync
 from app.shortform.director import ShortFormDirectorAgent
-from app.shortform.export import CAPTION_ALIGNMENT, LABEL_ALIGNMENT, build_export_package
+from app.shortform.export import CAPTION_ALIGNMENT, build_export_package
 from app.shortform.platform_packages import build_platform_packages
 from app.shortform.selection import evaluate_candidate, select_candidates
 from app.utils import detect_language, language_quality, utc_now
@@ -351,7 +354,7 @@ def _write_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
                   language: str, adapter: ShortsTextAdapter,
                   on_provider_result=None, feedback: ShortFeedback | None = None) -> tuple[ShortFormScript, dict]:
     """The words of one Short in its language (the native writer): the hook of the Short's place in the film (the opening director's hook, written
-    again in the language), a body about the stretch of the film that is shown, and the channel's invitation to the full story. The estimated length must fit the Short."""
+    again in the language), a body about the gripping stretch of the film, and the channel's invitation to the full story. The estimated length must fit the Short."""
     spoken_text = _spoken_text(db, job, language)
     if not spoken_text.strip():
         raise RuntimeError(f"finished film has no approved spoken text for {language}")
@@ -367,7 +370,7 @@ def _write_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
     film = (db.query(Video).filter_by(job_id=job.id, language=language, state="rendered")
             .order_by(Video.id.desc()).first())
     cues = _cues_for(db, film, candidate)
-    if cues:       # the words really spoken in the stretch of the film that is shown
+    if cues:       # the words really spoken in the gripping stretch of the film
         writer_payload["window_narration"] = " ".join(c["text"] for c in cues)
     asked = {**writer_payload, "previous": feedback.previous, "problems": feedback.problems} if feedback else writer_payload
     draft, writer_result = adapter.write(db, job.case_id, asked)
@@ -425,7 +428,7 @@ def _write_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
 
 
 def _voice_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate, script: ShortFormScript) -> V.Voiced:
-    """The voice of a written Short, its subtitles and its audio (the narrator over a music bed). The measured length must be 10 to 12 seconds, else the writer is asked again with it."""
+    """The voice of a written Short, its subtitles and its audio (the narrator over a music bed). The measured length must be 15 to 17 seconds, else the writer is asked again with it."""
     key = candidate.stable_key
     voices = _sync(V.speak(db, job.case_id, script.language, key, {"hook": script.hook, "body": script.body, "cta": script.cta}))
     starts, seconds = V.timeline(voices)
@@ -449,8 +452,13 @@ def _voice_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate, s
     return V.Voiced(voices=voices, starts=starts, seconds=seconds, cues=cues, audio=audio)
 
 
-def _film_source(film: Video | None) -> Path | None:
-    return storage.resolve(film.file_path) if film and film.file_path else None
+def _women_pictures(db: Session, job: DocumentaryJob, candidate: ShortCandidate, language: str, seconds: float) -> list[dict]:
+    """The approved photographs with a woman's face that this Short shows (the ones the language's other Shorts show least first)."""
+    used: Counter = Counter()
+    for other in db.query(RenderedShort).filter(RenderedShort.film_job_id == job.id, RenderedShort.language == language, RenderedShort.candidate_id != candidate.id, RenderedShort.status == "done"):
+        used.update(p["asset_id"] for p in json.loads(other.files_json or "{}").get("pictures") or [])
+    count = max(2, math.ceil(seconds / ai_config.short_form.voiced.picture_seconds))
+    return _sync(SP.with_women(db, db.get(Case, job.case_id), count, used))
 
 
 def _cues_for(db: Session, film: Video | None, candidate: ShortCandidate) -> list[dict] | None:
@@ -460,21 +468,6 @@ def _cues_for(db: Session, film: Video | None, candidate: ShortCandidate) -> lis
         return None
     start = float(candidate.source_start_seconds)
     return window_cues(script, start, start + float(ai_config.short_form.production.target_seconds)) or None
-
-
-def _labels_for(db: Session, film: Video | None, candidate: ShortCandidate) -> list[dict]:
-    """The film's "Illustration" labels inside the candidate's stretch, times from its start."""
-    script = _film_script(db, film)
-    if script is None or candidate.source_start_seconds is None:
-        return []
-    start = float(candidate.source_start_seconds)
-    end = start + float(ai_config.short_form.production.target_seconds)
-    out = []
-    for o in script.get("overlays") or []:
-        if o.get("kind") == "label" and o["end"] > start and o["start"] < end:
-            out.append({"start": round(max(o["start"], start) - start, 3),
-                        "end": round(min(o["end"], end) - start, 3), "text": o.get("text") or ""})
-    return [x for x in out if x["end"] - x["start"] > 0.3 and x["text"]]
 
 
 def _render_one(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
@@ -489,12 +482,12 @@ def _render_one(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
                             language=script.language)
         db.add(row)
         db.flush()
+    pictures = _women_pictures(db, job, candidate, script.language, voiced.seconds)
     render_input = {"candidate": candidate.content_hash, "script": script.content_hash,
                     "caption_text": script.caption_text, "audio": voiced.audio.name, "seconds": voiced.seconds,
-                    "film": film.file_path if film else None,
+                    "pictures": [p["code"] for p in pictures],
                     "language": script.language, "config": ai_config.short_form.production.model_dump(),
-                    "labels": _labels_for(db, film, candidate),
-                    "layout": {"caption_alignment": CAPTION_ALIGNMENT, "label_alignment": LABEL_ALIGNMENT}}
+                    "layout": {"caption_alignment": CAPTION_ALIGNMENT}}
     content_hash = _hash(render_input)
     if not force and row.status == "done" and row.content_hash == content_hash:
         return row
@@ -514,9 +507,7 @@ def _render_one(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
             narration=[script.hook, script.body, script.cta], audio_source=voiced.audio,
             duration_seconds=voiced.seconds,
             rights_status="cleared", rights_source=f"film:{film.id if film else job.id}",
-            rights_human_signoff=True, source_video=_film_source(film),
-            source_start_seconds=float(candidate.source_start_seconds or 0),
-            cues=voiced.cues, labels=_labels_for(db, film, candidate),
+            rights_human_signoff=True, pictures=pictures, cues=voiced.cues,
         )
         final_dir.parent.mkdir(parents=True, exist_ok=True)
         if final_dir.exists():
@@ -533,6 +524,7 @@ def _render_one(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
         row.caption_text, row.cta = script.caption_text, script.cta
         row.video_path, row.cover_path = rel_files["video"], rel_files["cover"]
         row.captions_path, row.manifest_path = rel_files["captions"], rel_files["manifest"]
+        rel_files["pictures"] = [{k: p[k] for k in ("asset_id", "code", "faces", "female_faces", "box")} for p in pictures]
         rel_files["platforms"] = {p: storage.rel(final_dir / "platforms" / p / "package.json")
                                   for p in platforms}
         row.files_json, row.content_hash = _json(rel_files), content_hash

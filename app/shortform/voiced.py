@@ -1,4 +1,4 @@
-"""The voice of a Short: the narrator tells the hook, a few words about the stretch of the film that is shown, and the invitation to the full story (together 10 to 12 seconds). The three
+"""The voice of a Short: the narrator tells the hook, a few words about the gripping stretch of the film, and the invitation to the full story (together 15 to 17 seconds). The three
 parts are voiced one by one in the language's voice (the speed and settings of the short clips), laid on a timeline with short pauses, mixed over a music bed and cut into subtitle cues from
 the real times of the words."""
 
