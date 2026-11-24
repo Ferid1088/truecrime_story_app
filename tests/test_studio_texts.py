@@ -68,3 +68,17 @@ def test_a_text_off_the_theme_is_an_error_not_an_old_text(db_session, clip, monk
     with pytest.raises(ST.ShortTextsFailed):
         ST.ensure(db_session, clip)
     assert "package" not in json.loads(clip.script_json)
+
+
+def test_a_title_the_model_does_not_give_is_asked_for_again(db_session, clip, monkeypatch):
+    _fakes(monkeypatch, True)
+    calls = []
+
+    async def flaky(gen, db, case, language, key, **kw):
+        calls.append(1)
+        if len(calls) == 1:
+            raise ValueError("the model gave no usable title")
+        return {"candidates": [{"title": "عنوان تازه از حرف های همین کلیپ"}], "winner": 0, "backup": 0}
+
+    monkeypatch.setattr(HT, "write", flaky)
+    assert ST.ensure(db_session, clip)["title"].startswith("عنوان تازه") and len(calls) == 2

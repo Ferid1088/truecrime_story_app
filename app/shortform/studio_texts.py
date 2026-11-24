@@ -31,14 +31,22 @@ def _said(clip: ShortClip) -> str:
 
 
 async def _title(db: Session, case: Case, clip: ShortClip, gen) -> str:
-    found = await HT.write(gen, db, case, clip.language, clip.clip_key)
-    order = [found["winner"], found["backup"], *range(len(found["candidates"]))]
-    texts = [found["candidates"][i]["title"] for i in dict.fromkeys(order)]
-    verdicts = await TH.judge(db, case, clip.language, gen, [{"id": f"t{i}", "kind": "short_title", "text": text} for i, text in enumerate(texts)])
-    for i, text in enumerate(texts):
-        if verdicts[f"t{i}"]["ok"]:
-            return text
-    raise ShortTextsFailed(f"no title of {clip.language} {clip.clip_key} is about the erotic, sexual or betrayal side of the case: {verdicts['t0']['why']}")
+    """The first title that passes the theme rule; the writer is asked again (`theme_gate.attempts` times) when it gave none or none passed."""
+    reason = "the model gave no usable title"
+    for _ in range(ai_config.covers_settings().theme_gate.attempts):
+        try:
+            found = await HT.write(gen, db, case, clip.language, clip.clip_key)
+        except ValueError as exc:
+            reason = str(exc)
+            continue
+        order = [found["winner"], found["backup"], *range(len(found["candidates"]))]
+        texts = [found["candidates"][i]["title"] for i in dict.fromkeys(order)]
+        verdicts = await TH.judge(db, case, clip.language, gen, [{"id": f"t{i}", "kind": "short_title", "text": text} for i, text in enumerate(texts)])
+        for i, text in enumerate(texts):
+            if verdicts[f"t{i}"]["ok"]:
+                return text
+        reason = f"none is about the erotic, sexual or betrayal side of the case: {verdicts['t0']['why']}"
+    raise ShortTextsFailed(f"no title of {clip.language} {clip.clip_key} could be made: {reason}")
 
 
 async def _cover(db: Session, case: Case, clip: ShortClip, gen) -> str:
