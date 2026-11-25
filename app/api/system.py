@@ -126,10 +126,8 @@ def settings_status(db: Session = Depends(get_db)):
             "configured": deps.research_provider().is_configured(),
         },
         "multilingual": {
-            "research_languages": ai_config.multilingual.research_languages,
             "production_languages": ai_config.multilingual.production_languages,
             "optional_production_languages": ai_config.multilingual.optional_production_languages,
-            "research_only_languages": ai_config.multilingual.research_only_languages,
             "available_languages": {
                 code: entry.name
                 for code, entry in ai_config.multilingual.language_catalog.items()

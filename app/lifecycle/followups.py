@@ -18,6 +18,7 @@ import json
 from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
+from app.services import research_scope
 from app.db.models import Case, CaseStatusCheck, DocumentaryJob, FollowUpCandidate, Video
 from app.lifecycle.status import SOLVED, UNSOLVED
 from app.lifecycle.videos import covered_video, video_dict
@@ -104,7 +105,7 @@ async def start_update_research(db: Session, case: Case, follow_up_id: int | Non
     try:
         external_id = await provider.start_case_research(
             case_title=case.canonical_title, language=case.language, objective=objective,
-            research_languages=ai_config.multilingual.research_languages)
+            research_languages=research_scope.languages_for(db, case))
     except Exception as e:
         job.status = "failed"
         job.error = str(e)[:500]

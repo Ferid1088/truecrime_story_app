@@ -34,7 +34,7 @@ from app.db.models import (
     VideoSource,
     VisualLead,
 )
-from app.services import research_jobs
+from app.services import research_jobs, research_scope
 from app.services.readiness import build_readiness
 from app.utils import utc_now
 
@@ -133,7 +133,7 @@ def get_research(case_id: int, db: Session = Depends(get_db)):
 def research_languages(case_id: int, db: Session = Depends(get_db)):
     """Per-language research coverage: queries run, sources found, and how
     many canonical evidence items each language contributes to."""
-    get_case_or_404(db, case_id)
+    case = get_case_or_404(db, case_id)
     sources = db.query(Source).filter(Source.case_id == case_id).all()
     facts = db.query(Fact).filter(Fact.case_id == case_id).all()
     {s.id: s for s in sources}
@@ -171,12 +171,13 @@ def research_languages(case_id: int, db: Session = Depends(get_db)):
             except (ValueError, TypeError):
                 pass
 
-    # The configured research order, then any other language that turned up.
-    seen = set(ai_config.multilingual.research_languages)
+    # The case's research languages in the owner's order, then any other language that turned up.
+    scope = research_scope.languages_for(db, case)
+    seen = set(scope)
     extra = sorted(
         ({s.language for s in sources if s.language} | set(queries)) - seen
     )
-    langs = [*ai_config.multilingual.research_languages, *extra]
+    langs = [*scope, *extra]
     out = {}
     for lang in langs:
         lang_sources = [s for s in sources if s.language == lang]
@@ -201,8 +202,8 @@ def research_languages(case_id: int, db: Session = Depends(get_db)):
         out[lang] = {
             "name": (ai_config.multilingual.language_catalog[lang].name
                      if lang in ai_config.multilingual.language_catalog else lang),
-            "research_only": lang in ai_config.multilingual.research_only_languages,
-            "enabled": lang in ai_config.multilingual.research_languages,
+            "research_only": lang not in ai_config.multilingual.production_languages,
+            "enabled": lang in scope,
             "searched": lang in queries or bool(lang_sources)
             or bool(st.get("queries")),
             "queries": queries.get(lang, []),
@@ -371,7 +372,7 @@ async def research_followup(
             case_title=case.canonical_title,
             language=case.language,
             objective=objective,
-            research_languages=ai_config.multilingual.research_languages,
+            research_languages=research_scope.languages_for(db, case),
         )
     except Exception as e:
         job.status = "failed"

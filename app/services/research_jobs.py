@@ -22,6 +22,7 @@ from app.db.models import (
 )
 from app.providers import get_research_provider
 from app.providers.generation import get_generation_provider
+from app.services import research_scope
 from app.services.tracking import documentary_run_context, stamp_run, track_run
 from app.utils import ensure_utc, utc_now
 from app.providers.base import ProviderError, ResearchProvider
@@ -308,7 +309,7 @@ async def start_research_job(db: Session, case: Case, job: ResearchJob | None = 
             case_id=case.id,
             input_data={"case_title": case.canonical_title, "language": case.language},
         )
-    research_languages = ai_config.multilingual.research_languages
+    research_languages = research_scope.languages_for(db, case)
     job.input_json = json.dumps(
         {
             "case_title": case.canonical_title,

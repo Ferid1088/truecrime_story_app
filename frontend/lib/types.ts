@@ -1076,10 +1076,8 @@ export interface SettingsStatus {
   youtube: { configured: boolean };
   research_provider: { provider: string; configured: boolean };
   multilingual?: {
-    research_languages: string[];
     production_languages: string[];
     optional_production_languages: string[];
-    research_only_languages: string[];
     available_languages: Record<string, string>;
   };
   database: { connected: boolean; url: string };

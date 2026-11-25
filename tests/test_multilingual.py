@@ -7,7 +7,7 @@ import json
 
 from app.core.ai_config import ai_config
 from app.db.base import SessionLocal
-from app.db.models import Case, Fact, ResearchJob, Source
+from app.db.models import Case, DiscoveryCandidate, Fact, ResearchJob, Source
 from app.providers.generation.base import GenerationResult
 
 # ---------------------------------------------------------------------------
@@ -57,7 +57,7 @@ class _Gen:
         return table[role], GenerationResult(text="{}", model="m/j", provider="fake")
 
 
-def test_start_case_research_passes_research_languages():
+def test_start_case_research_passes_the_languages_ticked_in_discover():
     from app.services import research_jobs
 
     captured = {}
@@ -80,12 +80,24 @@ def test_start_case_research_passes_research_languages():
         canonical_title="X", slug=f"rl-{_slug_counter[0]}", language="en"
     )
     db.add(case_obj)
+    db.flush()
+    discovery = ResearchJob(provider="truecrime", job_type="discovery", status="completed", input_json=json.dumps({"languages": ["en", "de"]}))
+    db.add(discovery)
+    db.flush()
+    db.add(DiscoveryCandidate(title="X", query="x", rationale="r", fingerprint=f"fp-{_slug_counter[0]}", case_id=case_obj.id, discovery_job_id=discovery.id))
     db.commit()
     import unittest.mock as m
 
     with m.patch.object(research_jobs, "get_research_provider", return_value=P()):
         asyncio.run(research_jobs.start_research_job(db, case_obj))
-    assert captured["languages"] == ai_config.multilingual.research_languages
+    assert captured["languages"] == ["en", "de"]
+
+
+def test_a_case_not_found_in_discover_is_researched_in_its_own_language_only(db_session):
+    from app.services import research_scope
+
+    case = _mk_case(db_session)
+    assert research_scope.languages_for(db_session, case) == [case.language]
 
 
 def test_ingest_preserves_source_language_and_text(db_session):
@@ -229,7 +241,7 @@ def test_research_languages_endpoint(client, db_session):
     assert body["languages"]["de"]["sources"] == 1
     assert body["languages"]["de"]["evidence_items"] == 1
     assert body["languages"]["de"]["unique_evidence"] == 1
-    assert list(body["languages"])[:len(ai_config.multilingual.research_languages)] == ai_config.multilingual.research_languages
+    assert list(body["languages"])[0] == case.language                      # the case's own research language first, then the ones that turned up
     assert body["languages"]["en"]["name"] == "English"
     assert body["languages"]["en"]["research_only"] is False
     assert body["languages"]["en"]["enabled"] is True
@@ -270,7 +282,7 @@ def test_evidence_is_normalized_to_english_whatever_the_production_language(db_s
 
 def test_language_catalog_has_native_stems_for_every_ready_to_enable_language():
     """Part 3(b): ja, zh, fr, es, it are ready to enable by editing
-    research_languages only — each already has its Brave code and native
+    production_languages only — each already has its Brave code and native
     video-search stems in config."""
     catalog = ai_config.multilingual.language_catalog
     for lang in ("en", "de", "fa", "ar", "ja", "zh", "fr", "es", "it"):
@@ -286,15 +298,8 @@ def test_configured_languages_must_exist_in_the_catalog():
     from app.core.ai_config import MultilingualConfig
 
     with pytest.raises(ValueError, match="missing from language_catalog"):
-        MultilingualConfig(research_languages=["en", "xx"], production_languages=["en"],
+        MultilingualConfig(production_languages=["en", "xx"],
                            language_catalog={"en": ai_config.multilingual.language_catalog["en"]})
-
-
-def test_research_only_languages_are_the_research_languages_that_are_not_produced():
-    assert ai_config.multilingual.research_only_languages == []
-    widened = ai_config.multilingual.model_copy(
-        update={"research_languages": [*ai_config.multilingual.research_languages, "ja", "zh"]})
-    assert widened.research_only_languages == ["ja", "zh"]
 
 
 def test_brave_search_lang_comes_from_the_catalog():

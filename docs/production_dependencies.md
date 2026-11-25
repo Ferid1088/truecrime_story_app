@@ -135,3 +135,7 @@ The Publishing Studio reads the case's short clips (`short_clips`, C1 to C5 per 
 **The Studio's texts follow the Short.** A Short that becomes a clip version has no title, and the cover text of its place still belongs to the clip it replaced. `studio_texts.ensure` (called by the Short job right after
 `studio_clip.sync`) writes both from the Short's own words: the title to the title standard (`publishing/hook_titles`), the cover text through the theme writer, each judged against the owner's theme rule. A text that
 cannot be made raises (the job fails, the video and clip stay); an approved or owner-written cover keeps its text and is logged. Persian texts that change void the owner's release as before.
+
+**Research languages.** A case is researched only in the languages the owner ticked in the Discover tab when the case was found (kept in the discovery job's input; `services/research_scope.languages_for`), in the order ticked; a case that did not
+come from Discover is researched in its own language alone. There is no fixed list of research languages in the config (`multilingual.research_languages` was removed), so a worker that is already running a research job finishes it
+with the languages it started with.

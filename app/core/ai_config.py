@@ -597,9 +597,8 @@ class LanguageEntry(BaseModel):
 
 
 class MultilingualConfig(BaseModel):
-    research_languages: list[str] = ["fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"]
     # Every language research or production can use. A language in here but
-    # not in research_languages / production_languages is ready to enable by
+    # not in production_languages is ready to enable by
     # editing those lists.
     language_catalog: dict[str, LanguageEntry] = {}
     # Language the evidence is normalized into (summary_en, canonical_text_en).
@@ -614,7 +613,7 @@ class MultilingualConfig(BaseModel):
 
     @model_validator(mode="after")
     def _validate(self):
-        used = {*self.research_languages, self.evidence_language, *self.production_languages,
+        used = {self.evidence_language, *self.production_languages,
                 *self.optional_production_languages}
         missing = sorted(used - set(self.language_catalog))
         if missing:
@@ -631,10 +630,6 @@ class MultilingualConfig(BaseModel):
     def producible_languages(self) -> list[str]:
         """Every language a run may be asked to produce: the production languages, then the optional ones."""
         return [*self.production_languages, *self.optional_production_languages]
-
-    @property
-    def research_only_languages(self) -> list[str]:
-        return [lang for lang in self.research_languages if lang not in self.production_languages]
 
     def video_stems(self, language: str) -> list[str]:
         return (self.language_catalog.get(language) or self.language_catalog["en"]).video_search_stems
@@ -3724,6 +3719,8 @@ class ThemeGateConfig(BaseModel):
 
     story_chars: int = Field(ge=1000)
     attempts: int = Field(ge=1, le=6)
+    # Cases whose texts are not held to the rule: a case with no erotic, sexual or betrayal side would otherwise get no title at all (owner decision 2026-11-25, case 443).
+    exempt_case_ids: list[int] = Field(default_factory=list)
 
 
 class CoversConfig(BaseModel):

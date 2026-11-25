@@ -64,17 +64,6 @@
     }
   },
   "multilingual": {
-    "research_languages": [
-      "fa",
-      "en",
-      "de",
-      "ar",
-      "es",
-      "it",
-      "fr",
-      "pt",
-      "tr"
-    ],
     "evidence_language": "en",
     "language_catalog": {
       "fa": {

@@ -232,13 +232,11 @@ export default function SettingsPage() {
             <CardContent className="space-y-2.5">
               {(
                 [
-                  ["Research languages", data.multilingual.research_languages],
                   ["Production languages", data.multilingual.production_languages],
-                  ["Research-only languages", data.multilingual.research_only_languages],
                   [
                     "Ready to enable (config/parameters/story.json)",
                     Object.keys(data.multilingual.available_languages).filter(
-                      (l) => !data.multilingual!.research_languages.includes(l),
+                      (l) => !data.multilingual!.production_languages.includes(l),
                     ),
                   ],
                 ] as [string, string[]][]
