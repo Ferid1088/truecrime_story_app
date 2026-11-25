@@ -173,7 +173,7 @@
     },
     "story_director": {
       "temperature": 0.5,
-      "max_tokens": 14000
+      "max_tokens": 28000
     },
     "grounding_validator": {
       "temperature": 0.0,

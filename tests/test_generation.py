@@ -788,3 +788,8 @@ def test_a_request_with_images_repeats_the_instructions_in_the_user_message(monk
 def test_a_request_without_images_sends_the_user_message_as_it_is(monkeypatch):
     messages = _sent_messages(monkeypatch, "claude-sonnet-5-5", None)
     assert messages[1]["content"] == "the input"
+
+
+def test_the_story_director_has_room_for_a_whole_plan():
+    """Case 444's plan (about 15,000 tokens) was cut off at the old 14,000 limit on both tries and the fallback model then returned nothing: the director's limit leaves room for a plan twice that size."""
+    assert ai_config.generation_for("story_director").max_tokens >= 28000
