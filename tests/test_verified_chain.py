@@ -578,6 +578,18 @@ def test_a_new_attempt_sets_a_failed_chain_aside_and_writes_a_new_one_never_an_a
     assert next(b for b in case_state(db_session, setup.id)["languages"] if b["language"] == "en")["approved"] is True
 
 
+def test_a_new_attempt_of_another_language_goes_to_the_approved_english_final_and_never_rewrites_english(setup, db_session):
+    first = run(FakeGen(), setup, ("en", "de"))
+    english = first["languages"][0]["final_version_id"]
+    again = FakeGen()
+    with pytest.raises(ValueError, match="approved chain"):                                  # de is approved: it is not set aside
+        asyncio.run(_pipeline(again).run_case(setup.id, ["de"], 60, new_attempt=True))
+    assert again.count("language_rewrite_writer") == 0
+    english_rows = [r for r in rows(db_session, setup, language="en") if r.kind in ("rewrite", "inspection", "final")]
+    assert english in {r.id for r in english_rows if r.status != "retired"}                  # the approved English text stays
+    assert len([r for r in english_rows if r.kind == "final"]) == 1                          # and no new English final is written
+
+
 # ------------------------------------------------------------------------------ the explicit revision round
 def test_the_revision_round_asked_for_works_on_the_review_items_once_and_checks_the_result(setup, db_session):
     gen = FakeGen()

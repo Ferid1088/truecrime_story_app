@@ -1010,7 +1010,7 @@ class LanguagePipeline:
         # exists.  Re-running the newest English attempt here could select a newer open-issues
         # version and would incorrectly block all other languages again.  This also makes a
         # restart after automatic English approval idempotent.
-        if others and not new_attempt:
+        if others and (not new_attempt or english not in languages):
             with SessionLocal() as db:
                 approved = (db.query(StoryVersion)
                             .filter(StoryVersion.case_id == case_id,
