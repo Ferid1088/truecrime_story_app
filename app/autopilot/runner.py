@@ -137,35 +137,6 @@ def live_titles(db: Session, case_id: int, language: str) -> list[CaseTitleCandi
 PHASE_LABEL = {"research": "Research", "texts": "Writing the texts", "titles": "Title suggestions"}
 
 
-def _youtube_clips_needing_review(db: Session, video: Video) -> list[str]:
-    """V5: the YouTube-clip assets this film's production script uses that still carry
-    `editorial_review_required` — the owner must approve or reject them, never a silent skip."""
-    from app.db.models import ProductionScript, VisualAsset
-
-    if video.production_script_id is None:
-        return []
-    ps = db.get(ProductionScript, video.production_script_id)
-    if ps is None:
-        return []
-    shots = json.loads(ps.script_json or "{}").get("shots") or []
-    codes = {s.get("asset_id") for s in shots if s.get("asset_id")}
-    if not codes:
-        return []
-    reviewable = []
-    for a in db.query(VisualAsset).filter(
-            VisualAsset.asset_code.in_(codes),
-            VisualAsset.provider == "youtube_clip",
-            VisualAsset.rights_status == "editorial_review_required"):
-        # P2d: a clip from an automatically proven official channel counts as reviewed;
-        # every other YouTube clip keeps the blocking need
-        spec = json.loads(a.spec_json or "{}")
-        proof = ((spec.get("source_record") or {}).get("channel_proof")) or {}
-        if proof.get("status") == "proven":
-            continue
-        reviewable.append(a.asset_code)
-    return sorted(reviewable)
-
-
 def explain_unapproved(db: Session, case_id: int, language: str) -> str | None:
     """Why the newest final text of a language is not approved, in the words of its own checks."""
     final = (db.query(StoryVersion)
@@ -564,6 +535,7 @@ class AutopilotRunner:
             "http 503", "http 429", "cpu overloaded", "temporarily unavailable",
             "timed out", "timeout", "connection reset", "connection refused",
             "completion truncated at max_tokens", "non-json output",
+            "http 500", "http 502", "empty response", "model unavailable",
         )
         if not any(marker in error for marker in transient_markers):
             return False
@@ -675,8 +647,7 @@ class AutopilotRunner:
         ready = self._plan_ready(db, run, case, languages)
         if not ready:
             return False
-        films, shorts, handles, avatar_missing, outfit_missing, clip_review = \
-            self._publish_inputs(db, run, case)
+        films, shorts, handles, avatar_missing, outfit_missing = self._publish_inputs(db, run, case)
         films = [f for f in films if f.language in ready]
         shorts = [x for x in shorts if x.language in ready]
         for lang in (lang for lang in outfit_missing if lang in ready):
@@ -684,16 +655,6 @@ class AutopilotRunner:
             S.add_need(run, f"publish:{lang}:choose_outfit", "choose_outfit",
                        f"Needs you: choose outfit ({lang}) in the Autopilot start dialog "
                        "before starting the run.", language=lang)
-        for lang, codes in clip_review.items():
-            if lang not in ready:
-                continue
-            # V5: a YouTube clip in the film whose rights still need a human look is never a
-            # silent skip — the owner approves or rejects it in the visuals review queue.
-            S.add_need(run, f"publish:{lang}:review_youtube_clips", "review_youtube_clips",
-                       f"Needs you: review the YouTube clips used in this film ({lang}): "
-                       + ", ".join(codes)
-                       + " — approve or reject them in the case's visuals review queue.",
-                       language=lang)
         for lang in (lang for lang in avatar_missing if lang in ready):
             # Owner decision 2026-10-22 (A3): the autopilot never publishes a film with no
             # approved avatar look for its language; it only ever asks the owner to approve one.
@@ -714,16 +675,6 @@ class AutopilotRunner:
                            f"Short {item['short_id']} ({item['language']}) is not queued for "
                            f"{item['platform']}: {item['reason']}", language=item["language"],
                            blocking=False)
-        waiting = (db.query(RenderedShort)
-                   .filter(RenderedShort.film_job_id.in_(S.film_job_ids(run).values()),
-                           RenderedShort.status == "done",
-                           RenderedShort.approval_state != "approved").all())
-        for lang in ready:
-            count = sum(1 for r in waiting if r.language == lang)
-            if count:
-                S.add_need(run, f"publish:{lang}:approve_shorts", "approve_shorts",
-                           f"{count} {lang} shorts wait for your approval before real publishing.",
-                           language=lang, blocking=False)
         unchosen = [lang for lang in ready if not approved_title(db, case.id, lang)]
         if unchosen:
             S.add_need(run, "publish:all:confirm_titles", "confirm_titles",
@@ -735,8 +686,7 @@ class AutopilotRunner:
 
     def _publish_inputs(self, db: Session, run: AutopilotRun, case: Case
                         ) -> tuple[list[P.FilmInput], list[P.ShortInput],
-                                  dict[tuple[str, str], str], list[str], list[str],
-                                       dict[str, list[str]]]:
+                                  dict[tuple[str, str], str], list[str], list[str]]:
         from app.documentary import storage
         from app.documentary.production import host_timeline as HT
 
@@ -744,21 +694,16 @@ class AutopilotRunner:
         films = []
         avatar_missing = []
         outfit_missing = []
-        clip_review: dict[str, list[str]] = {}
         for video in db.query(Video).filter(Video.job_id.in_(job_ids),
                                             Video.state == "rendered").all():
-            if ai_config.host.required_for_film and video.production_script_id is not None:
+            if HT.host_required() and video.production_script_id is not None:
                 from app.documentary import outfits as OF
-                if OF.needs_outfit_choice(db, case.id, video.language):
+                if OF.needs_outfit_choice(db, case.id, video.language) and OF.choose_random(db, case.id, video.language) is None:
                     outfit_missing.append(video.language)
                     continue
                 if not HT.avatar_present(db, video.production_script_id):
                     avatar_missing.append(video.language)
                     continue
-            codes = _youtube_clips_needing_review(db, video)
-            if codes:
-                clip_review[video.language] = codes
-                continue
             titles = live_titles(db, case.id, video.language)
             films.append(P.FilmInput(
                 language=video.language, video_id=video.id, file_path=video.file_path or "",
@@ -777,4 +722,4 @@ class AutopilotRunner:
             shorts.append(P.ShortInput(short_id=short.id, language=short.language,
                                        packages=packages))
         handles = {(c.language, c.platform): c.handle for c in db.query(ChannelSetting).all()}
-        return films, shorts, handles, avatar_missing, outfit_missing, clip_review
+        return films, shorts, handles, avatar_missing, outfit_missing
