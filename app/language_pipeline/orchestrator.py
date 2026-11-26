@@ -1016,7 +1016,8 @@ class LanguagePipeline:
                             .filter(StoryVersion.case_id == case_id,
                                     StoryVersion.kind == FINAL,
                                     StoryVersion.language == english,
-                                    StoryVersion.approved_at.isnot(None))
+                                    StoryVersion.approved_at.isnot(None),
+                                    StoryVersion.status != "retired")
                             .order_by(StoryVersion.approved_at.desc(), StoryVersion.id.desc())
                             .first())
                 if approved is not None:

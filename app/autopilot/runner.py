@@ -123,7 +123,8 @@ def story_languages(selected: list[str]) -> list[str]:
 def approved_final(db: Session, case_id: int, language: str) -> StoryVersion | None:
     return (db.query(StoryVersion)
             .filter(StoryVersion.case_id == case_id, StoryVersion.kind == "final",
-                    StoryVersion.language == language, StoryVersion.approved_at.isnot(None))
+                    StoryVersion.language == language, StoryVersion.approved_at.isnot(None),
+                    StoryVersion.status != "retired")
             .order_by(StoryVersion.id.desc()).first())
 
 
