@@ -51,19 +51,17 @@ def test_the_owners_approval_opens_the_gate_for_every_language_and_counts_as_rev
         VG.guard(db_session, case.id, language)                                      # none of them stops
 
 
-def test_a_changed_package_closes_the_gate_until_the_owner_approves_it_again(db_session):
+def test_a_changed_package_does_not_close_the_gate_the_owner_approves_once(db_session):
     case, english = _film(db_session, "en", [100, 100])
     _candidate(db_session, case, english, "B01", "A1", "approved")
     VG.approve(db_session, case.id)
     _candidate(db_session, case, english, "B02", "A2", "approved")                 # a picture is added after the approval
     changed = VG.status(db_session, case.id)
-    assert changed["state"] == "changed" and not changed["open"]
-    with pytest.raises(AwaitingPictureReview):
-        VG.guard(db_session, case.id, "de")
-    assert VG.approve(db_session, case.id)["open"]
+    assert changed["state"] == "approved" and changed["open"] and changed["changed_since_approval"] is True
+    VG.guard(db_session, case.id, "de")                                            # no second approval is asked for
 
 
-def test_a_picture_the_owner_rejects_after_approving_also_closes_the_gate(db_session):
+def test_a_picture_the_owner_rejects_after_approving_does_not_close_the_gate_either(db_session):
     from app.db.models import MvpCandidate
 
     case, english = _film(db_session, "en", [100])
@@ -71,7 +69,8 @@ def test_a_picture_the_owner_rejects_after_approving_also_closes_the_gate(db_ses
     VG.approve(db_session, case.id)
     db_session.query(MvpCandidate).update({"final_status": "rejected"})
     db_session.commit()
-    assert VG.status(db_session, case.id)["state"] == "changed"
+    state = VG.status(db_session, case.id)
+    assert state["state"] == "approved" and state["changed_since_approval"] is True
 
 
 def test_withdrawing_the_approval_closes_the_gate(db_session):

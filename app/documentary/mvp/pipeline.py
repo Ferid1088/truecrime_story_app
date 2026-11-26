@@ -386,16 +386,10 @@ def restart_reviews(db: Session, needs_plan: VisualPlan) -> None:
 
 
 def stage_owner_attention(db: Session, needs_plan: VisualPlan, language: str) -> None:
-    """Review 1, before anything is cut or planned again: the owner sees every photo and video, approved and rejected, and
-    decides. The run always stops here once; after the owner's review (counted, see `request_review`) it goes on, and
-    nothing but the owner changes what was decided."""
-    from app.documentary.pipeline.errors import AwaitingPictureReview
-
-    if DR.reviews_done(needs_plan) >= 1:
-        return
-    raise AwaitingPictureReview(
-        f"Awaiting picture review: every photo and video of the {language} film waits for your decision. "
-        "Open Review pictures, decide, then resume.")
+    """Review 1 is the owner's one approval of the case's pictures and videos (`visual_gate`), made once before any film is
+    directed: a language's plan counts it and never stops for the owner again."""
+    if DR.reviews_done(needs_plan) < 1:
+        request_review(db, needs_plan)
 
 
 def cut_items(db: Session, needs_plan: VisualPlan) -> list[MvpCandidate]:
@@ -417,18 +411,10 @@ def cut_items(db: Session, needs_plan: VisualPlan) -> list[MvpCandidate]:
 
 async def stage_cut(db: Session, case: Case, needs_plan: VisualPlan, bp_row: EditorialBlueprint, language: str) -> dict:
     """Trim and cut what needs it and check it again (an item that cannot be made usable is taken out by the inspector, the
-    only one allowed to change an owner's decision), then review 2: the owner sees only the trimmed and cut items."""
-    from app.documentary.pipeline.errors import AwaitingPictureReview
-
+    only one allowed to change an owner's decision). The owner is not asked again: the case's one picture approval stands."""
     overlays = await scan_overlays(db, case, needs_plan)
     timing = await label_timing(db, case, needs_plan, bp_row)
-    items = cut_items(db, needs_plan)
-    if items and DR.reviews_done(needs_plan) < 2:
-        raise AwaitingPictureReview(
-            f"Awaiting review of the trimmed and cut pictures: {len(items)} picture(s) or clip(s) of the {language} film "
-            "were trimmed or cut. Open Review pictures, look at them (only the trimmed and cut ones are shown), approve or "
-            "reject each one, then resume.")
-    return {"overlays": overlays, "timing": timing, "cut_items": len(items)}
+    return {"overlays": overlays, "timing": timing, "cut_items": len(cut_items(db, needs_plan))}
 
 
 def stage_portraits(db: Session, case: Case, plan_row: VisualPlan, manifest: dict, language: str) -> dict:

@@ -16,7 +16,7 @@ from app.documentary import storage
 from app.documentary.mvp import coverage as CV
 from app.documentary.performance import performance_for_version
 from app.documentary.pipeline.base import record_warning
-from app.documentary.pipeline.errors import AwaitingPictureReview, LanguageFailed
+from app.documentary.pipeline.errors import LanguageFailed
 
 
 def saved_render_path(ps) -> Path | None:
@@ -279,13 +279,9 @@ class LanguageChain:
         async def mvp_direct():
             from app.documentary.mvp import reference as REF
 
-            try:
-                if not REF.is_reference_film(db, needs_plan):      # the English film's pictures were reviewed in the English film
-                    MVP.stage_owner_attention(db, needs_plan, lang)          # review 1: everything
-                    await MVP.stage_cut(db, case, needs_plan, state["bp"], lang)     # then trim and cut; review 2: only those
-            except AwaitingPictureReview:
-                MVP.request_review(db, needs_plan)
-                raise
+            if not REF.is_reference_film(db, needs_plan):      # the English film's pictures were reviewed in the English film
+                MVP.stage_owner_attention(db, needs_plan, lang)          # the case's one picture approval counts as review 1
+                await MVP.stage_cut(db, case, needs_plan, state["bp"], lang)     # then trim and cut, without asking again
             if not planning:
                 VG.guard(db, case.id, lang)          # no film is directed or rendered before the owner approved the case's pictures and videos
             plan, report = await MVP.stage_direct(db, case, needs_plan, state["bp"], manifest, lang)

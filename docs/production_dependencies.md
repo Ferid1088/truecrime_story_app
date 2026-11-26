@@ -143,3 +143,6 @@ with the languages it started with.
 ## The outcome is withheld (owner rule, 2026-11-26)
 The first act of a story never tells who did it, an arrest, a charge, a confession, a plea, a verdict or how the victim ended, and never hints at it ("years later"); a solved case tells it late, in the act planned for it, with how it was reached.
 Enforced in the prompts only (`prompts/agents/story/design.md`, `language_pipeline/draft_writer.md`, `en/rewrite_writer.md`, `en/final_writer.md`; the English inspector flags a break as a high item) and by the opening strategies in `config/parameters/story.json` (the verdict-first strategy `courtroom_outcome` is removed). Case 444's first text opened on the plea, which is why the rule exists.
+
+## One picture approval (owner rule, 2026-11-27)
+The owner approves the case's pictures and videos once (`/api/cases/{id}/mvp/visual-approval`). After that nothing asks again: a changed package (a picture added, replaced or withdrawn, a new story plan) is reported as `changed_since_approval` and does not close the gate, the trimmed-and-cut review (review 2) is gone, and a language's plan counts the case approval as its review 1. Withdrawing the approval stays the owner's own act. Missing pencil portraits still stop a film, since that is a gap, not an approval.

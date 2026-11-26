@@ -1,7 +1,6 @@
 import json
 from uuid import uuid4
 
-import pytest
 from fastapi.testclient import TestClient
 
 from app.db.models import (Case, EditorialBlueprint, MvpCandidate, MvpRequirement, StoryVersion,
@@ -166,11 +165,8 @@ def test_the_run_always_stops_once_for_the_owners_review_of_every_picture_and_go
 
     monkeypatch.setattr(PL_MODULE, "stage_owner_attention", REAL_OWNER_GATE)
     stage_owner_attention = REAL_OWNER_GATE
-    from app.documentary.pipeline.errors import AwaitingPictureReview
-
     case, plan, cand = _seed(db_session)
-    with pytest.raises(AwaitingPictureReview, match="every photo and video"):
-        stage_owner_attention(db_session, plan, "en")
+    assert stage_owner_attention(db_session, plan, "en") is None                  # never stops: the case's one approval counts
     response = TestClient(app).post(f"/api/cases/{case.id}/mvp/candidates/decision",
                                     json={"candidate_ids": [cand.id], "decision": "reject"})
     assert response.status_code == 200
@@ -267,15 +263,13 @@ def test_a_new_run_stops_for_review_1_even_when_an_earlier_run_was_reviewed(db_s
     from app.documentary.mvp.pipeline import request_review, restart_reviews
 
     stage_owner_attention = REAL_OWNER_GATE
-    from app.documentary.pipeline.errors import AwaitingPictureReview
-
     _, plan, _ = _seed(db_session)
     request_review(db_session, plan)
     request_review(db_session, plan)
     assert stage_owner_attention(db_session, plan, "en") is None
     restart_reviews(db_session, plan)
-    with pytest.raises(AwaitingPictureReview, match="every photo and video"):
-        stage_owner_attention(db_session, plan, "en")
+    assert stage_owner_attention(db_session, plan, "en") is None                  # a new run does not stop either
+    assert json.loads(plan.validation_json)["mvp"]["reviews"] == 1
 
 
 def test_saving_one_selection_field_keeps_the_other(db_session):

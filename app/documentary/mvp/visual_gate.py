@@ -1,8 +1,8 @@
 """The case-level visual approval: one owner decision on the shared picture package, required before any language's film is directed or rendered.
 
 The pictures and videos of a case are the English film's (mvp/reference.py): every other language uses what the English plan approved. So the owner reviews that package once.
-Automated validation never counts as this approval. The approval names a checksum of the approved items; when they change (a picture is withdrawn, replaced or added) the approval no
-longer matches and the gate closes until the owner approves the new package. The record lives in the English plan's `validation_json` (`mvp.owner_visual_approval`)."""
+Automated validation never counts as this approval. The approval names a checksum of the approved items. OWNER RULE (2026-11-27): the owner approves once; a later change (a picture is withdrawn, replaced or added, a new story plan) does not close the gate or ask again, it is only reported as
+`changed_since_approval`. Withdrawing the approval is the owner's own act. The record lives in the English plan's `validation_json` (`mvp.owner_visual_approval`)."""
 
 from __future__ import annotations
 
@@ -36,17 +36,15 @@ def _record(plan: VisualPlan) -> dict | None:
 
 
 def status(db: Session, case_id: int) -> dict:
-    """`none`: there is no English picture plan yet; `awaiting_owner`: not approved; `changed`: it was approved, the package changed since; `approved`."""
+    """`none`: there is no English picture plan yet; `awaiting_owner`: not approved; `approved` (once approved it stays approved, `changed_since_approval` tells the package differs from the approved one)."""
     plan = REF.english_needs_plan(db, case_id)
     if plan is None:
         return {"state": "none", "open": False, "reason": "The English picture plan is not made yet."}
     sha, record = package_sha(db, plan), _record(plan)
     if record is None:
         return {"state": "awaiting_owner", "open": False, "plan_id": plan.id, "package_sha256": sha, "reason": "The owner has not approved the case's pictures and videos."}
-    if record.get("package_sha256") != sha:
-        return {"state": "changed", "open": False, "plan_id": plan.id, "package_sha256": sha, "approved_at": record.get("approved_at"),
-                "reason": "The approved pictures and videos changed after the approval: approve the new package."}
-    return {"state": "approved", "open": True, "plan_id": plan.id, "package_sha256": sha, "approved_at": record.get("approved_at"), "note": record.get("note")}
+    return {"state": "approved", "open": True, "plan_id": plan.id, "package_sha256": sha, "approved_at": record.get("approved_at"), "note": record.get("note"),
+            "changed_since_approval": record.get("package_sha256") != sha}
 
 
 def approve(db: Session, case_id: int, note: str | None = None) -> dict:
