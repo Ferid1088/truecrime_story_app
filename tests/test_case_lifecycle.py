@@ -482,16 +482,16 @@ def test_story_director_gets_status_openings_and_follow_up(db_session):
     prev = _case(db_session, "Lifecycle Opening previous film")
     db_session.add(StoryVersion(case_id=prev.id, version=1, kind="final", narrative_angle="{}",
                                 language="en", story_text="x", narrative_structure=json.dumps(
-                                    {"opening_strategy": "courtroom_outcome"})))
+                                    {"opening_strategy": "critical_moment"})))
     db_session.commit()
     case = _case(db_session, "Lifecycle Opening case")
     set_resolution(db_session, case, "SOLVED", changed_by="user", reason="x")
     ctx = editorial_context(db_session, case)
-    assert ctx["case_status"] == "SOLVED" and "courtroom_outcome" in ctx["avoid_openings"]
+    assert ctx["case_status"] == "SOLVED" and "critical_moment" in ctx["avoid_openings"]
     assert "victim_introduction" in ctx["opening_strategies"]
     # unknown choice -> deterministic fallback that avoids the recent opening
     strategy, why = choose_opening({"opening_strategy": "dramatic"}, ctx)
-    assert strategy != "courtroom_outcome" and "fallback" in why
+    assert strategy != "critical_moment" and "fallback" in why
     assert choose_opening({"opening_strategy": "Last sighting"}, ctx)[0] == "last_sighting"
     fu_ctx = {**ctx, "follow_up": {"intro": "We first told this story..."}}
     assert choose_opening({"opening_strategy": "contradiction"}, fu_ctx)[0] == "previous_coverage"

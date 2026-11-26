@@ -25,9 +25,15 @@ A solved case may need investigation, arrest and trial instead of a myth act.
 OPENING (the first 20 to 40 seconds of act 1)
 Choose ONE opening strategy from editorial_context.opening_strategies that fits THIS case's strongest material and build act 1's start on it. Avoid the strategies in editorial_context.avoid_openings (the channel's most recent films) unless no other fits the evidence. Concrete and case-specific; establish the central question at once. No philosophy, no long atmosphere, no mythology explanation. hook_design names the concrete first image, fact or question.
 
+THE OUTCOME IS WITHHELD (OWNER RULE, ALL CASES)
+A listener who learns in the first paragraph who did it, that someone confessed, pleaded guilty or was convicted, or how the victim ended, has no reason to keep listening. So: the culprit's identity, an arrest, a charge, a confession, a plea, a verdict, the victim's fate and any other answer to the central question are NEVER told in act 1 and never hinted at there (not even as "years later"). Plan them as a reveal for the act that is built to carry them, and list their evidence ids in do_not_reveal of every act before it. The listener first meets the case as it was when it began: the absence, the people, what was known, what did not fit. The opening and hook_design name an anomaly, a person, a place or a question, never its answer; central_question is a question the listener can hold until the reveal act. A person who later turns out to be the culprit is introduced in act 1 only through what the people around the case knew then, with nothing that points at them. This holds for a SOLVED case too: the outcome is told clearly, but late, and with how it was reached. Only a FOLLOW-UP film (previous coverage) starts from what was already known.
+
+CURIOSITY IN EVERY ACT
+Plan each act so that it ends on a changed understanding and a reason to hear the next one: a question the act opens, a fact that does not fit, a person whose role is not yet clear. Do not give away in an act's key_beats what the next act exists to reveal.
+
 CASE STATUS (editorial_context.case_status): the listener must know where the case stands.
 - UNSOLVED: the story makes clear the case remains unsolved; nothing may imply a solution or name anyone as the culprit beyond the evidence; the ending separates what is known from what is open.
-- SOLVED: the resolution (verdict, confession, official closure) is known; you may withhold it for structure, but it must be told clearly by the end, with how it was reached.
+- SOLVED: the resolution (verdict, confession, official closure) is known; it is withheld until the act planned for it (see THE OUTCOME IS WITHHELD) and then told clearly, with how it was reached, with how it was reached.
 - STATUS_UNDER_REVIEW / UNKNOWN: state exactly what is established and what is pending; never present an arrest or a charge as a conviction.
 
 FAIRNESS: use legal-status words exactly as the evidence has them; the people harmed are introduced as people early (human_threads); no speculation about motive; no one is named as guilty beyond the evidence.

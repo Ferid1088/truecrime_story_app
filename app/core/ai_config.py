@@ -4548,14 +4548,13 @@ class OpeningConfig(BaseModel):
 
     strategies: dict[str, str] = Field(default_factory=lambda: {
         "critical_moment": "start inside the decisive moment of the case, then step back",
-        "mysterious_statement": "start with a documented statement that does not add up",
+        "mysterious_statement": "start with a documented statement that does not add up, without telling what it later proved to be",
         "victim_introduction": "start with the person at the centre, their life just before",
         "evidence_discovery": "start with the moment a piece of evidence was found",
         "emergency_call": "start with the call or report that set everything in motion",
         "important_location": "start at the place that holds the story",
-        "contradiction": "start with two facts that cannot both be true",
+        "contradiction": "start with two facts that cannot both be true, neither of which names the culprit or the outcome",
         "last_sighting": "start with the last time the person was seen",
-        "courtroom_outcome": "start with the verdict, then ask how it came to this",
         "unanswered_question": "start with the question the case still leaves open",
         "timeline_anomaly": "start with a gap or impossibility in the timeline",
     })

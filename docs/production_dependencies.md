@@ -139,3 +139,7 @@ cannot be made raises (the job fails, the video and clip stay); an approved or o
 **Research languages.** A case is researched only in the languages the owner ticked in the Discover tab when the case was found (kept in the discovery job's input; `services/research_scope.languages_for`), in the order ticked; a case that did not
 come from Discover is researched in its own language alone. There is no fixed list of research languages in the config (`multilingual.research_languages` was removed), so a worker that is already running a research job finishes it
 with the languages it started with.
+
+## The outcome is withheld (owner rule, 2026-11-26)
+The first act of a story never tells who did it, an arrest, a charge, a confession, a plea, a verdict or how the victim ended, and never hints at it ("years later"); a solved case tells it late, in the act planned for it, with how it was reached.
+Enforced in the prompts only (`prompts/agents/story/design.md`, `language_pipeline/draft_writer.md`, `en/rewrite_writer.md`, `en/final_writer.md`; the English inspector flags a break as a high item) and by the opening strategies in `config/parameters/story.json` (the verdict-first strategy `courtroom_outcome` is removed). Case 444's first text opened on the plea, which is why the rule exists.

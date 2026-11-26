@@ -226,7 +226,7 @@ Discovery → Duplicate Checker → Status Verifier → Case Research
 
 1. Opening strategies: critical_moment, mysterious_statement,
    victim_introduction, evidence_discovery, emergency_call,
-   important_location, contradiction, last_sighting, courtroom_outcome,
+   important_location, contradiction, last_sighting,
    unanswered_question, timeline_anomaly, plus previous_coverage for
    follow-ups only.
 2. The director picks one per case and gives the reason. It avoids the

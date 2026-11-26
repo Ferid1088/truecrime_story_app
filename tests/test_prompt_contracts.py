@@ -4,6 +4,7 @@ not force what the writers are told to avoid."""
 
 import json
 import re
+from pathlib import Path
 import string
 import typing
 
@@ -121,3 +122,12 @@ def test_the_english_guide_does_not_speak_to_later_versions_the_film_text_does_n
     assert "later versions" not in guide and guide.startswith("LANGUAGE GUIDE: ENGLISH (en)")
     for name in ("language_pipeline/en/rewrite_writer", "language_pipeline/en/final_writer", "language_pipeline/en/inspector"):
         assert "{style_guide}" in prompt(name)
+
+
+def test_no_prompt_or_opening_strategy_lets_the_first_act_give_the_outcome_away():
+    for name in ("agents/story/design", "language_pipeline/draft_writer", "language_pipeline/en/rewrite_writer", "language_pipeline/en/final_writer"):
+        assert "WITHHELD" in prompt(name).upper() and "who did it" in prompt(name), name
+    assert "high severity" in prompt("language_pipeline/en/inspector") and "who did it" in prompt("language_pipeline/en/inspector")
+    strategies = json.loads(Path("config/parameters/story.json").read_text())["opening"]["strategies"]
+    assert "courtroom_outcome" not in strategies                                         # "start with the verdict" is a spoiler by design
+    assert "outcome" in strategies["contradiction"]

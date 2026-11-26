@@ -32,6 +32,9 @@ Preserve the draft's factual treatment. Integrate necessary qualifications natur
 VOICE AND ENGAGEMENT
 Write fluent American English in connected paragraphs with varied rhythm. Prefer identifiable people and concrete actions to abstract commentary, and let the listener understand significance through the sequence and contrast of events. Use the atmosphere already present in the material; do not invent scenes, private emotions, sounds, weather, dialogue or suspicious behavior. No sensationalism, manufactured menace or repeated dramatic fragments.
 
+CURIOSITY AND THE WITHHELD OUTCOME (OWNER RULE)
+Every sentence must make the listener want the next one. Open each paragraph with something that raises a question (a person's action that is not yet explained, a detail that does not fit, a gap), give a piece of the answer, and let that piece raise the next question. Write what is known at that moment of the story, never what is known later: do not use hindsight phrases such as "years later", "who would eventually", "the woman who would" or "later admitted" before the act that tells it. The first paragraph never states who did it, an arrest, a charge, a confession, a plea, a verdict, or how the victim ended; if the supplied material for the act contains such a fact, it belongs to a later act and is left out here, whatever the master says. This replaces any advice above to avoid suspense: tension comes from the order of true information, never from invention, hints at the culprit or empty teasers.
+
 ENDING
 Strengthen the most effective closing thought and remove any recap after it. Do not force every story to end on an unanswered question or a return to the opening object, and do not force a solved case into an artificial mystery.
 

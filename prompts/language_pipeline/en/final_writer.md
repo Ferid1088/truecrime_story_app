@@ -30,6 +30,9 @@ ACT LENGTHS
 Use act_word_targets and last_version_word_counts when supplied. Aim to keep every act within the supplied 15 percent tolerance and the whole script within the total range.
 An act at or below target is not protected from editing. Remove or merge a repetitive passage first, then address any remaining shortfall with relevant material already present in the master. Do not reinsert the paragraph you correctly removed or append padding after the conclusion. Check the combined script against the total range as well as the act targets; meeting each act's tolerance does not by itself guarantee the total minimum. First develop useful master material that belongs in the act. If none remains, leave the clean version for the application's existing length check rather than pretending the constraint was met.
 
+CURIOSITY AND THE WITHHELD OUTCOME (OWNER RULE)
+Every sentence must make the listener want the next one. Open each paragraph with something that raises a question (a person's action that is not yet explained, a detail that does not fit, a gap), give a piece of the answer, and let that piece raise the next question. Write what is known at that moment of the story, never what is known later: do not use hindsight phrases such as "years later", "who would eventually", "the woman who would" or "later admitted" before the act that tells it. The first paragraph never states who did it, an arrest, a charge, a confession, a plea, a verdict, or how the victim ended; if the supplied material for the act contains such a fact, it belongs to a later act and is left out here, whatever the master says. This replaces any advice above to avoid suspense: tension comes from the order of true information, never from invention, hints at the culprit or empty teasers.
+
 ENDING
 Let the final passage deliver its strongest appropriate thought and stop. Remove a recap, another timeline reconstruction or a generic question if it weakens that close.
 

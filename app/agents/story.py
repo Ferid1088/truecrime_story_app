@@ -628,7 +628,7 @@ class StoryDirector:
 
 
 _OPENING_PREFERENCE = {
-    "SOLVED": ["courtroom_outcome", "critical_moment", "victim_introduction",
+    "SOLVED": ["critical_moment", "victim_introduction",
                "evidence_discovery", "last_sighting", "emergency_call"],
     "UNSOLVED": ["unanswered_question", "last_sighting", "mysterious_statement",
                  "timeline_anomaly", "important_location"],
