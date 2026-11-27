@@ -1,11 +1,12 @@
 "use client";
 
 import { type MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ImageUp } from "lucide-react";
 import Link from "next/link";
 import { ApiError, apiFileUrl, mvpApi } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { VisualApprovalBar } from "./visual-approval";
+import { UploadDialog } from "./tabs/visual-library";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -229,6 +230,7 @@ export function ReviewQueuePage({
   const activeRef = useRef<HTMLButtonElement | null>(null);
   const flushNote = useRef<(() => Promise<boolean>) | null>(null);
   const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
   // the list is fixed while you work: a decision never reshuffles it or brings a picture back
   const loaded: MvpCandidateGroup[] = useMemo(() => data ?? [], [data]);
   // the first review shows everything, approved and rejected; the trimmed and cut list is the second review
@@ -347,6 +349,18 @@ export function ReviewQueuePage({
   return (
     <Frame className={embedded ? "w-full" : "w-full px-6 py-5"} data-testid="review-queue-page">
       <VisualApprovalBar caseId={caseId} />
+      <div className="mb-3 flex flex-wrap items-center gap-3 text-sm" data-testid="add-media">
+        <Button type="button" size="sm" variant="outline" onClick={() => setAdding(true)}>
+          <ImageUp className="size-3.5" /> Add pictures and videos
+        </Button>
+        <span className="text-muted-foreground">Your own photos, scans and videos for this case. The app analyses them (who is on a photo; a video is cut by meaning and every piece checked) and they appear here to decide on.</span>
+      </div>
+      <UploadDialog
+        caseId={caseId}
+        open={adding}
+        onClose={() => setAdding(false)}
+        onUploaded={() => { void refetch(); void refetchGaps(); }}
+      />
       <header className="mb-3 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div className="min-w-0">
           {!embedded && (

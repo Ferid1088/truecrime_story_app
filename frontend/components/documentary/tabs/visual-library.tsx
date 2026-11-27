@@ -720,7 +720,8 @@ function MediaLinksPanel({ caseId, refreshKey }: { caseId: number; refreshKey: n
   );
 }
 
-function UploadDialog({
+/** The owner's own pictures, scans and videos for the case: the Visual Library and Review pictures both offer it. A photo is approved at once and its persons are recognised; a video is kept without sound, cut by meaning and every piece checked frame by frame before it can appear in a film. */
+export function UploadDialog({
   caseId,
   open,
   onClose,

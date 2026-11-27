@@ -33,3 +33,22 @@ test.describe("Case-level picture approval", () => {
     await expect(page.getByRole("button", { name: "Approve pictures and videos" })).toBeDisabled();
   });
 });
+
+test.describe("Adding pictures and videos in Review pictures", () => {
+  test("the owner adds a photo from the review page and the list reloads", async ({ page }) => {
+    await mockApi(page);
+    await page.route("**/api/cases/1/mvp/visual-approval", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ state: "approved", open: true, approved_at: "2026-11-18T20:00:00Z", note: null }) }));
+    let uploads = 0;
+    await page.route("**/api/cases/1/visuals/upload", (route) => {
+      uploads += 1;
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: 9, asset_code: "VIS_000009", owner_photo: { people: [], waiting_for_plan: true } }) });
+    });
+    await page.goto("/documentary/1/review");
+    await page.getByTestId("add-media").getByRole("button", { name: "Add pictures and videos" }).click();
+    await expect(page.getByRole("dialog")).toContainText("Upload photo or video");
+    await page.getByLabel("Photo or video file").setInputFiles({ name: "scene.png", mimeType: "image/png", buffer: Buffer.from("89504e470d0a1a0a", "hex") });
+    await page.getByRole("button", { name: "Upload" }).click();
+    await expect(page.getByRole("dialog")).toContainText("scene.png");
+    expect(uploads).toBe(1);
+  });
+});
