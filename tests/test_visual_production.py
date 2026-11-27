@@ -1099,18 +1099,17 @@ def test_one_button_pipeline_pilot_end_to_end(db_session, documentary_env, isola
     from app.documentary.mvp import pipeline as MVP
 
     monkeypatch.setattr(MVP, "stage_owner_attention", ORIGINAL_STAGE_ATTENTION)
+    monkeypatch.setattr(VG, "guard", ORIGINAL_GUARD)            # the real gate: automated validation is not the owner's approval
     job = J.create_job(db_session, case, master, ["en"], "pilot", 80.0, "preview")
     asyncio.run(J.run_job(job.id))
     db_session.expire_all()
     job = db_session.get(DocumentaryJob, job.id)
     first = {s["name"]: s for s in json.loads(job.stages_json)}
-    # the run always stops once BEFORE anything is cut, planned again or rendered, and shows the owner every picture and clip
-    assert job.status == "failed" and "every photo and video" in job.error
-    assert first["mvp_direct:en"]["status"] in ("pending", "blocked", "failed") and first["mvp_complete:en"]["status"] != "done"
+    # the owner's one picture approval comes before anything is directed, planned again or rendered; the run asks for it once and stops
+    assert job.status == "failed" and VG.WAITING_MARK in job.error, job.error
+    assert first["mvp_direct:en"]["status"] != "done" and first["mvp_complete:en"]["status"] != "done"
     assert first["zoom_maps:en"]["status"] != "done" and first["render:en"]["status"] != "done"
     assert "Review pictures" in J.failure_details(job.error)["next_action"]
-    monkeypatch.setattr(MVP, "stage_owner_attention", lambda db, plan, language: None)   # (the owner reviewed and resumed)
-    monkeypatch.setattr(VG, "guard", ORIGINAL_GUARD)            # the real gate: automated validation is not the owner's approval
     if approved:
         VG.approve(db_session, case.id)
     J.prepare_resume(job)
