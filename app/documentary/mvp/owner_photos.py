@@ -18,7 +18,9 @@ from app.documentary.mvp.library import relevance
 
 log = logging.getLogger(__name__)
 UPLOAD = "owner_upload"          # `VisualAsset.found_during` of a photo the owner supplied
-BEST_MATCHES = 3                 # requirements a photo that shows no person is approved for
+VIDEO_UPLOAD = "upload"          # `VisualAsset.found_during` of a video the owner supplied (its pieces carry it too)
+BEST_MATCHES = 3                 # requirements a photo that shows no person is offered for
+OFFERED = "added by the owner: waiting for his decision"
 
 
 def owner_photos(db: Session, case_id: int) -> list[VisualAsset]:
@@ -27,12 +29,23 @@ def owner_photos(db: Session, case_id: int) -> list[VisualAsset]:
             .order_by(VisualAsset.id).all())
 
 
-def approve(db: Session, cand: MvpCandidate) -> None:
-    """The owner's approval of this candidate (the same entry the review's Approve button writes)."""
-    from app.documentary.mvp.api import apply_decision
+def offer(cand: MvpCandidate) -> None:
+    """What the owner adds waits in the review's "Not sure" list for his own decision (owner decision 2026-11-27: nothing he adds is approved for him)."""
+    cand.identity_status = "needs_review"
+    verifiers = json.loads(cand.verifiers_json or "[]")
+    if not any(v.get("verifier") == "owner_upload" for v in verifiers):
+        cand.verifiers_json = json.dumps(verifiers + [{"verifier": "owner_upload", "decision": "review", "note": OFFERED}])
+    cand.final_status = VF.final_status(cand)
 
-    if cand.final_status != "approved":
-        apply_decision(db, cand, "approve", "photo supplied by the owner")
+
+def owner_media(db: Session, case_id: int) -> list[VisualAsset]:
+    """The owner's photos and the pieces of his videos, oldest first."""
+    from app.documentary.visuals import pieces as PC
+
+    rows = (db.query(VisualAsset).filter(VisualAsset.case_id == case_id, VisualAsset.file_removed_at.is_(None),
+                                         VisualAsset.found_during.in_([UPLOAD, VIDEO_UPLOAD]))
+            .order_by(VisualAsset.id).all())
+    return [a for a in rows if a.asset_type == "photo" or PC.piece_info(a).get("parent")]
 
 
 def named_by_owner(asset: VisualAsset) -> list[str]:
@@ -57,24 +70,26 @@ def persons_of_case(entities: list[dict]) -> list[dict]:
 
 
 def requirements_for(asset: VisualAsset, requirements: list[MvpRequirement], entities: dict[str, dict]) -> list[MvpRequirement]:
-    """The requirements the photo is approved for: those of the persons it shows, else of the best matching entities."""
+    """The requirements the picture is offered for: those of the persons it shows, else of the best matching entities, else the best one there is
+    (it is only offered: the owner decides, so it never goes unseen for want of a match)."""
     shown = shown_persons(asset)
     hit = [r for r in requirements if plain_key(r.entity_key) in shown]
     if hit:
         return hit
     ranked = sorted(((relevance(asset, entities[r.entity_key]), r) for r in requirements if r.entity_key in entities),
                     key=lambda x: -x[0])
-    return [r for score, r in ranked if score >= 1.0][:BEST_MATCHES]
+    good = [r for score, r in ranked if score >= 1.0][:BEST_MATCHES]
+    return good or [r for _, r in ranked[:1]] or requirements[:1]
 
 
 async def attach(db: Session, case: Case, plan: VisualPlan, entities: list[dict]) -> dict:
-    """Describe the owner's photos that have no card yet and approve each for the plan's requirements it belongs to. A photo the owner
-    rejected is left alone. Called when the owner uploads and again whenever the planner builds its candidates."""
+    """Describe the owner's photos that have no card yet and offer each photo and each piece of his videos, for the plan's requirements it belongs to, in the review's
+    "Not sure" list. What the owner has already decided is left alone. Called when the owner uploads and again whenever the planner builds its candidates."""
     requirements = db.query(MvpRequirement).filter(MvpRequirement.visual_plan_id == plan.id).all()
     by_key = {e["key"]: e for e in entities if e.get("key")}
-    out = {"photos": 0, "approved_for": 0, "without_requirement": []}
-    for asset in owner_photos(db, case.id):
-        if DS.card_of(asset) is None:
+    out = {"photos": 0, "offered_for": 0, "without_requirement": []}
+    for asset in owner_media(db, case.id):
+        if asset.asset_type == "photo" and DS.card_of(asset) is None:
             await DS.describe_asset(db, case, asset, entities)
         out["photos"] += 1
         chosen = requirements_for(asset, requirements, by_key)
@@ -87,10 +102,10 @@ async def attach(db: Session, case: Case, plan: VisualPlan, entities: list[dict]
             if cand.id is None:
                 db.add(cand)
                 db.flush()
-            if VF.owner_settled(cand) == "rejected":
+            if VF.owner_settled(cand) is not None:
                 continue
-            approve(db, cand)
-            out["approved_for"] += 1
+            offer(cand)
+            out["offered_for"] += 1
     db.commit()
     VF.sync_asset_status(db, case.id)
     return out
@@ -104,6 +119,6 @@ def people_shown(asset: VisualAsset, entities: list[dict]) -> list[str]:
 
 def summary(db: Session, case: Case, asset: VisualAsset, entities: list[dict]) -> dict:
     """What the upload answer tells the owner about the photo."""
-    approved = (db.query(MvpCandidate).filter_by(visual_asset_id=asset.id, final_status="approved").count())
-    return {"people": people_shown(asset, entities), "approved_for": approved,
+    offered = db.query(MvpCandidate).filter(MvpCandidate.visual_asset_id == asset.id, MvpCandidate.final_status == "needs_review").count()
+    return {"people": people_shown(asset, entities), "offered_for": offered,
             "card": json.loads(asset.spec_json or "{}").get("picture_card", {}).get("shows")}

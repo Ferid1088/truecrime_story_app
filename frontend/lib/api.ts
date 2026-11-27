@@ -895,7 +895,7 @@ export const api = {
     }),
   casePersons: (caseId: number) => request<{ key: string; name: string }[]>(`/api/cases/${caseId}/mvp/persons`),
   setPhotoPeople: (caseId: number, assetId: number, people: string[]) =>
-    put<{ people: string[]; approved_for: number }>(`/api/cases/${caseId}/mvp/assets/${assetId}/people`, { people }),
+    put<{ people: string[]; offered_for: number }>(`/api/cases/${caseId}/mvp/assets/${assetId}/people`, { people }),
   uploadVisual: (caseId: number, upload: VisualUpload) => {
     const form = new FormData();
     form.set("file", upload.file);

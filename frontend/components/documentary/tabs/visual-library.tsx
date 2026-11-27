@@ -720,7 +720,7 @@ function MediaLinksPanel({ caseId, refreshKey }: { caseId: number; refreshKey: n
   );
 }
 
-/** The owner's own pictures, scans and videos for the case: the Visual Library and Review pictures both offer it. A photo is approved at once and its persons are recognised; a video is kept without sound, cut by meaning and every piece checked frame by frame before it can appear in a film. */
+/** The owner's own pictures, scans and videos for the case: the Visual Library and Review pictures both offer it. A photo waits in Not sure for your decision and its persons are recognised; a video is kept without sound, cut by meaning and every piece checked frame by frame before it can appear in a film. */
 export function UploadDialog({
   caseId,
   open,
@@ -773,10 +773,10 @@ export function UploadDialog({
         const found = typeof asset.owner_photo === "object" ? asset.owner_photo : undefined;
         done.push(
           found
-            ? `${f.name}: approved — ${found.people.length ? found.people.join(", ") : "no person named — say who is on it under Your photos"}${
+            ? `${f.name}: waiting in Not sure for your decision — ${found.people.length ? found.people.join(", ") : "no person named — say who is on it under Your photos"}${
                 found.waiting_for_plan ? " (the planner places it when it has the case's persons)" : ""
               }`
-            : `${f.name}: added, the auditor checks it`,
+            : `${f.name}: added — its pieces wait in Not sure for your decision`,
         );
         setResults([...done]);
       }
@@ -797,7 +797,7 @@ export function UploadDialog({
       open={open}
       onClose={onClose}
       title="Upload photo or video"
-      description="Add your own photos (several at once), scans or videos. Your photos are approved at once and stay approved; the app recognises which persons of the case each one shows. A video is kept without sound (up to 10 min) and cut by meaning — never by the clock — into pieces, each one checked frame by frame by the video auditor before it can appear in a film."
+      description="Add your own photos (several at once), scans or videos. What you add waits in the review's Not sure list for your decision; the app recognises which persons of the case each photo shows. A video is kept without sound (up to 10 min) and cut by meaning — never by the clock — into pieces, each one checked frame by frame by the video auditor before it can appear in a film."
     >
       <form onSubmit={submit} className="space-y-3">
         <div>

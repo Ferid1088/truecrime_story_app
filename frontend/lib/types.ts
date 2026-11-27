@@ -2278,7 +2278,7 @@ export interface MediaCoverage {
 
 export interface VisualAsset {
   /** Only in the answer of an upload of a photo: what the app found out about the owner's photo. */
-  owner_photo?: boolean | { people: string[]; approved_for: number; card: string | null; waiting_for_plan?: boolean };
+  owner_photo?: boolean | { people: string[]; offered_for: number; card: string | null; waiting_for_plan?: boolean };
   /** The keys of the case's persons the owner said the photo shows. */
   owner_people?: string[];
   id: number;

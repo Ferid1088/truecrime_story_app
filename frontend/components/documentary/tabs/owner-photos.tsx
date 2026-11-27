@@ -7,8 +7,8 @@ import type { VisualAsset } from "@/lib/types";
 import { Card } from "@/components/ui/card";
 import { InlineAlert } from "../shared";
 
-/** The owner's own photos: approved at once and for good. The app cannot name a person from a face, so the owner says
- * which persons of the case each photo shows; the photo is then approved for them. */
+/** The owner's own photos: offered in the review's Not sure list for his decision. The app cannot name a person from a face, so the owner says
+ * which persons of the case each photo shows; the photo is then offered for them. */
 export function OwnerPhotos({ caseId, tick }: { caseId: number; tick: number }) {
   const photos = useApi(() => api.listVisuals(caseId, {}), [caseId, tick]);
   const [persons, setPersons] = useState<{ key: string; name: string }[]>([]);
@@ -33,7 +33,7 @@ export function OwnerPhotos({ caseId, tick }: { caseId: number; tick: number }) 
       const done = await api.setPhotoPeople(caseId, asset.id, next);
       setState((st) => ({
         ...st,
-        [asset.id]: done.approved_for > 0 ? `Saved — approved for ${done.approved_for} places in the film` : "Saved — no one ticked yet",
+        [asset.id]: done.offered_for > 0 ? `Saved — offered for ${done.offered_for} places in the film, decide in Not sure` : "Saved — no one ticked yet",
       }));
     } catch (err) {
       setState((st) => ({ ...st, [asset.id]: "Not saved" }));

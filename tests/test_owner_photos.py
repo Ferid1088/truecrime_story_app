@@ -45,29 +45,33 @@ def _describer(shows_people):
     return describe
 
 
-def test_an_owner_photo_is_approved_for_the_persons_it_shows(db_session, monkeypatch):
+def test_an_owner_photo_waits_in_not_sure_for_the_persons_it_shows(db_session, monkeypatch):
     monkeypatch.setattr(DS, "describe_asset", _describer(["ent_caleb"]))
     case, plan, asset = _seed(db_session)
     out = asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
     cands = db_session.query(MvpCandidate).filter_by(visual_asset_id=asset.id).all()
-    assert out["approved_for"] == 1 and [c.final_status for c in cands] == ["approved"]
-    assert VF.owner_settled(cands[0]) == "approved"
+    assert out["offered_for"] == 1 and [c.final_status for c in cands] == ["needs_review"]
+    assert VF.owner_settled(cands[0]) is None               # nothing is approved for the owner: he decides
     assert OP.people_shown(asset, ENTITIES) == ["Caleb Hart"]
 
 
-def test_every_person_on_the_photo_gets_the_approval(db_session, monkeypatch):
+def test_every_person_on_the_photo_gets_the_offer(db_session, monkeypatch):
     monkeypatch.setattr(DS, "describe_asset", _describer(["ent_caleb", "ent_jill"]))
     case, plan, asset = _seed(db_session)
     asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
-    assert db_session.query(MvpCandidate).filter_by(visual_asset_id=asset.id, final_status="approved").count() == 2
+    assert db_session.query(MvpCandidate).filter_by(visual_asset_id=asset.id, final_status="needs_review").count() == 2
     assert OP.people_shown(asset, ENTITIES) == ["Caleb Hart", "Jill Roe"]
 
 
-def test_a_verification_round_does_not_change_the_approval_of_an_owner_photo(db_session, monkeypatch):
+def test_a_verification_round_does_not_change_what_the_owner_approved_of_his_photo(db_session, monkeypatch):
+    from app.documentary.mvp.api import apply_decision
+
     monkeypatch.setattr(DS, "describe_asset", _describer(["ent_caleb"]))
     case, plan, asset = _seed(db_session)
     asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
     cand = db_session.query(MvpCandidate).filter_by(visual_asset_id=asset.id).one()
+    apply_decision(db_session, cand, "approve", None)
+    db_session.commit()
     cand.identity_status = "rejected"                     # a verifier would say so
     assert VF.final_status(cand) == "approved"
     asyncio.run(OP.attach(db_session, case, plan, ENTITIES))          # and the planner running again keeps it
@@ -89,11 +93,33 @@ def test_a_photo_the_owner_rejected_afterwards_is_not_approved_again(db_session,
     assert cand.final_status == "rejected"
 
 
-def test_a_photo_without_a_matching_requirement_is_reported_not_hidden(db_session, monkeypatch):
+def test_a_photo_without_a_matching_requirement_is_still_offered_in_not_sure(db_session, monkeypatch):
     monkeypatch.setattr(DS, "describe_asset", _describer([]))
     case, plan, asset = _seed(db_session)
     out = asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
-    assert out["without_requirement"] == [asset.asset_code] and out["approved_for"] == 0
+    cand = db_session.query(MvpCandidate).filter_by(visual_asset_id=asset.id).one()
+    assert out["offered_for"] == 1 and out["without_requirement"] == [] and cand.final_status == "needs_review"
+
+
+def test_a_photo_is_only_reported_when_the_plan_has_no_requirement_at_all(db_session, monkeypatch):
+    monkeypatch.setattr(DS, "describe_asset", _describer([]))
+    case, plan, asset = _seed(db_session)
+    db_session.query(MvpRequirement).filter_by(visual_plan_id=plan.id).delete()
+    db_session.commit()
+    out = asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
+    assert out["without_requirement"] == [asset.asset_code] and out["offered_for"] == 0
+
+
+def test_the_pieces_of_a_video_the_owner_added_are_offered_in_not_sure(db_session, monkeypatch):
+    monkeypatch.setattr(DS, "describe_asset", _describer([]))
+    case, plan, _ = _seed(db_session)
+    piece = VisualAsset(case_id=case.id, asset_code="PCE1", asset_type="video", local_path="x.mp4", sha256="p1", rights_status="owned",
+                        found_during=OP.VIDEO_UPLOAD, title="news clip", spec_json=json.dumps({"parent": "SRC1", "piece": 0, "window": [0, 4]}))
+    db_session.add(piece)
+    db_session.commit()
+    out = asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
+    cand = db_session.query(MvpCandidate).filter_by(visual_asset_id=piece.id).one()
+    assert cand.final_status == "needs_review" and out["offered_for"] >= 2         # the photo of the seed and the piece
 
 
 def _png():
@@ -106,7 +132,7 @@ def _png():
     return buf.getvalue()
 
 
-def test_the_upload_approves_the_photo_and_names_the_people_it_shows(db_session, monkeypatch, tmp_path):
+def test_the_upload_offers_the_photo_and_names_the_people_it_shows(db_session, monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
 
     from app.documentary.mvp import pipeline as PL
@@ -118,16 +144,16 @@ def test_the_upload_approves_the_photo_and_names_the_people_it_shows(db_session,
     case, plan, _ = _seed(db_session)
     r = TestClient(app).post(f"/api/cases/{case.id}/visuals/upload", files={"file": ("a.png", _png(), "image/png")})
     assert r.status_code == 200
-    assert r.json()["owner_photo"]["people"] == ["Caleb Hart"] and r.json()["owner_photo"]["approved_for"] == 1
+    assert r.json()["owner_photo"]["people"] == ["Caleb Hart"] and r.json()["owner_photo"]["offered_for"] == 1
 
 
-def test_the_persons_the_owner_names_decide_where_the_photo_is_approved(db_session, monkeypatch):
+def test_the_persons_the_owner_names_decide_where_the_photo_is_offered(db_session, monkeypatch):
     monkeypatch.setattr(DS, "describe_asset", _describer([]))          # the describer names nobody from a face
     case, plan, asset = _seed(db_session)
     OP.set_people(asset, ["jill"])
     out = asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
     cand = db_session.query(MvpCandidate).filter_by(visual_asset_id=asset.id).one()
-    assert out["approved_for"] == 1 and cand.final_status == "approved"
+    assert out["offered_for"] == 1 and cand.final_status == "needs_review"
     assert db_session.get(MvpRequirement, cand.requirement_id).entity_key == "jill"
     assert OP.people_shown(asset, ENTITIES) == ["Jill Roe"]
 
@@ -144,7 +170,7 @@ def test_the_owner_can_name_the_persons_of_a_photo_afterwards(db_session, monkey
     client = TestClient(app)
     assert [p["key"] for p in client.get(f"/api/cases/{case.id}/mvp/persons").json()] == ["caleb", "jill"]
     r = client.put(f"/api/cases/{case.id}/mvp/assets/{asset.id}/people", json={"people": ["caleb"]})
-    assert r.status_code == 200 and r.json()["people"] == ["Caleb Hart"] and r.json()["approved_for"] == 1
+    assert r.status_code == 200 and r.json()["people"] == ["Caleb Hart"] and r.json()["offered_for"] == 1
     assert client.put(f"/api/cases/{case.id}/mvp/assets/{asset.id}/people", json={"people": ["nobody"]}).status_code == 422
 
 
@@ -157,5 +183,5 @@ def test_the_review_shows_who_the_owner_said_is_on_a_photo(db_session, monkeypat
     case, plan, asset = _seed(db_session)
     OP.set_people(asset, ["caleb", "jill"])
     asyncio.run(OP.attach(db_session, case, plan, ENTITIES))
-    rows = TestClient(app).get(f"/api/cases/{case.id}/mvp/candidates?status=approved&group=true").json()
+    rows = TestClient(app).get(f"/api/cases/{case.id}/mvp/candidates?status=needs_review&group=true").json()
     assert {tuple(r["photo_people"]) for r in rows} == {("Caleb", "Jill")}

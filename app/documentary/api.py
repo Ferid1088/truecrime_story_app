@@ -979,6 +979,7 @@ async def upload_visual(case_id: int, file: UploadFile = File(...),
                                                 rights, start)
             except FT.FootageError as e:
                 raise HTTPException(status_code=422, detail=str(e)) from e
+            await _offer_video_pieces(db, case)
         finally:
             shutil.rmtree(tmpdir, ignore_errors=True)
     else:
@@ -994,8 +995,8 @@ async def upload_visual(case_id: int, file: UploadFile = File(...),
 
 
 async def _settle_owner_photo(db: Session, case: Case, asset: VisualAsset, people: list[str]) -> dict:
-    """An owner's photo is approved at once and for good; the persons it shows are detected. Before the planner has made its needs plan
-    there are no requirements to approve it for: it is approved the moment the planner builds them."""
+    """An owner's photo waits in the review's "Not sure" list for his own decision; the persons it shows are detected. Before the planner has made its needs plan
+    there are no requirements to offer it for: it is offered the moment the planner builds them."""
     from app.documentary.mvp import owner_photos as OP
     from app.documentary.mvp.api import needs_plan_of
     from app.documentary.mvp.pipeline import entities_with_dossiers, requirements_of
@@ -1009,11 +1010,24 @@ async def _settle_owner_photo(db: Session, case: Case, asset: VisualAsset, peopl
     except HTTPException:
         plan = None
     if plan is None:
-        return {"people": [], "approved_for": 0, "card": None, "waiting_for_plan": True}
+        return {"people": [], "offered_for": 0, "card": None, "waiting_for_plan": True}
     entities = entities_with_dossiers(db, case, requirements_of(plan))
     await OP.attach(db, case, plan, entities)
     db.refresh(asset)
     return OP.summary(db, case, asset, entities)
+
+
+async def _offer_video_pieces(db: Session, case: Case) -> None:
+    """The pieces of a video the owner added are offered in "Not sure" at once (when the planner has a plan; else the moment it builds one)."""
+    from app.documentary.mvp import owner_photos as OP
+    from app.documentary.mvp.api import needs_plan_of
+    from app.documentary.mvp.pipeline import entities_with_dossiers, requirements_of
+
+    try:
+        plan = needs_plan_of(db, case.id)
+    except HTTPException:
+        return
+    await OP.attach(db, case, plan, entities_with_dossiers(db, case, requirements_of(plan)))
 
 
 # ---------------------------------------------------------------------------

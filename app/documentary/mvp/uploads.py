@@ -36,17 +36,22 @@ def _item(db: Session, a: VisualAsset) -> dict | None:
 
 def _photo_state(db: Session, a: VisualAsset) -> str:
     cands = db.query(MvpCandidate).filter(MvpCandidate.visual_asset_id == a.id).all()
+    waiting = sum(c.final_status == "needs_review" for c in cands)
+    if waiting:
+        return f"waiting in Not sure for your decision ({waiting} picture need{'s' if waiting != 1 else ''})"
     approved = sum(c.final_status == "approved" for c in cands)
     if approved:
-        return f"approved for {approved} picture need{'s' if approved != 1 else ''}"
+        return f"you approved it for {approved} picture need{'s' if approved != 1 else ''}"
     if cands:
         return "you rejected it"
-    return "kept in the case's library; no picture need matches it yet, the planner uses it when one does"
+    return "kept in the case's library; the planner has no picture needs yet, it is offered in Not sure the moment it has"
 
 
 def _video_state(db: Session, a: VisualAsset) -> str:
     pieces = PC.pieces_of(db, a)
     if pieces:
-        return f"cut by meaning into {len(pieces)} piece{'s' if len(pieces) != 1 else ''}; each is checked frame by frame before a film may use it"
+        waiting = db.query(MvpCandidate).filter(MvpCandidate.visual_asset_id.in_([p.id for p in pieces]), MvpCandidate.final_status == "needs_review").count()
+        return (f"cut by meaning into {len(pieces)} piece{'s' if len(pieces) != 1 else ''}; "
+                + (f"{waiting} waiting in Not sure for your decision" if waiting else "each is checked frame by frame before a film may use it"))
     error = (json.loads(a.spec_json or "{}")).get("segment_error")
     return f"not cut: {error} (use Cut again in the Visual Library)" if error else "being cut by meaning"
