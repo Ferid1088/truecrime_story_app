@@ -786,17 +786,23 @@ class ResearchOrchestrator:
                 "angles": ["..."],
             }]},
         }, ensure_ascii=False)
-        try:
-            with track_research_call("Candidate Extractor") as run:
-                data, res = await run_agent("research_engine.discover_cases", self.gen, user, system=system)
-                stamp_run(run, res, "case_discovery_agent")
-            accumulate_telemetry(tel, res)
-        except BudgetStopped:
-            raise
-        except Exception as e:  # noqa: BLE001
-            log.warning("candidate extraction failed: %s", e)
-            return []
-        return (data or {}).get("candidates") or []
+        attempts = ai_config.limits_settings().discovery.extraction_attempts
+        for attempt in range(1, attempts + 1):
+            try:
+                with track_research_call("Candidate Extractor") as run:
+                    data, res = await run_agent("research_engine.discover_cases", self.gen, user, system=system)
+                    stamp_run(run, res, "case_discovery_agent")
+                accumulate_telemetry(tel, res)
+                return (data or {}).get("candidates") or []
+            except BudgetStopped:
+                raise
+            except Exception as e:  # noqa: BLE001
+                log.warning("candidate extraction failed (try %s of %s): %s", attempt, attempts, e)
+                failure = e
+        raise ProviderError(
+            "candidate_extraction_failed",
+            f"The search found results, but the model could not read them into cases after {attempts} tries: {failure}. "
+            "Start the search again.")
 
     # ------------------------------------------------------------------
     # Video discovery via search engine (no LLM search)

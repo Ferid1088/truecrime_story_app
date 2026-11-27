@@ -16,7 +16,8 @@
       "max_hours": 6.0
     },
     "discovery": {
-      "cost_estimate_sample_size": 20
+      "cost_estimate_sample_size": 20,
+      "extraction_attempts": 3
     },
     "search": {
       "max_query_words": 8

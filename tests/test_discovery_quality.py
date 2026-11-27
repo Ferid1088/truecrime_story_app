@@ -51,7 +51,11 @@ class _MeteredBraveLikeBackend:
                              url="https://news.example/case", title="A case")]
 
 
-def test_discover_cases_counts_real_brave_search_spend():
+async def _no_candidates(*args, **kwargs):
+    return []
+
+
+def test_discover_cases_counts_real_brave_search_spend(monkeypatch):
     """Every discovery query is a real, billed Brave Search request
     (config/parameters/pricing.json's brave_web.usd_per_request) — the
     telemetry a ResearchJob's search_cost_usd/total_cost_usd are built
@@ -61,6 +65,7 @@ def test_discover_cases_counts_real_brave_search_spend():
     registry = SearchBackendRegistry([backend])
     orch = ResearchOrchestrator(registry=registry, fetcher=FakeFetcher(),
                                 generation_provider=FakeGen(), config=EngineConfig())
+    monkeypatch.setattr(orch, "_extract_candidates", _no_candidates)
     result = asyncio.run(orch.discover_cases(2, ["en"], None, [], known_identities=[]))
     tel = result["_telemetry"]
     assert tel["searches"] > 0
@@ -96,7 +101,7 @@ class _PerLanguageFailingBackend:
                              url=f"https://news.example/{language}", title=f"A case ({language})")]
 
 
-def test_discover_cases_continues_other_languages_after_one_search_error():
+def test_discover_cases_continues_other_languages_after_one_search_error(monkeypatch):
     """One language's search failing (invalid param, transient error) must
     not discard the candidates already found in the other languages, and
     must not be silently swallowed either."""
@@ -104,6 +109,7 @@ def test_discover_cases_continues_other_languages_after_one_search_error():
     registry = SearchBackendRegistry([backend])
     orch = ResearchOrchestrator(registry=registry, fetcher=FakeFetcher(),
                                 generation_provider=FakeGen(), config=EngineConfig())
+    monkeypatch.setattr(orch, "_extract_candidates", _no_candidates)
     result = asyncio.run(
         orch.discover_cases(1, ["en", "other"], None, [], known_identities=[]))
     assert "en" in backend.calls and "other" in backend.calls
@@ -261,3 +267,23 @@ def test_unverified_solved_claim_carries_the_same_legal_risk_as_its_stored_statu
     assert row["selection"]["status"] == "STATUS_UNDER_REVIEW"
     assert row["legal_risk"] is True
     assert row["legal_risk_reasons"] == ["suspect not convicted"]
+
+
+def test_a_candidate_extraction_the_model_cannot_do_is_tried_again_then_fails_with_its_reason(monkeypatch):
+    """The model answering 404 / empty / cut off used to give 'No candidates' (and the paid searches were lost silently)."""
+    from app.providers.base import ProviderError
+    from app.research_engine import orchestrator as O
+
+    calls = []
+
+    async def broken(*args, **kwargs):
+        calls.append(1)
+        raise RuntimeError("APIMaster model unavailable (404).")
+
+    monkeypatch.setattr(O, "run_agent", broken)
+    orch = ResearchOrchestrator(registry=SearchBackendRegistry([]), fetcher=FakeFetcher(),
+                                generation_provider=FakeGen(), config=EngineConfig())
+    found = [{"title": "t", "snippet": "s", "url": "https://example.org/a", "language": "en", "published_at": None}]
+    with pytest.raises(ProviderError, match="could not read them into cases after 3 tries: APIMaster model unavailable"):
+        asyncio.run(orch._extract_candidates(found, 5, [], None, {}))
+    assert len(calls) == 3

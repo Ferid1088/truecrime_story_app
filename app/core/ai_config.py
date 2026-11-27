@@ -2928,6 +2928,8 @@ class ResearchJobLimits(BaseModel):
 class DiscoveryLimits(BaseModel):
     # Earlier discovery runs the cost estimate is averaged over.
     cost_estimate_sample_size: int = Field(ge=1)
+    # Tries of the candidate extraction (a model that is unavailable, cut off or answers empty is asked again) before the run fails with the reason.
+    extraction_attempts: int = Field(default=3, ge=1, le=6)
 
 
 class SearchLimits(BaseModel):
