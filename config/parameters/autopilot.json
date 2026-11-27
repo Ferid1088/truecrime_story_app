@@ -17,7 +17,7 @@
       "facebook_reel",
       "tiktok_video"
     ],
-    "owner_approval_languages": ["en", "fa"],
+    "owner_approval_languages": [],
     "automatic_approver": "autopilot (automatic)",
     "tick_seconds": 3,
     "render_profile": "publish",

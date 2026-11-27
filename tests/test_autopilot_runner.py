@@ -631,7 +631,8 @@ def test_a_failed_texts_write_is_retried_up_to_the_limit_then_listed(db_session,
     assert "gateway exploded" in need["message"]
 
 
-def test_every_chosen_language_starts_together_after_english_and_persian_review_holds_none_of_them(db_session, case):
+def test_every_chosen_language_starts_together_after_english_and_persian_review_holds_none_of_them(db_session, case, monkeypatch):
+    monkeypatch.setattr(ai_config.autopilot_settings(), "owner_approval_languages", ["fa"])       # the switch for an owner who wants to review the Persian film
     chosen = ["en", "de", "fa"]                     # ar, es, it, fr, pt, tr were skipped by the owner
     row = AutopilotRun(case_id=case.id, languages_json=json.dumps(chosen), steps_json=json.dumps(S.initial_steps()))
     db_session.add(row)
