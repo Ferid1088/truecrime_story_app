@@ -160,3 +160,10 @@ def test_an_english_panel_has_the_same_bar_as_the_other_languages_with_all_its_t
     for text in ("MAP ZOOM", "WHERE IT HAPPENED", "STEP 1", "STEP 2", "STEP 3", "NOW SHOWING", "MAP: OPEN DATA", *names):
         assert text in drawn, text
     assert MP.scale_text(14.0, 39.9, "en").startswith("1:") and MP.level_keys(4)[-1] == "level_place"
+
+
+def test_a_long_place_name_in_spanish_or_portuguese_goes_on_two_lines_instead_of_stopping_the_film():
+    for language, name in (("es", "Carolina del Norte · Condado de Robeson"),
+                           ("pt", "Carolina do Norte · Condado de Robeson")):
+        panel = {"names": [name, "Lumberton"], "step_times": [0.0, 1.0]}
+        assert PANEL.MapPanel(language, panel, "Lumberton", []).step(0) is not None

@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 from app.core.ai_config import ai_config
 from app.documentary.graphics import theme as T
 from app.documentary.graphics.dates import numerals
-from app.documentary.graphics.page import Page
+from app.documentary.graphics.page import DoesNotFit, Page
 from app.documentary.visuals import shaping
 
 MAP_TEXT, MAP_TEXT_BORDER = (255, 255, 255, 255), (0, 0, 0, 255)       # names on the map: pure white with a black border
@@ -115,10 +115,19 @@ class MapPanel:
             head = (T.label(self.language, "now_showing") if lit and n == rows - 1
                     else f"{T.label(self.language, 'step')} {numerals(n + 1, self.language)}")
             page.tracked(line_x + 46, cy - 24, head, "mono", 22, T.rgb("amber") if lit else T.rgb("grey"), 3)
-            page.text(line_x + 46, cy + 4, inner - 60, name, "body_bold" if lit else "body", 40,
-                      T.rgb("ink") if lit or passed else T.rgb("grey"), lines_max=1, min_px=24)
+            self._place_name(page, line_x + 46, cy + 4, inner - 60, name, lit, passed)
         self._footer(page, pad, inner, canvas["height"])
         return page.done()
+
+    @staticmethod
+    def _place_name(page: Page, left: int, top: int, width: int, name: str, lit: bool, passed: bool) -> None:
+        """A place name on one line; a long one (a Spanish or Portuguese county line) goes on two smaller lines instead of
+        stopping the film."""
+        role, fill = "body_bold" if lit else "body", T.rgb("ink") if lit or passed else T.rgb("grey")
+        try:
+            page.text(left, top, width, name, role, 40, fill, lines_max=1, min_px=24)
+        except DoesNotFit:
+            page.text(left, top - 14, width, name, role, 32, fill, lines_max=2, min_px=22, spacing=1.05)
 
     def _footer(self, page: Page, left: int, width: int, height: int) -> None:
         """The map credit at the foot of the panel: the source label in the film's language, then each credit (the names of
