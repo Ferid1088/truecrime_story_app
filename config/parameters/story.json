@@ -2,7 +2,7 @@
   "story": {
     "default_target_minutes": 19,
     "min_target_minutes": 15,
-    "max_target_minutes": 25
+    "max_target_minutes": 45
   },
   "story_quality": {
     "minimum_grounding_score": 0.85,

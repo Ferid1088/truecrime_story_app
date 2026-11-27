@@ -40,7 +40,7 @@
     ],
     "max_redos": 2,
     "min_film_minutes": 20,
-    "max_film_minutes": 30,
+    "max_film_minutes": 45,
     "pilot_seconds": 180,
     "speech_wpm": {
       "en": 150,
