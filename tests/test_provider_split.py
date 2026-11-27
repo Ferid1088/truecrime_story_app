@@ -619,3 +619,9 @@ def test_a_403_keeps_the_gateways_reason_so_quota_and_permission_can_be_told_apa
         "forbidden", request=response.request, response=response))
     assert error.kind == "forbidden"
     assert "(403)" in str(error) and "model gpt-x is not allowed" in str(error)
+
+
+def test_the_discovery_roles_fall_back_to_other_apimaster_models_when_their_model_fails():
+    """Case discovery went 'No candidates' for two hours when gemini-3.8-flash answered 404/500: its role now has other models to go to."""
+    for role in ("case_discovery_agent", "research_query_planner", "result_reranker"):
+        assert ai_config.fallback_models_for(role) == ["claude-sonnet-5-5", "gpt-6.1-sol"]
