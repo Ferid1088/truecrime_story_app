@@ -2,10 +2,10 @@
   "language_pipeline": {
     "draft_language": "en",
     "long_draft_minutes": 90,
-    "requested_minutes_default": 19,
+    "requested_minutes_default": 35,
     "rewrite_headroom_minutes": 2,
     "final_length_tolerance": 0.03,
-    "final_accepted_minutes": 17,
+    "final_accepted_minutes": 33,
     "words_per_minute": {
       "en": 150,
       "de": 140,

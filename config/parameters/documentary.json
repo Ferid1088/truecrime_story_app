@@ -39,7 +39,7 @@
       "tr"
     ],
     "max_redos": 2,
-    "min_film_minutes": 20,
+    "min_film_minutes": 25,
     "max_film_minutes": 45,
     "pilot_seconds": 180,
     "speech_wpm": {
