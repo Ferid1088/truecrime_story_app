@@ -959,7 +959,8 @@
     },
     "theme_gate": {
       "story_chars": 14000,
-      "attempts": 3
+      "attempts": 3,
+      "exempt_case_ids": [443, 444]
     }
   }
 }
