@@ -190,6 +190,14 @@ def mvp_candidates(case_id: int, status: str = "needs_review", beat: str | None 
     return [candidate_dict(db, c, r) for c, r in rows[:min(max(limit, 1), 500)]]
 
 
+@router.get("/api/cases/{case_id}/mvp/uploads")
+def mvp_uploads(case_id: int, db: Session = Depends(get_db)):
+    """The owner's own photos and videos of the case with what the app did with them: listed at once, whatever the planner has matched."""
+    from app.documentary.mvp import uploads as UP
+
+    return UP.uploads_of(db, case_id)
+
+
 @router.get("/api/cases/{case_id}/mvp/rejected-media")
 def rejected_media(case_id: int, db: Session = Depends(get_db)):
     """What the two delete buttons would clear: rejected pictures and videos, the rejected entries they hide, the bytes."""

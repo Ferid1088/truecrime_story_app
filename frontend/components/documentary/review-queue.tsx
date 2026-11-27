@@ -7,6 +7,7 @@ import { ApiError, apiFileUrl, mvpApi } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { VisualApprovalBar } from "./visual-approval";
 import { UploadDialog } from "./tabs/visual-library";
+import { UploadedMedia } from "./uploaded-media";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -231,6 +232,7 @@ export function ReviewQueuePage({
   const flushNote = useRef<(() => Promise<boolean>) | null>(null);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [uploadedTick, setUploadedTick] = useState(0);
   // the list is fixed while you work: a decision never reshuffles it or brings a picture back
   const loaded: MvpCandidateGroup[] = useMemo(() => data ?? [], [data]);
   // the first review shows everything, approved and rejected; the trimmed and cut list is the second review
@@ -353,7 +355,7 @@ export function ReviewQueuePage({
         caseId={caseId}
         open={adding}
         onClose={() => setAdding(false)}
-        onUploaded={() => { void refetch(); void refetchGaps(); }}
+        onUploaded={() => { setUploadedTick((t) => t + 1); void refetch(); void refetchGaps(); }}
       />
       <header className="mb-3 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div className="min-w-0">
@@ -448,6 +450,7 @@ export function ReviewQueuePage({
         </div>
       </header>
 
+      <UploadedMedia caseId={caseId} refreshKey={uploadedTick} />
       <PortraitsPanel caseId={caseId} />
 
       {gaps && gaps.gap_count > 0 && (

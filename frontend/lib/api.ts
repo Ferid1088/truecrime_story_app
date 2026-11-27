@@ -1218,6 +1218,7 @@ export type VisualApproval = { state: "none" | "awaiting_owner" | "changed" | "a
 
 export const mvpApi = {
   visualApproval: (caseId: number) => request<VisualApproval>(`/api/cases/${caseId}/mvp/visual-approval`),
+  uploads: (caseId: number) => request<import("./types").UploadedMedia[]>(`/api/cases/${caseId}/mvp/uploads`),
   approveVisualPackage: (caseId: number, note?: string) => post<VisualApproval>(`/api/cases/${caseId}/mvp/visual-approval`, { note: note ?? null }),
   withdrawVisualApproval: (caseId: number) => request<VisualApproval>(`/api/cases/${caseId}/mvp/visual-approval`, { method: "DELETE" }),
   plan: (caseId: number) => request<MvpPlan>(`/api/cases/${caseId}/mvp/plan`),

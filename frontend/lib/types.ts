@@ -4089,3 +4089,15 @@ export interface CostPhases {
   languages: string[];
   vendors: { key: string; label: string }[];
 }
+
+/** A photo or video the owner added to the case, with what the app did with it so far. */
+export interface UploadedMedia {
+  id: number;
+  asset_code: string;
+  kind: "photo" | "video";
+  title: string | null;
+  caption: string | null;
+  state: string;
+  thumbnail_url: string;
+  created_at: string;
+}
