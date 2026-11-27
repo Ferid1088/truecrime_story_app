@@ -808,10 +808,17 @@ def produce_for_job(db: Session, job: DocumentaryJob, *, adapter: ShortsTextAdap
             elif outcome.get("error"):
                 errors[f"{queue.language}:{queue.candidate_id}"] = outcome["error"]
         except Exception as exc:
-            queue.status, queue.error = "failed", f"{type(exc).__name__}: {exc}"[:1000]
+            _settle_failure(queue, exc)
             db.commit()
             errors[f"{queue.language}:{queue.candidate_id}"] = queue.error
     return {**result, "status": "completed", "renders": rendered, "errors": errors}
+
+
+def _settle_failure(queue: ShortProductionJob, exc: Exception) -> None:
+    """A Short whose title or cover text cannot meet the owner's theme rule is skipped by that gate (the run goes on without it); any other error fails the item."""
+    gate = isinstance(exc, studio_texts.ShortTextsFailed)
+    queue.status = "skipped" if gate else "failed"
+    queue.error = (str(exc) if gate else f"{type(exc).__name__}: {exc}")[:1000]
 
 
 def run_short_queue_job(queue_id: int, session_factory=SessionLocal) -> dict:
@@ -835,9 +842,9 @@ def run_short_queue_job(queue_id: int, session_factory=SessionLocal) -> dict:
     except Exception as exc:
         log.exception("shorts queue item %s failed", queue_id)
         if 'queue' in locals() and queue is not None:
-            queue.status, queue.error = "failed", f"{type(exc).__name__}: {exc}"[:1000]
+            _settle_failure(queue, exc)
             db.commit()
-        return {"status": "failed", "error": f"{type(exc).__name__}: {exc}"}
+        return {"status": queue.status if 'queue' in locals() and queue is not None else "failed", "error": f"{type(exc).__name__}: {exc}"}
     finally:
         db.close()
 
