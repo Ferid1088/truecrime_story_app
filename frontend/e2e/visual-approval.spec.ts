@@ -44,7 +44,7 @@ test.describe("Adding pictures and videos in Review pictures", () => {
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: 9, asset_code: "VIS_000009", owner_photo: { people: [], waiting_for_plan: true } }) });
     });
     await page.goto("/documentary/1/review");
-    await page.getByTestId("add-media").getByRole("button", { name: "Add pictures and videos" }).click();
+    await page.getByTestId("add-media").click();
     await expect(page.getByRole("dialog")).toContainText("Upload photo or video");
     await page.getByLabel("Photo or video file").setInputFiles({ name: "scene.png", mimeType: "image/png", buffer: Buffer.from("89504e470d0a1a0a", "hex") });
     await page.getByRole("button", { name: "Upload" }).click();

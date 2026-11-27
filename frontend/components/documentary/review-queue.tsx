@@ -349,12 +349,6 @@ export function ReviewQueuePage({
   return (
     <Frame className={embedded ? "w-full" : "w-full px-6 py-5"} data-testid="review-queue-page">
       <VisualApprovalBar caseId={caseId} />
-      <div className="mb-3 flex flex-wrap items-center gap-3 text-sm" data-testid="add-media">
-        <Button type="button" size="sm" variant="outline" onClick={() => setAdding(true)}>
-          <ImageUp className="size-3.5" /> Add pictures and videos
-        </Button>
-        <span className="text-muted-foreground">Your own photos, scans and videos for this case. The app analyses them (who is on a photo; a video is cut by meaning and every piece checked) and they appear here to decide on.</span>
-      </div>
       <UploadDialog
         caseId={caseId}
         open={adding}
@@ -422,6 +416,10 @@ export function ReviewQueuePage({
           </div>
           <Button type="button" size="sm" variant="ghost" onClick={() => { setDecided({}); void refetch(); void refetchRejected(); }}>
             Reload list
+          </Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => setAdding(true)} data-testid="add-media"
+            title="Your own photos, scans and videos for this case. The app analyses them (who is on a photo; a video is cut by meaning and every piece checked) and they appear here to decide on.">
+            <ImageUp className="size-3.5" /> Add pictures and videos
           </Button>
           <span className="mx-1 h-5 w-px bg-border" aria-hidden />
           <div className="flex gap-2" data-testid="review-queue-delete-rejected">
