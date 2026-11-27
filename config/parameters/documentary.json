@@ -552,6 +552,8 @@
     "intro_enabled": true,
     "intro_dir": "data/intros",
     "intro_duck_db": -18.0,
+    "logo_hold_seconds": 2.0,
+    "opening_break_seconds": 9.5,
     "youtube": {
       "enabled": true,
       "min_chapters": 3,

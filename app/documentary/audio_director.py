@@ -389,6 +389,8 @@ def validate_audio_plan(raw: dict, blueprint: dict,
             pb["after"]["seconds"] = 0.0
             continue
         lo, hi = cfg.transitions[kind]
+        if gaps.get(pb["beat_id"]) == "opening_title":          # the break after the cold open is the title with the intro's music and the logo: its own short length
+            lo = hi = ai_config.chapters.opening_break_seconds
         s = pb["after"]["seconds"]
         clamped = (lo + hi) / 2 if s is None else min(max(s, lo), hi)
         if s is not None and abs(clamped - s) > 1e-6:

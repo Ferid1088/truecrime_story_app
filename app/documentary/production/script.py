@@ -751,7 +751,7 @@ def insert_chapter_cards(shots: list[dict], cards: dict | None, spans: list[dict
     comes chapters.lead_out_seconds before its first word. Pictures under
     a card are cut back (a clip split by a card plays on after it); text
     over a card is dropped. When a gap is too short, the film title goes
-    first, then the chapter card, the intro last.
+    first, then the chapter card; after a cold open the title card carries the intro's music (its own length) and the logo's still follows it, the logo going first.
 
     Returns (what could not be placed — reported, where the intro plays:
     {"mode": "gap", "start", "seconds"} | {"mode": "prepend", "seconds"}
@@ -788,12 +788,13 @@ def insert_chapter_cards(shots: list[dict], cards: dict | None, spans: list[dict
     cold = (cards.get("cold_open") and len(ids) > 1 and order and ids[0] == order[0])
     if cold:
         items = []
-        if intro_s:
-            items.append({"kind": "intro", "command": "CHANNEL_INTRO", "fixed": intro_s,
-                          "drop": 2})
-        if cards.get("film_title"):
-            items.append({"kind": "title", "command": "TITLE_CARD",
-                          "card": {"title": cards["film_title"]}, "drop": 0})
+        if cards.get("film_title"):          # the title is on the screen while the channel intro's music plays, then the logo stays (owner decision 2026-11-27)
+            items.append({"kind": "title", "command": "TITLE_CARD", "card": {"title": cards["film_title"]},
+                          **({"fixed": intro_s, "drop": 2, "intro_music": True} if intro_s else {"drop": 0})})
+            if intro_s:
+                items.append({"kind": "intro", "command": "LOGO_CARD", "fixed": cfg.logo_hold_seconds, "drop": 0, "hold": True})
+        elif intro_s:
+            items.append({"kind": "intro", "command": "CHANNEL_INTRO", "fixed": intro_s, "drop": 2})
         if chapters and chapters[0]["first_beat"] == ids[0]:
             items.append(chapter_item(chapters[0]))
         if items:
@@ -826,7 +827,7 @@ def insert_chapter_cards(shots: list[dict], cards: dict | None, spans: list[dict
         t = end - fixed - length * len(flex)
         for item in items:
             dur = item.get("fixed") or length
-            card = {k: v for k, v in item.items() if k not in ("fixed", "drop")}
+            card = {k: v for k, v in item.items() if k not in ("fixed", "drop", "intro_music")}
             card.update({"beat_id": beat, "start": round(t, 3), "end": round(t + dur, 3),
                          "motion": "NONE", "speed": 1.0,
                          # the intro brings its own fade from black
@@ -834,9 +835,13 @@ def insert_chapter_cards(shots: list[dict], cards: dict | None, spans: list[dict
                          "why": {"chapter": "chapter card in the chapter break",
                                  "title": "the film's title after the cold open",
                                  "intro": "the channel intro after the cold open"}[item["kind"]]})
-            if item["kind"] == "intro":
+            if item["kind"] == "intro" and not item.get("hold"):
                 card["intro"] = {"seconds": dur}
                 intro = {"mode": "gap", "start": card["start"], "seconds": dur}
+            elif item.get("intro_music"):          # the title card carries the intro's sound
+                intro = {"mode": "gap", "start": card["start"], "seconds": dur}
+            elif item.get("hold"):
+                card["intro"] = {"seconds": dur, "hold": True}
             _carve(shots, card)
             placed.append((card["start"], card["end"]))
             t += dur

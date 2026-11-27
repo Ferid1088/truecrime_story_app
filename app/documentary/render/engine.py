@@ -315,6 +315,8 @@ class FrameMaker:
     def shot_frame(self, shot: dict, t: float) -> np.ndarray:
         kind = shot.get("kind")
         if kind == "intro":
+            if (shot.get("intro") or {}).get("hold"):          # the logo after the title: the intro's last frame, still
+                return self.intro_frame(float((self.intro or {}).get("seconds") or 0.0) - 0.05)
             return self.intro_frame(t - float(shot["start"]))
         if kind in CARD_KINDS:
             return self._card_frame(shot, t)

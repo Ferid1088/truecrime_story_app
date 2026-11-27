@@ -2694,6 +2694,10 @@ class ChaptersConfig(BaseModel):
     intro_dir: str = "data/intros"
     # the film's sound under the intro (the intro has its own)
     intro_duck_db: float = Field(default=-18.0, le=0.0)
+    # after a cold open (owner decision 2026-11-27): the film's title is on the screen while the intro's music plays (its own length), then the channel's logo
+    # stays this long, silent; the break between the hook and the story is this long in all (the intro's 6 or 6.5 s + the logo + the lead-out)
+    logo_hold_seconds: float = Field(default=2.0, ge=0.5, le=6.0)
+    opening_break_seconds: float = Field(default=9.5, ge=4.0, le=20.0)
     youtube: ChapterYoutubeConfig
 
 

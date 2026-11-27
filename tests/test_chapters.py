@@ -69,7 +69,8 @@ def test_every_act_end_is_a_chapter_break_and_nothing_else_is():
     assert ("B03", "chapter_break_only_between_acts") in reasons
     lo, hi = ai_config.audio_direction.transitions["chapter_break"]
     assert all(lo <= pb["after"]["seconds"] <= hi for pb in plan["beats"]
-               if pb["after"]["type"] == "chapter_break")
+               if pb["after"]["type"] == "chapter_break" and pb["beat_id"] != "B01")
+    assert next(pb for pb in plan["beats"] if pb["beat_id"] == "B01")["after"]["seconds"] == ai_config.chapters.opening_break_seconds       # the break after the cold open: the title with the intro's music, then the logo
     view = {b["beat_id"]: b for b in _director_input(BP)["beats"]}
     assert view["B02"]["ends_act"] and view["B01"]["opening_title"]
     assert not view["B03"]["ends_act"]
@@ -387,3 +388,17 @@ def test_the_critic_describes_a_shot_that_has_no_command_by_its_kind():
     shots[0].pop("command", None)
     script = {"duration": 10.0, "shots": shots, "candidates": {}, "overlays": []}
     assert " graphic " in describe_cut(script, {}, [])
+
+
+def test_after_a_cold_open_the_title_is_shown_while_the_intro_music_plays_and_the_logo_follows():
+    spans = [{"beat_id": "B01", "start": 0.0, "end": 20.0}, {"beat_id": "B02", "start": 30.0, "end": 60.0}]
+    shots = [_shot(0, 30.0, "B01"), _shot(30.0, 60.0, "B02")]
+    cards = {**CARDS, "chapters": [], "intro_seconds": 6.0}
+    left, intro = insert_chapter_cards(shots, cards, spans, [])
+    cut = [s for s in shots if s["kind"] in ("title", "intro")]
+    assert [(s["kind"], s["command"]) for s in cut] == [("title", "TITLE_CARD"), ("intro", "LOGO_CARD")]
+    title, logo = cut
+    assert round(title["end"] - title["start"], 3) == 6.0 and logo["start"] == title["end"]
+    assert round(logo["end"] - logo["start"], 3) == ai_config.chapters.logo_hold_seconds and logo["intro"]["hold"] is True
+    assert intro == {"mode": "gap", "start": title["start"], "seconds": 6.0}          # the intro's music starts with the title and lasts its own 6 s
+    assert left == []
