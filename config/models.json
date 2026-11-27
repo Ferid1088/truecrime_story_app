@@ -145,10 +145,6 @@
         "creative_polisher": "luna"
       },
       "fallbacks": {
-        "research_intelligence": [
-          "premium",
-          "sol"
-        ],
         "cheap": [
           "premium"
         ],
