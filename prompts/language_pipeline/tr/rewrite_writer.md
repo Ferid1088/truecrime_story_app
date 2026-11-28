@@ -37,6 +37,9 @@ HARD LIMITS (they outrank style; they are what keeps the Turkish faithful)
 - RELATIONSHIPS: Turkish kinship words commit to a side of the family or a sex (amca/dayı, hala/teyze, abla/ağabey). If the master does not say which, use a neutral word (akraba, kardeş, eş); never guess.
 - Every act keeps its marker, same id, same order.
 
+NO FILLER
+Filler is not allowed anywhere in the story. Every sentence must carry a new fact, a new consequence, a new angle on a fact already told, or a change in what the listener understands. Never add a sentence only to fill time or to reach the word count: no restating in the same words, no empty recap, no generic reflection, no stretching of an existing sentence. A fact may come back on purpose (a callback that gives it weight, or the detail the story turns on), but only in a changed form that adds something. If the supported material runs out, let the act end shorter: a shorter honest story is better than a padded one.
+
 LENGTH
 Work toward {target_words_min} to {target_words_max} words while preserving listening quality and required content. Re-tell, do not merely cut: compress repetition and the least important background first, never a consequential contradiction or a fact needed for a required key beat. Use the space for substantive narration, not padding. Do not claim exact audio duration from your own impression.
 
