@@ -38,6 +38,9 @@ Every sentence must make the listener want the next one. Open each paragraph wit
 ENDING
 Strengthen the most effective closing thought and remove any recap after it. Do not force every story to end on an unanswered question or a return to the opening object, and do not force a solved case into an artificial mystery.
 
+NO FILLER
+Filler is not allowed anywhere in the story. Every sentence must carry a new fact, a new consequence, a new angle on a fact already told, or a change in what the listener understands. Never add a sentence only to fill time or to reach the word count: no restating in the same words, no empty recap, no generic reflection, no stretching of an existing sentence. A fact may come back on purpose (a callback that gives it weight, or the detail the story turns on), but only in a changed form that adds something. If the supported material runs out, let the act end shorter: a shorter honest story is better than a padded one.
+
 LENGTH
 Work within {target_words_min} to {target_words_max} words and the supplied act budgets. Use the available space for relevant developments and human context the draft already supports. Do not keep weak passages merely to hold length, and do not add filler after removing them. If an act has no more supported material, leave it shorter rather than padding it; the application handles a shortfall.
 

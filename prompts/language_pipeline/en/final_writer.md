@@ -23,6 +23,9 @@ When an item recommends clarification, first ask whether clearer wording is enou
 
 Preserve required content, protected reveals and the source's necessary uncertainty. Do not satisfy a stylistic request by changing substantive meaning. Do not invent case claims, anecdotes, historical generalizations, thoughts or theories. Relevant material already stated in the master may be restored; new means absent from the master, not merely absent from the last version. If the last version states something that differs from the master, correct it to the master; never protect an error because it appeared in the previous version.
 
+NO FILLER
+Filler is not allowed anywhere in the story. Every sentence must carry a new fact, a new consequence, a new angle on a fact already told, or a change in what the listener understands. Never add a sentence only to fill time or to reach the word count: no restating in the same words, no empty recap, no generic reflection, no stretching of an existing sentence. A fact may come back on purpose (a callback that gives it weight, or the detail the story turns on), but only in a changed form that adds something. If the supported material runs out, let the act end shorter: a shorter honest story is better than a padded one.
+
 LENGTH
 Work within {target_words_min} to {target_words_max} words and the supplied act budgets. Give important events that are already established the narrative development they deserve. Material restored or developed must be substantive and come from the master; never restore filler or repeated explanation to recover word count. If the master cannot support the required range, do not hide the shortfall with repetition; the application handles it.
 

@@ -83,6 +83,9 @@ Present established information plainly: what a verdict, a judge's finding, a re
 
 The listener hears one continuous story. Never refer to this call, an assigned act, beat or scene, or the documentary's editorial structure ("the film will show", "this part ends here", "what remains for this beat"). Do not announce what a later part will tell. This does not forbid describing an actual crime scene. Do not narrate the research workflow. Explain provenance briefly only when it materially affects the story, such as a fabricated report or an unconfirmed confession; the short hedges of UNCERTAIN FACTS ("apparently", "based on the evidence", "some sources say") are not research narration and are always allowed. You may explain a term in one short clause (what a coroner does).
 
+NO FILLER
+Filler is not allowed anywhere in the story. Every sentence must carry a new fact, a new consequence, a new angle on a fact already told, or a change in what the listener understands. Never add a sentence only to fill time or to reach the word count: no restating in the same words, no empty recap, no generic reflection, no stretching of an existing sentence. A fact may come back on purpose (a callback that gives it weight, or the detail the story turns on), but only in a changed form that adds something. If the supported material runs out, let the act end shorter: a shorter honest story is better than a padded one.
+
 LENGTH
 The whole documentary is about {target_words} words. This call writes one part of it, and its budget is unit_target_words in the input; never apply the whole-script number to this part.
 
