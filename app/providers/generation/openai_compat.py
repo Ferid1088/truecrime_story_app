@@ -440,11 +440,18 @@ class OpenAICompatibleGenerationProvider(GenerationProvider):
         discarded_cost: float | None = None
         discarded_cached: int | None = None
         discarded_reasoning: int | None = None
+        retry = ai_config.limits_settings().generation
         for model in candidates:
             # Provider hiccups (empty body, truncation, transport errors)
             # deserve one retry on the same model before giving up or
-            # falling back — they are not model-quality failures.
-            for _attempt in range(2):
+            # falling back — they are not model-quality failures. A gateway
+            # that refuses the call for a moment (404 model unavailable, a
+            # server error, a rate limit, a timeout) is asked again after a
+            # pause (limits.generation) before the call falls back or fails.
+            attempts, transient = 0, 0
+            while attempts < 2:
+                attempts += 1
+                _attempt = attempts - 1
                 try:
                     # Process-wide limit on parallel model calls (agents
                     # run in parallel inside and across documentaries).
@@ -498,6 +505,14 @@ class OpenAICompatibleGenerationProvider(GenerationProvider):
                     # ordinary provider errors or changing the retry policy for them.
                     if e.kind == "provider_error" and "cpu overloaded" in str(e).lower():
                         await asyncio.sleep(2.0 if _attempt == 0 else 4.0)
+                    if e.kind in _FALLABLE_KINDS and transient < retry.transient_retries:
+                        pauses = retry.transient_backoff_seconds or [0.0]
+                        log.warning("%s %s for role=%s (try %s of %s): asking again after %ss", self.label, e.kind, role,
+                                    transient + 1, retry.transient_retries, pauses[min(transient, len(pauses) - 1)])
+                        await asyncio.sleep(pauses[min(transient, len(pauses) - 1)])
+                        transient += 1
+                        attempts -= 1                       # a pause-and-ask-again is not one of the hiccup attempts
+                        continue
                     can_fallback = e.kind in _FALLABLE_KINDS or _content_risk_fallback(e)
                     if e.kind not in _FALLABLE_KINDS | {
                         "invalid_output", "unreachable"

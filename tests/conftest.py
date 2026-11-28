@@ -135,6 +135,14 @@ def _no_text_review(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_transient_retries(monkeypatch):
+    """A gateway that refuses a call for a moment is asked again after a pause of seconds (config limits.generation): the other tests fail or fall back at once. Their own tests switch it on."""
+    from app.core.ai_config import ai_config
+
+    monkeypatch.setattr(ai_config.limits_settings().generation, "transient_retries", 0)
+
+
+@pytest.fixture(autouse=True)
 def _provider_ledger_settled():
     """The provider-call ledger is written by a background thread: the rows a test queued are written
     before the next test starts (otherwise they land in its row counts)."""

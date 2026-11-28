@@ -407,6 +407,51 @@ def test_apimaster_json_repair_then_parse():
     assert len(calls) == 2
 
 
+def test_a_model_the_gateway_refuses_for_a_moment_is_asked_again_before_the_call_fails(monkeypatch):
+    """APIMaster answered 404 'model unavailable' for gemini-3.8-flash now and then: the call is asked again after a pause, up to limits.generation."""
+    from app.providers.generation.base import GenerationError
+
+    monkeypatch.setattr(ai_config.limits_settings().generation, "transient_retries", 3)
+    provider = _provider()
+    pauses, calls = [], []
+
+    async def fake_sleep(seconds):
+        pauses.append(seconds)
+
+    async def unavailable_twice(model, system, user, gen, **kw):
+        calls.append(model)
+        if len(calls) <= 2:
+            raise GenerationError("model_unavailable", "APIMaster model unavailable (404).")
+        return "answer", model, {}
+
+    monkeypatch.setattr("app.providers.generation.openai_compat.asyncio.sleep", fake_sleep)
+    with patch.object(provider, "_chat", side_effect=unavailable_twice):
+        res = asyncio.run(provider.generate_text("fact_extractor", "sys", "user"))
+    assert res.text == "answer" and len(calls) == 3 and pauses == [5.0, 15.0]
+
+
+def test_a_gateway_that_keeps_refusing_fails_the_call_after_the_configured_retries(monkeypatch):
+    from app.core.ai_config import ai_config as cfg
+    from app.providers.generation.base import GenerationError
+
+    monkeypatch.setattr(ai_config.limits_settings().generation, "transient_retries", 3)
+    provider = _provider()
+    calls = []
+
+    async def no_sleep(seconds):
+        return None
+
+    async def always_unavailable(model, system, user, gen, **kw):
+        calls.append(model)
+        raise GenerationError("model_unavailable", "APIMaster model unavailable (404).")
+
+    monkeypatch.setattr("app.providers.generation.openai_compat.asyncio.sleep", no_sleep)
+    with patch.object(provider, "_chat", side_effect=always_unavailable):
+        with pytest.raises(GenerationError, match="model unavailable"):
+            asyncio.run(provider.generate_text("fact_extractor", "sys", "user"))
+    assert len(calls) >= 1 + cfg.limits_settings().generation.transient_retries
+
+
 # ---------------------------------------------------------------------------
 # 14-17 — Fallback is provider-scoped
 # ---------------------------------------------------------------------------

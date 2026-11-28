@@ -21,6 +21,10 @@
     },
     "search": {
       "max_query_words": 8
+    },
+    "generation": {
+      "transient_retries": 3,
+      "transient_backoff_seconds": [5.0, 15.0, 30.0]
     }
   }
 }

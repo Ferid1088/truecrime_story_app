@@ -2936,6 +2936,13 @@ class SearchLimits(BaseModel):
     max_query_words: int = Field(ge=1)
 
 
+class GenerationRetryLimits(BaseModel):
+    # A text-model call the gateway refuses for a moment (model unavailable 404, server error, rate limit, timeout) is asked again on the same model
+    # after each pause (seconds, the last one repeats) before it is moved to a fallback or fails.
+    transient_retries: int = Field(default=3, ge=0, le=10)
+    transient_backoff_seconds: list[float] = Field(default_factory=lambda: [5.0, 15.0, 30.0])
+
+
 class LimitsConfig(BaseModel):
     """Volume and retry limits that bound how much a run searches, checks, asks and pays for
     (config/parameters/limits.json). The EUR limits are policies.budget and visuals.supply."""
@@ -2946,6 +2953,7 @@ class LimitsConfig(BaseModel):
     research_job: ResearchJobLimits
     discovery: DiscoveryLimits
     search: SearchLimits
+    generation: GenerationRetryLimits = Field(default_factory=GenerationRetryLimits)
 
 
 class MusicProviderConfig(BaseModel):
