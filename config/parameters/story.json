@@ -1,7 +1,7 @@
 {
   "story": {
-    "default_target_minutes": 35,
-    "min_target_minutes": 35,
+    "default_target_minutes": 30,
+    "min_target_minutes": 25,
     "max_target_minutes": 45
   },
   "story_quality": {
