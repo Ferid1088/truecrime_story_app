@@ -55,7 +55,7 @@ def narration(db_session, tmp_path, monkeypatch):
     yield db_session, case, version, voice
     review = S.get_review(db_session, version)
     if review is not None:
-        for block in S.blocks_of(db_session, review):
+        for block in db_session.query(VoiceBlock).filter_by(review_id=review.id).all():          # the removed ones too
             db_session.query(VoiceBlockTake).filter_by(block_pk=block.id).delete()
             db_session.query(VoiceBlockWord).filter_by(block_pk=block.id).delete()
         db_session.query(VoiceBlock).filter_by(review_id=review.id).delete()
@@ -263,3 +263,20 @@ def test_a_changed_pause_or_cut_in_the_config_makes_the_assembled_narration_out_
     assert new_gap == joins.silence_ms["paragraph"] - edge.tail_keep_ms - edge.lead_keep_ms == 630
     monkeypatch.setattr(ai_config.voice.edges["fa"], "fade_out_ms", 45)
     assert not S.assembled_is_current(db, review), "the cut changed too"
+
+
+def test_a_removed_block_is_gone_from_the_review_and_from_the_approved_narration_and_the_last_block_stays(narration):
+    db, _, version, _ = narration
+    review = S.open_review(db, version)
+    S.remove_block(db, review, "FA_B02_g01_01")
+    assert [b.block_id for b in S.blocks_of(db, review)] == ["FA_B01_g01_01", "FA_B03_g01_01"]
+    with pytest.raises(S.ReviewError, match="no block"):
+        S.save_edit(db, review, "FA_B02_g01_01", "x", [])
+    with pytest.raises(S.ReviewError, match="no block"):
+        S.remove_block(db, review, "FA_B02_g01_01")
+    asyncio.run(S.assemble(db, review))
+    manifest = json.loads((S.reviewed_folder(version) / "manifest.json").read_text(encoding="utf-8"))
+    assert [b["block_id"] for b in manifest["blocks"]] == ["FA_B01_g01_01", "FA_B03_g01_01"], "the narration is assembled without the removed block"
+    S.remove_block(db, review, "FA_B01_g01_01")
+    with pytest.raises(S.ReviewError, match="last block"):
+        S.remove_block(db, review, "FA_B03_g01_01")

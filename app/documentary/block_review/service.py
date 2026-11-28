@@ -68,11 +68,11 @@ def get_review(db: Session, version: StoryVersion, kind: str = "narration") -> V
 
 
 def blocks_of(db: Session, review: VoiceReview) -> list[VoiceBlock]:
-    return db.query(VoiceBlock).filter_by(review_id=review.id).order_by(VoiceBlock.position).all()
+    return db.query(VoiceBlock).filter_by(review_id=review.id, removed=False).order_by(VoiceBlock.position).all()
 
 
 def block_of(db: Session, review: VoiceReview, block_id: str) -> VoiceBlock:
-    row = db.query(VoiceBlock).filter_by(review_id=review.id, block_id=block_id).one_or_none()
+    row = db.query(VoiceBlock).filter_by(review_id=review.id, block_id=block_id, removed=False).one_or_none()
     if row is None:
         raise ReviewError(f"the narration has no block {block_id!r}")
     return row
@@ -187,6 +187,16 @@ def replace_everywhere(db: Session, review: VoiceReview, find: str, replacement:
         if apply:
             save_edit(db, review, block.block_id, new, [])
     return found
+
+
+def remove_block(db: Session, review: VoiceReview, block_id: str) -> None:
+    """Takes a block out of the narration for good: it is no longer listed, and the narration is assembled without it (the assembly made before is no longer current).
+    The last block cannot be removed."""
+    block = block_of(db, review, block_id)
+    if len(blocks_of(db, review)) <= 1:
+        raise ReviewError("the last block of the narration cannot be removed")
+    block.removed = True
+    db.commit()
 
 
 def needs_sending(db: Session, block: VoiceBlock) -> bool:
@@ -323,6 +333,7 @@ async def assemble(db: Session, review: VoiceReview) -> dict:
     version = db.get(StoryVersion, review.story_version_id)
     fixed = {b.block_id: request_of(json.loads(active_take(db, b).request_json)) for b in blocks_of(db, review)}
     plan = performance_for_version(db, version)
+    plan["blocks"] = [b for b in plan["blocks"] if b["block_id"] in fixed]
     renderer = VoiceRenderer(provider=NoVoice(), db=db, budget_case_id=review.case_id, budget_stage=f"tts:{review.language}", use_asr=False)
     manifest = await renderer.render(plan, case_id=review.case_id, story_version_id=version.id, fixed_requests=fixed, output_dir=reviewed_folder(version))
     review.assembled_sha256 = sha256_of(reviewed_folder(version) / "narration.mp3")

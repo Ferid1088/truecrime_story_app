@@ -109,7 +109,7 @@ function Takes({ block, playing, onPlay, onTick }: { block: BlockReviewBlock; pl
   );
 }
 
-export function BlockCard({ versionId, kind, language, block, current, playingTake, onPlayBlock, onPlayTake, onChanged }: {
+export function BlockCard({ versionId, kind, language, block, current, playingTake, onPlayBlock, onPlayTake, onChanged, onRemoved }: {
   versionId: number;
   kind: ReviewKind;
   language: string;
@@ -119,6 +119,7 @@ export function BlockCard({ versionId, kind, language, block, current, playingTa
   onPlayBlock: () => void;
   onPlayTake: (t: BlockReviewTake) => void;
   onChanged: (b: BlockReviewBlock) => void;
+  onRemoved?: () => Promise<void>;          // only the narration's review can take a block out
 }) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -132,6 +133,17 @@ export function BlockCard({ versionId, kind, language, block, current, playingTa
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    setBusy(true);
+    setError(null);
+    try {
+      await onRemoved?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
       setBusy(false);
     }
   }
@@ -157,6 +169,12 @@ export function BlockCard({ versionId, kind, language, block, current, playingTa
           <Button size="sm" variant={block.needs_sending ? "default" : "secondary"} onClick={() => run(() => reviewCalls(kind).send(versionId, block.block_id, !block.needs_sending))} disabled={busy}>
             {busy ? "Voicing…" : block.needs_sending ? "Send to ElevenLabs" : "Voice again"}
           </Button>
+          {onRemoved && (
+            <Button size="sm" variant="ghost" className="text-rose-700" disabled={busy} data-testid={`remove-${block.block_id}`}
+              onClick={() => { if (window.confirm(`Remove block ${block.position + 1} from the narration for good?`)) void remove(); }}>
+              Remove block
+            </Button>
+          )}
         </div>
       )}
       {error && <p role="alert" className="mt-1 text-sm text-rose-700">{error}</p>}

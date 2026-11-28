@@ -143,6 +143,15 @@ async def send_block(version_id: int, block_id: str, body: SendIn | None = None,
     return block_view(db, version, S.block_of(db, review, block_id))
 
 
+@router.delete("/api/documentary/versions/{version_id}/block-review/blocks/{block_id}")
+def remove_block(version_id: int, block_id: str, db: Session = Depends(get_db)):
+    """Takes one block out of the narration for good; the overview without it comes back."""
+    version = _version(db, version_id)
+    review = _review(db, version)
+    _guard(lambda: S.remove_block(db, review, block_id))
+    return overview(db, version, review)
+
+
 @router.post("/api/documentary/versions/{version_id}/block-review/replace")
 def replace_everywhere(version_id: int, body: ReplaceIn, db: Session = Depends(get_db)):
     """Words to find and the words for their place, in every block: the preview, or (apply) a correction of each block that has them."""

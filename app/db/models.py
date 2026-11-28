@@ -18,6 +18,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
+from sqlalchemy.sql import expression
 
 from app.db.base import Base
 from app.db.types import UTCDateTime
@@ -3490,6 +3491,7 @@ class VoiceBlock(Base):
     voice_text: Mapped[str] = mapped_column(Text)                              # the text of the active take
     draft_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     edited: Mapped[bool] = mapped_column(Boolean, default=False)
+    removed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=expression.false())   # taken out of the narration for good
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
 
 

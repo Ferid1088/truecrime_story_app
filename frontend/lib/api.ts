@@ -641,6 +641,8 @@ export const api = {
     request<BlockReviewBlock>(`/api/documentary/versions/${versionId}/host-voice-review/blocks/${encodeURIComponent(blockId)}/send`,
       { method: "POST", body: JSON.stringify({ again }), timeoutMs: 600_000 }),
   replaceInHostBlocks: (versionId: number, body: { find: string; replace: string; apply: boolean }) =>
+  removeBlock: (versionId: number, blockId: string) =>
+    request<BlockReviewOverview>(`/api/documentary/versions/${versionId}/block-review/blocks/${encodeURIComponent(blockId)}`, { method: "DELETE" }),
     post<BlockReviewReplace>(`/api/documentary/versions/${versionId}/host-voice-review/replace`, body),
   sendAllHostBlocks: (versionId: number) =>
     request<BlockReviewOverview & { sent: string[]; failed: { block_id: string; error: string }[] }>(

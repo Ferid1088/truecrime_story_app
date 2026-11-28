@@ -178,7 +178,8 @@ export function BlockReview({ versionId, kind = "narration" }: { versionId: numb
       <ol className="space-y-2" aria-label="Blocks in story order">
         {blocks.map((b, i) => (
           <BlockCard key={b.block_id} versionId={versionId} kind={kind} language={review.language} block={b} current={index === i} playingTake={takePlaying}
-            onPlayBlock={() => play(i)} onPlayTake={(t) => playTake(t, b.block_id)} onChanged={replace} />
+            onPlayBlock={() => play(i)} onPlayTake={(t) => playTake(t, b.block_id)} onChanged={replace}
+            onRemoved={kind === "narration" ? async () => { setReview(await api.removeBlock(versionId, b.block_id)); setIndex(null); setPaused(true); } : undefined} />
         ))}
       </ol>
     </div>
