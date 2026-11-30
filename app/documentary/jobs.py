@@ -626,7 +626,7 @@ class DocumentaryPipeline(StageRunner):
 
         async def film_length():
             est = {l: estimate_film_minutes(v, ap) for l, v in spoken.items()}
-            short = {l: m for l, m in est.items() if m < ai_config.documentary.min_film_minutes}
+            short = {} if job.case_id in ai_config.documentary.min_film_exempt_case_ids else {l: m for l, m in est.items() if m < ai_config.documentary.min_film_minutes}
             long_ = {l: m for l, m in est.items() if m > ai_config.documentary.max_film_minutes}
             self.result["film_minutes"] = est
             if job.mode == "full" and (short or long_):      # only a film that is rendered must have the length

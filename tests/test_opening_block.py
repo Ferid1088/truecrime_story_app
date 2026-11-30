@@ -64,7 +64,7 @@ def test_the_voice_of_the_block_is_the_languages_own_made_faster_and_less_stable
 
 
 def test_the_openings_own_speed_is_faster_only_for_the_language_that_has_one_and_the_clips_keep_the_shared_rule():
-    assert OB.opening_post_speed("fa") == 1.3 and OB.post_speed_for("fa") == 1.2
+    assert OB.opening_post_speed("fa") == 1.2 and OB.post_speed_for("fa") == 1.2
     assert all(OB.opening_post_speed(lang) == OB.post_speed_for(lang) for lang in ("en", "de", "ar", "es", "it", "fr", "pt", "tr"))
 
 

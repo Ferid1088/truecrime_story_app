@@ -49,10 +49,10 @@ def test_the_timeline_puts_a_pause_between_the_parts_and_a_tail_after_the_last_w
 
 
 def test_a_voice_outside_the_length_of_a_short_is_refused_with_its_measured_length():
-    starts, seconds = V.timeline(_voices(body=12.0))
+    starts, seconds = V.timeline(_voices(body=20.0))
     with pytest.raises(V.ShortLengthError) as refused:
         V.checked_length(seconds)
-    assert refused.value.seconds == seconds > 17 and (refused.value.low, refused.value.high) == (15, 17)
+    assert refused.value.seconds == seconds > 25 and (refused.value.low, refused.value.high) == (15, 25)
     with pytest.raises(V.ShortLengthError):
         V.checked_length(V.timeline(_voices(1.5, 2.0, 2.0))[1])
 
@@ -172,7 +172,7 @@ def test_a_script_that_does_not_fit_the_short_is_given_back_to_the_writer_with_t
     writer = Writer()
     with pytest.raises(pipeline.ShortFeedback) as refused:
         pipeline._write_script(db_session, job, candidate, "en", writer)
-    assert "must be 15 to 17 s" in refused.value.problems[0] and refused.value.previous["hook"] == "The log fixed the last known time"
+    assert "must be 15 to 25 s" in refused.value.problems[0] and refused.value.previous["hook"] == "The log fixed the last known time"
     assert writer.asked[0]["hook_seed"] == "The log fixed the last known time" and writer.asked[0]["words"] == list(V.word_budget("en"))
     with pytest.raises(pipeline.ShortFeedback):
         pipeline._write_script(db_session, job, candidate, "en", writer, feedback=refused.value)
@@ -189,12 +189,12 @@ def test_a_voice_that_is_too_long_comes_back_to_the_writer_with_the_words_it_sho
     script = pipeline.ShortFormScript(concept_id=1, candidate_id=candidate.id, language="en", hook="one two three four five", body=" ".join(["word"] * 25), cta=V.invitation("en"), target_duration=11, caption_text="", captions_json="[]", content_hash="x", audit_json="{}")
 
     async def speak(db, case_id, language, key, texts, renderer=None):
-        return _voices(hook=5.0, body=9.0, cta=4.0)
+        return _voices(hook=6.0, body=18.0, cta=4.0)
 
     monkeypatch.setattr(pipeline.V, "speak", speak)
     with pytest.raises(pipeline.ShortFeedback) as refused:
         pipeline._voice_script(db_session, job, candidate, script)
-    assert "30 words and take 14.0 s" in refused.value.problems[0] and "words in all" in refused.value.problems[0]
+    assert "30 words and take 24.0 s" in refused.value.problems[0] and "words in all" in refused.value.problems[0]
 
 
 def test_a_language_with_a_measured_short_rate_gets_a_smaller_word_budget_than_the_narrators_rate():
@@ -287,3 +287,6 @@ def test_only_photographs_with_a_womans_face_are_chosen_and_too_few_is_an_error(
     with pytest.raises(SP.NoWomenPictures, match="only 2 approved photographs"):
         asyncio.run(SP.with_women(db_session, case, 3))
     assert len(asyncio.run(SP.with_women(db_session, case, 6, minimum=2))) == 2           # fewer than the length asks for is enough above the minimum: each stays longer
+    monkeypatch.setattr(ai_config.short_form.voiced, "other_photo_case_ids", [case.id])
+    filled = asyncio.run(SP.with_women(db_session, case, 3))
+    assert [c["female_faces"] > 0 for c in filled][:2] == [True, True] and len(filled) == 3, "the owner allowed other photographs: the ones with a woman come first, the rest fill up"

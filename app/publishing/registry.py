@@ -929,11 +929,24 @@ class PublicationRegistry:
                                                        Publication.kind == Kind.SHORT.value, Publication.status.in_(TEXT_EDITABLE)).order_by(Publication.id).all():
             text = self.framed(short.caption, self.film_rows_for(film.case_id, film.language, short.platform), short.language, short.platform)
             if text != short.caption:
+                approved = short.status
                 self.update(short.id, caption=text, actor="film link")
                 self.sync_routing(short)
+                self._keep_approval(short, approved)
                 changed.append(short.id)
         self.db.commit()
         return changed
+
+    def _keep_approval(self, pub: Publication, before: str) -> None:
+        """The film address the system wrote into the text is not an edit of the owner's: a Short that stood approved before (content, or content and publication) stands approved after it. A Short that cannot be approved again stays voided, with the reason in its log."""
+        if before not in ("content_approved", "publication_approved", "scheduled") or pub.status != "voided":
+            return
+        try:
+            self.approve_content(pub.id, actor="film link")
+            if before in ("publication_approved", "scheduled"):
+                self.approve_publication(pub.id, actor="film link")
+        except PublishingRefused as refused:
+            self.event(pub, "approval_not_kept", str(refused)[:300], actor="film link")
 
     def framed(self, text: str, rows: list[str], language: str, platform: str) -> str:
         """A Short's text in its frame: the film rows first and, on the platforms named in `routing.bio_link_platforms`, the line that points to the link in the bio just before the music credit."""

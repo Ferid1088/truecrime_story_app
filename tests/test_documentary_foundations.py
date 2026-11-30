@@ -257,3 +257,12 @@ def test_every_documentary_language_gets_its_film_chain_in_a_fixed_order():
     assert J.film_language_order(["xx", "en"]) == ["en", "xx"]
     with pytest.raises(ValueError, match="language_order"):
         DocumentaryConfig(languages=["en", "de"], language_order=["en"])
+
+
+
+def test_the_second_gateway_takes_over_only_when_the_first_fails():
+    from app.core.ai_config import ai_config
+
+    cfg = ai_config.generation_failover
+    assert not cfg.enabled and cfg.name == "apiko" and cfg.secondary_share == 0.0          # owner, 2026-11-28: APIMaster only; Apiko stays configured but off (its balance is empty)
+    assert {"provider_error", "model_unavailable", "timeout"} <= set(cfg.on)

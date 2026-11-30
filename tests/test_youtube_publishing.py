@@ -40,7 +40,7 @@ class FakeGoogle:
         self.sessions: dict[str, bytearray] = {}
         self.resources: list[dict] = []
         self.session_headers: list[dict] = []
-        self.thumbnails, self.captions, self.revoked = [], [], []
+        self.thumbnails, self.captions, self.revoked, self.deleted = [], [], [], []
         self.processing = [{"processingStatus": "processing", "processingProgress": {"partsTotal": 10, "partsProcessed": 5}}, {"processingStatus": "succeeded"}]
         self.privacy = "private"
         self.fail_put_after: int | None = None            # a dropped connection once this many bytes are stored
@@ -95,6 +95,9 @@ class FakeGoogle:
             self.privacy = body["status"]["privacyStatus"]
             self.updates.append(body)
             return httpx.Response(200, json={"id": body["id"], "status": body["status"]})
+        if path == "/youtube/v3/videos" and request.method == "DELETE":
+            self.deleted.append(parse_qs(url.query.decode())["id"][0])
+            return httpx.Response(204)
         if path == "/youtube/v3/videos":
             step = self.processing[0] if len(self.processing) == 1 else self.processing.pop(0)
             if self.gone:
@@ -986,7 +989,7 @@ def test_every_language_of_the_studio_has_its_own_channel_slot_that_stays_closed
     from app.youtube_publishing.config import youtube_config as configured
 
     assert set(configured().channels) == {"fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"}
-    for language in ("de", "ar", "es", "it", "fr", "pt", "tr"):
+    for language in ("de", "it", "fr", "tr"):          # ar, es and pt were given their channels by the owner on 2026-11-27 (social_distribution.json)
         status = channels.status(language)
         assert status["registered"] is False and status["connected"] is False
         with pytest.raises(OAuthError) as caught:
@@ -1049,7 +1052,17 @@ def test_a_channel_that_does_not_exist_yet_cannot_be_connected(db_session):
     from app.youtube_publishing.channels import ChannelError, YouTubeChannels
 
     channels = YouTubeChannels(db_session)
+    channels.cfg = channels.cfg.model_copy(deep=True)
+    channels.cfg.channels["pt"].awaiting = "channel_creation"
     with pytest.raises(ChannelError) as caught:
         channels.require_existing("pt")
     assert caught.value.reason == "awaiting_channel" and channels.status("pt")["awaiting"] == "channel_creation"
     channels.require_existing("de")
+
+
+def test_a_video_is_deleted_with_videos_delete_and_one_that_is_already_gone_counts_as_deleted(google):
+    connect(google)
+    asyncio.run(google.client.delete_video("abc123"))
+    assert google.fake.deleted == ["abc123"]
+    google.fake.gone = True
+    asyncio.run(google.client.delete_video("abc123"))

@@ -139,6 +139,18 @@ def _fit(words: list[str], language: str, box_w: int, max_lines: int, size: int,
     raise CoverError("the title does not fit its place even at the smallest size")
 
 
+def _wrap(words: list[str], language: str, box_w: int, size: int):
+    """The words at exactly `size`, broken into as many lines as the box's width needs (a word wider than the box stands alone): (font, lines, size)."""
+    font = TY.font(language, "sans", "bold", size)
+    lines: list[str] = []
+    for word in words:
+        if lines and TY.text_width(f"{lines[-1]} {word}", font, language) <= box_w:
+            lines[-1] = f"{lines[-1]} {word}"
+        else:
+            lines.append(word)
+    return font, lines, size
+
+
 def _key_run(parts: list[str], key: list[str]) -> tuple[int, int]:
     """(start, length) of the longest run of the key phrase's words that stands together in this line, (0, 0) when none does."""
     best = (0, 0)
@@ -306,8 +318,8 @@ def compose_set(language: str, title: str, plate: Path, logo: Path, *, highlight
                 font, lines, size = _fit(words, language, round(t["width"] * w), limit, round(t["size"] * w), round(t["min_size"] * w), round(t["max_height"] * h))
                 break
             except CoverError:
-                if limit == t["max_lines_fallback"]:
-                    raise
+                if limit == t["max_lines_fallback"]:          # the owner's rule: the letters are never smaller than the layout minimum; the words are wrapped at the box's edges and written from the top, fitting or not
+                    font, lines, size = _wrap(words, language, round(t["width"] * w), round(t["min_size"] * w))
         line_h, y = round(size * 1.28), round(t["y"] * h)
         key = display_title(highlight or key_phrase(title, language), language).split()
         outline = max(2, round(size * cfg["title_outline"]["share"]))

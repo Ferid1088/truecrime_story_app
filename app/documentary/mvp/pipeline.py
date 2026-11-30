@@ -193,7 +193,9 @@ def reference_sequence(db: Session, needs_plan: VisualPlan, language: str) -> di
 
 def host_required() -> bool:
     """The host is part of every film (host.required_for_film) whenever it can appear at all."""
-    return bool(ai_config.host.required_for_film and ai_config.host.enabled and ai_config.avatar.enabled)
+    from app.documentary.production.host_timeline import host_required as required
+
+    return required()
 
 
 async def stage_host(db: Session, case: Case, version, language: str, until: str = "avatar") -> dict:

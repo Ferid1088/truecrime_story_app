@@ -227,13 +227,13 @@ def test_each_language_has_its_own_page_and_a_language_without_one_is_refused_cl
     assert german.language == "de" and german.page.page_id == "999000111" and german.state_file == settings.state_file
     assert FacebookConnection(meta.instagram, settings, language="de", tokens=meta.tokens).state_path.name == "facebook_de.json"
     assert FacebookConnection(meta.instagram, settings, language="de", tokens=meta.tokens).status()["page"]["id"] == "999000111"
-    with pytest.raises(ValueError, match="no Facebook Page is configured for 'tr'"):
-        settings.for_language("tr")
+    with pytest.raises(ValueError, match="no Facebook Page is configured for 'xx'"):
+        settings.for_language("xx")
     with pytest.raises(ValueError):
-        FacebookConnection(meta.instagram, meta.facebook, language="tr", tokens=meta.tokens)
-    refused = client.get("/api/facebook-publishing/connection", params={"language": "tr"})
+        FacebookConnection(meta.instagram, meta.facebook, language="xx", tokens=meta.tokens)
+    refused = client.get("/api/facebook-publishing/connection", params={"language": "xx"})
     assert refused.status_code == 409 and refused.json()["detail"]["reason"] == "no_page"
-    assert client.get("/api/facebook-publishing/cases/1/tr/uploads").json()["detail"]["reason"] == "no_page"
+    assert client.get("/api/facebook-publishing/cases/1/xx/uploads").json()["detail"]["reason"] == "no_page"
 
 
 def test_the_connection_test_checks_permissions_page_instagram_link_task_page_token_and_limits_and_reveals_no_token(meta):
@@ -900,8 +900,8 @@ def test_a_refused_automatic_publication_is_recorded_once_and_never_retried_at_e
     assert len(events(fb.w, "automatic_blocked")) == 1 and fb.m.fake.requests == []
 
 
-def test_the_automatic_publisher_is_on_in_the_shipped_configuration_and_publishes_only_what_the_owner_approved():
-    assert publishing_config().automatic_publishing.enabled is True and meta_config().facebook.allow_public_publish is True and publishing_config().approval.default_approved is False
+def test_the_automatic_publisher_is_on_in_the_shipped_configuration_and_approves_what_has_no_blocker_by_default():
+    assert publishing_config().automatic_publishing.enabled is True and meta_config().facebook.allow_public_publish is True and publishing_config().approval.default_approved is True
 
 
 def test_a_draft_is_never_due(fb, monkeypatch):
@@ -945,8 +945,8 @@ def test_a_persian_publication_waits_for_the_owners_own_approval_but_another_lan
     assert fb.w.registry.approved_by_default(pub(fb.w, "facebook", "short", "C1")) is False
 
 
-def test_the_shipped_configuration_approves_every_language_only_by_the_owners_plan():
-    assert publishing_config().approval.manual_languages == ["fa"] and publishing_config().approval.default_approved is False
+def test_the_shipped_configuration_approves_every_language_by_default_and_asks_the_owner_for_none():
+    assert publishing_config().approval.manual_languages == [] and publishing_config().approval.default_approved is True          # owner decision 2026-11-30: no publication and no plan waits for his approval
 
 
 def test_the_api_reads_which_thumbnail_meta_uses_without_changing_anything_and_without_a_secret(fb, client, monkeypatch):
@@ -1070,3 +1070,26 @@ def test_a_reel_cover_is_set_only_on_an_uploaded_video_with_the_extra_permission
     events = fb.w.db.query(PolicyEvent).filter_by(case_id=fb.w.case.id, decision="facebook_cover_set").all()
     assert len(events) == 1 and json.loads(events[0].context_json)["publication_id"] == p.id and json.loads(events[0].context_json)["cover_variant_id"] == good.id
     assert SYSTEM not in str(done) and PAGE_TOKEN not in str(done)
+
+
+def test_a_video_is_deleted_from_the_page_with_a_delete_request_and_without_a_retry():
+    from app.meta_publishing.config import meta_config
+
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.method, request.url.path))
+        return httpx.Response(200, json={"success": True})
+
+    class Tokens:
+        def get(self):
+            return "T"
+
+        def redact(self, text):
+            return text
+
+    cfg = meta_config()
+    client = FacebookClient(cfg.instagram, cfg.facebook, Tokens(), transport=httpx.MockTransport(handler))
+    client._page_token = "PAGE-TOKEN"
+    asyncio.run(client.delete_video("555"))
+    assert seen == [("DELETE", seen[0][1])] and seen[0][1].endswith("/555")

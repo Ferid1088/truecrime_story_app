@@ -398,8 +398,8 @@ def sync_asset_status(db: Session, case_id: int) -> dict:
         statuses = {c.final_status for c in cands}
         if "approved" in statuses:
             asset.verification_status = "verified"
-            approved = next(c for c in cands if c.final_status == "approved" and c.role)
-            asset.asset_role = approved.role or asset.asset_role
+            approved = next((c for c in cands if c.final_status == "approved" and c.role), None)          # an approved candidate may have no role yet: the asset keeps its own
+            asset.asset_role = approved.role if approved else asset.asset_role
             counts["verified"] += 1
         elif statuses <= {"rejected"}:
             asset.verification_status = "rejected"

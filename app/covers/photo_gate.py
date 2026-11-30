@@ -135,6 +135,25 @@ async def check(db: Session, case: Case, language: str = "en") -> list[dict]:
     return out
 
 
+async def choose_automatically(db: Session, case: Case, language: str = "en") -> dict | None:
+    """The owner's standing rule: the covers show only photographs of the victim with at least one woman on them, and the app chooses them itself (nothing waits for the owner). A photograph with exactly one woman's
+    face comes first; the others are used with the face override, which is recorded. The owner's own choice, once he has made one, is never replaced. None when he chose, or when no photograph has a woman on it."""
+    if db.query(CoverPhotoApproval).filter_by(case_id=case.id).first() is not None:
+        return None
+    _, ids = approved_photos(db, case, language)
+    assets = [a for a in (db.get(VisualAsset, i) for i in ids) if a is not None]
+    verdicts = await FR.inspect_all(db, case, assets)
+    with_woman = sorted((a for a in assets if verdicts[a.id]["female_faces"] >= 1), key=lambda a: not verdicts[a.id]["ok"])
+    if not with_woman:
+        log.warning("case %s: no approved photograph of the victim shows a woman; its covers are not made", case.id)
+        return None
+    assignment = {key: with_woman[i % len(with_woman)].id for i, key in enumerate(KEYS)}
+    override = [a.id for a in with_woman if not verdicts[a.id]["ok"]]
+    db.add(CoverPhotoApproval(case_id=case.id, approved_by="app: photographs with a woman on them (owner's rule)", photo_ids_json=json.dumps({"assignment": assignment, "override": override})))
+    db.commit()
+    return status(db, case.id)
+
+
 def make_for_language(db: Session, case: Case, language: str) -> dict | None:
     """The owner already chose the photographs of the covers: when he releases the texts of a language, its covers are made at once with his choice (nothing is chosen for him). None while he has not chosen."""
     row = db.query(CoverPhotoApproval).filter_by(case_id=case.id).first()

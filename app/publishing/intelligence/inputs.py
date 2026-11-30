@@ -67,8 +67,21 @@ def _story(db: Session, case: Case, version_id: int | None):
     version = db.get(StoryVersion, version_id)
     if version is None:
         return None
+    version = _with_act_markers(db, version)
     blueprint = latest_blueprint(db, version.master_version_id) if version.master_version_id else None
     return load_story(db, case, version, _pack(db, case.id), blueprint)
+
+
+def _with_act_markers(db: Session, version: StoryVersion) -> StoryVersion:
+    """The version whose text carries its plan's act markers: a Short is written from a review of the story, which holds the plain text without them, so the film's story is read from the newest
+    final of the same plan, language and case that has them (the version itself when it has them already, or when no final does)."""
+    from app.documentary.host_story import split_acts
+
+    if split_acts(version.story_text) or version.story_plan_id is None:
+        return version
+    finals = (db.query(StoryVersion).filter(StoryVersion.case_id == version.case_id, StoryVersion.language == version.language, StoryVersion.kind == "final",
+                                            StoryVersion.story_plan_id == version.story_plan_id).order_by(StoryVersion.id.desc()).all())
+    return next((f for f in finals if split_acts(f.story_text)), version)
 
 
 def _excerpt(story, budget: int) -> str:

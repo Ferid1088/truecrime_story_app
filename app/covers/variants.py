@@ -47,7 +47,7 @@ def approved_cover(db: Session, case_id: int, language: str, key: str) -> CoverV
     found something wrong with it. The other shapes are previews and never a platform cover (docs/platform_specs.md)."""
     shape = "film" if key == "long" else "reel"
     row = (db.query(CoverVariant).filter_by(case_id=case_id, language=language, cover_key=key, shape=shape, status="approved").order_by(CoverVariant.version.desc()).first())
-    if row is None or json.loads(row.problems_json or "[]") or not storage.resolve(row.file_path).is_file():
+    if row is None or blocking_problems(row) or not storage.resolve(row.file_path).is_file():
         return None
     return row
 
@@ -263,13 +263,22 @@ def render(db: Session, case: Case, language: str, key: str, *, shapes: list[str
     return rows
 
 
+def blocking_problems(row: CoverVariant) -> list[str]:
+    """The layout problems that keep a cover from being approved: none while `approval.layout_problems_block` is off (owner decision 2026-11-30: no cover waits for an approval and the app does not hold a
+    publication back for a layout measure; the problems stay recorded on the version), and none for a case listed in `approval.layout_problems_accepted_case_ids`."""
+    approval = T.settings()["approval"]
+    if not approval.get("layout_problems_block", True) or row.case_id in approval["layout_problems_accepted_case_ids"]:
+        return []
+    return json.loads(row.problems_json)
+
+
 def approve_by_rule(db: Session, rows: list[CoverVariant]) -> list[CoverVariant]:
     """The shapes that get uploaded are approved by the app itself when they have no problem (covers.approval, owner decision 2026-11-20)."""
     rule = T.settings()["approval"]
     done = []
     if rule["auto_approve_upload_shapes"]:
         for row in rows:
-            if row.shape in rule["upload_shapes"] and not json.loads(row.problems_json):
+            if row.shape in rule["upload_shapes"] and not blocking_problems(row):
                 try:
                     approve(db, row.id, actor="automatic")
                 except VariantError as exc:
@@ -318,11 +327,11 @@ def approve(db: Session, variant_id: int, *, actor: str = "owner", acknowledge_r
     row = _row(db, variant_id)
     if row.status != "proposed":
         raise VariantError("not_proposed", f"A version that is {row.status} cannot be approved.")
-    if problems := json.loads(row.problems_json):
+    if problems := blocking_problems(row):
         raise VariantError("problems", "This version has problems: " + "; ".join(problems))
     if row.photo_asset_id is not None:
         asset = db.get(VisualAsset, row.photo_asset_id)
-        ok, why = authorization(asset) if asset else (False, "the photograph is gone")
+        ok, why = cleared(asset) if asset else (False, "the photograph is gone")          # by its rights or editorial approval, else by the owner's standing instruction for the covers
         if not ok:
             raise VariantError("photo_not_authorized", f"The photograph on this cover is not authorized any more: {why}.")
         if T.settings()["approval"]["rights_acknowledgement_required"] and not acknowledge_rights:

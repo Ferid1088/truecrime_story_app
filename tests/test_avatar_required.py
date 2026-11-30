@@ -79,7 +79,9 @@ def test_avatar_present_is_false_with_no_script_at_all(db_session):
 # -- A3: publish_blockers blocks without an avatar, allows with one -----------------------------
 
 
-def test_publish_is_blocked_without_an_avatar_and_allowed_with_one(db_session):
+def test_publish_is_blocked_without_an_avatar_and_allowed_with_one(db_session, monkeypatch):
+    monkeypatch.setattr(ai_config.avatar, "enabled", True)
+    monkeypatch.setattr(ai_config.host, "enabled", True)
     case = _case(db_session)
     from app.identity import titles as T
     from app.lifecycle.status import set_resolution
@@ -119,7 +121,9 @@ def test_a_video_with_no_linked_script_is_not_judged_either_way(db_session):
     assert V.publish_blockers(db_session, video) == []
 
 
-def test_video_dict_carries_the_draft_no_avatar_fact_for_the_app_to_show(db_session):
+def test_video_dict_carries_the_draft_no_avatar_fact_for_the_app_to_show(db_session, monkeypatch):
+    monkeypatch.setattr(ai_config.avatar, "enabled", True)
+    monkeypatch.setattr(ai_config.host, "enabled", True)
     """A2: "Draft, no avatar" (case page, run page) is a plain field on the shared video
     serialization, true/false when known, null when there is nothing to read it from."""
     case = _case(db_session)
@@ -148,3 +152,11 @@ def test_the_rule_can_still_be_turned_off_entirely(db_session, monkeypatch):
     draft = _script(db_session, case, avatar_used=False)
     video = _video(db_session, case, production_script_id=draft.id)
     assert V.publish_blockers(db_session, video) == []
+
+
+def test_nothing_is_asked_of_a_film_when_the_avatar_is_switched_off(db_session, monkeypatch):
+    monkeypatch.setattr(ai_config.avatar, "enabled", False)
+    assert not HT.host_required()
+    case = _case(db_session)
+    video = _video(db_session, case, production_script_id=_script(db_session, case, avatar_used=False).id)
+    assert not any("avatar" in blocker for blocker in V.publish_blockers(db_session, video))

@@ -267,22 +267,34 @@
       "publish_time_local": "18:00"
     },
     "ar": {
-      "enabled": false
+      "enabled": true,
+      "timezone": "Asia/Riyadh",
+      "publish_time_local": "18:00"
     },
     "es": {
-      "enabled": false
+      "enabled": true,
+      "timezone": "Europe/Madrid",
+      "publish_time_local": "18:00"
     },
     "it": {
-      "enabled": false
+      "enabled": true,
+      "timezone": "Europe/Rome",
+      "publish_time_local": "18:00"
     },
     "fr": {
-      "enabled": false
+      "enabled": true,
+      "timezone": "Europe/Paris",
+      "publish_time_local": "18:00"
     },
     "pt": {
-      "enabled": false
+      "enabled": true,
+      "timezone": "America/Sao_Paulo",
+      "publish_time_local": "18:00"
     },
     "tr": {
-      "enabled": false
+      "enabled": true,
+      "timezone": "Europe/Istanbul",
+      "publish_time_local": "18:00"
     }
   },
   "automatic_publishing": {
@@ -295,10 +307,8 @@
   },
   "approval": {
     "max_age_days": 7,
-    "default_approved": false,
-    "manual_languages": [
-      "fa"
-    ],
+    "default_approved": true,
+    "manual_languages": [],
     "scope": "destination",
     "required": [
       "content",
@@ -355,12 +365,14 @@
       "youtube/film": [
         "youtube",
         "facebook",
-        "instagram"
+        "instagram",
+        "tiktok"
       ],
       "facebook/film": [
         "youtube",
         "facebook",
-        "instagram"
+        "instagram",
+        "tiktok"
       ]
     },
     "methods": [
@@ -596,6 +608,8 @@
       "max_shorts_per_platform_per_day": 1,
       "min_days_between_films": 1,
       "horizon_days": 21,
+      "film_weekdays": [1, 4],
+      "shorts_with_film": true,
       "data_notice": "No audience analytics have been collected by this application: the proposed dates and times follow the configured Persian audience time zone and the 20:30 preference, the film-first rule and spacing, not measured audience behaviour."
     },
     "metadata_limits": {

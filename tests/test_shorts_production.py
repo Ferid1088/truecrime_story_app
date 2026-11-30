@@ -437,7 +437,7 @@ def test_recorded_provider_over_length_answer_is_failed_with_persisted_reason(db
         db_session, tmp_path, provider, monkeypatch, language="en"
     )
     assert result["status"] == row.status == "failed"
-    assert "must be 15 to 17 s" in row.error
+    assert "must be 15 to 25 s" in row.error
 
 
 def test_provider_cost_cap_skips_short_without_blocking_long_film(db_session, tmp_path, monkeypatch):

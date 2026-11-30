@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import random
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -205,6 +206,22 @@ def needs_outfit_choice(db: Session, case_id: int, language: str) -> bool:
     """No outfit is chosen for this case and language: drafts still work, but the final
     version must not — the autopilot lists it as "needs you: choose outfit"."""
     return selected_outfit(db, case_id, language) is None
+
+
+def choose_random(db: Session, case_id: int, language: str, pick=random.choice) -> HostOutfit | None:
+    """The language has no outfit chosen: the app picks one of the library at random (owner decision 2026-11-25), with all
+    its sitting and standing photos. The Arabic clothes are only for the languages in `host.arabic_outfit_languages`.
+    None when an outfit is already chosen or the library has none to offer."""
+    if selected_outfit(db, case_id, language) is not None:
+        return None
+    host = ai_config.host
+    allowed = [o for o in _registered(language) if language in host.arabic_outfit_languages or o.outfit_id.split("/", 1)[1] not in host.arabic_outfits]
+    usable = {o.outfit_id: [p["id"] for p in library_photos(db, o.outfit_id) if p["status"] == "available" and p["stance"] in ("sitting", "standing")] for o in allowed}
+    options = [o for o in allowed if usable[o.outfit_id]]
+    if not options:
+        return None
+    chosen = pick(options)
+    return apply_choice(db, case_id, language, f"registry:{chosen.outfit_id}", usable[chosen.outfit_id], "chosen at random by the app")["outfit"]
 
 
 def set_fixed_look(db: Session, outfit: HostOutfit, look_id: int | None) -> HostOutfit:

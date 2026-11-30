@@ -180,6 +180,11 @@ def host_gain_db() -> float:
     return ai_config.host.audio_gain_db
 
 
+def host_required() -> bool:
+    """The host is part of every film (host.required_for_film) whenever it can appear at all: with the host or the avatar switched off in the config no film has one, and none is asked for."""
+    return bool(ai_config.host.required_for_film and ai_config.host.enabled and ai_config.avatar.enabled)
+
+
 def avatar_present(db, production_script_id: int | None) -> bool:
     """Owner decision 2026-10-22: the avatar is required only for the FINAL version, never for
     building or rendering a draft (A2/A3). This is the one place that answers "does this

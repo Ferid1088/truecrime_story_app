@@ -49,7 +49,7 @@ def _entry(asset: VisualAsset, verdict: dict) -> dict:
 
 async def with_women(db: Session, case: Case, count: int, used: Counter | None = None, minimum: int | None = None) -> list[dict]:
     """`count` approved photographs with a woman's face, the ones the language's other Shorts show least first (those where one woman's face is located first: the picture is cut around it).
-    Photographs without a kept verdict are checked, at most `face_checks_max` of them; fewer than `minimum` (default `count`) found is an error, never a picture without a woman; between the two, each picture stays on screen a little longer."""
+    Photographs without a kept verdict are checked, at most `face_checks_max` of them; fewer than `minimum` (default `count`) found is an error, never a picture without a woman (unless the owner allowed other photographs for the case); between the two, each picture stays on screen a little longer."""
     minimum = count if minimum is None else minimum
     used = used or Counter()
     pool = sorted(approved(db, case.id), key=lambda a: (used[a.id], a.id))
@@ -64,6 +64,9 @@ async def with_women(db: Session, case: Case, count: int, used: Counter | None =
         if (verdict := await FR.inspect(db, case, asset))["female_faces"] >= 1:       # one at a time: the checks share the session
             good.append(_entry(asset, verdict))
     good.sort(key=lambda g: (used[g["asset_id"]], not g["box"], g["asset_id"]))
+    if len(good) < minimum and case.id in ai_config.short_form.voiced.other_photo_case_ids:
+        taken = {g["asset_id"] for g in good}
+        good += [_entry(a, FR.verdict(a) or {"faces": 0, "female_faces": 0}) for a in pool if a.id not in taken][:count - len(good)]       # the owner allows other photographs for this case: after the ones with a woman
     if len(good) < minimum:
         raise NoWomenPictures(f"only {len(good)} approved photographs with a woman's face were found for case {case.id}; {minimum} are needed")
     return good[:count]

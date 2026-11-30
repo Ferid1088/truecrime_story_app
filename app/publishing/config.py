@@ -283,11 +283,15 @@ class SchedulingSettings(BaseModel):
     min_days_between_films: int = Field(ge=0)
     horizon_days: int = Field(ge=1)
     data_notice: str = Field(min_length=1)
+    film_weekdays: list[int] = Field(default_factory=list)       # the weekdays a film may start (Monday 0 ... Sunday 6); two of them make the cases alternate: the next case takes the weekday the last one did not
+    shorts_with_film: bool = False                               # a Short may go on the film's own day, at the film's time or after it, instead of from the day after
 
     @model_validator(mode="after")
     def _times(self):
         if not _CLOCK.match(self.earliest_local_time) or not _CLOCK.match(self.latest_local_time) or self.earliest_local_time >= self.latest_local_time:
             raise ValueError("scheduling: earliest_local_time < latest_local_time, both HH:MM")
+        if any(d not in range(7) for d in self.film_weekdays):
+            raise ValueError("scheduling: film_weekdays are 0 (Monday) to 6 (Sunday)")
         return self
 
 

@@ -1619,6 +1619,18 @@ def test_full_film_refuses_short_stories(db_session, documentary_env):
     assert stages["film_length"] == "failed" and stages["render:en"] == "pending"
 
 
+def test_a_full_film_of_a_case_the_owner_exempted_is_not_refused_for_being_short(db_session, documentary_env, monkeypatch):
+    from app.documentary import jobs as J
+
+    case, master = _story(db_session)
+    monkeypatch.setattr(ai_config.documentary, "min_film_exempt_case_ids", [case.id])
+    job = J.create_job(db_session, case, master, ["en"], "full", None, "publish")
+    asyncio.run(J.run_job(job.id))
+    db_session.expire_all()
+    stages = {s["name"]: s["status"] for s in json.loads(db_session.get(DocumentaryJob, job.id).stages_json)}
+    assert stages["film_length"] != "failed", "the minimum does not apply to this case"
+
+
 # ---------------------------------------------------------------------------
 # API
 # ---------------------------------------------------------------------------

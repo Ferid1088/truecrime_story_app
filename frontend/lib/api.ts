@@ -93,7 +93,6 @@ import type {
   ResearchProviderStatus,
   SearchEngineStatus,
   DiscoveryRequest,
-  DiscoverySearchResult,
   DiscoveryCostEstimate,
   DiscoveryCountry,
   Search,
@@ -299,6 +298,20 @@ export interface AddSourcePayload {
   is_authorized_text?: boolean;
 }
 
+/** A Short that is written and voiced and waits for the owner's approval of its voice before it is filmed. */
+export interface ShortVoiceWaiting {
+  queue_id: number;
+  language: string;
+  clip_key: string;
+  hook: string;
+  body: string;
+  cta: string;
+  seconds: number | null;
+  audio: string | null;
+  /** Set when the owner's own words could not be voiced (for example too long): he corrects them. */
+  error: string | null;
+}
+
 export const api = {
   caseCosts: (caseId: number) => request<CaseCostPanel>(`/api/cases/${caseId}/costs`),
   costsOverview: () => request<CostOverview>("/api/costs/overview"),
@@ -328,6 +341,12 @@ export const api = {
     post<{ queue_id: number; film_job_id: number; status: string }>(`/api/short-form/${caseId}/create`, payload),
   retryShortsQueue: (caseId: number, queueId: number) =>
     post<{ id: number; language: string | null; status: string }>(`/api/short-form/${caseId}/queue/${queueId}/retry`),
+  shortVoicesWaiting: (caseId: number, language: string) =>
+    request<ShortVoiceWaiting[]>(`/api/short-form/${caseId}/voice-approval?language=${encodeURIComponent(language)}`),
+  editShortWords: (caseId: number, queueId: number, payload: { hook: string; body: string }) =>
+    post<{ id: number; status: string; language: string | null }>(`/api/short-form/${caseId}/voice-approval/${queueId}/edit`, payload),
+  decideShortVoice: (caseId: number, queueId: number, decision: "approve" | "rewrite") =>
+    post<{ id: number; status: string; language: string | null }>(`/api/short-form/${caseId}/voice-approval/${queueId}/${decision}`),
   shortFormCandidatePreview: (caseId: number, candidateId: number, payload: unknown) =>
     post<unknown>(`/api/short-form/${caseId}/candidates/${candidateId}/preview`, payload),
   shortFormRenderPreview: (caseId: number, renderId: number, payload: unknown) =>
@@ -343,7 +362,6 @@ export const api = {
     post<JobStartResponse>("/api/topics/discover", payload),
   discoveryCostEstimate: (count: number) =>
     request<DiscoveryCostEstimate>(`/api/discovery/cost-estimate${query({ count })}`),
-  searchDiscovered: (q: string) => request<DiscoverySearchResult>(`/api/discovery/search${query({ q })}`),
   discoveryCountries: () => request<DiscoveryCountry[]>("/api/discovery/countries"),
   archiveCase: (id: number) => post<{ archived: boolean }>(`/api/cases/${id}/archive`),
   unarchiveCase: (id: number) => post<{ archived: boolean }>(`/api/cases/${id}/unarchive`),
@@ -621,6 +639,8 @@ export const api = {
   sendBlock: (versionId: number, blockId: string, again = false) =>
     request<BlockReviewBlock>(`/api/documentary/versions/${versionId}/block-review/blocks/${encodeURIComponent(blockId)}/send`,
       { method: "POST", body: JSON.stringify({ again }), timeoutMs: 600_000 }),
+  removeBlock: (versionId: number, blockId: string) =>
+    request<BlockReviewOverview>(`/api/documentary/versions/${versionId}/block-review/blocks/${encodeURIComponent(blockId)}`, { method: "DELETE" }),
   replaceInBlocks: (versionId: number, body: { find: string; replace: string; apply: boolean }) =>
     post<BlockReviewReplace>(`/api/documentary/versions/${versionId}/block-review/replace`, body),
   sendAllBlocks: (versionId: number) =>
@@ -641,8 +661,6 @@ export const api = {
     request<BlockReviewBlock>(`/api/documentary/versions/${versionId}/host-voice-review/blocks/${encodeURIComponent(blockId)}/send`,
       { method: "POST", body: JSON.stringify({ again }), timeoutMs: 600_000 }),
   replaceInHostBlocks: (versionId: number, body: { find: string; replace: string; apply: boolean }) =>
-  removeBlock: (versionId: number, blockId: string) =>
-    request<BlockReviewOverview>(`/api/documentary/versions/${versionId}/block-review/blocks/${encodeURIComponent(blockId)}`, { method: "DELETE" }),
     post<BlockReviewReplace>(`/api/documentary/versions/${versionId}/host-voice-review/replace`, body),
   sendAllHostBlocks: (versionId: number) =>
     request<BlockReviewOverview & { sent: string[]; failed: { block_id: string; error: string }[] }>(

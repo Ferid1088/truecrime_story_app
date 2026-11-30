@@ -109,7 +109,7 @@ def test_the_classes_are_configured_and_the_footage_limits_are_raised():
     assert {"official_body", "news_raw", "witness_family", "creative_commons"} <= set(classes)
     f = ai_config.footage
     assert (f.max_pieces_per_source, f.piece_min_seconds) == (30, 3.0)
-    assert (f.max_third_party_clip_seconds, f.max_third_party_share) == (24.0, 0.30)
+    assert (f.max_third_party_clip_seconds, f.max_third_party_share) == (40.0, 0.5)          # owner, 2026-11-27: the more video the better, for all films
     assert "youtube_clip" in f.third_party_providers
 
 

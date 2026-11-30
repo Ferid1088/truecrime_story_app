@@ -169,6 +169,12 @@ class YouTubeClient:
         if response.status_code != 200:
             raise _problem(response)
 
+    async def delete_video(self, video_id: str) -> None:
+        """videos.delete (about 50 quota units, answer 204): the video, its views and its address are gone for good. A video that is already gone (404) counts as deleted."""
+        response = await self._send("DELETE", f"{self.cfg.api.base_url}/videos", params={"id": video_id})
+        if response.status_code not in (204, 404):
+            raise _problem(response)
+
     async def insert_caption(self, video_id: str, language: str, name: str, path: Path) -> None:
         boundary = secrets.token_hex(12)
         meta = json.dumps({"snippet": {"videoId": video_id, "language": language, "name": name, "isDraft": False}}, ensure_ascii=False)

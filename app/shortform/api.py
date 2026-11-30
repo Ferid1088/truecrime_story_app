@@ -31,6 +31,7 @@ from app.shortform.director import ShortFormDirectorAgent, candidate_table
 from app.shortform.metrics import concept_type_comparison
 from app.shortform import pack as creative_pack
 from app.shortform import release_plan
+from app.shortform import voice_approval as VA
 from app.utils import utc_now
 
 router = APIRouter(tags=["short-form"])
@@ -320,6 +321,52 @@ def short_form_queue(case_id: int, db: Session = Depends(get_db)):
         "error": row.error, "provider_cost_usd": row.provider_cost_usd,
         "created_at": row.created_at, "updated_at": row.updated_at,
     } for row in rows]
+
+
+@router.get("/api/short-form/{case_id}/voice-approval")
+def short_voices_waiting(case_id: int, language: str | None = None, db: Session = Depends(get_db)):
+    """The Shorts that are written and voiced and wait for the owner's approval of the voice before they are filmed."""
+    return VA.waiting(db, case_id, language)
+
+
+@router.get("/api/short-form/voice-approval/{queue_id}/audio")
+def short_voice_audio(queue_id: int, db: Session = Depends(get_db)):
+    queue = db.get(ShortProductionJob, queue_id)
+    path = VA.audio_path(db, queue) if queue is not None else None
+    if path is None or not path.exists():
+        raise HTTPException(status_code=404, detail="Audio not found")
+    return serve_file(path, media_type="audio/mp4")
+
+
+class ShortWordsIn(BaseModel):
+    hook: str
+    body: str
+
+
+@router.post("/api/short-form/{case_id}/voice-approval/{queue_id}/edit")
+def edit_short_words(case_id: int, queue_id: int, payload: ShortWordsIn, db: Session = Depends(get_db)):
+    """The owner's corrected words: voiced exactly as written, then waiting for the approval of the voice."""
+    queue = db.get(ShortProductionJob, queue_id)
+    if queue is None or queue.case_id != case_id:
+        raise HTTPException(status_code=404, detail="Shorts queue item not found")
+    try:
+        VA.edit(db, queue, payload.hook, payload.body)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"id": queue.id, "status": queue.status, "language": queue.language}
+
+
+@router.post("/api/short-form/{case_id}/voice-approval/{queue_id}/{decision}")
+def decide_short_voice(case_id: int, queue_id: int, decision: str, db: Session = Depends(get_db)):
+    """`approve`: the Short is filmed from this script and voice. `rewrite`: it is written and voiced again, then waits again."""
+    queue = db.get(ShortProductionJob, queue_id)
+    if queue is None or queue.case_id != case_id or decision not in ("approve", "rewrite"):
+        raise HTTPException(status_code=404, detail="Shorts queue item not found")
+    try:
+        VA.decide(db, queue, decision == "approve")
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"id": queue.id, "status": queue.status, "language": queue.language}
 
 
 @router.post("/api/short-form/{case_id}/queue/{queue_id}/retry")

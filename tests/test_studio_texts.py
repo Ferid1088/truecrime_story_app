@@ -5,6 +5,7 @@ import json
 import pytest
 from test_host import _plan_story
 
+from app.core.ai_config import ai_config
 from app.covers import proposals as P
 from app.covers import theme_gate as TH
 from app.db.models import CoverProposal, ShortClip
@@ -82,3 +83,15 @@ def test_a_title_the_model_does_not_give_is_asked_for_again(db_session, clip, mo
 
     monkeypatch.setattr(HT, "write", flaky)
     assert ST.ensure(db_session, clip)["title"].startswith("عنوان تازه") and len(calls) == 2
+
+
+def test_a_case_with_an_owner_direction_gets_its_short_title_from_the_theme_writer(db_session, clip, monkeypatch):
+    _fakes(monkeypatch, True)
+    monkeypatch.setitem(ai_config.covers_settings().theme_gate.case_directions, clip.case_id, "name the murder")
+
+    async def no_standard_writer(*args, **kw):
+        raise AssertionError("the standard title writer does not know the owner's direction")
+
+    monkeypatch.setattr(HT, "write", no_standard_writer)
+    done = ST.ensure(db_session, clip)
+    assert done["title"] == "متن تازه روی جلد درباره همین کلیپ و راز خانه"

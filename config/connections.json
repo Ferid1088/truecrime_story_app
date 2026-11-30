@@ -86,7 +86,7 @@
     "secret_env": "TRUECRIME_APICO",
     "inactivity_timeout_s": 900,
     "cooldown_s": 300,
-    "secondary_share": 0.5,
+    "secondary_share": 0.0,
     "on": [
       "unreachable",
       "timeout",

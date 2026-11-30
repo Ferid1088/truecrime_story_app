@@ -116,7 +116,7 @@
     },
     "overlays": {
       "enabled": true,
-      "version": 2,
+      "version": 3,
       "frames_per_video": 3,
       "video_frame_width": 960,
       "photo_width": 1280,

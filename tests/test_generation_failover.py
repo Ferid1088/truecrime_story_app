@@ -163,7 +163,7 @@ def test_an_invalid_output_of_the_second_gateway_is_never_moved():
 
 
 def test_the_share_of_the_second_gateway_comes_from_the_connections_config():
-    assert ai_config.generation_failover.secondary_share == 0.5
+    assert ai_config.generation_failover.secondary_share == 0.0          # the second gateway takes over only when the first fails (owner, 2026-11-27)
 
 
 def test_an_unpaid_billing_settlement_of_the_first_gateway_moves_the_calls_to_the_second():

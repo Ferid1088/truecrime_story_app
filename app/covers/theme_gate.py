@@ -51,18 +51,36 @@ def story_of(db: Session, case: Case) -> str:
     return row.story_text[:ai_config.covers_settings().theme_gate.story_chars]
 
 
+def exempt(case_id: int) -> bool:
+    """A case the owner took out of the rule (`theme_gate.exempt_case_ids`): its texts count as passed, none is judged."""
+    return case_id in ai_config.covers_settings().theme_gate.exempt_case_ids
+
+
+def direction(case_id: int) -> str:
+    """The owner's own direction for the titles and cover texts of this case (`theme_gate.case_directions`), or ''."""
+    return ai_config.covers_settings().theme_gate.case_directions.get(case_id, "")
+
+
+def _passed(texts: list[dict]) -> dict[str, dict]:
+    return {t["id"]: {"ok": True, "why": "the owner took this case out of the theme rule"} for t in texts if t["text"].strip()}
+
+
 def verdicts_of(db: Session, case_id: int, language: str, texts: list[dict]) -> dict[str, dict]:
     """The kept verdict of each text (by its id); a text that was not judged yet has none."""
+    if exempt(case_id):
+        return _passed(texts)
     saved = _saved(db, case_id, language)
     return {t["id"]: saved[_hash(t["text"])] for t in texts if t["text"].strip() and _hash(t["text"]) in saved}
 
 
 async def judge(db: Session, case: Case, language: str, gen, texts: list[dict]) -> dict[str, dict]:
     """{id: {"ok", "why"}} for every text of `texts` ({id, kind, text}); the texts that were judged before are not asked again."""
+    if exempt(case.id):
+        return _passed(texts)
     known = verdicts_of(db, case.id, language, texts)
     todo = [t for t in texts if t["id"] not in known and t["text"].strip()]
     if todo:
-        payload = {"language": language, "story": story_of(db, case), "texts": [{"id": t["id"], "kind": t["kind"], "text": t["text"]} for t in todo]}
+        payload = {"language": language, "story": story_of(db, case), "owner_direction": direction(case.id), "texts": [{"id": t["id"], "kind": t["kind"], "text": t["text"]} for t in todo]}
         with track_run(db, case.id, f"Theme Judge ({language})", input_summary=f"{len(todo)} texts") as run:
             data, res = await run_agent("texts_theme_judge", gen, json.dumps(payload, ensure_ascii=False))
             stamp_run(run, res, ai_config.agents["texts_theme_judge"].role)
@@ -80,7 +98,7 @@ async def judge(db: Session, case: Case, language: str, gen, texts: list[dict]) 
 
 async def rewrite(db: Session, case: Case, language: str, gen, item: dict, reason: str, others: list[str], limits: dict) -> str:
     """One new text for an item the judge refused (not stored, not judged)."""
-    payload = {"language": language, "kind": item["kind"], "story": story_of(db, case), "refused_text": item["text"], "reason": reason, "limits": limits, "other_texts": others}
+    payload = {"language": language, "kind": item["kind"], "story": story_of(db, case), "owner_direction": direction(case.id), "refused_text": item["text"], "reason": reason, "limits": limits, "other_texts": others}
     with track_run(db, case.id, f"Theme Writer ({language})", input_summary=item["label"]) as run:
         data, res = await run_agent("texts_theme_writer", gen, json.dumps(payload, ensure_ascii=False))
         stamp_run(run, res, ai_config.agents["texts_theme_writer"].role)

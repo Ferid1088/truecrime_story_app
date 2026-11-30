@@ -193,7 +193,7 @@ def publish_blockers(db: Session, video: Video) -> list[str]:
     out: list[str] = []
     if video.mode != "full":
         out.append(f"this is a {video.mode} cut, not the full film")
-    if ai_config.host.required_for_film and video.production_script_id is not None \
+    if HT.host_required() and video.production_script_id is not None \
             and not HT.avatar_present(db, video.production_script_id):
         # Owner decision 2026-10-22 (A3): a draft may render without the avatar, but it can
         # never be marked published without one. A video with no linked production script at

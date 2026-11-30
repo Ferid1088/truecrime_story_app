@@ -14,10 +14,11 @@
       "post_speed_factor": 1.1,
       "post_speed_max": 1.2,
       "post_speed_extra": {
-        "tr": 0.1
+        "tr": 0.1,
+        "fa": 0.04
       },
       "opening_post_speed": {
-        "fa": 1.3
+        "fa": 1.2
       },
       "stability_threshold": 0.4,
       "stability_drop": 0.2

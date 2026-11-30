@@ -203,13 +203,34 @@ def test_each_shape_is_approved_on_its_own_and_a_newer_version_never_replaces_an
 
 
 @needs_assets
-def test_a_version_with_problems_cannot_be_approved(review, monkeypatch):
+def test_a_version_with_problems_cannot_be_approved_while_the_layout_gate_is_on(review, monkeypatch):
     candidates(monkeypatch)
+    monkeypatch.setitem(T.settings()["approval"], "layout_problems_block", True)
     monkeypatch.setattr(T, "problems_of", lambda *a, **k: ["a face is cut by the edge"])
     row = V.render(review.db, review.case, "en", "C1", shapes=["reel"])[0]
     with pytest.raises(V.VariantError) as caught:
         V.approve(review.db, row.id)
     assert caught.value.reason == "problems" and "face is cut" in str(caught.value) and row.status == "proposed"
+
+
+@needs_assets
+def test_a_cover_with_layout_problems_is_approved_in_every_case_while_the_gate_is_off(review, monkeypatch):
+    candidates(monkeypatch)
+    monkeypatch.setattr(T, "problems_of", lambda *a, **k: ["the host's left shoulder is cut by the edge of the cover"])
+    row = V.render(review.db, review.case, "en", "C1", shapes=["reel"])[0]
+    assert V.blocking_problems(row) == [] and V.approve(review.db, row.id).status == "approved"          # no layout problem holds an approval back; the problem stays recorded
+    assert json.loads(row.problems_json) == ["the host's left shoulder is cut by the edge of the cover"]
+
+
+@needs_assets
+def test_a_cover_with_layout_problems_is_approved_for_a_case_whose_covers_the_owner_chose_by_hand(review, monkeypatch):
+    candidates(monkeypatch)
+    monkeypatch.setattr(T, "problems_of", lambda *a, **k: ["the photo covers the title"])
+    monkeypatch.setitem(T.settings()["approval"], "layout_problems_accepted_case_ids", [review.case.id])
+    row = V.render(review.db, review.case, "en", "C1", shapes=["reel"])[0]
+    assert json.loads(row.problems_json) == ["the photo covers the title"]          # the problem is still recorded
+    assert V.blocking_problems(row) == [] and V.approve(review.db, row.id).status == "approved"
+    assert V.approved_cover(review.db, review.case.id, "en", "C1").id == row.id          # and it counts as the Short's cover in the Publishing Studio
 
 
 @needs_assets
@@ -431,7 +452,8 @@ def test_the_film_cover_is_one_16_by_9_picture_mirrored_for_right_to_left_langua
     assert T._mirrored(lay)["host"]["face_x"] == pytest.approx(1 - lay["host"]["face_x"]) and "safe_band" not in lay
 
 
-def test_an_approved_film_cover_made_here_becomes_the_films_cover_and_the_youtube_thumbnail_and_nothing_else_does(review, tmp_path):
+def test_an_approved_film_cover_made_here_becomes_the_films_cover_and_the_youtube_thumbnail_and_nothing_else_does(review, tmp_path, monkeypatch):
+    monkeypatch.setitem(T.settings()["approval"], "layout_problems_block", True)          # the gate on: a cover with problems is not used
     from types import SimpleNamespace
 
     from app.publishing.registry import PublicationRegistry

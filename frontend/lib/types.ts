@@ -558,13 +558,6 @@ export type SuggestionState =
   | "suggested" | "accepted" | "ignored" | "duplicate" | "filtered"
   | "archived" | "deleted";
 
-/** GET /api/discovery/search: the stored suggestions matching the words or the meaning of the query. */
-export interface DiscoverySearchResult {
-  query: string;
-  mode: "lexical" | "lexical+semantic";
-  results: (SuggestionRecord & { lexical_score: number; semantic_score: number; match_score: number })[];
-}
-
 /** `candidate_dict` of app/lifecycle/selection.py — one stored suggestion. */
 export interface SuggestionRecord {
   id: number;

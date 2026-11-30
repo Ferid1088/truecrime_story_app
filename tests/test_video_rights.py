@@ -36,7 +36,7 @@ def test_a_video_of_another_true_crime_channel_is_research_only_unless_the_owner
 
 
 def test_with_the_owners_allowance_a_true_crime_channels_film_is_a_film_candidate_of_its_own_class():
-    assert ai_config.video_rights.youtube.true_crime_allowance.max_videos_per_case == 5
+    assert ai_config.video_rights.youtube.true_crime_allowance.max_videos_per_case == 20          # owner, 2026-11-27: the more video the better, for all films
     assert ai_config.video_rights.youtube.true_crime_allowance.max_clip_seconds == 40.0
     for classification in ("creator_narration", "analysis", "documentary"):
         use = VideoUseClassifier().classify(_youtube(classification=classification))

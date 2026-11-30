@@ -113,3 +113,38 @@ def test_the_owner_may_choose_a_photograph_that_breaks_the_face_rule_and_the_cov
     assert client.get(f"/api/cases/{case.id}/cover-photos/finished").json()["assignment"] == {"long": row.id}
     db_session.delete(row)
     db_session.commit()
+
+
+def test_the_app_chooses_photographs_with_a_woman_on_them_itself_and_never_replaces_the_owners_choice(db_session, monkeypatch):
+    import asyncio
+
+    case, _, _ = _plan_story(db_session)
+    db_session.query(CoverPhotoApproval).filter_by(case_id=case.id).delete()
+    db_session.commit()
+
+    class Asset:
+        def __init__(self, key):
+            self.id = key
+
+    monkeypatch.setattr(PG, "approved_photos", lambda db, c, language: ("victim", [1, 2, 3]))
+    real_get = db_session.get
+    monkeypatch.setattr(db_session, "get", lambda model, key: Asset(key) if model.__name__ == "VisualAsset" else real_get(model, key))
+    seen = {1: {"female_faces": 2, "ok": False}, 2: {"female_faces": 1, "ok": True}, 3: {"female_faces": 0, "ok": False}}
+
+    async def inspect_all(db, c, assets):
+        return {a.id: seen[a.id] for a in assets}
+
+    monkeypatch.setattr(PG.FR, "inspect_all", inspect_all)
+    done = asyncio.run(PG.choose_automatically(db_session, case))
+    assert done["assignment"] == {"long": 2, "C1": 1, "C2": 2, "C3": 1, "C4": 2, "C5": 1}          # the one-woman photograph first; the one without a woman never
+    assert done["override"] == [1] and "owner's rule" in done["approved_by"]
+    assert asyncio.run(PG.choose_automatically(db_session, case)) is None          # a choice that exists stays
+
+
+def test_a_title_that_does_not_fit_is_wrapped_at_the_layout_minimum_and_never_made_smaller():
+    from app.covers import triptych as T
+
+    words = ("a very long hook that needs many small words to say what it is about " * 3).split()
+    font, lines, size = T._wrap(words, "en", 600, 60)
+    assert size == 60 and len(lines) > 3 and " ".join(lines).split() == words
+    assert all(T.TY.text_width(line, font, "en") <= 600 or " " not in line for line in lines)

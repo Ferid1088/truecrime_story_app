@@ -18,6 +18,12 @@ EXPECTED = {
     "fa": ("17841431693135313", "radekhamush", "1524968800689127"),
     "en": ("17841466656462894", "clue.vera", "1551002194753910"),
     "de": ("17841466157044582", "fall.spur", "1403440062859312"),
+    "es": ("17841431226692428", "traslapista_es", "1477145145482321"),
+    "tr": ("17841416979919467", "gizliizler_tr", "1459751813891517"),
+    "fr": ("17841475882060733", "pistescachees_fr", "1557881880736285"),
+    "it": ("17841468911614549", "tracce_nascoste_it", "1402080462997934"),
+    "pt": ("17841453817654140", "pistasocultas_br", "1513277728525587"),
+    "ar": ("17841468521777363", "atharkhafi_ar", "1393916793811798"),
 }
 
 
@@ -36,8 +42,8 @@ def test_no_account_id_serves_two_languages():
 
 
 def test_a_language_without_an_instagram_account_is_refused():
-    with pytest.raises(ValueError, match="no Instagram account is configured for 'es'"):
-        meta_config().instagram.for_language("es")
+    with pytest.raises(ValueError, match="no Instagram account is configured for 'xx'"):
+        meta_config().instagram.for_language("xx")
     assert meta_config().instagram.for_language("de").account.username == "fall.spur"
 
 
@@ -58,14 +64,11 @@ def test_a_token_that_reaches_another_languages_account_is_refused(tmp_path, mon
     assert caught.value.reason == "account_mismatch" and "clue.vera" in str(caught.value)
 
 
-def test_the_connection_table_has_every_language_and_platform_and_marks_missing_accounts(db_session):
+def test_the_connection_table_has_every_language_and_platform_with_its_account_ids(db_session):
     rows = {(r["language"], r["platform"]): r for r in connection_table(db_session)}
     assert len(rows) == 27 and {lang for lang, _ in rows} == {"fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"}
-    for language in ("ar", "es", "it", "fr", "pt", "tr"):
-        for platform in ("instagram", "facebook"):
-            assert rows[(language, platform)]["state"] == "not_created" and rows[(language, platform)]["account_id"] is None
-    assert rows[("pt", "youtube")]["state"] == "awaiting_creation"
-    assert rows[("es", "youtube")]["state"] == "needs_owner_authorization" and rows[("es", "youtube")]["account_id"] is None
+    assert rows[("pt", "youtube")]["state"] in ("known_not_authenticated", "verified") and rows[("pt", "youtube")]["account_id"] == "UCEonbicYEwp49fsDanl78IA"          # the channel exists since 2026-11-28
+    assert rows[("es", "youtube")]["state"] in ("known_not_authenticated", "verified") and rows[("es", "youtube")]["account_id"] == "UCmQ5loYn0cKvl99u62zJvUw"          # the owner gave the channel on 2026-11-27; connected the same day
     for language, (ig_id, _, page_id) in EXPECTED.items():
         assert rows[(language, "instagram")]["account_id"] == ig_id and rows[(language, "facebook")]["account_id"] == page_id
         assert rows[(language, "instagram")]["state"] != "verified" or rows[(language, "instagram")]["last_verified"]

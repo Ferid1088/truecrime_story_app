@@ -39,9 +39,11 @@ def test_farsi_english_and_german_have_a_schedule_at_six_in_the_evening_of_their
     assert {code: (cfg.languages[code].enabled, cfg.languages[code].timezone, cfg.languages[code].publish_time_local) for code in ("fa", "en", "de")} == {
         "fa": (True, "Asia/Tehran", "18:00"), "en": (True, "America/New_York", "18:00"), "de": (True, "Europe/Berlin", "18:00")}
     others = {code: lang for code, lang in cfg.languages.items() if code not in ("fa", "en", "de")}
-    assert set(others) == {"ar", "es", "it", "fr", "pt", "tr"}
-    assert all(not lang.enabled and lang.timezone is None and lang.publish_time_local is None for lang in others.values())
-    assert [code for code in cfg.languages if cfg.language_enabled(code)] == ["fa", "en", "de"]
+    assert {code: (lang.timezone, lang.publish_time_local) for code, lang in others.items()} == {
+        "es": ("Europe/Madrid", "18:00"), "tr": ("Europe/Istanbul", "18:00"), "fr": ("Europe/Paris", "18:00"),
+        "it": ("Europe/Rome", "18:00"), "pt": ("America/Sao_Paulo", "18:00"), "ar": ("Asia/Riyadh", "18:00")}          # owner, 2026-11-29: every language has its schedule
+    assert all(lang.enabled for lang in others.values())
+    assert [code for code in cfg.languages if cfg.language_enabled(code)] == ["fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"]
 
 
 def test_the_languages_are_the_applications_languages():
@@ -59,7 +61,7 @@ def test_the_farsi_slot_is_the_same_utc_moment_all_year_unlike_berlin_time():
 
 
 def test_a_language_without_a_schedule_has_no_slot():
-    for code in ("tr", "ar", "xx"):
+    for code in ("xx",):
         with pytest.raises(ValueError, match="no publishing schedule"):
             publishing_config().slot_utc(code, date(2026, 12, 1))
 
@@ -117,8 +119,8 @@ def test_the_shipped_file_validates_and_is_cached():
 
 
 @pytest.mark.parametrize("change, message", [
-    (lambda d: d["languages"]["tr"].update(timezone="Europe/London"), "disabled language has no schedule"),
-    (lambda d: d["languages"]["tr"].update(publish_time_local="18:00"), "disabled language has no schedule"),
+    (lambda d: d["languages"]["tr"].update(enabled=False, publish_time_local=None), "disabled language has no schedule"),
+    (lambda d: d["languages"]["tr"].update(enabled=False, timezone=None), "disabled language has no schedule"),
     (lambda d: d["languages"]["fa"].pop("timezone"), "needs timezone and publish_time_local"),
     (lambda d: d["languages"]["fa"].pop("publish_time_local"), "needs timezone and publish_time_local"),
     (lambda d: d["languages"]["fa"].update(timezone="Mars/Olympus"), "unknown time zone"),
@@ -144,10 +146,10 @@ def test_a_broken_configuration_is_refused(change, message):
 
 # --- Phase 1 contracts: capabilities, modes, approvals, routing, scheduling, monitoring --------------------------------------------------------------------------
 
-def test_all_nine_languages_are_supported_and_only_farsi_english_and_german_are_schedulable():
+def test_all_nine_languages_are_supported_and_every_one_is_schedulable():
     cfg = publishing_config()
     assert sorted(cfg.supported_languages) == sorted(["fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"])
-    assert [c for c in cfg.supported_languages if cfg.language_enabled(c)] == ["fa", "en", "de"]
+    assert all(cfg.language_enabled(c) for c in cfg.supported_languages)
     assert not cfg.language_enabled("xx")
 
 

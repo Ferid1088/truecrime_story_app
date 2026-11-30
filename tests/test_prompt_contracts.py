@@ -131,3 +131,13 @@ def test_no_prompt_or_opening_strategy_lets_the_first_act_give_the_outcome_away(
     strategies = json.loads(Path("config/parameters/story.json").read_text())["opening"]["strategies"]
     assert "courtroom_outcome" not in strategies                                         # "start with the verdict" is a spoiler by design
     assert "outcome" in strategies["contradiction"]
+
+
+def test_every_writer_keeps_an_act_inside_its_own_purpose():
+    for name in ("language_pipeline/draft_writer", "language_pipeline/en/rewrite_writer", "language_pipeline/en/final_writer"):
+        assert "EACH ACT STAYS INSIDE ITS OWN PURPOSE" in prompt(name) and "LATER act" in prompt(name), name
+
+
+def test_every_title_cover_and_short_prompt_names_rape_sexual_assault_and_abuse_when_the_story_documents_them():
+    for name in ("covers/theme_writer", "covers/theme_judge", "shortform/writer", "publishing/title_standard"):
+        assert "rape" in prompt(name) and "sexual assault" in prompt(name) and "abuse" in prompt(name), name

@@ -2086,6 +2086,10 @@ class HostConfig(BaseModel):
     # draft never need it; publishing one does (app.lifecycle.videos.publish_blockers,
     # app.autopilot.runner._publish_inputs). Turning this off removes the publish-time gate too.
     required_for_film: bool = True
+    # Owner decision 2026-11-25: when no outfit is chosen for a language the app picks one at random from that
+    # language's library; the Arabic clothes are worn only by the host of the languages listed here.
+    arabic_outfits: list[str] = Field(default_factory=list)
+    arabic_outfit_languages: list[str] = Field(default_factory=list)
     # The persona and its rules (repository-relative markdown file).
     persona_file: str = "persona_master_prompt.md"
     # How the host's time relates to the requested film length: "added" (the story keeps the
@@ -2372,6 +2376,7 @@ class DocumentaryConfig(BaseModel):
     # renders (pilot_seconds) of a full-length story, never short stories.
     min_film_minutes: float = Field(default=45.0, gt=0)
     max_film_minutes: float = Field(default=120.0, gt=0)
+    min_film_exempt_case_ids: list[int] = []     # cases whose film may be shorter than min_film_minutes (owner, 2026-11-29: 442-445 were written before the minimum)
     pilot_seconds: float = Field(default=180.0, gt=0)
     # After the web research, a from-zero film also reads the case's YouTube
     # transcripts (extra claims, deeper evidence) unless the case already has them.
@@ -3735,6 +3740,8 @@ class ThemeGateConfig(BaseModel):
     attempts: int = Field(ge=1, le=6)
     # Cases whose texts are not held to the rule: a case with no erotic, sexual or betrayal side would otherwise get no title at all (owner decision 2026-11-25, case 443).
     exempt_case_ids: list[int] = Field(default_factory=list)
+    # The owner's own direction for one case's titles and cover texts (case id -> text). It replaces the theme for that case: the judge accepts what follows it and the writer follows it, the story's facts still bound every claim.
+    case_directions: dict[int, str] = Field(default_factory=dict)
 
 
 class CoversConfig(BaseModel):
@@ -4789,6 +4796,8 @@ class ShortFormProductionConfig(BaseModel):
     min_seconds: int = Field(default=20, ge=1, le=60)
     max_seconds: int = Field(default=60, ge=1, le=60)
     target_seconds: int = Field(default=35, ge=1, le=60)
+    # Owner decision 2026-11-26: the voice of a Short of these languages is approved by the owner before the Short is filmed.
+    voice_approval_languages: list[str] = Field(default_factory=list)
     width: int = Field(default=1080, ge=1)
     height: int = Field(default=1920, ge=1)
     captions_burned_in: bool = True
@@ -4841,6 +4850,7 @@ class ShortFormVoicedConfig(BaseModel):
     dim: float = Field(default=0.14, ge=0, le=0.6)                           # the pictures are a little darker, as in the film's opening
     picture_min_px: list[int] = [240, 240]                                   # the smallest approved photograph a Short may show (width, height)
     picture_skip_kinds: list[str] = ["document", "composite"]               # kinds of picture a Short does not show
+    other_photo_case_ids: list[int] = Field(default_factory=list)            # cases whose Shorts may fill up with approved photographs without a woman's face when too few have one (owner, 2026-11-29: case 446)
     sharp_px: int = Field(default=1100, ge=100)                              # a photograph whose cut (around the face) is at least this tall fills the frame; a smaller one is shown whole over a blurred copy of itself
     blur: int = Field(default=38, ge=0, le=200)
     face_checks_max: int = Field(default=60, ge=1, le=300)                   # most photographs of a case looked at (vision check) to find the ones with a woman's face

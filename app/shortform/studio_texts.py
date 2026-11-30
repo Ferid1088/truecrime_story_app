@@ -31,7 +31,10 @@ def _said(clip: ShortClip) -> str:
 
 
 async def _title(db: Session, case: Case, clip: ShortClip, gen) -> str:
-    """The first title that passes the theme rule; the writer is asked again (`theme_gate.attempts` times) when it gave none or none passed."""
+    """The first title that passes the theme rule; the writer is asked again (`theme_gate.attempts` times) when it gave none or none passed. A case with the owner's own direction for its texts
+    (`theme_gate.case_directions`) has its title written by the theme writer, which follows it, from what the Short says."""
+    if TH.direction(case.id):
+        return await _directed_title(db, case, clip, gen)
     reason = "the model gave no usable title"
     for _ in range(ai_config.covers_settings().theme_gate.attempts):
         try:
@@ -47,6 +50,20 @@ async def _title(db: Session, case: Case, clip: ShortClip, gen) -> str:
                 return text
         reason = f"none is about the erotic, sexual or betrayal side of the case: {verdicts['t0']['why']}"
     raise ShortTextsFailed(f"no title of {clip.language} {clip.clip_key} could be made: {reason}")
+
+
+async def _directed_title(db: Session, case: Case, clip: ShortClip, gen) -> str:
+    language, key = clip.language, clip.clip_key
+    others = [t["text"] for t in TG.items(db, case, language) if t["kind"] == "short_title" and t["key"] != key and t["text"].strip()]
+    item = {"kind": "short_title", "key": key, "label": f"Short {key[1:]} title", "text": _said(clip)}
+    reason = f"there is no title for this Short yet; write one that fits exactly what this Short says: {_said(clip)}"
+    for _ in range(ai_config.covers_settings().theme_gate.attempts):
+        text = await TH.rewrite(db, case, language, gen, item, reason, others, TG._limits("short_title"))
+        verdict = (await TH.judge(db, case, language, gen, [{"id": key, "kind": "short_title", "text": text}]))[key]
+        if verdict["ok"]:
+            return text
+        reason = verdict["why"]
+    raise ShortTextsFailed(f"no title of {language} {key} could be made: {reason}")
 
 
 async def _cover(db: Session, case: Case, clip: ShortClip, gen) -> str:

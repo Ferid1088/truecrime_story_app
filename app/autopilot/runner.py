@@ -42,7 +42,7 @@ log = logging.getLogger("truecrime.autopilot")
 
 FILM_DONE = ("completed", "completed_warnings")
 FILM_ACTIVE = ("queued", "running", "cancelling")
-SHORT_ACTIVE = ("queued", "running")
+SHORT_ACTIVE = ("queued", "running", "awaiting_voice")
 TERMINAL = ("completed", "cancelled")
 
 
@@ -105,11 +105,12 @@ class Ports:
         await creative_pack.ensure(db, case, naming_api._gen(), selected)         # every title, cover text and Short of the case's selected languages, once per case: two creative requests
         await naming_agent.generate_case_titles(
             db, case, naming_api._gen(), naming_api._embedder(), languages)
+        await photos.choose_automatically(db, case)          # the owner's rule: covers show photographs with a woman on them, chosen by the app unless he chose himself
         for lang in languages:          # the owner's rule: no title or cover text of any language stands unless it is about the erotic, sexual or betrayal side of the case
             outcome = await texts.enforce(db, case, lang, naming_api._gen())
             if outcome["failed"]:
                 raise RuntimeError(f"The {lang} texts that still fail the owner's theme rule after every rewrite: {', '.join(outcome['failed'])}")
-            photos.make_for_language(db, case, lang)          # the owner already chose the cover photographs: this language's covers are made with his choice
+            photos.make_for_language(db, case, lang)          # this language's covers are made with the chosen photographs (the owner's choice, else the app's)
 
 
 def story_languages(selected: list[str]) -> list[str]:
@@ -621,6 +622,10 @@ class AutopilotRunner:
                 S.add_need(run, f"shorts:{row.id}:short_failed", "short_failed",
                            f"A {row.language or ''} Shorts item failed: {row.error}",
                            language=row.language)
+            elif row.status == "awaiting_voice" and row.language:
+                waiting = sum(r.status == "awaiting_voice" and r.language == row.language for r in rows)
+                S.add_need(run, f"shorts:{row.language}:approve_short_voices", "approve_short_voices",
+                           f"The voices of {waiting} {row.language} Shorts wait for your approval before the Shorts are filmed.", language=row.language)
             elif row.status == "skipped":
                 S.add_need(run, f"shorts:{row.id}:short_skipped", "short_skipped",
                            f"A {row.language or ''} short was skipped by its gate: {row.error}",

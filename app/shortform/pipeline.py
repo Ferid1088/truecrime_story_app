@@ -48,6 +48,7 @@ from app.db.models import (
 from app.documentary import storage
 from app.services.artifacts import ArtifactRegistry
 from app.shortform import hooks as H
+from app.shortform import voice_approval as VA
 from app.shortform import short_pictures as SP
 from app.shortform import studio_clip, studio_texts
 from app.shortform import voiced as V
@@ -422,6 +423,8 @@ def _write_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
         existing.hook, existing.body, existing.cta = hook, body, cta
         existing.caption_text, existing.captions_json = "", "[]"
         existing.content_hash, existing.status = digest, "approved"
+        if VA.required(language):
+            existing.approval_state = "pending"            # a Short written again needs the owner's voice approval again
         existing.audit_json = audit_note
     db.flush()
     return existing, payload
@@ -726,12 +729,16 @@ def _process_short_job(db: Session, queue: ShortProductionJob, *, adapter: Short
     script = voiced = None
     last_error: Exception | None = None
     feedback: ShortFeedback | None = None
+    held = VA.held_script(db, candidate, queue.language)       # the owner's words are never written over: approved, they are filmed as they are; edited, they are voiced as they are
     for _attempt in range(ai_config.short_form.production.max_redos + 1):
         try:
-            script, script_payload = _write_script(
-                db, job, candidate, queue.language, adapter,
-                on_provider_result=lambda result: _record_provider_result(db, queue, result), feedback=feedback,
-            )
+            if held is not None:
+                script, script_payload = held, {"candidate": candidate.id, "language": queue.language, "hook": held.hook, "body": held.body, "cta": held.cta}
+            else:
+                script, script_payload = _write_script(
+                    db, job, candidate, queue.language, adapter,
+                    on_provider_result=lambda result: _record_provider_result(db, queue, result), feedback=feedback,
+                )
             voiced = _voice_script(db, job, candidate, script)
             _register(db, job, "short_script_captions", language=queue.language,
                       short_id=candidate.stable_key, inputs=script_payload,
@@ -739,6 +746,9 @@ def _process_short_job(db: Session, queue: ShortProductionJob, *, adapter: Short
             break
         except Exception as exc:
             last_error, script, voiced = exc, None, None
+            if held is not None and held.approval_state == VA.EDITED:
+                break                         # the owner's own words that cannot be voiced (too long, too short) come back to him with the reason
+            held = None                       # an approved script that cannot be voiced is written again
             feedback = exc if isinstance(exc, ShortFeedback) else None
             if isinstance(exc, ShortsCostCapReached):
                 break
@@ -751,6 +761,10 @@ def _process_short_job(db: Session, queue: ShortProductionJob, *, adapter: Short
         db.commit()
         _refresh_language_stage(db, job, queue.language)
         return {"status": render.status, "error": render.error}
+    if VA.required(queue.language) and script.approval_state != "approved":
+        VA.park(db, queue, script, voiced)
+        _refresh_language_stage(db, job, queue.language)
+        return {"status": VA.WAITING}
     studio_texts.ensure(db, studio_clip.sync(db, _render_one(db, job, candidate, script, film, voiced), voiced.seconds))
     queue.rendered_short_id = render.id
     queue.output_hash = render.content_hash

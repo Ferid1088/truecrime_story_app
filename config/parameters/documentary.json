@@ -40,6 +40,7 @@
     ],
     "max_redos": 2,
     "min_film_minutes": 25,
+    "min_film_exempt_case_ids": [442, 443, 444, 445],
     "max_film_minutes": 45,
     "pilot_seconds": 180,
     "speech_wpm": {
@@ -519,7 +520,9 @@
     "angle_min_quote_words": 4,
     "angle_turn_from_seconds": 30,
     "narration_copy_words": 5,
-    "required_for_film": true
+    "required_for_film": true,
+    "arabic_outfits": ["thobeGhutra", "thobeMandarinSneakers"],
+    "arabic_outfit_languages": ["ar"]
   },
   "studio": {
     "registry_path": "config/studio_registry.json",
@@ -789,8 +792,9 @@
       "max_count": 5,
       "target_count": 5,
       "min_seconds": 15,
-      "max_seconds": 17,
+      "max_seconds": 25,
       "target_seconds": 16,
+      "voice_approval_languages": ["fa"],
       "width": 1080,
       "height": 1920,
       "captions_burned_in": true,
@@ -1039,6 +1043,7 @@
         "tr": "Linke tıkla, hikâyenin tamamını sana anlatayım."
       },
       "picture_min_count": 3,
+      "other_photo_case_ids": [446],
       "picture_seconds": 3.2,
       "zoom": 0.12,
       "dim": 0.06,

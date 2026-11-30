@@ -263,3 +263,12 @@ def test_the_case_facts_travel_in_one_cacheable_prefix_and_not_in_the_picture_me
         assert "The call came at 2:31." in kw["prefix"] and "A 9mm was used." in kw["prefix"] and "dropped" not in kw["prefix"]
         assert kw["cache_key"] == f"mvp-verify-case-{case.id}"
     assert seen[0][2]["prefix"] == seen[1][2]["prefix"], "one prefix for the whole case, whichever verifier asks"
+
+
+def test_sync_keeps_the_assets_own_role_when_an_approved_candidate_has_no_role(db_session, tmp_path, monkeypatch):
+    case, req, asset, cand = _setup(db_session, tmp_path, monkeypatch)
+    asset.asset_role = "context"
+    cand.final_status, cand.role = "approved", None          # case 445: a bare next() raised StopIteration here and stopped the English film
+    db_session.commit()
+    assert V.sync_asset_status(db_session, case.id) == {"verified": 1, "rejected": 0, "needs_review": 0}
+    assert asset.verification_status == "verified" and asset.asset_role == "context"

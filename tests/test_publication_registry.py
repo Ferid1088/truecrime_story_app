@@ -263,7 +263,7 @@ def test_the_plan_times_come_from_the_farsi_schedule_in_utc(world):
 
 def test_a_language_without_a_schedule_has_no_plan(world):
     with pytest.raises(PublishingRefused, match="no publishing schedule"):
-        world.registry.plan(world.case.id, "tr")
+        world.registry.plan(world.case.id, "xx")
 
 
 def test_the_accounts_are_filled_from_the_existing_configuration_without_secrets(world):
@@ -579,7 +579,7 @@ def test_the_studio_api_end_to_end(world, client, monkeypatch):
     again = next(p for a in reloaded["assets"] if a["key"] == "C1" for p in a["publications"] if p["platform"] == "youtube")
     assert (again["status"], again["caption"], again["scheduled_local"]) == ("publication_approved", "My caption", "2030-03-03T20:30")
     assert client.post(f"/api/publications/{youtube['id']}/revoke").json()["status"] == "draft"
-    assert client.post(f"/api/cases/{world.case.id}/publishing/tr/plan", json={}).status_code == 409
+    assert client.post(f"/api/cases/{world.case.id}/publishing/xx/plan", json={}).status_code == 409
     assert client.get("/api/cases/999999/publishing/fa").status_code == 404
     assert client.post("/api/publications/999999/content-approval").status_code == 409
 
@@ -717,9 +717,8 @@ def test_each_film_address_goes_into_the_shorts_the_routing_config_names_and_a_p
     world.registry.link_shorts_to_film(youtube_film)
     world.registry.link_shorts_to_film(facebook_film)
     rows = lambda platform: pub(world, platform, "short", "C1").caption.split("\n")                           # noqa: E731
-    for platform in ("youtube", "facebook", "instagram"):                                                              # every Short and Reel points to both films, in its first two rows
+    for platform in ("youtube", "facebook", "instagram", "tiktok"):                                                    # every Short and Reel points to both films, in its first two rows
         assert rows(platform)[:2] == [youtube_film.remote_url, facebook_film.remote_url]
-    assert pub(world, "tiktok", "short", "C1").caption.count("http") == 0                                         # a platform the config does not name is left alone
     offered = world.registry.published_shorts_with_film_addresses(world.case.id, "fa", "instagram")
     assert [(p.id, youtube_film.remote_url in text and facebook_film.remote_url in text) for p, text in offered] == [(public.id, True)]
     assert pub(world, "instagram", "short", "C2").caption.count("http") == 0                                      # offered, not written
@@ -733,11 +732,10 @@ def test_a_films_youtube_address_is_put_into_the_text_of_its_editable_shorts_onl
     first, second = pub(world, "youtube", "short", "C1"), pub(world, "youtube", "short", "C2")
     first_id, second.status = first.id, "published"
     world.db.commit()
-    tiktok = pub(world, "tiktok", "short", "C1").caption
     changed = world.registry.link_shorts_to_film(film)
     assert first_id in changed and second.id not in changed                                                    # a public Short's text is not edited here
     assert film.remote_url in pub(world, "youtube", "short", "C1").caption and film.remote_url not in pub(world, "youtube", "short", "C2").caption
-    assert pub(world, "tiktok", "short", "C1").caption == tiktok                                               # a platform the config does not name is not touched
+    assert film.remote_url in pub(world, "tiktok", "short", "C1").caption                                       # TikTok's Shorts carry the film address too
     assert world.registry.link_shorts_to_film(film) == []                                                       # nothing is added twice
     film.remote_url = None
     assert world.registry.link_shorts_to_film(film) == []
@@ -792,9 +790,8 @@ def test_a_shorts_caption_is_planned_with_the_film_rows_on_top_whether_or_not_th
 
     planned(world)
     rows = lambda platform: pub(world, platform, "short", "C1").caption.split("\n")                           # noqa: E731
-    for platform in ("youtube", "facebook", "instagram"):
+    for platform in ("youtube", "facebook", "instagram", "tiktok"):
         assert rows(platform)[:3] == ["{{film:youtube}}", "{{film:facebook}}", ""]
-    assert pub(world, "tiktok", "short", "C1").caption.count("{{film") == 0                                      # a platform the config does not name has no film rows
     assert "{{film" not in compose_description(pub(world, "facebook", "short", "C1"))                         # a reserved row is never sent
     youtube_film = pub(world, "youtube", "film", f"V{world.film.id}")
     youtube_film.remote_url = "https://www.youtube.com/watch?v=FILM123"
@@ -802,7 +799,7 @@ def test_a_shorts_caption_is_planned_with_the_film_rows_on_top_whether_or_not_th
     world.registry.link_shorts_to_film(youtube_film)
     assert rows("facebook")[:3] == ["https://www.youtube.com/watch?v=FILM123", "{{film:facebook}}", ""] and rows("youtube")[:2] == ["https://www.youtube.com/watch?v=FILM123", "{{film:facebook}}"]
     assert any("A film has no address yet" in w for w in world.registry.warnings(pub(world, "facebook", "short", "C1")))      # the Reel would go out without its second link
-    assert not any("A film has no address yet" in w for w in world.registry.warnings(pub(world, "tiktok", "short", "C1")))
+    assert any("A film has no address yet" in w for w in world.registry.warnings(pub(world, "tiktok", "short", "C1")))
     planned(world)                                                                                          # planning again changes nothing that is already in place
     assert rows("facebook")[:2] == ["https://www.youtube.com/watch?v=FILM123", "{{film:facebook}}"] and pub(world, "facebook", "short", "C1").caption.count("film123".upper()) == 1
 
@@ -901,3 +898,20 @@ def test_drafts_bound_to_an_older_clip_are_retired_not_deleted_published_ones_st
     assert [p.status for p in c2] == ["voided", "draft"] and [p.revision for p in c2] == [1, 2] and c2[1].short_clip_id != c2[0].short_clip_id
     c3 = world.db.query(Publication).filter_by(case_id=world.case.id, platform="youtube", kind="short", asset_key="C3").all()
     assert len(c3) == 1 and c3[0].status == "draft"                                                # a Short whose clip did not change is untouched
+
+
+def test_the_film_address_written_into_an_approved_short_keeps_its_approval_because_it_is_not_an_edit_of_the_owner(world):
+    planned(world)
+    film = pub(world, "youtube", "film", f"V{world.film.id}")
+    film.remote_url = "https://www.youtube.com/watch?v=FILM123"
+    world.db.commit()
+    short = pub(world, "youtube", "short", "C1")
+    world.registry.approve_content(short.id)
+    world.registry.approve_publication(short.id)
+    other = pub(world, "youtube", "short", "C3")
+    other.status = "draft"
+    world.db.commit()
+    changed = world.registry.link_shorts_to_film(film)
+    assert short.id in changed and film.remote_url in pub(world, "youtube", "short", "C1").caption
+    assert pub(world, "youtube", "short", "C1").status == "publication_approved", "the owner approved this Short; the address the system added does not undo it"
+    assert pub(world, "youtube", "short", "C3").status == "draft", "a Short nobody approved is not approved by the link"

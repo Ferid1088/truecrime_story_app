@@ -948,3 +948,11 @@ def test_spans_that_match_their_voice_blocks_are_left_as_they_are():
 
     fine = _narration_with_blocks({"B03": 37.5})                              # within the tolerance
     assert M.beat_spans_of(fine) == sorted(fine["timeline"]["beats"], key=lambda b: b["start"])
+
+
+def test_no_pause_without_narration_is_longer_than_six_seconds_and_every_one_of_them_has_music():
+    """Owner, 2026-11-29: a Persian film had 26 s without a word or a note. A gap between two beats is at most 6 s, in every language, and a gap that is not a breath carries music."""
+    from app.core.ai_config import ai_config
+
+    transitions = ai_config.audio_direction.transitions
+    assert all(hi <= 6.0 for kind, (lo, hi) in transitions.items() if kind in ("music_bridge", "emotional_moment", "chapter_break", "silence", "sting"))

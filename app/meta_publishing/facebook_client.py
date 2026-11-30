@@ -142,6 +142,12 @@ class FacebookClient(MetaGraphClient):
         if body.get("success") is not True:
             raise MetaError("invalid_request", "Meta did not confirm the new description.")
 
+    async def delete_video(self, video_id: str) -> None:
+        """Takes a video (or Reel) off the Page (DELETE /{video}); never retried. Meta answers success: true."""
+        body = await self._send("DELETE", self._url(video_id), headers=self._bearer_of(await self.page_token()), timeout=self.s.request_timeout_s, retry=False)
+        if body.get("success") is not True:
+            raise MetaError("invalid_request", "Meta did not confirm that the video was deleted.")
+
     async def comment(self, video_id: str, message: str) -> str:
         """Posts a comment as the Page on a video or Reel (POST /{video}/comments; pages_manage_engagement). Never retried, so a comment is never posted twice. Returns the comment id."""
         body = await self._send("POST", self._url(video_id, "comments"), headers=self._bearer_of(await self.page_token()), json={"message": message}, timeout=self.s.request_timeout_s, retry=False)

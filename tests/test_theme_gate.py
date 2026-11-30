@@ -124,3 +124,22 @@ def test_releasing_the_texts_of_a_language_makes_its_covers_with_the_photographs
     assert sorted(made) == [("fa", "C1", 8, True), ("fa", "long", 7, False)]
     db_session.query(CoverPhotoApproval).delete()
     db_session.commit()
+
+
+def test_a_case_the_owner_took_out_of_the_rule_has_every_text_pass_without_a_judge(db_session, review, models, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(ai_config.covers_settings().theme_gate, "exempt_case_ids", [review.id])
+    first = [t for t in TG.items(db_session, review, "fa") if t["text"].strip()]
+    models.refuse = {t["text"] for t in first}
+    verdicts = asyncio.run(TH.judge(db_session, review, "fa", object(), [{"id": f"{t['kind']}:{t['key']}", "kind": t["kind"], "text": t["text"]} for t in first]))
+    assert all(v["ok"] for v in verdicts.values()) and models.asked == [], "no judge is asked for a case outside the rule"
+    assert {t["theme"] for t in TG.status(db_session, review, "fa")["items"] if t["text"] or t["theme"] != "empty"} <= {"ok", "empty"}
+
+
+def test_the_owners_direction_for_a_case_goes_to_the_judge_and_the_writer(db_session, review, models, monkeypatch):  # noqa: F811
+    monkeypatch.setitem(ai_config.covers_settings().theme_gate.case_directions, review.id, "name the murder and the indicated abuse")
+    item = [t for t in TG.items(db_session, review, "fa") if t["text"].strip()][0]
+    texts = [{"id": f"{item['kind']}:{item['key']}", "kind": item["kind"], "text": item["text"]}]
+    models.refuse, models.rewrites = {item["text"]}, ["a new text"]
+    asyncio.run(TH.judge(db_session, review, "fa", object(), texts))
+    asyncio.run(TH.rewrite(db_session, review, "fa", object(), {**item, "label": "x"}, "off theme", [], {}))
+    assert [sent["owner_direction"] for _, sent in models.asked] == ["name the murder and the indicated abuse"] * 2

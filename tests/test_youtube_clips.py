@@ -287,18 +287,19 @@ def _allowed_video(n):
                   classification="creator_narration", channel_name="Dark Files", video_id=f"tc{n}")
 
 
-def test_a_true_crime_channels_film_is_downloaded_under_the_allowance_until_the_case_has_five(db_session):
+def test_a_true_crime_channels_film_is_downloaded_under_the_allowance_until_the_case_has_its_allowance(db_session):
     from app.db.models import VisualAsset
 
     case = _case(db_session)
     YC.set_enabled(db_session, True)
     YC.check_allowed(db_session, _allowed_video(0), None, case.id)
-    for n in range(5):
+    limit = ai_config.video_rights.youtube.true_crime_allowance.max_videos_per_case
+    for n in range(limit):
         db_session.add(VisualAsset(case_id=case.id, asset_code=f"VIS_T{n}", asset_type="video_source", provider="youtube_clip",
                                    spec_json=json.dumps({"source_record": {"source_class": "true_crime_channel"}})))
     db_session.commit()
-    assert YC.allowance_used(db_session, case.id) == 5
-    with pytest.raises(RightsRefused, match="its 5 videos of other true-crime channels"):
+    assert YC.allowance_used(db_session, case.id) == limit
+    with pytest.raises(RightsRefused, match=f"its {limit} videos of other true-crime channels"):
         YC.check_allowed(db_session, _allowed_video(6), None, case.id)
     YC.check_allowed(db_session, _video(), None, case.id)           # an official video does not use the allowance
 

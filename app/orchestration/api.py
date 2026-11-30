@@ -49,7 +49,8 @@ def orchestrator(db: Session = Depends(get_db)):
 
 
 def _run(db: Session, run: AutopilotRun) -> dict:
+    """A case the owner archived asks nothing of him any more: its run shows no waiting task."""
     view = autopilot.run_view(db, run)
     return {"id": run.id, "status": run.status, "stage": run.stage, "case": view["case"],
             "languages": {lang: (v["film_job"] or {}).get("status") for lang, v in view["languages"].items()},
-            "needs_you": [n for n in view["needs_you"] if n["blocking"]]}
+            "needs_you": [] if db.get(Case, run.case_id).archived_at is not None else [n for n in view["needs_you"] if n["blocking"]]}

@@ -8,6 +8,7 @@ from uuid import uuid4
 import numpy as np
 from PIL import Image
 
+from app.core.ai_config import ai_config
 from app.db.models import (
     Case,
     EditorialBlueprint,
@@ -317,7 +318,7 @@ def test_a_stored_scan_is_judged_again_by_todays_rules_without_asking_the_model(
     asset = _asset(db_session, case)
     asset.width, asset.height = 1500, 1000
     asset.spec_json = json.dumps({"overlays": {
-        "version": 2, "status": "unusable", "crop": None, "sha256": asset.sha256, "verified": True,
+        "version": ai_config.mvp().overlays.version, "status": "unusable", "crop": None, "sha256": asset.sha256, "verified": True,
         "marks": [{"kind": "logo", "what": "channel", "box": [0.8, 0.0, 1.0, 0.25]}]}})
     db_session.commit()
     sc = scanner(db_session, case, {"unexpected": True})
@@ -483,7 +484,7 @@ def test_a_cut_found_before_the_check_existed_is_checked_when_the_asset_is_scann
     asset = _asset(db_session, case, "C4", sha="s4")
     asset.width, asset.height = 1500, 1000
     asset.spec_json = json.dumps({"overlays": {
-        "version": 2, "status": "cropped", "crop": None, "sha256": "s4",
+        "version": ai_config.mvp().overlays.version, "status": "cropped", "crop": None, "sha256": "s4",
         "marks": [{"kind": "logo", "what": "channel", "box": [0.8, 0.0, 1.0, 0.25]}]}})
     db_session.commit()
     sc = scanner(db_session, case, {"marks": []})
@@ -502,3 +503,10 @@ def test_the_frame_of_a_cut_is_the_part_the_film_shows():
 
     cut = OV.cut_frame(jpeg(640, 360), (0.25, 0.0, 0.5, 1.0))
     assert Image.open(io.BytesIO(cut)).size == (320, 360)
+
+
+def test_the_scan_marks_the_branding_inside_a_broadcast_set_and_old_scans_are_redone():
+    from app.core.prompts import prompt
+    text = prompt("documentary/mvp/overlay_scan_system")
+    assert "BROADCAST SETS" in text and "BREAKING NEWS" in text and "even\nthough it stands inside the scene" in text
+    assert ai_config.mvp().overlays.version == 3          # owner, 2026-11-27: on-set logos and text are marks too; every earlier scan (version 2) is made again

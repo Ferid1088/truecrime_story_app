@@ -362,7 +362,7 @@ def test_reordering_moves_the_slots_with_the_order_and_voids_what_it_changes(wor
 
 
 def test_the_calendar_resolver_keeps_the_rules(world):
-    cfg = CFG.intelligence.scheduling
+    cfg = CFG.intelligence.scheduling.model_copy(update={"film_weekdays": [], "shorts_with_film": False})          # the general rules, without the fixed film weekdays
     start = date(2031, 1, 6)
     items = [{"destination": "youtube/film", "asset": "film", "date_offset_days": 0, "local_time": "03:00", "reason": "r"},
              *({"destination": "youtube/short", "asset": k, "date_offset_days": 0, "local_time": "25:99", "reason": "r"} for k in ("C1", "C2", "C3"))]
@@ -812,3 +812,39 @@ def test_proofreading_for_a_language_that_is_not_configured_is_refused_before_an
     monkeypatch.setattr("app.publishing.intelligence.agents.get_generation_provider", lambda: model)
     answer = client.post(f"/api/cases/{world.case.id}/publishing/fa/proofread")                      # the fixture switched proofreading off
     assert answer.status_code == 409 and model.calls == []
+
+
+def test_a_story_read_from_a_review_without_act_markers_is_taken_from_the_final_that_has_them(db_session):
+    from app.db.models import StoryPlan
+    from app.publishing.intelligence.inputs import _with_act_markers
+    from tests.factories import _mk_case, make_story_version
+
+    case = _mk_case(db_session)
+    plan = StoryPlan(case_id=case.id, language="en", target_minutes=30.0)
+    db_session.add(plan)
+    db_session.commit()
+    final = make_story_version(db_session, case, kind="final", story_plan_id=plan.id)
+    final.story_text = "[[ACT:act1]]\n\nOne.\n\n[[ACT:act2]]\n\nTwo."
+    review = make_story_version(db_session, case, kind="review", version=2, story_plan_id=plan.id)
+    review.story_text = "One.\n\nTwo."
+    db_session.commit()
+    assert _with_act_markers(db_session, review).id == final.id           # the review has no markers: the final of its plan is read
+    assert _with_act_markers(db_session, final).id == final.id            # a version that has them is read as it is
+    german = make_story_version(db_session, case, kind="review", language="de", version=3, story_plan_id=plan.id)
+    assert _with_act_markers(db_session, german).id == german.id          # no final in its language: unchanged
+
+
+def test_films_go_on_tuesday_and_friday_by_turns_and_the_shorts_come_with_the_film_or_after_it():
+    weekdays = CFG.intelligence.scheduling.model_copy(update={"film_weekdays": [1, 4], "shorts_with_film": True})
+    tuesday, friday = date(2031, 1, 7), date(2031, 1, 10)
+    assert tuesday.weekday() == 1 and friday.weekday() == 4
+    assert SCH.next_film_day(date(2031, 1, 6), [1, 4], {}) == tuesday                                          # nothing planned: the first Tuesday or Friday from the start
+    assert SCH.next_film_day(date(2031, 1, 6), [1, 4], {"youtube": [tuesday]}) == friday                       # the last film is on Tuesday: the next one on Friday
+    assert SCH.next_film_day(date(2031, 1, 6), [1, 4], {"youtube": [friday]}) == date(2031, 1, 14)              # the last film is on Friday: the next one on the Tuesday after
+    items = [{"destination": "youtube/film", "asset": "film", "date_offset_days": 0, "local_time": "20:00", "reason": "r"},
+             *({"destination": "youtube/short", "asset": k, "date_offset_days": 0, "local_time": "12:00", "reason": "r"} for k in ("C1", "C2"))]
+    slots = SCH.resolve(items, plan_start=date(2031, 1, 6), fallback_time="20:30", settings=weekdays, config=CFG, order={"youtube": ["C1", "C2"]},
+                        destinations={"youtube/film": ["film"], "youtube/short": ["C1", "C2"]}, existing_films={"youtube": [tuesday]})
+    by = {(s.destination, s.asset): s for s in slots}
+    film, first, second = by[("youtube/film", "film")], by[("youtube/short", "C1")], by[("youtube/short", "C2")]
+    assert film.day == friday and (first.day, first.local_time) == (friday, "20:00") and second.day > friday          # a Short may share the film's day, at the film's time, never before it

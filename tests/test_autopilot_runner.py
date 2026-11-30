@@ -291,7 +291,13 @@ def test_the_run_completes_with_a_dry_run_queue_and_sends_nothing(db_session, ru
     assert any(n["kind"] == "confirm_titles" and not n["blocking"] for n in S.needs(run))
 
 
-def test_a_film_with_no_approved_avatar_is_kept_out_of_the_publish_queue(db_session, run, case):
+@pytest.fixture
+def host_on(monkeypatch):
+    monkeypatch.setattr(ai_config.avatar, "enabled", True)
+    monkeypatch.setattr(ai_config.host, "enabled", True)
+
+
+def test_a_film_with_no_approved_avatar_is_kept_out_of_the_publish_queue(db_session, run, case, host_on):
     """A3: the autopilot never queues a film for publish without an approved avatar look for
     its language; it only ever asks the owner to approve one, and the other language is
     unaffected."""
@@ -332,7 +338,7 @@ def test_a_film_with_no_approved_avatar_is_kept_out_of_the_publish_queue(db_sess
     assert need["language"] == "en" and need["blocking"] is True
 
 
-def test_a_film_without_a_chosen_outfit_asks_for_one_and_is_kept_out(db_session, run, case):
+def test_a_film_without_a_chosen_outfit_asks_for_one_and_is_kept_out(db_session, run, case, host_on, monkeypatch):
     """O2: the final version needs an outfit chosen for its language — a film whose language
     has none is kept out of the publish queue and gets a 'choose outfit' need; the other
     language is unaffected."""
@@ -343,6 +349,7 @@ def test_a_film_without_a_chosen_outfit_asks_for_one_and_is_kept_out(db_session,
     from app.db.models import ProductionScript
     from app.documentary import outfits as OF
 
+    monkeypatch.setattr(OF, "choose_random", lambda db, case_id, language: None)       # the library has no outfit to pick
     ports = FakePorts()
     passes(db_session, run, ports)
     approve_english(db_session, run)
@@ -377,9 +384,9 @@ def test_a_film_without_a_chosen_outfit_asks_for_one_and_is_kept_out(db_session,
                    for n in S.needs(run))
 
 
-def test_a_film_with_a_youtube_clip_pending_review_asks_the_owner(db_session, run, case):
-    """V5: a YouTube clip whose rights still say editorial_review_required is never a silent
-    skip — the film waits and a blocking 'review the clips' need names the assets."""
+def test_a_film_with_a_youtube_clip_pending_review_is_queued_without_asking_the_owner(db_session, run, case, monkeypatch):
+    """Owner decision 2026-11-25: the YouTube clips of a film need no review of the owner, now or later."""
+    monkeypatch.setattr(ai_config.avatar, "enabled", False)
     import json as J
 
     from factories import make_story_version
@@ -415,11 +422,9 @@ def test_a_film_with_a_youtube_clip_pending_review_asks_the_owner(db_session, ru
         row.status = "done"
     db_session.commit()
     passes(db_session, run, ports)
-    need = next(n for n in S.needs(run) if n["kind"] == "review_youtube_clips")
-    assert need["language"] == "en" and need["blocking"] is True
-    assert "VIS_YT1" in need["message"]
+    assert not any(n["kind"] == "review_youtube_clips" for n in S.needs(run))
     rows = db_session.query(PublishRequest).filter_by(run_id=run.id).all()
-    assert "en" not in {r.language for r in rows if r.kind == "film"}
+    assert "en" in {r.language for r in rows if r.kind == "film"}
 
 
 def test_the_case_budget_stops_the_run_before_any_paid_call(db_session, run, case):
@@ -509,7 +514,19 @@ def test_a_text_the_owner_gets_approved_lets_the_autopilot_go_on_to_the_film_and
     assert ports.calls.count("texts") == 3             # one as soon as English was approved (the stories of every other language are written then), one more when all the languages join the run
 
 
-def test_the_other_languages_start_only_after_the_english_film_is_finished_and_approved(db_session, run):
+def test_no_finished_long_film_needs_an_owner_review(db_session, run):
+    assert ai_config.autopilot_settings().owner_approval_languages == []
+    ports = FakePorts()
+    passes(db_session, run, ports)
+    db_session.get(DocumentaryJob, S.film_job_ids(run)["en"]).status = "completed"
+    db_session.commit()
+    passes(db_session, run, ports)
+    assert not any(n["kind"] == "film_review" and n["language"] == "en" for n in S.needs(run))
+    assert (S.step_detail(run, "films") or "").startswith("1 of 1 films finished")
+
+
+def test_the_other_languages_start_only_after_the_english_film_is_finished_and_approved(db_session, run, monkeypatch):
+    monkeypatch.setattr(ai_config.autopilot_settings(), "owner_approval_languages", ["en", "fa"])       # the switch for an owner who wants to review the English film
     ports = FakePorts()
     passes(db_session, run, ports)
     assert set(S.film_job_ids(run)) == {"en"}
@@ -701,3 +718,57 @@ def test_a_run_whose_texts_were_finished_earlier_still_gets_the_other_languages_
     db_session.commit()
     passes(db_session, run, ports, n=2)
     assert ports.calls.count("texts") >= before and S.recall(run, "texts", "other_stories_started", False)
+
+
+def test_a_film_needs_no_avatar_when_the_avatar_is_switched_off(db_session, run, case, monkeypatch):
+    """The avatar is off in the config: no film has a host, so none is kept out of the publish queue for lacking one."""
+    import json as J
+
+    from factories import make_story_version
+
+    from app.db.models import ProductionScript
+
+    monkeypatch.setattr(ai_config.avatar, "enabled", False)
+    ports = FakePorts()
+    passes(db_session, run, ports)
+    approve_english(db_session, run)
+    passes(db_session, run, ports)
+    finish_films(db_session, run)
+    sv = make_story_version(db_session, case, language="en")
+    draft = ProductionScript(case_id=case.id, story_version_id=sv.id, language="en", mode="full", status="composed", duration_seconds=600.0, script_json=J.dumps({"avatar_used": False}))
+    db_session.add(draft)
+    db_session.commit()
+    for lang, job_id in S.film_job_ids(run).items():
+        db_session.add(Video(case_id=case.id, job_id=job_id, language=lang, state="rendered", file_path=f"data/{lang}.mp4", production_script_id=draft.id if lang == "en" else None))
+    db_session.commit()
+    passes(db_session, run, ports)
+    assert not any(n["kind"] in ("approve_avatar", "choose_outfit") for n in S.needs(run))
+
+
+def test_a_short_that_waits_for_its_voice_approval_is_a_blocking_need_of_the_run(db_session, run, case):
+    ports = FakePorts()
+    passes(db_session, run, ports)
+    approve_english(db_session, run)
+    passes(db_session, run, ports)
+    finish_films(db_session, run)
+    passes(db_session, run, ports)
+    rows = db_session.query(ShortProductionJob).filter_by(case_id=case.id).all()
+    assert rows
+    for row in rows:
+        row.status = "awaiting_voice"
+        row.language = "en"
+    db_session.commit()
+    passes(db_session, run, ports)
+    need = next(n for n in S.needs(run) if n["kind"] == "approve_short_voices")
+    assert need["language"] == "en" and need["blocking"] is True and f"{len(rows)} en Shorts" in need["message"]
+
+
+def test_a_case_the_owner_archived_shows_no_waiting_task_in_the_monitor(db_session, run, case):
+    from app.lifecycle import case_archive
+    from app.orchestration.api import _run
+
+    S.add_need(run, "films:fa:film_review", "film_review", "Review and approve the fa film", language="fa")
+    db_session.commit()
+    assert [n["kind"] for n in _run(db_session, run)["needs_you"]] == ["film_review"]
+    case_archive.archive(db_session, case)
+    assert _run(db_session, run)["needs_you"] == []

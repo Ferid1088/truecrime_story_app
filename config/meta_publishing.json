@@ -156,6 +156,36 @@
         "ig_account_id": "17841466157044582",
         "username": "fall.spur",
         "brand": "Fallspur"
+      },
+      "es": {
+        "ig_account_id": "17841431226692428",
+        "username": "traslapista_es",
+        "brand": "Tras la Pista"
+      },
+      "tr": {
+        "ig_account_id": "17841416979919467",
+        "username": "gizliizler_tr",
+        "brand": "Gizli İzler"
+      },
+      "fr": {
+        "ig_account_id": "17841475882060733",
+        "username": "pistescachees_fr",
+        "brand": "Pistes Cachées"
+      },
+      "it": {
+        "ig_account_id": "17841468911614549",
+        "username": "tracce_nascoste_it",
+        "brand": "Tracce Nascoste"
+      },
+      "pt": {
+        "ig_account_id": "17841453817654140",
+        "username": "pistasocultas_br",
+        "brand": "Pistas Ocultas"
+      },
+      "ar": {
+        "ig_account_id": "17841468521777363",
+        "username": "atharkhafi_ar",
+        "brand": "أثر خفي"
       }
     },
     "connection_permissions": [
@@ -210,6 +240,36 @@
         "page_id": "1403440062859312",
         "brand": "Fallspur",
         "linked_instagram_id": "17841466157044582"
+      },
+      "es": {
+        "page_id": "1477145145482321",
+        "brand": "Tras la Pista",
+        "linked_instagram_id": "17841431226692428"
+      },
+      "tr": {
+        "page_id": "1459751813891517",
+        "brand": "Gizli İzler",
+        "linked_instagram_id": "17841416979919467"
+      },
+      "fr": {
+        "page_id": "1557881880736285",
+        "brand": "Pistes Cachées",
+        "linked_instagram_id": "17841475882060733"
+      },
+      "it": {
+        "page_id": "1402080462997934",
+        "brand": "Tracce Nascoste",
+        "linked_instagram_id": "17841468911614549"
+      },
+      "pt": {
+        "page_id": "1513277728525587",
+        "brand": "Pistas Ocultas",
+        "linked_instagram_id": "17841453817654140"
+      },
+      "ar": {
+        "page_id": "1393916793811798",
+        "brand": "أثر خفي",
+        "linked_instagram_id": "17841468521777363"
       }
     },
     "app_id": "1441358334321247",

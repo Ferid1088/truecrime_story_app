@@ -20,12 +20,17 @@ WHAT TO MARK (each as a box)
 - credit_line: a source or photographer credit printed on the image.
 - other: only a sticker, stamp, badge or overlay that carries a logo, an emblem, a symbol or text and fits none of
   the kinds above.
+BROADCAST SETS (OWNER RULE): in footage of a news or TV broadcast, every logo, channel name, headline, "BREAKING NEWS" board or
+sign that is part of the studio or the screens behind the presenters is a mark too (kind logo, channel_name or caption), even
+though it stands inside the scene: it is another channel's branding, and the film may not show it. Box each one, so the picture
+can be cut free of them or, when that cannot be done, left out of the film.
+
 Do NOT mark the layout of the picture itself: a white or coloured divider or separator between two or more photos
 of a collage or split screen, the gap between portraits, a picture frame or passe-partout, a vignette, a plain
 coloured or white background, a shadow. Only a logo, a watermark or text laid over the picture is a mark: if nothing
 of that kind is on it, return "clean": true.
 Do NOT mark blurs, pixelation or boxes that hide a face or a number plate (the footage's own protection of
-people), the blurred or mirrored fill at the sides of a tall video, or text that belongs to the scene itself: a street sign, a car's licence plate, a badge on a uniform,
+people), the blurred or mirrored fill at the sides of a tall video, or text that belongs to the scene itself (not a broadcast set, see above): a street sign, a car's licence plate, a badge on a uniform,
 a shop front, a document held in the scene, a name on a building.
 
 BOXES
