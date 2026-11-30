@@ -19,6 +19,7 @@ from app.db.models import (
     Source,
     SourceChunk,
     StoryVersion,
+    VideoSource,
 )
 from app.lifecycle import case_archive
 from app.lifecycle.api import resolution_dict
@@ -229,6 +230,10 @@ def delete_source(case_id: int, source_id: int, db: Session = Depends(get_db)):
     )
     if not source:
         raise HTTPException(status_code=404, detail="Source not found")
+    for video in db.query(VideoSource).filter(VideoSource.source_id == source_id):
+        video.source_id = None
+        video.transcript_status = "skipped"
+        video.skip_reason = "source_removed"
     db.delete(source)
     db.commit()
     return {"deleted": source_id}

@@ -1347,6 +1347,35 @@ def test_borderline_video_is_decided_by_the_relevance_check(db_session, monkeypa
     assert rows["badbadbadba"].skip_reason == "not_relevant: different case"
 
 
+def test_deleting_a_source_detaches_and_skips_its_video(db_session):
+    """Deleting case 447's wrong video source failed with a foreign key error (HTTP 500)."""
+    from app.api.cases import delete_source
+    from app.db.models import Source
+
+    case = _mk_case(db_session)
+    source = Source(case_id=case.id, title="t", url="https://www.youtube.com/watch?v=x",
+                    source_type="youtube_video")
+    db_session.add(source)
+    db_session.commit()
+    video = _mk_video(db_session, case, source_id=source.id)
+
+    assert delete_source(case.id, source.id, db_session) == {"deleted": source.id}
+    db_session.refresh(video)
+    assert (video.source_id, video.transcript_status, video.skip_reason) == (
+        None, "skipped", "source_removed")
+
+
+def test_unscored_video_from_the_youtube_api_goes_through_the_relevance_check(db_session, monkeypatch):
+    """Case 447 processed three videos about other cases because a candidate with no
+    relevance score bypassed the gate."""
+    stats, rows = _run_research(
+        db_session, monkeypatch, [_cand("otherother1", None), _cand("sameaasamea", None)],
+        verdicts={"otherother1": (False, "different case"), "sameaasamea": (True, "about it")})
+    assert rows["otherother1"].skip_reason == "not_relevant: different case"
+    assert rows["sameaasamea"].transcript_status == "processed"
+    assert stats["videos_skipped"] == 1
+
+
 def test_a_skipped_video_is_reconsidered_when_the_relevance_gate_allows_it(db_session, monkeypatch):
     import app.services.video_research as vr
     from app.db.models import ResearchJob, VideoSource

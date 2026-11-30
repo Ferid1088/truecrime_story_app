@@ -80,15 +80,16 @@ def _log_skipped_video(db: Session, case: Case, candidate: dict, reason: str) ->
 
 async def relevant_candidates(db: Session, case: Case, ranked: list[dict]) -> tuple[list[dict], int]:
     """The relevance gate: a score at or above `accept_from` passes, below
-    `unrelated_below` is clearly unrelated, and the band in between is decided
-    by a cheap model reading title, channel and description. Returns the
+    `unrelated_below` is clearly unrelated, and the band in between, like a
+    candidate with no score at all (the YouTube API path), is decided by a
+    cheap model reading title, channel and description. Returns the
     relevant candidates in rank order and the number skipped (each logged
     with its reason)."""
     from app.agents.video_relevance import VideoRelevanceChecker
 
     gate = ai_config.youtube_research.relevance
-    borderline = [c for c in ranked if c.get("relevance") is not None
-                  and gate.unrelated_below <= c["relevance"] < gate.accept_from]
+    borderline = [c for c in ranked if c.get("relevance") is None
+                  or gate.unrelated_below <= c["relevance"] < gate.accept_from]
     verdicts = (await VideoRelevanceChecker().check(db, case.id, case.canonical_title, borderline)
                 if borderline else {})
     kept: list[dict] = []
