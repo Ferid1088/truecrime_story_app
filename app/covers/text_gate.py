@@ -25,6 +25,10 @@ class TextError(ValueError):
     pass
 
 
+class TextLocked(TextError):
+    """The film's title is published: it changes only through an explicit title revision (`revise=True`)."""
+
+
 def required(language: str) -> bool:
     return language in ai_config.covers_settings().text_review_languages
 
@@ -92,9 +96,9 @@ def guard_cover(db: Session, case: Case, language: str) -> None:
         raise C.CoverError(str(exc)) from exc
 
 
-def edit(db: Session, case: Case, language: str, kind: str, key: str, text: str) -> dict:
+def edit(db: Session, case: Case, language: str, kind: str, key: str, text: str, *, revise: bool = False) -> dict:
     """The owner's correction of one text. A cover text becomes a newer proposal (source owner, kept by every later run); a Short's title is written into its clip; the film's title goes through the
-    film's identity (refused for a film that is already published: that needs an explicit title revision)."""
+    film's identity (refused with `TextLocked` for a film that is already published unless `revise` asks for the explicit title revision)."""
     text = " ".join(text.split())
     if not text:
         raise TextError("a text cannot be empty")
@@ -117,9 +121,9 @@ def edit(db: Session, case: Case, language: str, kind: str, key: str, text: str)
         from app.identity.titles import TitleLocked, sync_identity
 
         try:
-            sync_identity(db, case, language, title=text)
+            sync_identity(db, case, language, title=text, revise=revise)
         except TitleLocked as exc:
-            raise TextError(str(exc)) from exc
+            raise TextLocked(str(exc)) from exc
     else:
         raise TextError(f"unknown text kind {kind}")
     db.commit()
@@ -148,13 +152,13 @@ def withdraw(db: Session, case: Case, language: str) -> dict:
     return status(db, case, language)
 
 
-async def edit_checked(db: Session, case: Case, language: str, kind: str, key: str, text: str, gen) -> dict:
+async def edit_checked(db: Session, case: Case, language: str, kind: str, key: str, text: str, gen, *, revise: bool = False) -> dict:
     """The owner's correction, which has to keep the owner's own rule too: a text that is not about the erotic, sexual or betrayal side of the case is refused with the reason."""
     text = " ".join(text.split())
     verdict = (await TH.judge(db, case, language, gen, [{"id": f"{kind}:{key}", "kind": kind, "text": text}]))[f"{kind}:{key}"] if text else None
     if verdict is not None and not verdict["ok"]:
         raise TextError(f"This text is not about the erotic, sexual or betrayal side of the case: {verdict['why']}")
-    return edit(db, case, language, kind, key, text)
+    return edit(db, case, language, kind, key, text, revise=revise)
 
 
 def _limits(kind: str) -> dict:
@@ -165,13 +169,14 @@ def _limits(kind: str) -> dict:
 
 
 async def enforce(db: Session, case: Case, language: str, gen) -> dict:
-    """Judges every text of the language and writes each refused one again (`theme_gate.attempts` tries, each judged); what still fails stays withheld and is reported."""
+    """Judges every text of the language and writes each refused one again (`theme_gate.attempts` tries, each judged); what still fails stays withheld and is reported. The new title of a film that is
+    already published is not written: it is reported under `locked` with the text that passed the judge, for the owner to revise explicitly."""
     texts = _identified(items(db, case, language))
     verdicts = await TH.judge(db, case, language, gen, [t for t in texts if t["text"].strip()])
     refused = [t for t in texts if t["id"] in verdicts and not verdicts[t["id"]]["ok"]]
     empty = [t for t in texts if not t["text"].strip()]
     attempts = ai_config.covers_settings().theme_gate.attempts
-    failed, fixed = [t["label"] for t in empty], []
+    failed, fixed, locked = [t["label"] for t in empty], [], []
     for item in refused:
         reason, done = verdicts[item["id"]]["why"], False
         for _ in range(attempts):
@@ -182,11 +187,14 @@ async def enforce(db: Session, case: Case, language: str, gen) -> dict:
                 continue
             verdict = (await TH.judge(db, case, language, gen, [{"id": item["id"], "kind": item["kind"], "text": candidate}]))[item["id"]]
             if verdict["ok"]:
-                edit(db, case, language, item["kind"], item["key"], candidate)
-                fixed.append(item["label"])
+                try:
+                    edit(db, case, language, item["kind"], item["key"], candidate)
+                    fixed.append(item["label"])
+                except TextLocked:
+                    locked.append({"label": item["label"], "kind": item["kind"], "key": item["key"], "old": item["text"], "proposed": candidate})
                 done = True
                 break
             reason = verdict["why"]
         if not done:
             failed.append(item["label"])
-    return {"language": language, "judged": len(texts) - len(empty), "refused": len(refused), "rewritten": fixed, "failed": failed}
+    return {"language": language, "judged": len(texts) - len(empty), "refused": len(refused), "rewritten": fixed, "locked": locked, "failed": failed}

@@ -148,3 +148,36 @@ def test_the_owners_direction_for_a_case_goes_to_the_judge_and_the_writer(db_ses
 def test_no_case_is_taken_out_of_the_theme_rule():
     """Owner decision 2026-12-01: the rule holds for every case (443, 444 and 445 were exempt before)."""
     assert ai_config.covers_settings().theme_gate.exempt_case_ids == []
+
+
+def _publish_the_film_title(db, case, language="fa"):
+    from app.identity.titles import get_identity
+
+    ident = get_identity(db, case.id, language)
+    ident.published = True
+    ident.published_title = ident.editorial_title
+    db.commit()
+
+
+def test_the_new_title_of_a_published_film_is_reported_not_written_and_the_other_texts_go_on(db_session, review, models):  # noqa: F811
+    """Case 445's film title is published: enforce crashed on it (HTTP 500) and no other text was judged."""
+    first = TG.items(db_session, review, "fa")
+    _publish_the_film_title(db_session, review)
+    models.refuse = {first[0]["text"], first[3]["text"]}
+    models.rewrites = ["عنوان تازه درباره خیانت پنهان و هوس ممنوع", "متن تازه جلد درباره خیانت پنهان و هوس ممنوع در خانه"]
+    result = asyncio.run(TG.enforce(db_session, review, "fa", object()))
+    assert result["locked"] == [{"label": "Film title", "kind": "film_title", "key": "film", "old": first[0]["text"], "proposed": "عنوان تازه درباره خیانت پنهان و هوس ممنوع"}]
+    assert result["rewritten"] == ["Short 1 cover text"] and result["failed"] == []
+    from app.identity.titles import get_identity
+    assert get_identity(db_session, review.id, "fa").editorial_title == first[0]["text"]          # the published title is untouched
+
+
+def test_a_published_title_changes_only_with_the_explicit_revision(db_session, review, models):  # noqa: F811
+    from app.identity.titles import get_identity
+
+    _publish_the_film_title(db_session, review)
+    with pytest.raises(TG.TextLocked):
+        asyncio.run(TG.edit_checked(db_session, review, "fa", "film_title", "film", "عنوان تازه درباره خیانت", object()))
+    asyncio.run(TG.edit_checked(db_session, review, "fa", "film_title", "film", "عنوان تازه درباره خیانت", object(), revise=True))
+    ident = get_identity(db_session, review.id, "fa")
+    assert ident.editorial_title == "عنوان تازه درباره خیانت" and ident.title_version == 2

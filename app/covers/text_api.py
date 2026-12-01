@@ -17,6 +17,7 @@ router = APIRouter(tags=["cover-texts"])
 
 class TextIn(BaseModel):
     text: str
+    revise_published: bool = False          # the explicit title revision of a film that is already published
 
 
 class ReleaseIn(BaseModel):
@@ -44,7 +45,7 @@ def texts(case_id: int, language: str, db: Session = Depends(get_db)):
 @router.put("/api/cases/{case_id}/texts/{language}/{kind}/{key}")
 async def correct(case_id: int, language: str, kind: str, key: str, body: TextIn, db: Session = Depends(get_db)):
     try:
-        return await TG.edit_checked(db, _case(db, case_id), language, kind, key, body.text, _gen())
+        return await TG.edit_checked(db, _case(db, case_id), language, kind, key, body.text, _gen(), revise=body.revise_published)
     except (TG.TextError, TH.ThemeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
