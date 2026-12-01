@@ -3,7 +3,7 @@ import { test, expect } from "./test-base";
 import { mockApi } from "./fixtures";
 
 const ok = (body: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
-const item = (kind: string, key: string, label: string, text: string, theme = "ok", withheld: string | null = null) => ({ kind, key, label, text, id: `${kind}:${key}`, theme, withheld });
+const item = (kind: string, key: string, label: string, text: string, theme = "ok", withheld: string | null = null, proposed: string | null = null) => ({ kind, key, label, text, id: `${kind}:${key}`, theme, withheld, proposed });
 
 const CASES = [
   { id: 2, title: "Murder of Allison Feldman", status: "published", review: "waiting" },
@@ -84,4 +84,16 @@ test("the progress and the proposed film titles of the other languages are shown
   await expect(page.getByText("The other languages are written.")).toBeVisible();
   await expect(page.getByText("DE: War es Gewalt?")).toBeVisible();
   await expect(page.getByRole("button", { name: "Approved", exact: true })).toBeDisabled();                               // nothing to approve again
+});
+
+test("a locked film title shows the writer's suggestion, and Use this takes it", async ({ page }) => {
+  const covers = review().covers;
+  covers[0] = { ...covers[0], title: item("film_title", "film", "Film title", "", "refused", "Gives away the twist.", "آیا خیانت به مرگ منجر شد؟") };
+  const seen = await mockPage(page, { covers });
+  await page.goto("/persian-review");
+  await expect(page.getByText("Suggested:")).toBeVisible();
+  await expect(page.getByText("آیا خیانت به مرگ منجر شد؟")).toBeVisible();
+  await page.getByRole("button", { name: "Use this" }).click();
+  await expect(page.getByLabel("Film title")).toHaveValue("آیا خیانت به مرگ منجر شد؟");
+  await expect.poll(() => seen.edits.length).toBeGreaterThan(0);
 });

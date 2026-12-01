@@ -13,8 +13,9 @@ from app.core.ai_config import ai_config
 from app.covers import compose as C
 from app.covers import proposals as P
 from app.covers import theme_gate as TH
-from app.db.models import Case, CoverProposal, TextApproval
+from app.db.models import AppSetting, Case, CoverProposal, TextApproval
 from app.shortform import clips as SC
+from app.utils import utc_now
 
 
 class TextsNotReleased(Exception):
@@ -53,6 +54,23 @@ def fingerprint(texts: list[dict]) -> str:
     return hashlib.sha256(json.dumps([[t["kind"], t["key"], t["text"]] for t in texts], ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
+def _proposed_key(case_id: int, language: str) -> str:
+    return f"texts:proposed:{case_id}:{language}"
+
+
+def _proposed(db: Session, case_id: int, language: str) -> dict[str, str]:
+    """The texts the writer proposed but could not store (the title of a published film): {text id: proposed text}, shown beside the text until the owner takes or replaces it."""
+    row = db.get(AppSetting, _proposed_key(case_id, language))
+    return json.loads(row.value_json) if row is not None else {}
+
+
+def _keep_proposed(db: Session, case_id: int, language: str, kept: dict[str, str]) -> None:
+    row = db.get(AppSetting, _proposed_key(case_id, language)) or AppSetting(key=_proposed_key(case_id, language))
+    row.value_json, row.updated_at = json.dumps(kept, ensure_ascii=False), utc_now()
+    db.add(row)
+    db.commit()
+
+
 def _identified(texts: list[dict]) -> list[dict]:
     return [{**t, "id": f"{t['kind']}:{t['key']}"} for t in texts]
 
@@ -71,7 +89,8 @@ def shown(db: Session, case: Case, language: str, texts: list[dict]) -> list[dic
             out.append({**t, "text": "", "theme": "refused", "withheld": verdict["why"] or "Not about the erotic, sexual or betrayal side of the case."})
         else:
             out.append({**t, "theme": "ok", "withheld": None})
-    return out
+    proposed = _proposed(db, case.id, language)
+    return [{**item, "proposed": proposed.get(item["id"])} for item in out]
 
 
 def status(db: Session, case: Case, language: str) -> dict:
@@ -126,6 +145,8 @@ def edit(db: Session, case: Case, language: str, kind: str, key: str, text: str,
             raise TextLocked(str(exc)) from exc
     else:
         raise TextError(f"unknown text kind {kind}")
+    if (kept := _proposed(db, case.id, language)).pop(f"{kind}:{key}", None) is not None:          # the owner's own text replaces a proposal
+        _keep_proposed(db, case.id, language, kept)
     db.commit()
     return status(db, case, language)
 
@@ -176,9 +197,9 @@ async def enforce(db: Session, case: Case, language: str, gen) -> dict:
     refused = [t for t in texts if t["id"] in verdicts and not verdicts[t["id"]]["ok"]]
     empty = [t for t in texts if not t["text"].strip()]
     attempts = ai_config.covers_settings().theme_gate.attempts
-    failed, fixed, locked = [t["label"] for t in empty], [], []
-    for item in refused:
-        reason, done = verdicts[item["id"]]["why"], False
+    failed, fixed, locked = [], [], []
+    for item in [*refused, *empty]:                                      # an empty place is written like a refused text
+        reason, done = (verdicts[item["id"]]["why"] if item["id"] in verdicts else "there is no text here yet: write one"), False
         for _ in range(attempts):
             others = [t["text"] for t in items(db, case, language) if t["text"].strip() and t["key"] != item["key"] and t["text"] != item["text"]]
             candidate = await TH.rewrite(db, case, language, gen, item, reason, others, _limits(item["kind"]))
@@ -192,6 +213,7 @@ async def enforce(db: Session, case: Case, language: str, gen) -> dict:
                     fixed.append(item["label"])
                 except TextLocked:
                     locked.append({"label": item["label"], "kind": item["kind"], "key": item["key"], "old": item["text"], "proposed": candidate})
+                    _keep_proposed(db, case.id, language, {**_proposed(db, case.id, language), item["id"]: candidate})
                 done = True
                 break
             reason = verdict["why"]

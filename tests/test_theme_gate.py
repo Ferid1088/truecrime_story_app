@@ -181,3 +181,30 @@ def test_a_published_title_changes_only_with_the_explicit_revision(db_session, r
     asyncio.run(TG.edit_checked(db_session, review, "fa", "film_title", "film", "عنوان تازه درباره خیانت", object(), revise=True))
     ident = get_identity(db_session, review.id, "fa")
     assert ident.editorial_title == "عنوان تازه درباره خیانت" and ident.title_version == 2
+
+
+def test_the_proposal_for_a_locked_title_is_kept_shown_beside_the_text_and_dropped_when_the_owner_writes_his_own(db_session, review, models):  # noqa: F811
+    first = TG.items(db_session, review, "fa")
+    _publish_the_film_title(db_session, review)
+    models.refuse = {first[0]["text"]}
+    models.rewrites = ["عنوان پیشنهادی درباره خیانت پنهان و هوس ممنوع"]
+    asyncio.run(TG.enforce(db_session, review, "fa", object()))
+    film = next(t for t in TG.status(db_session, review, "fa")["items"] if t["id"] == "film_title:film")
+    assert film["proposed"] == "عنوان پیشنهادی درباره خیانت پنهان و هوس ممنوع" and film["theme"] == "refused"
+    asyncio.run(TG.edit_checked(db_session, review, "fa", "film_title", "film", "عنوان خود مالک درباره خیانت", object(), revise=True))
+    assert next(t for t in TG.status(db_session, review, "fa")["items"] if t["id"] == "film_title:film")["proposed"] is None
+
+
+def test_an_empty_text_is_written_by_enforce_like_a_refused_one(db_session, review, models):  # noqa: F811
+    from app.db.models import ShortClip
+
+    clip = db_session.query(ShortClip).filter_by(case_id=review.id, language="fa", clip_key="C3").first()
+    script = json.loads(clip.script_json)
+    script["package"]["title"] = ""
+    clip.script_json = json.dumps(script)
+    db_session.commit()
+    assert next(t for t in TG.items(db_session, review, "fa") if t["kind"] == "short_title" and t["key"] == "C3")["text"] == ""
+    models.rewrites = ["عنوان تازه کوتاه درباره خیانت پنهان"]
+    result = asyncio.run(TG.enforce(db_session, review, "fa", object()))
+    assert result["rewritten"] == ["Short 3 title"] and result["failed"] == []
+    assert next(t for t in TG.items(db_session, review, "fa") if t["kind"] == "short_title" and t["key"] == "C3")["text"] == "عنوان تازه کوتاه درباره خیانت پنهان"

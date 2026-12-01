@@ -1546,7 +1546,7 @@ export type CoverShapes = {
   platforms: { destination: string; takes: string; candidate_shape: CoverShapeKey | null; uploaded_now: string; preview_only: CoverShapeKey[] }[];
   hook: { title: string | null; status: string | null; confidence: number | null; reason: string | null }; plate: { available: boolean; outfit: string | null; problem: string | null };
 };
-export type TextReviewItem = { kind: "film_title" | "cover_text" | "short_title"; key: string; label: string; text: string; id: string; theme: "ok" | "refused" | "unjudged" | "empty"; withheld: string | null };
+export type TextReviewItem = { kind: "film_title" | "cover_text" | "short_title"; key: string; label: string; text: string; id: string; theme: "ok" | "refused" | "unjudged" | "empty"; withheld: string | null; proposed?: string | null };
 export type TextEnforceResult = { language: string; judged: number; refused: number; rewritten: string[]; failed: string[]; state: TextReviewState };
 export type TextReviewState = { language: string; required: boolean; released: boolean; changed_since_release: boolean; released_by: string | null; released_at: string | null; items: TextReviewItem[] };
 export const textReviewApi = {

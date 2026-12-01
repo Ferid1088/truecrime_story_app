@@ -175,10 +175,10 @@ function TextField({ caseId, item, label, onSaved, onFailed }: { caseId: number;
   const [value, setValue] = useState(item?.text ?? "");
   const [locked, setLocked] = useState(false);
   if (item === null) return <p className="text-sm text-muted-foreground">{label}: there is no text for this place yet.</p>;
-  const save = async (revise: boolean) => {
-    if (value.trim() === "" || value === item.text) return;
+  const save = async (revise: boolean, text = value) => {
+    if (text.trim() === "" || text === item.text) return;
     try {
-      await textReviewApi.edit(caseId, "fa", item.kind, item.key, value, revise);
+      await textReviewApi.edit(caseId, "fa", item.kind, item.key, text, revise);
       setLocked(false);
       onSaved(`${label} saved.`);
     } catch (e) {
@@ -193,6 +193,12 @@ function TextField({ caseId, item, label, onSaved, onFailed }: { caseId: number;
         {item.theme === "ok" ? <Badge variant="success">On theme</Badge> : <Badge variant="warning">{item.theme === "refused" ? "Refused" : item.theme === "empty" ? "Empty" : "Not checked"}</Badge>}
       </div>
       <Textarea dir="rtl" lang="fa" rows={2} value={value} onChange={(e) => setValue(e.target.value)} onBlur={() => void save(false)} className="text-right text-base leading-relaxed" aria-label={label} />
+      {item.proposed && item.proposed !== value && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Suggested: <span dir="rtl" lang="fa" className="text-foreground">{item.proposed}</span>{" "}
+          <button type="button" className="underline" onClick={() => { setValue(item.proposed ?? ""); void save(false, item.proposed ?? ""); }}>Use this</button>
+        </p>
+      )}
       {item.theme !== "ok" && item.withheld && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">Withheld: {item.withheld}</p>}
       {locked && (
         <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
