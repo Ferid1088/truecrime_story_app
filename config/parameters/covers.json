@@ -390,14 +390,29 @@
           },
           "with_photo": {
             "victim": {
-              "face_width": 0.195,
-              "face_x": 0.58,
-              "face_y": 0.545
+              "width": 0.78,
+              "face_x": 0.46,
+              "face_y": 0.325
             },
             "host": {
-              "face_width": 0.1692,
-              "face_x": 0.263,
-              "face_y": 0.5607
+              "face_width": 0.17,
+              "face_x": 0.87,
+              "face_y": 0.6
+            },
+            "logo": {
+              "x": 0.5,
+              "y": 0.03,
+              "height": 0.06
+            },
+            "title": {
+              "x": 0.5,
+              "y": 0.685,
+              "width": 0.9,
+              "max_height": 0.16
+            },
+            "banner": {
+              "x": 0.55,
+              "y": 0.85
             }
           }
         },
@@ -441,14 +456,28 @@
           },
           "with_photo": {
             "victim": {
-              "face_width": 0.2015,
-              "face_x": 0.64,
-              "face_y": 0.56
+              "width": 0.6,
+              "face_x": 0.34,
+              "face_y": 0.55
             },
             "host": {
-              "face_width": 0.1598,
-              "face_x": 0.252,
-              "face_y": 0.562
+              "face_width": 0.16,
+              "face_x": 0.8,
+              "face_y": 0.62
+            },
+            "logo": {
+              "x": 0.9,
+              "y": 0.015,
+              "height": 0.08
+            },
+            "title": {
+              "x": 0.45,
+              "y": 0.05,
+              "width": 0.74
+            },
+            "banner": {
+              "x": 0.7,
+              "y": 0.885
             }
           }
         },
@@ -492,14 +521,28 @@
           },
           "with_photo": {
             "victim": {
-              "face_width": 0.2015,
-              "face_x": 0.64,
-              "face_y": 0.57
+              "width": 0.58,
+              "face_x": 0.34,
+              "face_y": 0.55
             },
             "host": {
-              "face_width": 0.101,
-              "face_x": 0.1532,
-              "face_y": 0.6622
+              "face_width": 0.1,
+              "face_x": 0.82,
+              "face_y": 0.62
+            },
+            "logo": {
+              "x": 0.9,
+              "y": 0.015,
+              "height": 0.1
+            },
+            "title": {
+              "x": 0.45,
+              "y": 0.05,
+              "width": 0.66
+            },
+            "banner": {
+              "x": 0.7,
+              "y": 0.865
             }
           }
         },
@@ -543,7 +586,7 @@
           },
           "with_photo": {
             "victim": {
-              "face_width": 0.195,
+              "width": 0.4129,
               "face_x": 0.73,
               "face_y": 0.4
             },

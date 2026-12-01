@@ -253,23 +253,17 @@ def _face_crop(rgb: Image.Image, width: int, height: int) -> tuple[float, float,
     return left, top, left + crop_w, top + crop_h
 
 
-def photo_face_share(path: Path) -> float:
-    """How wide the face is on the finished photo, as a share of the photo's width (a photograph with no face found counts as a face a third as wide)."""
-    with Image.open(path) as source:
-        rgb = source.convert("RGB")
-    box, face = _face_crop(rgb, 1000, round(1000 * PHOTO_RATIO)), AV.face_of(rgb)
-    return 1 / 3 if box is None or face is None else face[2] / (box[2] - box[0])
-
-
-def _with_photo(lay: dict, photo: Path, size: tuple[int, int]) -> dict:
-    """The layout of a cover that shows the person's photograph: the photo and the host swap places and sizes. The person's face is where the host's face is without a photo, and as wide as
-    `with_photo.victim` says; the host stands where the photo stood, with `with_photo.host`'s face width. The photo's own size follows from its face (a photograph is cut around the face)."""
+def _with_photo(lay: dict, size: tuple[int, int]) -> dict:
+    """The layout of a cover that shows the person's photograph: the person is the larger of the two, so the photo takes `with_photo.victim` (its width and where its face stands) and the host the smaller place
+    `with_photo.host`. A shape may also move its title, logo and banner (`with_photo.title` and so on) to make room for a larger photograph."""
     w, h = size
+    swap = lay["with_photo"]
     pad = settings()["subject_photo"]["look"]["shadow_pad"]
-    victim = lay["with_photo"]["victim"]
-    width = victim["face_width"] / photo_face_share(photo)
-    out = {**lay, "host": lay["with_photo"]["host"]}
-    out["photo"] = {"width": width, "x": victim["face_x"] - width * (pad + 0.5), "y": victim["face_y"] - width * (w / h) * (pad + PHOTO_RATIO * PHOTO_FACE_AT)}
+    victim = swap["victim"]
+    out = {**lay, "host": swap["host"]}
+    for part in ("title", "logo", "banner"):
+        out[part] = {**lay[part], **swap.get(part, {})}
+    out["photo"] = {"width": victim["width"], "x": victim["face_x"] - victim["width"] * (pad + 0.5), "y": victim["face_y"] - victim["width"] * (w / h) * (pad + PHOTO_RATIO * PHOTO_FACE_AT)}
     return out
 
 
@@ -331,7 +325,7 @@ def compose_set(language: str, title: str, plate: Path, logo: Path, *, highlight
         lay = _mirrored(cfg["layout"][name]) if rtl and name in FILM_SHAPES else cfg["layout"][name]
         w, h = cfg["formats"][name]
         if photo is not None:
-            lay = _with_photo(lay, photo, (w, h))
+            lay = _with_photo(lay, (w, h))
         canvas, host_alpha = _studio(frame, face, (w, h), lay["host"], lay["veil"], host)
         canvas.alpha_composite(_gradient((w, h), lay["veil"]["top"], lay["veil"]["bottom"], lay["veil"]["top_reach"], lay["veil"]["bottom_reach"], lay["veil"]["edge"], lay["veil"]["edge_reach"]))
         elements: dict[str, list[int]] = {}

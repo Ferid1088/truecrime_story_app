@@ -73,19 +73,20 @@ def test_a_photo_appears_only_when_one_is_given_and_a_cover_text_of_seven_or_nin
             make(assets, title=" ".join(["word"] * count))
 
 
-def test_with_a_photo_the_person_and_the_host_swap_places_and_sizes_in_every_shape(assets):
-    """Owner decision 2026-12-01: the person's photo takes the host's place and size, the host takes the photo's (the person is the larger of the two)."""
+def test_with_a_photo_the_person_is_the_larger_of_the_two_in_every_shape_and_the_layout_may_move_the_words(assets):
+    """Owner decisions 2026-12-01: the person's photo takes the host's place and is as large as the cover allows; the host takes a smaller place; a shape may move its words to make room."""
     for shape in T.FORMATS:
         w, h = T.settings()["formats"][shape]
         lay = T.settings()["layout"][shape]
-        swapped = T._with_photo(lay, assets / "photo.png", (w, h))
+        swapped = T._with_photo(lay, (w, h))
         victim, host = lay["with_photo"]["victim"], lay["with_photo"]["host"]
         pad = T.settings()["subject_photo"]["look"]["shadow_pad"]
-        share = T.photo_face_share(assets / "photo.png")
-        assert swapped["host"] == host and host["face_width"] < victim["face_width"]
-        assert swapped["photo"]["width"] * share == pytest.approx(victim["face_width"])
-        assert swapped["photo"]["x"] + swapped["photo"]["width"] * (pad + 0.5) == pytest.approx(victim["face_x"])          # the person's face is where the host's face was
-        assert swapped["photo"]["y"] + swapped["photo"]["width"] * (w / h) * (pad + T.PHOTO_RATIO * T.PHOTO_FACE_AT) == pytest.approx(victim["face_y"])
+        assert swapped["host"] == host
+        assert swapped["photo"]["width"] == victim["width"] and swapped["photo"]["width"] * 0.4 > host["face_width"]          # the photo is far wider than the host's face
+        assert swapped["photo"]["x"] + victim["width"] * (pad + 0.5) == pytest.approx(victim["face_x"])          # the photo's face is where the layout puts it
+        assert swapped["photo"]["y"] + victim["width"] * (w / h) * (pad + T.PHOTO_RATIO * T.PHOTO_FACE_AT) == pytest.approx(victim["face_y"])
+        for part in ("title", "logo", "banner"):
+            assert swapped[part] == {**lay[part], **lay["with_photo"].get(part, {})}
 
 
 def test_a_right_to_left_film_cover_turns_both_places_of_the_swap_over(assets):
@@ -606,7 +607,7 @@ def test_the_standing_instruction_can_be_switched_off_in_the_config(monkeypatch)
 def test_a_photo_that_covers_the_title_the_banner_or_the_logo_is_reported(assets):
     made = make(assets, photo=assets / "photo.png")["reel"]
     lay = T.settings()["layout"]["reel"]
-    assert not [p for p in made["problems"] if "photo" in p]
+    assert not [p for p in made["problems"] if p.startswith("the photo covers")]          # a large photo may stand above the feed crop's middle part, never on the words
     on_title = {**made["elements"], "photo": [made["elements"]["title"][0] - 20, made["elements"]["title"][1] - 20, 300, 300]}
     assert "the photo covers the title" in T.problems_of(made["image"], on_title, (1080, 1920), lay)
 
