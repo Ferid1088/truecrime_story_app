@@ -6,7 +6,7 @@ OWNER DIRECTION: when "owner_direction" is not empty it replaces THE OWNER'S RUL
 
 Be strict about the theme and the spoiler, and relaxed about everything else. Answer ok = true only when BOTH hold:
 1. the text clearly puts the erotic, sexual or betrayal side of the case in front, in words a viewer understands without knowing the case; where the story documents rape, sexual assault or abuse, naming it counts as that side (a text that hides it behind a vague word does not);
-2. the text does not spoil the story: it does not reveal the outcome (who did it, the verdict, the sentence, how the case ends, the twist or the final answer the film builds towards), and it does not sexualise the victim or eroticise violence.
+2. the text contains no name of a person or of a place of the case (roles, relations, age and beauty only: the beautiful young woman, the 17-year-old girl, the wife, the lover), does not spoil the story: it does not reveal the outcome (who did it, the verdict, the sentence, how the case ends, the twist or the final answer the film builds towards), and it does not sexualise the victim or eroticise violence.
 The story is NOT a limit for the wording. Do not refuse a text because the story does not spell out what it hints at, asks or insinuates: hooks, questions, suggestion, dramatic wording and the theme taken further than the story says are all fine. Refuse for that reason only when the text flatly states as plain fact something the story clearly contradicts (for example names as the killer a person the story says was cleared).
 If the text is on theme and does not spoil, answer true.
 

@@ -154,3 +154,11 @@ def test_the_theme_judge_and_writer_hold_a_text_to_the_spoiler_and_the_theme_onl
     judge, writer = prompt("covers/theme_judge"), prompt("covers/theme_writer")
     assert "does not spoil the story" in judge and "NOT a limit for the wording" in judge and "supported by the story" not in judge
     assert "NO SPOILER" in writer and "not a limit" in writer and "supports" not in writer
+
+
+def test_the_cover_text_writers_know_the_owners_favourite_question_hook_and_never_use_a_name():
+    """Owner decision 2026-12-01: a text names the victim by beauty and age («آیا شدت تجاوز به قتل دختر زیبای ... ساله منجر شده بود؟»), never by name."""
+    for name in ("covers/theme_writer", "agents/creative_pack"):
+        text = prompt(name)
+        assert "FAVOURITE HOOK" in text and "آیا شدت تجاوز به قتل دختر زیبای ... ساله منجر شده بود؟" in text, name
+    assert "NO NAMES" in prompt("covers/theme_writer") and "no name of a person or of a place" in prompt("covers/theme_judge")
