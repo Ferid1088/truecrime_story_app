@@ -692,6 +692,19 @@
           "shadow_pad": 0.05,
           "shadow_alpha": 0.6,
           "note": "Owner decision 2026-11-30: the person's photograph keeps its colours and is part of the cover (soft edges, no pale frame, no tape, no turn)."
+        },
+        "never_offered": {
+          "subject_types": [
+            "place"
+          ],
+          "description_words": [
+            "post-mortem",
+            "autopsy",
+            "corpse",
+            "crime scene",
+            "dead body"
+          ],
+          "note": "Owner decision 2026-12-01: the photograph choice of the Persian review never offers a place or a picture of a dead body as the person's cover photograph."
         }
       },
       "rights_note": "An editorial approval records that someone looked at the photograph and judged it usable for reporting. It is not proof of copyright permission: the licence, credit and any permission still have to be settled outside this application.",

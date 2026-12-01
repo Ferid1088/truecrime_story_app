@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.tasks import spawn
 from app.covers import photo_gate as PG
 from app.covers import source_texts as ST
+from app.covers import triptych as T
 from app.covers import text_gate as TG
 from app.covers import variants as V
 from app.db.base import SessionLocal, get_db
@@ -37,16 +38,20 @@ def _gen():
     return provider()
 
 
-PERSON_TYPES = ("person", "portrait_person")
+def _offered(asset: VisualAsset) -> bool:
+    """A photograph the choice may offer: the app's own rule lets a cover show it (`variants.cleared`) and it is not a place or a picture of a dead body (config subject_photo.never_offered)."""
+    never = T.settings()["subject_photo"]["never_offered"]
+    text = (asset.description or "").lower()
+    return V.cleared(asset)[0] and asset.subject_type not in never["subject_types"] and not any(word in text for word in never["description_words"])
 
 
 def _photos(db: Session, people: list[dict]) -> list[dict]:
-    """Every photograph of a person that a cover may show (the app's own rule, `variants.cleared`), once, the first person's first: not a document or a place."""
+    """Every photograph of the case's people that the choice may offer, once, the first person's first."""
     out: list[dict] = []
     for person in people:
         for p in person["photos"]:
             asset = db.get(VisualAsset, p["asset_id"])
-            if asset is None or asset.subject_type not in PERSON_TYPES or not V.cleared(asset)[0] or any(o["asset_id"] == asset.id for o in out):
+            if asset is None or not _offered(asset) or any(o["asset_id"] == asset.id for o in out):
                 continue
             out.append({"asset_id": asset.id, "person": person["name"], "code": p["code"], "image_url": p["image_url"], "width": p["width"], "height": p["height"],
                         "face_ok": bool((p.get("face") or {}).get("ok")), "face_note": (p.get("face") or {}).get("why")})

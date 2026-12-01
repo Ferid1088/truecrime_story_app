@@ -97,13 +97,17 @@ def test_a_propagation_without_the_release_of_the_persian_texts_is_refused(db_se
         asyncio.run(ST.propagate(db_session, review, object(), ["de"]))
 
 
-def test_the_photographs_are_the_ones_a_cover_may_show_each_once_and_only_of_people(monkeypatch):
-    """Case 446's photographs are news images that only the owner's standing instruction clears; the list was empty because it asked for the strict approval. Documents and a photograph listed under two names are no choice."""
+def test_the_photographs_are_the_ones_a_cover_may_show_each_once_and_never_a_place_or_a_dead_body(monkeypatch):
+    """Case 446's photographs are news images that only the owner's standing instruction clears (the list was empty because it asked for the strict approval); an upload has no subject type; a place and an
+    autopsy picture are never offered; a photograph listed under two names is one choice."""
     from types import SimpleNamespace
 
-    assets = {1: SimpleNamespace(id=1, subject_type="person"), 2: SimpleNamespace(id=2, subject_type="document"), 3: SimpleNamespace(id=3, subject_type="person"), 4: SimpleNamespace(id=4, subject_type="portrait_person")}
-    monkeypatch.setattr(API.V, "cleared", lambda asset: (asset.id != 3, "why"))
+    def asset(i, subject_type="", description=""):
+        return SimpleNamespace(id=i, subject_type=subject_type, description=description)
+
+    assets = {1: asset(1, "person"), 2: asset(2, "place"), 3: asset(3), 4: asset(4, "person", "A post-mortem close-up of the face"), 5: asset(5)}
+    monkeypatch.setattr(API.V, "cleared", lambda a: (a.id != 3, "why"))
     photo = lambda i: {"asset_id": i, "code": f"VIS_{i}", "image_url": f"/api/visuals/{i}/file", "width": 1, "height": 1, "authorized": False, "face": {"ok": i == 1}}      # noqa: E731
-    people = [{"name": "Victim", "photos": [photo(1), photo(2), photo(3)]}, {"name": "Same photo, other name", "photos": [photo(1), photo(4)]}]
+    people = [{"name": "Victim", "photos": [photo(1), photo(2), photo(3), photo(4)]}, {"name": "Same photo, other name", "photos": [photo(1), photo(5)]}]
     listed = API._photos(SimpleNamespace(get=lambda model, key: assets.get(key)), people)
-    assert [(p["asset_id"], p["person"]) for p in listed] == [(1, "Victim"), (4, "Same photo, other name")] and listed[0]["face_ok"] is True
+    assert [(p["asset_id"], p["person"]) for p in listed] == [(1, "Victim"), (5, "Same photo, other name")] and listed[0]["face_ok"] is True
