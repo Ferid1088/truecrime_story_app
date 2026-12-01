@@ -343,7 +343,56 @@
           "fr": "AFFAIRE RÉELLE :",
           "it": "CASO REALE:",
           "pt": "CASO REAL:"
-        }
+        },
+        "tags": {
+          "fa": [
+            "هوسِ ممنوع",
+            "هوسِ تاریک",
+            "هوسی که پنهان ماند",
+            "رازِ هوس"
+          ],
+          "en": [
+            "Forbidden lust",
+            "Dark desire",
+            "A lust kept secret"
+          ],
+          "de": [
+            "Verbotene Lust",
+            "Dunkles Verlangen",
+            "Geheime Lust"
+          ],
+          "ar": [
+            "شهوة محرّمة",
+            "رغبة مظلمة",
+            "شهوة سرّية"
+          ],
+          "es": [
+            "Deseo prohibido",
+            "Deseo oscuro",
+            "Una pasión secreta"
+          ],
+          "it": [
+            "Desiderio proibito",
+            "Desiderio oscuro",
+            "Passione segreta"
+          ],
+          "fr": [
+            "Désir interdit",
+            "Désir sombre",
+            "Passion secrète"
+          ],
+          "pt": [
+            "Desejo proibido",
+            "Desejo sombrio",
+            "Paixão secreta"
+          ],
+          "tr": [
+            "Yasak arzu",
+            "Karanlık arzu",
+            "Gizli tutku"
+          ]
+        },
+        "note": "Owner decision 2026-12-01: no name of a person on any cover. The banner reads 'real case:' and a short dark, lustful tag (never explicit), one of these, chosen by the cover's seed."
       },
       "layout": {
         "reel": {

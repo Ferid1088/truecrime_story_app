@@ -296,6 +296,12 @@ def _photo(path: Path, width: int, seed: str) -> Image.Image:
     return shadow
 
 
+def banner_tag(language: str, seed: str) -> str:
+    """The short, dark, lustful tag the banner shows after "real case:" (owner decision 2026-12-01: no person's name on a cover); one of the language's tags, chosen by the cover's seed."""
+    tags = settings()["banner"]["tags"][language]
+    return tags[zlib.crc32(seed.encode("utf-8")) % len(tags)]
+
+
 def _mirrored(lay: dict) -> dict:
     """The layout turned over left to right, for a right-to-left language: the host on the left, the words on the right."""
     out = json.loads(json.dumps(lay))
@@ -309,7 +315,7 @@ def _mirrored(lay: dict) -> dict:
 def compose_set(language: str, title: str, plate: Path, logo: Path, *, highlight: str | None = None, subject: str | None = None, photo: Path | None = None, seed: str = "cover",
                 shapes: tuple[str, ...] = SHORT_SHAPES) -> dict[str, dict]:
     """The three covers of one Short: {format: {"image": RGB image, "elements": {name: [x, y, w, h]}, "problems": [...]}}. `highlight` is the word(s) of the title on the brush stroke
-    (the last word when not given); `subject` is the person the banner names; `photo` is that person's photo, given only when the owner has cleared it."""
+    (the last word when not given); `subject` is given when the cover is about a person: the banner then shows a dark tag, never the person's name; `photo` is that person's photo, given only when the owner has cleared it."""
     cfg = settings()
     words = ai_config.covers_settings().title
     if not (words["min_words"] <= len(title.split()) <= words["max_words"]):
@@ -376,15 +382,16 @@ def compose_set(language: str, title: str, plate: Path, logo: Path, *, highlight
             px, py = round(lay["photo"]["x"] * w), round(lay["photo"]["y"] * h)
             canvas.alpha_composite(sheet, (px, py))
             elements["photo"] = [px, py, sheet.width, sheet.height]
-        # the banner: "real case: name"
+        # the banner: "real case: <tag>" (a cover with a person shows the tag, never the name)
         if subject:
             b = lay["banner"]
             label = cfg["banner"]["labels"][language]
+            tag = banner_tag(language, f"{seed}-{name}")
             bsize = round(b["size"] * w)
             while True:
                 bf = TY.font(language, "sans", "bold", bsize)
-                nf, nl = (TY.font("en", "sans", "bold", bsize), "en") if subject.isascii() else (bf, language)       # a Latin name keeps its own sans letters inside Persian and Arabic words
-                lw, nw, gap = TY.text_width(label, bf, language), TY.text_width(subject, nf, nl), round(bsize * 0.35)
+                nf, nl = (TY.font("en", "sans", "bold", bsize), "en") if tag.isascii() else (bf, language)       # a Latin tag keeps its own sans letters
+                lw, nw, gap = TY.text_width(label, bf, language), TY.text_width(tag, nf, nl), round(bsize * 0.35)
                 total = lw + gap + nw
                 if total + bsize * 1.6 <= w * 0.94 or bsize <= 12:
                     break
@@ -393,7 +400,7 @@ def compose_set(language: str, title: str, plate: Path, logo: Path, *, highlight
             bx, by = min(max(0, round(b["x"] * w - band.width / 2)), w - band.width), round(b["y"] * h)      # a wide banner is moved inside the picture, not cut by it
             canvas.alpha_composite(band, (bx, by))
             mid, ty = bx + band.width // 2, by + band.height // 2
-            first, second = label, subject
+            first, second = label, tag
             if rtl:
                 _text(canvas, (mid + total / 2, ty), first, bf, language, colours["ink"], "rm", 4)
                 _text(canvas, (mid + total / 2 - lw - gap, ty), second, nf, nl, colours["gold"], "rm", 4)

@@ -57,12 +57,20 @@ def test_the_key_word_stands_on_a_red_brush_stroke_and_the_other_words_do_not(as
     assert 0.01 < red < 0.35                                                                      # a stroke behind part of the words, not the whole block
 
 
-def test_the_banner_names_the_person_and_never_runs_off_the_picture_however_long_the_name(assets):
+def test_the_banner_shows_a_dark_tag_never_the_name_of_the_person_and_stays_inside_the_picture(assets):
+    """Owner decision 2026-12-01: no person's name on a cover; the banner reads "real case:" and a short dark, lustful tag of the language."""
+    seen = set()
+    for language in T.settings()["banner"]["labels"]:
+        assert T.settings()["banner"]["tags"][language] and all(len(tag.split()) <= 4 for tag in T.settings()["banner"]["tags"][language])
+        tag = T.banner_tag(language, "any-seed")
+        assert tag in T.settings()["banner"]["tags"][language] and tag == T.banner_tag(language, "any-seed")                    # the same cover always gets the same tag
+        seen.update(T.banner_tag(language, f"seed-{i}") for i in range(30))
+    assert len(seen) > len(T.settings()["banner"]["labels"])                                                                    # the seed chooses among several tags
     out = make(assets, subject="A Person With A Very Very Very Long Double Barrelled Surname")
     for made in out.values():
         x, _, w, _ = made["elements"]["banner"]
         assert x >= 0 and x + w <= made["image"].width and "banner" not in " ".join(made["problems"])
-    assert "banner" not in make(assets)["reel"]["elements"]                                       # no person named, no banner
+    assert "banner" not in make(assets)["reel"]["elements"]                                       # no person on the cover, no banner
 
 
 def test_a_photo_appears_only_when_one_is_given_and_a_cover_text_of_seven_or_nineteen_words_is_refused(assets):
