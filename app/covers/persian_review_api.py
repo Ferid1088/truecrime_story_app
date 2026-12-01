@@ -13,7 +13,7 @@ from app.covers import source_texts as ST
 from app.covers import text_gate as TG
 from app.covers import variants as V
 from app.db.base import SessionLocal, get_db
-from app.db.models import Case, CoverProposal
+from app.db.models import Case, CoverProposal, VisualAsset
 from app.shortform import pack as PK
 
 router = APIRouter(tags=["persian-review"])
@@ -35,6 +35,22 @@ def _gen():
     from app.naming.api import _gen as provider
 
     return provider()
+
+
+PERSON_TYPES = ("person", "portrait_person")
+
+
+def _photos(db: Session, people: list[dict]) -> list[dict]:
+    """Every photograph of a person that a cover may show (the app's own rule, `variants.cleared`), once, the first person's first: not a document or a place."""
+    out: list[dict] = []
+    for person in people:
+        for p in person["photos"]:
+            asset = db.get(VisualAsset, p["asset_id"])
+            if asset is None or asset.subject_type not in PERSON_TYPES or not V.cleared(asset)[0] or any(o["asset_id"] == asset.id for o in out):
+                continue
+            out.append({"asset_id": asset.id, "person": person["name"], "code": p["code"], "image_url": p["image_url"], "width": p["width"], "height": p["height"],
+                        "face_ok": bool((p.get("face") or {}).get("ok")), "face_note": (p.get("face") or {}).get("why")})
+    return out
 
 
 def _state_of(db: Session, case: Case) -> str:
@@ -67,8 +83,7 @@ def review(case_id: int, db: Session = Depends(get_db)):
                "title": items.get(("film_title", "film") if key == "long" else ("short_title", key)),
                "cover_text": items.get(("cover_text", key)), "photo_asset_id": chosen.get(key)} for n, key in enumerate(PG.KEYS)]
     people = V.subject_candidates(db, case, source)
-    photos = [{"asset_id": p["asset_id"], "person": person["name"], "code": p["code"], "image_url": p["image_url"], "width": p["width"], "height": p["height"], "face_ok": bool((p.get("face") or {}).get("ok")),
-               "face_note": (p.get("face") or {}).get("why")} for person in people for p in person["photos"] if p["authorized"]]          # every approved photograph of the case, whoever it shows
+    photos = _photos(db, people)
     return {"case": {"id": case.id, "title": case.canonical_title, "status": case.status}, "language": source, "review": _state_of(db, case), "released_at": status["released_at"], "covers": covers,
             "photos": photos, "propagation": ST.state(db, case.id)}
 

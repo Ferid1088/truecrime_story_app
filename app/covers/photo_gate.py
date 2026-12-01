@@ -98,7 +98,7 @@ def record_assignment(db: Session, case: Case, approved_by: str, assignment: dic
     if unknown := [k for k in assignment if k not in KEYS]:
         raise PhotoGateError(f"Unknown covers: {unknown}")
     people = V.subject_candidates(db, case, language)
-    faces = {p["asset_id"]: bool((p.get("face") or {}).get("ok")) for person in people for p in person["photos"] if p["authorized"]}
+    faces = {p["asset_id"]: bool((p.get("face") or {}).get("ok")) for person in people for p in person["photos"] if (asset := db.get(VisualAsset, p["asset_id"])) is not None and V.cleared(asset)[0]}
     if foreign := sorted({i for i in assignment.values() if i not in faces}):
         raise PhotoGateError(f"These photographs are not approved photographs of a person of the case: {foreign}")
     row = db.query(CoverPhotoApproval).filter_by(case_id=case.id).first()

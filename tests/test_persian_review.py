@@ -95,3 +95,15 @@ def test_every_other_language_gets_a_version_of_the_approved_persian_texts(db_se
 def test_a_propagation_without_the_release_of_the_persian_texts_is_refused(db_session, review):  # noqa: F811
     with pytest.raises(ST.SourceTextsError, match="not approved"):
         asyncio.run(ST.propagate(db_session, review, object(), ["de"]))
+
+
+def test_the_photographs_are_the_ones_a_cover_may_show_each_once_and_only_of_people(monkeypatch):
+    """Case 446's photographs are news images that only the owner's standing instruction clears; the list was empty because it asked for the strict approval. Documents and a photograph listed under two names are no choice."""
+    from types import SimpleNamespace
+
+    assets = {1: SimpleNamespace(id=1, subject_type="person"), 2: SimpleNamespace(id=2, subject_type="document"), 3: SimpleNamespace(id=3, subject_type="person"), 4: SimpleNamespace(id=4, subject_type="portrait_person")}
+    monkeypatch.setattr(API.V, "cleared", lambda asset: (asset.id != 3, "why"))
+    photo = lambda i: {"asset_id": i, "code": f"VIS_{i}", "image_url": f"/api/visuals/{i}/file", "width": 1, "height": 1, "authorized": False, "face": {"ok": i == 1}}      # noqa: E731
+    people = [{"name": "Victim", "photos": [photo(1), photo(2), photo(3)]}, {"name": "Same photo, other name", "photos": [photo(1), photo(4)]}]
+    listed = API._photos(SimpleNamespace(get=lambda model, key: assets.get(key)), people)
+    assert [(p["asset_id"], p["person"]) for p in listed] == [(1, "Victim"), (4, "Same photo, other name")] and listed[0]["face_ok"] is True
