@@ -95,6 +95,7 @@
         "tag_generator": "sol",
         "texts_theme_judge": "premium",
         "texts_theme_writer": "sol",
+        "texts_source_writer": "sol",
         "publishing_planner": "sol",
         "publishing_metadata_writer": "sol",
         "opening_native_writer": "sol",
@@ -301,6 +302,10 @@
     "texts_theme_writer": {
       "temperature": 0.7,
       "max_tokens": 4000
+    },
+    "texts_source_writer": {
+      "temperature": 0.6,
+      "max_tokens": 8000
     },
     "tag_generator": {
       "temperature": 0.3,

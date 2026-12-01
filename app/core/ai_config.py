@@ -97,6 +97,7 @@ REQUIRED_ROLES = {
     "tag_generator",
     "texts_theme_judge",
     "texts_theme_writer",
+    "texts_source_writer",
     "publishing_planner",
     "publishing_metadata_writer",
     "publishing_orthography_fixer",

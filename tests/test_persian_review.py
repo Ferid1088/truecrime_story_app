@@ -1,0 +1,96 @@
+"""The Persian review page: the last cases with Persian texts, one case's texts with the photographs to choose from for each cover, the owner's choice of photographs, and his approval, which releases the Persian
+texts, makes the Persian covers and writes every other language's texts from them."""
+
+import asyncio
+import json
+
+import pytest
+from test_text_gate import _pass_theme, review  # noqa: F401
+
+from app.core.ai_config import ai_config
+from app.covers import persian_review_api as API
+from app.covers import photo_gate as PG
+from app.covers import source_texts as ST
+from app.covers import text_gate as TG
+from app.covers import theme_gate as TH
+from app.providers.generation.base import GenerationResult
+
+RESULT = GenerationResult(text="{}", model="m", provider="fake")
+
+
+def test_the_page_lists_the_cases_with_persian_texts_and_finds_one_by_a_word_of_its_name(db_session, review, client):  # noqa: F811
+    found = client.get("/api/persian-review/cases").json()["cases"]
+    assert review.id in [c["id"] for c in found] and len(found) <= API.LAST
+    row = next(c for c in found if c["id"] == review.id)
+    assert row["review"] == "waiting" and row["title"] == review.canonical_title
+    word = review.canonical_title.split()[0]
+    assert review.id in [c["id"] for c in client.get("/api/persian-review/cases", params={"q": word}).json()["cases"]]
+    assert client.get("/api/persian-review/cases", params={"q": "zzzz-no-such-case"}).json()["cases"] == []
+
+
+def test_a_case_shows_the_film_and_each_short_with_their_texts_and_photograph_choice(db_session, review, client):  # noqa: F811
+    _pass_theme(db_session, review)
+    body = client.get(f"/api/cases/{review.id}/persian-review").json()
+    assert [c["key"] for c in body["covers"]] == ["long", "C1", "C2", "C3", "C4", "C5"] and body["covers"][0]["label"] == "Full film" and body["covers"][1]["label"] == "Short 1"
+    assert body["covers"][0]["title"]["kind"] == "film_title" and body["covers"][0]["cover_text"]["kind"] == "cover_text" and body["covers"][1]["title"]["kind"] == "short_title"
+    assert body["review"] == "waiting" and body["language"] == "fa" and body["propagation"] == {"state": "idle"}
+
+
+def test_a_photograph_that_is_not_an_approved_one_of_the_case_is_refused_and_an_empty_choice_removes_the_record(db_session, review):  # noqa: F811
+    with pytest.raises(PG.PhotoGateError, match="Unknown covers"):
+        PG.record_assignment(db_session, review, "owner", {"C9": 1}, "fa")
+    with pytest.raises(PG.PhotoGateError, match="not approved photographs"):
+        PG.record_assignment(db_session, review, "owner", {"long": 999999}, "fa")
+    assert PG.record_assignment(db_session, review, "owner", {}, "fa")["finished"] is False
+
+
+def test_the_approval_needs_every_persian_text_to_pass_and_then_releases_them_and_starts_the_other_languages(db_session, review, client, monkeypatch):  # noqa: F811
+    started = []
+    monkeypatch.setattr(API, "spawn", lambda coro, name=None: (started.append(name), coro.close()))
+    refused = client.post(f"/api/cases/{review.id}/persian-review/approve")
+    assert refused.status_code == 409                                                       # texts not judged yet
+    _pass_theme(db_session, review)
+    done = client.post(f"/api/cases/{review.id}/persian-review/approve")
+    assert done.status_code == 200 and done.json()["released"] is True and started == [f"texts-from-fa-{review.id}"]
+    assert client.get(f"/api/cases/{review.id}/persian-review").json()["review"] == "approved"
+    TG.edit(db_session, review, "fa", "short_title", "C1", "عنوان تازه که بعد از تأیید عوض شد")
+    assert client.get(f"/api/cases/{review.id}/persian-review").json()["review"] == "changed"          # a change after the approval voids it
+
+
+class Writer:
+    """The source writer answers a version of every text it is given; the judge refuses the texts it is told to refuse."""
+
+    def __init__(self, refuse=()):
+        self.refuse, self.asked = set(refuse), []
+
+    async def __call__(self, name, gen, user, **kw):
+        sent = json.loads(user)
+        self.asked.append((name, sent))
+        if name == "texts_theme_judge":
+            return {"verdicts": [{"id": t["id"], "ok": t["text"] not in self.refuse, "why": "no theme"} for t in sent["texts"]]}, RESULT
+        return {"texts": [{"id": t["id"], "text": f"{sent['target_language']}: {t['text']}"} for t in sent["texts"]]}, RESULT
+
+
+def test_every_other_language_gets_a_version_of_the_approved_persian_texts(db_session, review, monkeypatch):  # noqa: F811
+    from app.shortform import pack as PK
+
+    _pass_theme(db_session, review)
+    TG.release(db_session, review, "fa")
+    monkeypatch.setattr(PK, "source_language", lambda: "fa")
+    writer = Writer()
+    monkeypatch.setattr(ST, "run_agent", writer)
+    monkeypatch.setattr(TH, "run_agent", writer)
+    monkeypatch.setattr(TH, "story_of", lambda db, case: "story")
+    result = asyncio.run(ST.propagate(db_session, review, object(), ["de"]))
+    assert "fa" not in result["languages"] and result["languages"] == ["de"] and result["written"]["de"] >= 1
+    asked = next(sent for name, sent in writer.asked if name == "texts_source_writer")
+    assert asked["source_language"] == "Persian (Farsi)" and asked["target_language"] == "German" and {t["kind"] for t in asked["texts"]} == {"film_title", "cover_text", "short_title"}
+    from app.covers import proposals as P
+
+    assert P.current(db_session, review.id, "de")["C1"].title.startswith("German: ")                  # the German cover text of Short 1 is a version of the Persian one
+    assert ST.state(db_session, review.id)["state"] == result["state"]
+
+
+def test_a_propagation_without_the_release_of_the_persian_texts_is_refused(db_session, review):  # noqa: F811
+    with pytest.raises(ST.SourceTextsError, match="not approved"):
+        asyncio.run(ST.propagate(db_session, review, object(), ["de"]))

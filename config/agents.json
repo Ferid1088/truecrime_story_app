@@ -714,6 +714,13 @@
       "description": "Writes again one title or cover text that the theme judge refused, from the approved story and the judge's reason.",
       "used_by": "app/covers/theme_gate.py"
     },
+    "texts_source_writer": {
+      "role": "texts_source_writer",
+      "prompt": "covers/source_writer",
+      "output": "json",
+      "description": "Writes the film title, cover texts and Short titles of one language as native versions of the owner's approved texts of the source language (Persian).",
+      "used_by": "app/covers/source_texts.py"
+    },
     "tag_generator": {
       "role": "tag_generator",
       "prompt": "tags/tag_generator",

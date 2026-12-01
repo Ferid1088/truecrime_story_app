@@ -92,6 +92,28 @@ async def finish(db: Session, case: Case, approved_by: str, assignment: dict[str
     return {**status(db, case.id), "made": made, "skipped": skipped}
 
 
+def record_assignment(db: Session, case: Case, approved_by: str, assignment: dict[str, int], language: str = "en") -> dict:
+    """Keep the owner's choice of one photograph per cover (`assignment`: {cover key: photograph id}) without making any cover: the covers are made when he approves the texts. A photograph that does not meet
+    the face rule is kept as his own decision (`override`). An empty choice removes the record."""
+    if unknown := [k for k in assignment if k not in KEYS]:
+        raise PhotoGateError(f"Unknown covers: {unknown}")
+    people = V.subject_candidates(db, case, language)
+    faces = {p["asset_id"]: bool((p.get("face") or {}).get("ok")) for person in people for p in person["photos"] if p["authorized"]}
+    if foreign := sorted({i for i in assignment.values() if i not in faces}):
+        raise PhotoGateError(f"These photographs are not approved photographs of a person of the case: {foreign}")
+    row = db.query(CoverPhotoApproval).filter_by(case_id=case.id).first()
+    if not assignment:
+        if row is not None:
+            db.delete(row)
+            db.commit()
+        return status(db, case.id)
+    row = row or CoverPhotoApproval(case_id=case.id, approved_by=approved_by)
+    row.approved_by, row.photo_ids_json = approved_by, json.dumps({"assignment": assignment, "override": sorted({i for i in assignment.values() if not faces[i]})})
+    db.add(row)
+    db.commit()
+    return status(db, case.id)
+
+
 def make_covers(db: Session, case: Case, languages: list[str], assignment: dict[str, int], owners: dict[int, str], override: list[int] | None = None) -> tuple[int, list[dict]]:
     """The covers of the given languages (every cover that has a text) with the photograph the owner chose for it: (how many were made, the ones skipped with their reason)."""
     made, skipped = 0, []
