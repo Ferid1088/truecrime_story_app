@@ -236,51 +236,79 @@ def _gradient(size: tuple[int, int], top_peak: float, bottom_peak: float, top_re
     return layer
 
 
-def _photo(path: Path, width: int, seed: str) -> Image.Image:
-    """The person's photograph as a print pinned to the investigation wall: cropped around the face (head and shoulders), graded to the cover's warm palette, with a pale border, a piece of
-    tape, a slight turn and a shadow."""
-    cfg = settings()["subject_photo"]
-    with Image.open(path) as source:
-        rgb = source.convert("RGB")
-    height = round(width * 1.18)
+PHOTO_RATIO = 1.18          # the photo's height over its width
+PHOTO_FACE_AT = 0.4         # the face's centre sits this far down the photo
+
+
+def _face_crop(rgb: Image.Image, width: int, height: int) -> tuple[float, float, float, float] | None:
+    """The part of the photograph that is shown (left, top, right, bottom), centred on the face, or None when no face is found."""
     face = AV.face_of(rgb)
     if face is None:
+        return None
+    fx, fy, fw, fh = face
+    crop_w = min(fw * 2.7, rgb.width, rgb.height * width / height)
+    crop_h = crop_w * height / width
+    left = min(max(fx + fw / 2 - crop_w / 2, 0), rgb.width - crop_w)
+    top = min(max(fy + fh / 2 - crop_h * PHOTO_FACE_AT, 0), rgb.height - crop_h)
+    return left, top, left + crop_w, top + crop_h
+
+
+def photo_face_share(path: Path) -> float:
+    """How wide the face is on the finished photo, as a share of the photo's width (a photograph with no face found counts as a face a third as wide)."""
+    with Image.open(path) as source:
+        rgb = source.convert("RGB")
+    box, face = _face_crop(rgb, 1000, round(1000 * PHOTO_RATIO)), AV.face_of(rgb)
+    return 1 / 3 if box is None or face is None else face[2] / (box[2] - box[0])
+
+
+def _with_photo(lay: dict, photo: Path, size: tuple[int, int]) -> dict:
+    """The layout of a cover that shows the person's photograph: the photo and the host swap places and sizes. The person's face is where the host's face is without a photo, and as wide as
+    `with_photo.victim` says; the host stands where the photo stood, with `with_photo.host`'s face width. The photo's own size follows from its face (a photograph is cut around the face)."""
+    w, h = size
+    pad = settings()["subject_photo"]["look"]["shadow_pad"]
+    victim = lay["with_photo"]["victim"]
+    width = victim["face_width"] / photo_face_share(photo)
+    out = {**lay, "host": lay["with_photo"]["host"]}
+    out["photo"] = {"width": width, "x": victim["face_x"] - width * (pad + 0.5), "y": victim["face_y"] - width * (w / h) * (pad + PHOTO_RATIO * PHOTO_FACE_AT)}
+    return out
+
+
+def _photo(path: Path, width: int, seed: str) -> Image.Image:
+    """The person's photograph as part of the cover: cropped around the face (head and shoulders), in its own colours with only a light warm grade to sit in the cover's palette, its edges
+    fading into the scene instead of a frame, with a soft shadow."""
+    cfg = settings()["subject_photo"]["look"]
+    with Image.open(path) as source:
+        rgb = source.convert("RGB")
+    height = round(width * PHOTO_RATIO)
+    box = _face_crop(rgb, width, height)
+    if box is None:
         inner = ImageOps.fit(rgb, (width, height), Image.LANCZOS, centering=(0.5, 0.35))
     else:
-        fx, fy, fw, fh = face
-        crop_w = min(fw * 2.7, rgb.width, rgb.height * width / height)
-        crop_h = crop_w * height / width
-        left = min(max(fx + fw / 2 - crop_w / 2, 0), rgb.width - crop_w)
-        top = min(max(fy + fh / 2 - crop_h * 0.4, 0), rgb.height - crop_h)
-        inner = rgb.crop((round(left), round(top), round(left + crop_w), round(top + crop_h))).resize((width, height), Image.LANCZOS)
-    grey = ImageOps.autocontrast(ImageOps.grayscale(inner), cutoff=cfg["grade"]["contrast_cutoff"])
-    warm = ImageOps.colorize(grey, black=(18, 10, 6), white=tuple(cfg["grade"]["tint"]))
-    inner = Image.blend(grey.convert("RGB"), warm, cfg["grade"]["tint_share"] * 2)
-    border = max(6, width // 28)
-    print_ = Image.new("RGB", (inner.width + 2 * border, inner.height + 2 * border), (226, 218, 200))
-    print_.paste(inner, (border, border))
-    tape = cfg["tape"]
-    piece = Image.new("RGBA", (round(width * tape["width"]), round(width * tape["height"])), tuple(tape["colour"]) + (round(255 * tape["opacity"]),))
-    rng = random.Random(seed)
-    sheet = print_.convert("RGBA")
-    sheet.alpha_composite(piece.rotate(rng.uniform(-4, 4), expand=True, resample=Image.BICUBIC), ((sheet.width - piece.width) // 2, 0))
-    sheet = sheet.rotate(rng.uniform(-4.5, -2.5), expand=True, resample=Image.BICUBIC)
-    shadow = Image.new("RGBA", (sheet.width + 40, sheet.height + 40), (0, 0, 0, 0))
+        inner = rgb.crop(tuple(round(v) for v in box)).resize((width, height), Image.LANCZOS)
+    inner = ImageOps.autocontrast(inner, cutoff=cfg["contrast_cutoff"])
+    inner = Image.blend(inner, Image.new("RGB", inner.size, tuple(cfg["warm_tint"])), cfg["warm_share"])
+    margin = round(width * cfg["feather"])
+    mask = Image.new("L", inner.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((margin, margin, inner.width - margin, inner.height - margin), radius=margin, fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(margin / 2))
+    sheet = inner.convert("RGBA")
+    sheet.putalpha(mask)
+    pad = round(width * cfg["shadow_pad"])
+    shadow = Image.new("RGBA", (sheet.width + 2 * pad, sheet.height + 2 * pad), (0, 0, 0, 0))
     blob = Image.new("L", shadow.size, 0)
-    blob.paste(sheet.getchannel("A").point(lambda v: 150 if v else 0), (26, 30))
-    shadow.putalpha(blob.filter(ImageFilter.GaussianBlur(10)))
-    shadow.alpha_composite(sheet, (16, 14))
+    blob.paste(mask.point(lambda v: round(v * cfg["shadow_alpha"])), (pad, pad + pad // 2))
+    shadow.putalpha(blob.filter(ImageFilter.GaussianBlur(pad / 2)))
+    shadow.alpha_composite(sheet, (pad, pad))
     return shadow
 
 
 def _mirrored(lay: dict) -> dict:
     """The layout turned over left to right, for a right-to-left language: the host on the left, the words on the right."""
     out = json.loads(json.dumps(lay))
-    for part in ("host",):
-        out[part]["face_x"] = 1 - lay[part]["face_x"]
+    for part in (out["host"], out["with_photo"]["host"], out["with_photo"]["victim"]):
+        part["face_x"] = 1 - part["face_x"]
     for part in ("title", "logo", "banner"):
         out[part]["x"] = 1 - lay[part]["x"]
-    out["photo"]["x"] = 1 - lay["photo"]["x"] - lay["photo"]["width"]
     return out
 
 
@@ -302,6 +330,8 @@ def compose_set(language: str, title: str, plate: Path, logo: Path, *, highlight
     for name in shapes:
         lay = _mirrored(cfg["layout"][name]) if rtl and name in FILM_SHAPES else cfg["layout"][name]
         w, h = cfg["formats"][name]
+        if photo is not None:
+            lay = _with_photo(lay, photo, (w, h))
         canvas, host_alpha = _studio(frame, face, (w, h), lay["host"], lay["veil"], host)
         canvas.alpha_composite(_gradient((w, h), lay["veil"]["top"], lay["veil"]["bottom"], lay["veil"]["top_reach"], lay["veil"]["bottom_reach"], lay["veil"]["edge"], lay["veil"]["edge_reach"]))
         elements: dict[str, list[int]] = {}

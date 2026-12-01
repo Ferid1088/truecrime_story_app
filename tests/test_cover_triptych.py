@@ -73,6 +73,31 @@ def test_a_photo_appears_only_when_one_is_given_and_a_cover_text_of_seven_or_nin
             make(assets, title=" ".join(["word"] * count))
 
 
+def test_with_a_photo_the_person_and_the_host_swap_places_and_sizes_in_every_shape(assets):
+    """Owner decision 2026-12-01: the person's photo takes the host's place and size, the host takes the photo's (the person is the larger of the two)."""
+    for shape in T.FORMATS:
+        w, h = T.settings()["formats"][shape]
+        lay = T.settings()["layout"][shape]
+        swapped = T._with_photo(lay, assets / "photo.png", (w, h))
+        victim, host = lay["with_photo"]["victim"], lay["with_photo"]["host"]
+        pad = T.settings()["subject_photo"]["look"]["shadow_pad"]
+        share = T.photo_face_share(assets / "photo.png")
+        assert swapped["host"] == host and host["face_width"] < victim["face_width"]
+        assert swapped["photo"]["width"] * share == pytest.approx(victim["face_width"])
+        assert swapped["photo"]["x"] + swapped["photo"]["width"] * (pad + 0.5) == pytest.approx(victim["face_x"])          # the person's face is where the host's face was
+        assert swapped["photo"]["y"] + swapped["photo"]["width"] * (w / h) * (pad + T.PHOTO_RATIO * T.PHOTO_FACE_AT) == pytest.approx(victim["face_y"])
+
+
+def test_a_right_to_left_film_cover_turns_both_places_of_the_swap_over(assets):
+    lay = T.settings()["layout"]["film"]
+    turned = T._mirrored(lay)
+    for part in ("victim", "host"):
+        assert turned["with_photo"][part]["face_x"] == pytest.approx(1 - lay["with_photo"][part]["face_x"])
+    fa = make(assets, "fa", "زنی که هیچ ردی از خود برنگذاشت و کسی ندید", highlight="برنگذاشت", subject="Name", photo=assets / "photo.png", shapes=("film",))["film"]
+    en = make(assets, "en", photo=assets / "photo.png", shapes=("film",))["film"]
+    assert (fa["elements"]["photo"][0] + fa["elements"]["photo"][2] / 2 < 1920 / 2) != (en["elements"]["photo"][0] + en["elements"]["photo"][2] / 2 < 1920 / 2)          # the person on opposite sides
+
+
 def test_the_validator_reports_a_title_that_covers_the_host_and_a_picture_without_a_visible_face(assets):
     made = make(assets)["reel"]
     lay = T.settings()["layout"]["reel"]
@@ -359,7 +384,8 @@ def test_the_validator_reports_the_hosts_face_too_close_to_the_edge_and_ignores_
     image = Image.new("RGB", (1080, 1920), (30, 20, 10))
     elements = {"title": [100, 200, 800, 200]}
     lay = {**T.settings()["layout"]["reel"], "host": {**T.settings()["layout"]["reel"]["host"], "face_x": 0.1}}
-    host = [10.0, 900.0, 200.0, 240.0] + [0.0] * 10 + [0.95]
+    top = round(lay["host"]["face_y"] * 1920 - 120)                                        # the face sits where the layout puts it, whatever that is
+    host = [10.0, float(top), 200.0, 240.0] + [0.0] * 10 + [0.95]
     wall = [900.0, 300.0, 120.0, 150.0] + [0.0] * 10 + [0.85]                               # confident, but not where the host is: a face on a studio picture
     uncertain = [5.0, 1500.0, 150.0, 200.0] + [0.0] * 10 + [0.55]
 
@@ -369,7 +395,7 @@ def test_the_validator_reports_the_hosts_face_too_close_to_the_edge_and_ignores_
         return T.problems_of(image, elements, (1080, 1920), lay)
 
     assert "the host's face is too close to the edge" in seen(host, wall, uncertain)
-    assert "the host's face is too close to the edge" not in seen(wall, uncertain, [300.0, 900.0, 200.0, 240.0] + [0.0] * 10 + [0.95])
+    assert "the host's face is too close to the edge" not in seen(wall, uncertain, [300.0, float(top), 200.0, 240.0] + [0.0] * 10 + [0.95])
 
 
 def test_the_stroke_of_a_key_phrase_is_measured_without_a_trailing_space_so_it_sits_under_the_words_in_both_directions():
@@ -680,3 +706,13 @@ def test_a_photograph_that_breaks_the_face_rule_is_used_only_when_the_owner_chos
     candidates(monkeypatch, person(family))
     made = V.render(review.db, review.case, "en", "C1", shapes=["reel"], photo_asset_id=family.id, face_override=True)[0]
     assert made.photo_asset_id == family.id
+
+
+def test_the_photo_keeps_its_colours_and_its_edges_fade_into_the_cover_instead_of_a_pale_frame(tmp_path, monkeypatch):
+    monkeypatch.setattr(T.AV, "face_of", lambda image: None)
+    Image.new("RGB", (600, 700), (200, 40, 40)).save(tmp_path / "red.png")
+    sheet = np.asarray(T._photo(tmp_path / "red.png", 400, "s")).astype(int)
+    height, width = sheet.shape[:2]
+    centre = sheet[height // 2, width // 2]
+    assert centre[3] == 255 and centre[0] > 150 and centre[1] < 90 and centre[2] < 90          # the picture's red stays red: no grey print, no sepia
+    assert sheet[2, 2, 3] < 40 and sheet[height // 2, 3, 3] < 120                              # the corners and edges are nearly transparent: no frame, no tape

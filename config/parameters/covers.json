@@ -348,9 +348,9 @@
       "layout": {
         "reel": {
           "host": {
-            "face_width": 0.15,
-            "face_x": 0.58,
-            "face_y": 0.545
+            "face_width": 0.105,
+            "face_x": 0.72,
+            "face_y": 0.6
           },
           "veil": {
             "top": 0.85,
@@ -378,11 +378,6 @@
             "max_height": 0.17,
             "max_lines_fallback": 3
           },
-          "photo": {
-            "x": 0.03,
-            "y": 0.455,
-            "width": 0.36
-          },
           "banner": {
             "x": 0.55,
             "y": 0.765,
@@ -392,13 +387,25 @@
           "safe_band": {
             "top": 0.15,
             "bottom": 0.85
+          },
+          "with_photo": {
+            "victim": {
+              "face_width": 0.195,
+              "face_x": 0.58,
+              "face_y": 0.545
+            },
+            "host": {
+              "face_width": 0.1692,
+              "face_x": 0.263,
+              "face_y": 0.5607
+            }
           }
         },
         "feed": {
           "host": {
-            "face_width": 0.155,
-            "face_x": 0.64,
-            "face_y": 0.56
+            "face_width": 0.11,
+            "face_x": 0.74,
+            "face_y": 0.62
           },
           "veil": {
             "top": 0.85,
@@ -426,23 +433,30 @@
             "max_height": 0.21,
             "max_lines_fallback": 3
           },
-          "photo": {
-            "x": 0.03,
-            "y": 0.42,
-            "width": 0.34
-          },
           "banner": {
             "x": 0.56,
             "y": 0.885,
             "height": 0.075,
             "size": 0.052
+          },
+          "with_photo": {
+            "victim": {
+              "face_width": 0.2015,
+              "face_x": 0.64,
+              "face_y": 0.56
+            },
+            "host": {
+              "face_width": 0.1598,
+              "face_x": 0.252,
+              "face_y": 0.562
+            }
           }
         },
         "grid": {
           "host": {
-            "face_width": 0.155,
-            "face_x": 0.64,
-            "face_y": 0.6
+            "face_width": 0.11,
+            "face_x": 0.75,
+            "face_y": 0.66
           },
           "veil": {
             "top": 0.8,
@@ -470,23 +484,30 @@
             "max_height": 0.46,
             "max_lines_fallback": 3
           },
-          "photo": {
-            "x": 0.035,
-            "y": 0.55,
-            "width": 0.215
-          },
           "banner": {
             "x": 0.55,
             "y": 0.865,
             "height": 0.095,
             "size": 0.058
+          },
+          "with_photo": {
+            "victim": {
+              "face_width": 0.2015,
+              "face_x": 0.64,
+              "face_y": 0.57
+            },
+            "host": {
+              "face_width": 0.101,
+              "face_x": 0.1532,
+              "face_y": 0.6622
+            }
           }
         },
         "film": {
           "host": {
-            "face_width": 0.15,
-            "face_x": 0.73,
-            "face_y": 0.4
+            "face_width": 0.105,
+            "face_x": 0.8,
+            "face_y": 0.45
           },
           "veil": {
             "top": 0.8,
@@ -514,16 +535,23 @@
             "min_size": 0.032,
             "max_height": 0.4
           },
-          "photo": {
-            "x": 0.05,
-            "y": 0.4,
-            "width": 0.17
-          },
           "banner": {
             "x": 0.3,
             "y": 0.875,
             "height": 0.09,
             "size": 0.026
+          },
+          "with_photo": {
+            "victim": {
+              "face_width": 0.195,
+              "face_x": 0.73,
+              "face_y": 0.4
+            },
+            "host": {
+              "face_width": 0.0799,
+              "face_x": 0.2135,
+              "face_y": 0.5578
+            }
           }
         }
       },
@@ -560,24 +588,18 @@
           "enabled": true,
           "by": "owner, standing instruction of 2026-11-19: every cover shows the photograph of the person it is about"
         },
-        "grade": {
-          "tint": [
+        "look": {
+          "contrast_cutoff": 1,
+          "warm_tint": [
             214,
             168,
             112
           ],
-          "tint_share": 0.42,
-          "contrast_cutoff": 1
-        },
-        "tape": {
-          "width": 0.42,
-          "height": 0.16,
-          "colour": [
-            224,
-            206,
-            160
-          ],
-          "opacity": 0.82
+          "warm_share": 0.08,
+          "feather": 0.07,
+          "shadow_pad": 0.05,
+          "shadow_alpha": 0.6,
+          "note": "Owner decision 2026-11-30: the person's photograph keeps its colours and is part of the cover (soft edges, no pale frame, no tape, no turn)."
         }
       },
       "rights_note": "An editorial approval records that someone looked at the photograph and judged it usable for reporting. It is not proof of copyright permission: the licence, credit and any permission still have to be settled outside this application.",
@@ -943,7 +965,14 @@
       "film_note": "The full film's cover (16:9, one shape): host on the right, title and key phrase on the left; mirrored for right-to-left languages. YouTube: JPEG under max_bytes of covers.formats.long.",
       "approval": {
         "rights_acknowledgement_required": false,
-        "auto_approve_upload_shapes": true, "layout_problems_block": false, "layout_problems_accepted_case_ids": [442, 443, 444, 445],
+        "auto_approve_upload_shapes": true,
+        "layout_problems_block": false,
+        "layout_problems_accepted_case_ids": [
+          442,
+          443,
+          444,
+          445
+        ],
         "upload_shapes": [
           "reel",
           "film"
@@ -954,14 +983,25 @@
     "text_review_languages": [],
     "face_rule": {
       "min_crop_width": 200,
-      "margins": [0.9, 0.5, 0.3, 0.15],
+      "margins": [
+        0.9,
+        0.5,
+        0.3,
+        0.15
+      ],
       "aspect": 0.8
     },
     "theme_gate": {
       "story_chars": 14000,
       "attempts": 3,
-      "exempt_case_ids": [443, 444, 445],
-      "case_directions": {"446": "For this case the owner wants every title and cover text to name the sexual-abuse side (Persian: تجاوز) and the murder (Persian: قتل) plainly. The story documents a murder and only INDICATIONS of possible sexual abuse of the 16-year-old victim, and her father is a named suspect who has not been convicted: name the abuse as indicated or possible, never state rape or any guilt as established fact, never graphic, never titillating."}
+      "exempt_case_ids": [
+        443,
+        444,
+        445
+      ],
+      "case_directions": {
+        "446": "For this case the owner wants every title and cover text to name the sexual-abuse side (Persian: تجاوز) and the murder (Persian: قتل) plainly. The story documents a murder and only INDICATIONS of possible sexual abuse of the 16-year-old victim, and her father is a named suspect who has not been convicted: name the abuse as indicated or possible, never state rape or any guilt as established fact, never graphic, never titillating."
+      }
     }
   }
 }
