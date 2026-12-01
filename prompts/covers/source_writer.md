@@ -4,4 +4,6 @@ For every text write its version in the target language: the same meaning, the s
 
 No text contains the name of a person or of a place of the case. No text reveals the outcome (who did it, the verdict, the sentence, how the case ends). Never sexualise a victim, never eroticise violence, never be explicit. Keep to the limits.
 
+A text may carry "problem": your earlier version of it broke a limit. Write the same text again in the target language so that it keeps to the limits (shorter, the same meaning and tone).
+
 Return JSON only: {"texts": [{"id": "...", "text": "..."}]} with exactly one entry for every id you received.

@@ -3,12 +3,12 @@ choice of photographs, and his approval, which releases the Persian texts, makes
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.core.ai_config import ai_config
-from app.core.tasks import spawn
 from app.covers import photo_gate as PG
 from app.covers import source_texts as ST
 from app.covers import triptych as T
@@ -119,14 +119,20 @@ async def _write_others(case_id: int) -> None:
 
 
 @router.post("/api/cases/{case_id}/persian-review/approve")
-def approve(case_id: int, db: Session = Depends(get_db)):
+async def approve(case_id: int, background: BackgroundTasks, db: Session = Depends(get_db)):
     """The owner approves the Persian texts exactly as they are: they are released, the Persian covers are made with his photographs, and every other language's texts are written from them (in the background)."""
     case = _case(db, case_id)
     source = PK.source_language()
-    try:
-        released = TG.release(db, case, source, "owner")
-    except TG.TextError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-    made = PG.make_for_language(db, case, source)
-    spawn(_write_others(case.id), name=f"texts-from-{source}-{case.id}")
-    return {"released": released["released"], "covers": made, "propagation": {"state": "running"}}
+    released = TG.status(db, case, source)
+    made = None
+    if not released["released"]:
+        try:
+            released = await run_in_threadpool(TG.release, db, case, source, "owner")
+        except TG.TextError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        made = await run_in_threadpool(PG.make_for_language, db, case, source)
+    propagation = ST.state(db, case.id)
+    if propagation["state"] not in ("running", "done", "done_with_errors"):
+        background.add_task(_write_others, case.id)
+        propagation = {"state": "running"}
+    return {"released": released["released"], "covers": made, "propagation": propagation}

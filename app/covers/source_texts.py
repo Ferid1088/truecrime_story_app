@@ -63,6 +63,10 @@ async def propagate(db: Session, case: Case, gen, languages: list[str] | None = 
     return _save(db, case.id, result)
 
 
+def _texts_of(data) -> dict[str, str]:
+    return {str(t.get("id")): " ".join(str(t.get("text") or "").split()) for t in (data or {}).get("texts") or [] if isinstance(t, dict)}
+
+
 async def _one_language(db: Session, case: Case, gen, source: str, code: str, items: list[dict], result: dict) -> None:
     payload = {"source_language": PK.LANGUAGE_NAMES.get(source, source), "target_language": PK.LANGUAGE_NAMES.get(code, code),
                "texts": [{"id": f"{i['kind']}:{i['key']}", "kind": i["kind"], "text": i["text"]} for i in items],
@@ -70,7 +74,13 @@ async def _one_language(db: Session, case: Case, gen, source: str, code: str, it
     with track_run(db, case.id, f"Texts from {source} ({code})", input_summary=f"{len(items)} texts") as run:
         data, res = await run_agent("texts_source_writer", gen, json.dumps(payload, ensure_ascii=False))
         stamp_run(run, res, ai_config.agents["texts_source_writer"].role)
-    written = {str(t.get("id")): " ".join(str(t.get("text") or "").split()) for t in (data or {}).get("texts") or [] if isinstance(t, dict)}
+    written = _texts_of(data)
+    too_long = [{"id": ident, "kind": ident.split(":")[0], "text": text, "problem": problems[0]} for ident, text in written.items() if ident.startswith("cover_text:") and (problems := C.title_issues(text))]
+    if too_long:                                                                                      # one more try: the writer shortens what broke the limit
+        with track_run(db, case.id, f"Texts from {source} ({code}): shorten", input_summary=f"{len(too_long)} texts") as run:
+            again, res = await run_agent("texts_source_writer", gen, json.dumps({**payload, "texts": too_long}, ensure_ascii=False))
+            stamp_run(run, res, ai_config.agents["texts_source_writer"].role)
+        written.update(_texts_of(again))
     wanted = [i for i in items if written.get(f"{i['kind']}:{i['key']}")]
     verdicts = await TH.judge(db, case, code, gen, [{"id": f"{i['kind']}:{i['key']}", "kind": i["kind"], "text": written[f"{i['kind']}:{i['key']}"]} for i in wanted])
     stored = 0

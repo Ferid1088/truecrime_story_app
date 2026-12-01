@@ -47,12 +47,18 @@ def test_a_photograph_that_is_not_an_approved_one_of_the_case_is_refused_and_an_
 
 def test_the_approval_needs_every_persian_text_to_pass_and_then_releases_them_and_starts_the_other_languages(db_session, review, client, monkeypatch):  # noqa: F811
     started = []
-    monkeypatch.setattr(API, "spawn", lambda coro, name=None: (started.append(name), coro.close()))
+    made = []
+    async def write_others(case_id):
+        started.append(case_id)
+    monkeypatch.setattr(API, "_write_others", write_others)
+    monkeypatch.setattr(API.PG, "make_for_language", lambda *args: made.append(True) or None)
     refused = client.post(f"/api/cases/{review.id}/persian-review/approve")
     assert refused.status_code == 409                                                       # texts not judged yet
     _pass_theme(db_session, review)
     done = client.post(f"/api/cases/{review.id}/persian-review/approve")
-    assert done.status_code == 200 and done.json()["released"] is True and started == [f"texts-from-fa-{review.id}"]
+    assert done.status_code == 200 and done.json()["released"] is True and started == [review.id]
+    retried = client.post(f"/api/cases/{review.id}/persian-review/approve")
+    assert retried.status_code == 200 and len(made) == 1, "retrying a partial approval must not render the covers again"
     assert client.get(f"/api/cases/{review.id}/persian-review").json()["review"] == "approved"
     TG.edit(db_session, review, "fa", "short_title", "C1", "عنوان تازه که بعد از تأیید عوض شد")
     assert client.get(f"/api/cases/{review.id}/persian-review").json()["review"] == "changed"          # a change after the approval voids it
@@ -117,3 +123,29 @@ def test_a_pinned_case_is_listed_besides_the_last_five(db_session, review, clien
     monkeypatch.setattr(ai_config.covers_settings(), "persian_review_pinned_case_ids", [review.id])
     monkeypatch.setattr(API, "LAST", 0)
     assert [c["id"] for c in client.get("/api/persian-review/cases").json()["cases"]] == [review.id]
+
+
+def test_a_cover_text_that_breaks_the_word_limit_is_written_again_shorter(db_session, review, monkeypatch):  # noqa: F811
+    from app.shortform import pack as PK
+
+    _pass_theme(db_session, review)
+    TG.release(db_session, review, "fa")
+    monkeypatch.setattr(PK, "source_language", lambda: "fa")
+
+    class LongThenShort(Writer):
+        async def __call__(self, name, gen, user, **kw):
+            sent = json.loads(user)
+            if name == "texts_source_writer" and not any("problem" in t for t in sent["texts"]):
+                self.asked.append((name, sent))
+                return {"texts": [{"id": t["id"], "text": " ".join(["word"] * 25) if t["kind"] == "cover_text" else t["text"]} for t in sent["texts"]]}, RESULT
+            if name == "texts_source_writer":
+                self.asked.append((name, sent))
+                return {"texts": [{"id": t["id"], "text": "one two three four five six seven eight nine ten"} for t in sent["texts"]]}, RESULT
+            return await super().__call__(name, gen, user, **kw)
+
+    writer = LongThenShort()
+    monkeypatch.setattr(ST, "run_agent", writer)
+    monkeypatch.setattr(TH, "run_agent", writer)
+    monkeypatch.setattr(TH, "story_of", lambda db, case: "story")
+    result = asyncio.run(ST.propagate(db_session, review, object(), ["fr"]))
+    assert any("problem" in t for name, sent in writer.asked for t in sent["texts"]) and not [f for f in result["failed"] if "words" in f["why"]]
