@@ -426,7 +426,7 @@ class YouTubeUploader:
         try:
             await self.client.set_thumbnail(session.remote_video_id, cover)
         except (YouTubeError, OAuthError) as exc:
-            self._save(session, thumbnail_status=f"failed: {self.oauth.tokens.redact(str(exc))[:120]}")
+            self._save(session, thumbnail_status=f"failed: {self.oauth.tokens.redact(str(exc))}"[:30])
             raise Refused("thumbnail_failed", self.oauth.tokens.redact(str(exc))) from exc
         self._save(session, thumbnail_status="done")
         self._event(pub, "youtube_thumbnail_replaced", cover.name, session_id=session.id)
@@ -444,7 +444,7 @@ class YouTubeUploader:
                     await self.client.set_thumbnail(session.remote_video_id, cover)
                     self._save(session, thumbnail_status="done")
                 except YouTubeError as exc:
-                    self._save(session, thumbnail_status=f"failed: {self.oauth.tokens.redact(str(exc))[:120]}")
+                    self._save(session, thumbnail_status=f"failed: {self.oauth.tokens.redact(str(exc))}"[:30])
         srt = self._subtitle_file(pub)
         if session.captions_status != "done":
             if srt is None:
