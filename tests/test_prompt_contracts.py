@@ -147,3 +147,10 @@ def test_every_title_cover_and_short_prompt_names_lust_betrayal_and_the_beauty_o
     for name in ("covers/theme_writer", "covers/theme_judge", "shortform/writer", "publishing/title_standard"):
         text = prompt(name)
         assert "lust" in text and "betrayal" in text and "beauty of the woman" in text and "never sexualised" in text, name
+
+
+def test_the_theme_judge_and_writer_hold_a_text_to_the_spoiler_and_the_theme_only_and_leave_the_wording_free_of_the_story():
+    """Owner decision 2026-12-01: the stage that required every claim to be supported by the story is very loose; what stays is the theme, no spoiler and no sexualised victim."""
+    judge, writer = prompt("covers/theme_judge"), prompt("covers/theme_writer")
+    assert "does not spoil the story" in judge and "NOT a limit for the wording" in judge and "supported by the story" not in judge
+    assert "NO SPOILER" in writer and "not a limit" in writer and "supports" not in writer
