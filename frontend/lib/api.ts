@@ -1567,14 +1567,14 @@ export const coverPhotosApi = {
 export type PersianReviewState = "approved" | "waiting" | "changed";
 export type PersianReviewCase = { id: number; title: string; status: string; review: PersianReviewState };
 export type PersianCover = { key: string; label: string; title: TextReviewItem | null; cover_text: TextReviewItem | null; photo_asset_id: number | null };
-export type PersianPhoto = { asset_id: number; code: string; image_url: string; width: number; height: number; face_ok: boolean; face_note: string | null };
+export type PersianPhoto = { asset_id: number; person: string; code: string; image_url: string; width: number; height: number; face_ok: boolean; face_note: string | null };
 export type TextsFromPersian = {
   state: string; languages?: string[]; done?: string[]; written?: Record<string, number>; error?: string | null;
   locked?: { language: string; label: string; proposed: string }[];
   refused?: { language: string; text: string; proposed: string; why: string }[];
   failed?: { language: string; text?: string; why: string }[];
 };
-export type PersianReview = { case: { id: number; title: string; status: string }; language: string; review: PersianReviewState; released_at: string | null; covers: PersianCover[]; person: string | null; photos: PersianPhoto[]; propagation: TextsFromPersian };
+export type PersianReview = { case: { id: number; title: string; status: string }; language: string; review: PersianReviewState; released_at: string | null; covers: PersianCover[]; photos: PersianPhoto[]; propagation: TextsFromPersian };
 export const persianReviewApi = {
   cases: (q: string) => request<{ cases: PersianReviewCase[] }>(`/api/persian-review/cases?q=${encodeURIComponent(q)}`),
   review: (caseId: number) => request<PersianReview>(`/api/cases/${caseId}/persian-review`),

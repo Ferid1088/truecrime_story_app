@@ -34,6 +34,7 @@ def test_a_case_shows_the_film_and_each_short_with_their_texts_and_photograph_ch
     assert [c["key"] for c in body["covers"]] == ["long", "C1", "C2", "C3", "C4", "C5"] and body["covers"][0]["label"] == "Full film" and body["covers"][1]["label"] == "Short 1"
     assert body["covers"][0]["title"]["kind"] == "film_title" and body["covers"][0]["cover_text"]["kind"] == "cover_text" and body["covers"][1]["title"]["kind"] == "short_title"
     assert body["review"] == "waiting" and body["language"] == "fa" and body["propagation"] == {"state": "idle"}
+    assert all({"asset_id", "person", "code", "image_url", "face_ok"} <= set(photo) for photo in body["photos"])          # every approved photograph of the case, with the person it shows
 
 
 def test_a_photograph_that_is_not_an_approved_one_of_the_case_is_refused_and_an_empty_choice_removes_the_record(db_session, review):  # noqa: F811

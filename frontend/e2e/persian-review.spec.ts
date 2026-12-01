@@ -10,11 +10,11 @@ const CASES = [
   { id: 1, title: "The Lighthouse Keeper Vanishing", status: "published", review: "approved" },
 ];
 const PHOTOS = [
-  { asset_id: 11, code: "VIS_000011", image_url: "/api/visuals/11/file", width: 373, height: 459, face_ok: true, face_note: "One woman's face." },
-  { asset_id: 12, code: "VIS_000012", image_url: "/api/visuals/12/file", width: 689, height: 425, face_ok: false, face_note: "Three faces." },
+  { asset_id: 11, person: "Allison F.", code: "VIS_000011", image_url: "/api/visuals/11/file", width: 373, height: 459, face_ok: true, face_note: "One woman's face." },
+  { asset_id: 12, person: "Boyfriend", code: "VIS_000012", image_url: "/api/visuals/12/file", width: 689, height: 425, face_ok: false, face_note: "Three faces." },
 ];
 const review = (overrides: Record<string, unknown> = {}) => ({
-  case: { id: 2, title: "Murder of Allison Feldman", status: "published" }, language: "fa", review: "waiting", released_at: null, person: "Allison F.", photos: PHOTOS, propagation: { state: "idle" },
+  case: { id: 2, title: "Murder of Allison Feldman", status: "published" }, language: "fa", review: "waiting", released_at: null, photos: PHOTOS, propagation: { state: "idle" },
   covers: [
     { key: "long", label: "Full film", title: item("film_title", "film", "Film title", "آیا شدت تجاوز به قتل دختر زیبا منجر شده بود؟"), cover_text: item("cover_text", "long", "Film cover text", "تجاوز و خیانت؛ رازی که پنهان ماند"), photo_asset_id: null },
     { key: "C1", label: "Short 1", title: item("short_title", "C1", "Short 1 title", "هوس ممنوع در خانه"), cover_text: item("cover_text", "C1", "Short 1 cover text", "خیانت زیر یک سقف؛ چه کسی دروغ می‌گفت؟"), photo_asset_id: 11 },
@@ -53,6 +53,7 @@ test("each film and Short has a dropdown of the case's approved photographs, and
   await page.goto("/persian-review");
   const film = page.getByLabel("Full film photograph");
   await expect(film.locator("option")).toHaveCount(3);                                                        // no photograph + the two approved ones
+  await expect(film.locator("option").nth(1)).toContainText("Allison F. · VIS_000011");                     // the person each photograph shows
   await expect(film.locator("option").nth(2)).toContainText("face rule not met");
   await film.selectOption("11");
   await expect.poll(() => seen.photos.length).toBeGreaterThan(0);

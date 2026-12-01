@@ -67,10 +67,10 @@ def review(case_id: int, db: Session = Depends(get_db)):
                "title": items.get(("film_title", "film") if key == "long" else ("short_title", key)),
                "cover_text": items.get(("cover_text", key)), "photo_asset_id": chosen.get(key)} for n, key in enumerate(PG.KEYS)]
     people = V.subject_candidates(db, case, source)
-    photos = [{"asset_id": p["asset_id"], "code": p["code"], "image_url": p["image_url"], "width": p["width"], "height": p["height"], "face_ok": bool((p.get("face") or {}).get("ok")),
-               "face_note": (p.get("face") or {}).get("why")} for p in (people[0]["photos"] if people else []) if p["authorized"]]
+    photos = [{"asset_id": p["asset_id"], "person": person["name"], "code": p["code"], "image_url": p["image_url"], "width": p["width"], "height": p["height"], "face_ok": bool((p.get("face") or {}).get("ok")),
+               "face_note": (p.get("face") or {}).get("why")} for person in people for p in person["photos"] if p["authorized"]]          # every approved photograph of the case, whoever it shows
     return {"case": {"id": case.id, "title": case.canonical_title, "status": case.status}, "language": source, "review": _state_of(db, case), "released_at": status["released_at"], "covers": covers,
-            "person": people[0]["name"] if people else None, "photos": photos, "propagation": ST.state(db, case.id)}
+            "photos": photos, "propagation": ST.state(db, case.id)}
 
 
 @router.put("/api/cases/{case_id}/persian-review/photos")

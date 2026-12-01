@@ -121,7 +121,6 @@ function CasePanel({ caseId, onChanged }: { caseId: number; onChanged: () => voi
           <p className="mt-0.5 flex items-center gap-2 text-sm text-muted-foreground">
             Case {data.case.id} · {data.case.status}
             <Badge variant={STATE[data.review].variant}>{STATE[data.review].label}</Badge>
-            {data.person && <span>Photographs of {data.person}</span>}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -152,7 +151,7 @@ function CoverCard({ caseId, cover, photos, busy, onPhoto, onSaved, onFailed }: 
           <div className="w-56">
             <Select aria-label={`${cover.label} photograph`} value={cover.photo_asset_id ?? ""} disabled={busy} onChange={(e) => onPhoto(e.target.value === "" ? null : Number(e.target.value))}>
               <option value="">No photograph</option>
-              {photos.map((p) => <option key={p.asset_id} value={p.asset_id}>{p.code} · {p.width}×{p.height}{p.face_ok ? "" : " · face rule not met"}</option>)}
+              {photos.map((p) => <option key={p.asset_id} value={p.asset_id}>{p.person} · {p.code} · {p.width}×{p.height}{p.face_ok ? "" : " · face rule not met"}</option>)}
             </Select>
           </div>
         </label>
@@ -164,7 +163,7 @@ function CoverCard({ caseId, cover, photos, busy, onPhoto, onSaved, onFailed }: 
         </div>
         <div className="flex items-start justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {photo ? <img src={apiFileUrl(photo.image_url)} alt={`Photograph ${photo.code}`} className="max-h-44 rounded-md border border-border object-cover" /> : <div className="flex h-32 w-full items-center justify-center rounded-md border border-dashed border-border text-xs text-muted-foreground">No photograph chosen</div>}
+          {photo ? <img src={apiFileUrl(photo.image_url)} alt={`Photograph ${photo.code} of ${photo.person}`} className="max-h-44 rounded-md border border-border object-cover" /> : <div className="flex h-32 w-full items-center justify-center rounded-md border border-dashed border-border text-xs text-muted-foreground">No photograph chosen</div>}
         </div>
       </CardContent>
     </Card>
