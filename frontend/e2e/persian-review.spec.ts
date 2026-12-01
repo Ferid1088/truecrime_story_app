@@ -48,16 +48,19 @@ test("the page lists the last cases on the left, searches by name, and shows the
   expect(seen.search).toContain("Allison");
 });
 
-test("each film and Short has a dropdown of the case's approved photographs, and a choice is saved", async ({ page }) => {
+test("each film and Short has a picture list of the case's approved photographs, and a choice is saved", async ({ page }) => {
   const seen = await mockPage(page);
   await page.goto("/persian-review");
-  const film = page.getByLabel("Full film photograph");
-  await expect(film.locator("option")).toHaveCount(3);                                                        // no photograph + the two approved ones
-  await expect(film.locator("option").nth(1)).toContainText("Allison F. · VIS_000011");                     // the person each photograph shows
-  await expect(film.locator("option").nth(2)).toContainText("face rule not met");
-  await film.selectOption("11");
+  await page.getByRole("button", { name: "Full film photograph" }).click();
+  const list = page.getByRole("listbox", { name: "Full film photographs" });
+  await expect(list.getByRole("option")).toHaveCount(3);                                                       // no photograph + the two approved ones
+  await expect(list.locator("img")).toHaveCount(2);                                                            // each photograph is shown as a picture, not only named
+  await expect(list.getByRole("option", { name: /Allison F\. VIS_000011/ })).toBeVisible();                    // with the person it shows
+  await expect(list.getByText("face rule not met")).toBeVisible();
+  await list.getByRole("option", { name: /VIS_000011/ }).click();
   await expect.poll(() => seen.photos.length).toBeGreaterThan(0);
   expect(seen.photos[0]).toEqual({ assignment: { C1: 11, long: 11 } });                                       // the choice of Short 1 is kept
+  await expect(list).toBeHidden();
 });
 
 test("Approved is only possible when every text passes, and it sends the approval", async ({ page }) => {

@@ -9,10 +9,10 @@ import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { InlineAlert } from "@/components/documentary/shared";
+import { PhotoPicker } from "./photo-picker";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const TITLE_LOCKED = "explicit title revision";
@@ -146,15 +146,7 @@ function CoverCard({ caseId, cover, photos, busy, onPhoto, onSaved, onFailed }: 
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
         <CardTitle className="text-sm">{cover.label}</CardTitle>
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
-          Photograph
-          <div className="w-56">
-            <Select aria-label={`${cover.label} photograph`} value={cover.photo_asset_id ?? ""} disabled={busy} onChange={(e) => onPhoto(e.target.value === "" ? null : Number(e.target.value))}>
-              <option value="">No photograph</option>
-              {photos.map((p) => <option key={p.asset_id} value={p.asset_id}>{p.person} · {p.code} · {p.width}×{p.height}{p.face_ok ? "" : " · face rule not met"}</option>)}
-            </Select>
-          </div>
-        </label>
+        <PhotoPicker label={cover.label} photos={photos} value={cover.photo_asset_id} disabled={busy} onChange={onPhoto} />
       </CardHeader>
       <CardContent className="grid gap-4 md:grid-cols-[minmax(0,1fr)_9rem]">
         <div className="space-y-3">
