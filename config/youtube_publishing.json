@@ -88,5 +88,44 @@
     "evidence": "Endpoints, scopes, quotas and limits were read on developers.google.com/youtube/v3 (videos.insert, resumable upload protocol, thumbnails.set, captions.insert, videos resource) on 2026-11-16; channels.list and videos.list scopes are not named on their pages and are confirmed by the live connection test."
   },
   "ui_base_url": "http://127.0.0.1:3001",
-  "api_public_url": "http://127.0.0.1:8001"
+  "api_public_url": "http://127.0.0.1:8001",
+  "end_screen": {
+    "cdp_url": "http://localhost:9222",
+    "viewport": [
+      1400,
+      900
+    ],
+    "studio_url": "https://studio.youtube.com",
+    "content_url": "https://studio.youtube.com/channel/{channel_id}/videos/upload",
+    "editor_url": "https://studio.youtube.com/video/{video_id}/editor",
+    "load_wait_ms": 8000,
+    "step_wait_ms": 3000,
+    "click_timeout_ms": 10000,
+    "labels": {
+      "end_screen": "Abspann",
+      "edit": "Bearbeiten",
+      "apply_template": "Vorlage anwenden",
+      "template": "2 Videos",
+      "save": "Speichern",
+      "welcome": "Jetzt starten",
+      "contents": "Inhalte",
+      "switch_account": "Konto wechseln"
+    },
+    "template_card_above_label_px": 70,
+    "min_film_seconds": 25,
+    "note": "Owner decision 2026-12-01: every full film gets the end screen with two video elements, left 'best for the viewer' (automatically chosen), right 'latest upload'. YouTube's Data API has no end-screen resource (videos.update lists none), so the editor in YouTube Studio is driven through the owner's own signed-in Chrome (started with --remote-debugging-port and its own profile). The labels are those of the Studio interface language (German).",
+    "handles": {
+      "fa": "@RadeKhamoosh",
+      "en": "@Clue_Vera",
+      "de": "@Fall_Spur",
+      "ar": "@AtharKhafi_AR",
+      "es": "@TrasLaPista_ES",
+      "it": "@TracceNascoste_IT",
+      "fr": "@PistesCachées_FR",
+      "pt": "@PistasOcultas_BR",
+      "tr": "@GizliIzler_TR"
+    },
+    "avatar_button": "#avatar-btn",
+    "editor_wait_ms": 30000
+  }
 }

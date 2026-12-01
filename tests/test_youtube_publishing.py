@@ -1066,3 +1066,19 @@ def test_a_video_is_deleted_with_videos_delete_and_one_that_is_already_gone_coun
     assert google.fake.deleted == ["abc123"]
     google.fake.gone = True
     asyncio.run(google.client.delete_video("abc123"))
+
+
+def test_a_film_that_becomes_public_gets_its_end_screen_and_a_short_does_not(world, google, monkeypatch):
+    from app.youtube_publishing import end_screens
+
+    asked = []
+    monkeypatch.setattr(end_screens, "apply_after_public", lambda publication_id: asked.append(publication_id) or "applied")
+    connect(google)
+    p = approved_short(world)
+    session = run(world, google, p)
+    p = pub(world, "youtube", "short", "C1")
+    asyncio.run(uploader(world, google).make_public(session, p))
+    assert asked == []                                                                              # a Short has no end screen
+    p.kind, p.video_id = "film", None
+    asyncio.run(uploader(world, google).make_public(session, p))
+    assert asked == [p.id]

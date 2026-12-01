@@ -8,6 +8,7 @@ of the upload lives in `youtube_upload_sessions` (one active session per publica
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 from dataclasses import dataclass
@@ -326,6 +327,10 @@ class YouTubeUploader:
             self._save(session, error=f"The video is processed but could not be made public: {self.oauth.tokens.redact(str(exc))[:200]}", required_action="make_public")
             return
         self._became_public(session, pub, "public", "youtube_made_public")
+        if pub.kind == "film":                                       # every full film gets its end screen (two video elements) in YouTube Studio
+            from app.youtube_publishing import end_screens
+
+            await asyncio.to_thread(end_screens.apply_after_public, pub.id)
 
     def _became_public(self, session: YouTubeUploadSession, pub: Publication, privacy: str, decision: str) -> None:
         pub.visibility, pub.status, pub.published_at = privacy, "published", pub.published_at or utc_now()

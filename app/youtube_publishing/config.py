@@ -66,6 +66,41 @@ class UploadSettings(BaseModel):
     evidence: str
 
 
+class EndScreenLabels(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    end_screen: str
+    edit: str
+    apply_template: str
+    template: str
+    save: str
+    welcome: str
+    contents: str                                     # the side menu's entry that opens the channel's contents (its videos)
+    switch_account: str
+
+
+class EndScreenSettings(BaseModel):
+    """The end screen of a full film (two video elements: the one best for the viewer and the latest upload), set in YouTube Studio's editor."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    cdp_url: str
+    viewport: tuple[int, int]
+    studio_url: str                                   # the neutral address: Studio redirects it to the channel that is active
+    avatar_button: str                                # Studio's account menu (top right); "switch account" in it lists the account's channels, clicking one makes it the active channel
+    handles: dict[str, str]                           # language -> the channel's handle as that list shows it
+    content_url: str
+    editor_url: str                                   # {video_id}
+    load_wait_ms: int = Field(gt=0)
+    step_wait_ms: int = Field(gt=0)
+    click_timeout_ms: int = Field(gt=0)
+    editor_wait_ms: int = Field(gt=0)                 # how long the editor may take to show its entries
+    labels: EndScreenLabels
+    template_card_above_label_px: int = Field(gt=0)
+    min_film_seconds: int = Field(gt=0)
+    note: str
+
+
 class YouTubeConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -76,6 +111,7 @@ class YouTubeConfig(BaseModel):
     oauth: OAuthSettings
     api: ApiSettings
     upload: UploadSettings
+    end_screen: EndScreenSettings
 
     @model_validator(mode="after")
     def _token_files_are_per_language(self) -> YouTubeConfig:
