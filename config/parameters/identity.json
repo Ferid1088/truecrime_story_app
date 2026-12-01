@@ -610,7 +610,15 @@
       "pt",
       "ar"
     ],
-    "name_check_languages": ["en", "es", "fr", "it", "pt", "tr"],
+    "source_language": "fa",
+    "name_check_languages": [
+      "en",
+      "es",
+      "fr",
+      "it",
+      "pt",
+      "tr"
+    ],
     "clip_keys": [
       "C1",
       "C2",
@@ -633,11 +641,39 @@
     "duration_tolerance_seconds": 2,
     "max_seconds": 30,
     "voice_run_slack": 4,
-    "avatar_invitation": {"fa": "می‌خوای داستان کامل رو بشنوی؟ روی لینک کلیک کن.", "en": "Want to hear the complete story? Click the link.", "de": "Möchtest du die ganze Geschichte hören? Klick auf den Link.", "es": "¿Quieres escuchar la historia completa? Haz clic en el enlace.", "tr": "Hikâyenin tamamını dinlemek ister misin? Bağlantıya tıkla.", "fr": "Tu veux entendre l'histoire complète ? Clique sur le lien.", "it": "Vuoi ascoltare la storia completa? Clicca sul link.", "pt": "Quer ouvir a história completa? Clique no link.", "ar": "هل تريد سماع القصة كاملة؟ اضغط على الرابط."},
+    "avatar_invitation": {
+      "fa": "می‌خوای داستان کامل رو بشنوی؟ روی لینک کلیک کن.",
+      "en": "Want to hear the complete story? Click the link.",
+      "de": "Möchtest du die ganze Geschichte hören? Klick auf den Link.",
+      "es": "¿Quieres escuchar la historia completa? Haz clic en el enlace.",
+      "tr": "Hikâyenin tamamını dinlemek ister misin? Bağlantıya tıkla.",
+      "fr": "Tu veux entendre l'histoire complète ? Clique sur le lien.",
+      "it": "Vuoi ascoltare la storia completa? Clicca sul link.",
+      "pt": "Quer ouvir a história completa? Clique no link.",
+      "ar": "هل تريد سماع القصة كاملة؟ اضغط على الرابط."
+    },
     "situation_count": 15,
     "pick_count": 6,
     "speculation_count": 6,
-    "forbidden_words": ["court", "courtroom", "trial", "judge", "verdict", "sentence", "sentenced", "sentencing", "jury", "juror", "prosecutor", "prosecutors", "prosecution", "convicted", "conviction", "defense", "parole"],
+    "forbidden_words": [
+      "court",
+      "courtroom",
+      "trial",
+      "judge",
+      "verdict",
+      "sentence",
+      "sentenced",
+      "sentencing",
+      "jury",
+      "juror",
+      "prosecutor",
+      "prosecutors",
+      "prosecution",
+      "convicted",
+      "conviction",
+      "defense",
+      "parole"
+    ],
     "theme_count": 7,
     "max_stray_closers": 12
   }

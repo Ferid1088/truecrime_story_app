@@ -315,10 +315,10 @@ def test_the_route_makes_and_stores_the_pack_or_only_proposes_it_and_needs_an_en
     assert client.post(f"/api/cases/{bare.id}/creative-pack").status_code == 409
 
 
-def test_the_autopilot_makes_english_first_the_others_after_its_texts_passed_the_rule_and_a_failure_leaves_the_title_writer_to_work(db_session, story_of, monkeypatch):
+def test_the_autopilot_makes_persian_first_the_others_after_its_texts_passed_the_rule_and_the_owners_release_and_a_failure_leaves_the_title_writer_to_work(db_session, story_of, monkeypatch):
     from datetime import datetime, timezone
 
-    monkeypatch.setattr(ai_config.covers_settings(), "text_review_languages", ["en", "fa"])           # the owner's review is off in the other tests
+    monkeypatch.setattr(ai_config.covers_settings(), "text_review_languages", ["fa"])           # the owner's review is off in the other tests
 
     case, master, story = story_of
     master.approved_at = None
@@ -333,17 +333,17 @@ def test_the_autopilot_makes_english_first_the_others_after_its_texts_passed_the
 
     assert asyncio.run(PK.ensure(db_session, case, Failing(), ["de", "fa", "en"])) is None and db_session.query(CaseTitleCandidate).filter_by(case_id=case.id, origin="pack").count() == 0
     gen = PackGen()
-    english = asyncio.run(PK.ensure(db_session, case, gen, ["de", "fa", "en"]))
-    assert english["languages"] == ["en"] and english["clips"] == 5 and english["titles"] == 1 and set(gen.called("creative_pack")[0]["languages"]) == {"en"}
-    assert "english_released" not in gen.called("creative_pack")[0]
+    persian = asyncio.run(PK.ensure(db_session, case, gen, ["de", "fa", "en"]))
+    assert persian["languages"] == ["fa"] and persian["clips"] == 5 and persian["titles"] == 1 and set(gen.called("creative_pack")[0]["languages"]) == {"fa"}
+    assert "source_released" not in gen.called("creative_pack")[0]
     waiting = PackGen()
-    assert asyncio.run(PK.ensure(db_session, case, waiting, ["de", "fa", "en"])) is None and waiting.calls == []      # every other language waits until every English text passed the owner's rule
+    assert asyncio.run(PK.ensure(db_session, case, waiting, ["de", "fa", "en"])) is None and waiting.calls == []      # every other language waits until every Persian text passed the owner's rule and his release
     handed = {"film_title": "The Title", "film_cover_text": "A cover text", "shorts": {"C1": {"title": "One", "cover_text": "Two"}}}
-    monkeypatch.setattr(PK, "settled_english", lambda db, c: handed)
+    monkeypatch.setattr(PK, "settled_source", lambda db, c: handed)
     gen2 = PackGen()
     rest = asyncio.run(PK.ensure(db_session, case, gen2, ["de", "fa", "en"]))
     asked = gen2.called("creative_pack")[0]
-    assert set(rest["languages"]) == {"de", "fa"} and set(asked["languages"]) == {"de", "fa"} and asked["english_released"] == handed          # every other language is made from the English texts that passed the rule
+    assert set(rest["languages"]) == {"de", "en"} and set(asked["languages"]) == {"de", "en"} and asked["source_released"] == handed and asked["source_language"] == "Persian (Farsi)"          # every other language is made from the Persian texts the owner released
     again = PackGen()
     assert asyncio.run(PK.ensure(db_session, case, again, ["de", "fa", "en"])) is None and again.calls == []            # each language once per case
 

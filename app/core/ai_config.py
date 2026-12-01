@@ -4386,6 +4386,7 @@ class CreativePackConfig(BaseModel):
     whose input is unchanged is never paid for twice) and `short_title_max_characters` the platform limit of a Short's title."""
 
     languages: list[str]
+    source_language: str                                # the language the owner reviews first and the others are made from (Persian)
     clip_keys: list[str]
     target_seconds: list[int]
     cache_dir: str

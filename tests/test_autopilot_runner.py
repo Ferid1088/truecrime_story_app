@@ -62,11 +62,13 @@ def english_first(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def english_texts_pass_the_rule(monkeypatch):
-    """The other languages start when every English text passed the owner's theme rule; here the English texts have, unless a test says otherwise."""
+def source_texts_pass_the_rule(monkeypatch):
+    """The other languages start when every text of the source language passed the owner's rule (and his review). These tests run English and German, so English is the source language here; its texts
+    have passed, unless a test says otherwise."""
     from app.shortform import pack as PK
 
-    monkeypatch.setattr(PK, "settled_english", lambda db, c: {})
+    monkeypatch.setattr(ai_config.creative_pack, "source_language", "en")
+    monkeypatch.setattr(PK, "settled_source", lambda db, c: {})
 
 
 @pytest.fixture
@@ -188,10 +190,10 @@ def test_a_stopped_film_is_listed_with_its_reason_and_clears_when_the_job_is_res
     assert run.status == "running"
 
 
-def test_english_titles_come_first_and_the_other_languages_wait_until_every_english_text_passed_the_owners_rule(db_session, run, case, monkeypatch):
+def test_the_source_language_titles_come_first_and_the_other_languages_wait_until_every_source_text_passed_the_owners_rule(db_session, run, case, monkeypatch):
     from app.shortform import pack as PK
 
-    monkeypatch.setattr(PK, "settled_english", lambda db, c: None)
+    monkeypatch.setattr(PK, "settled_source", lambda db, c: None)
     ports = FakePorts(titles=ai_config.case_naming.candidates_per_language)
     passes(db_session, run, ports)
     approve_english(db_session, run)
@@ -200,16 +202,16 @@ def test_english_titles_come_first_and_the_other_languages_wait_until_every_engl
     passes(db_session, run, ports)
     assert "titles:en" in ports.calls and not any(call.startswith("titles:") and "de" in call for call in ports.calls)
     assert not any(n["kind"] == "texts_release" for n in S.needs(run))                       # no release is asked of the owner
-    monkeypatch.setattr(PK, "settled_english", lambda db, c: {})
+    monkeypatch.setattr(PK, "settled_source", lambda db, c: {})
     passes(db_session, run, ports)
     assert "titles:de" in ports.calls
 
 
-def test_title_candidates_that_already_exist_do_not_finish_the_titles_before_the_pack_and_the_english_texts_passed_the_rule(db_session, run, case, monkeypatch):
+def test_title_candidates_that_already_exist_do_not_finish_the_titles_before_the_pack_and_the_source_texts_passed_the_rule(db_session, run, case, monkeypatch):
     """Case 442: the naming step had made the candidates of all languages, so the titles step looked done and the creative pack (Short titles, cover texts) was never made."""
     from app.shortform import pack as PK
 
-    monkeypatch.setattr(PK, "settled_english", lambda db, c: None)
+    monkeypatch.setattr(PK, "settled_source", lambda db, c: None)
     target = ai_config.case_naming.candidates_per_language
     for lang in ("en", "de"):
         for n in range(target):
@@ -223,7 +225,7 @@ def test_title_candidates_that_already_exist_do_not_finish_the_titles_before_the
     passes(db_session, run, ports)
     assert "titles:en" in ports.calls and not any(call.startswith("titles:") and "de" in call for call in ports.calls)          # the pack of English is asked for, German waits
     assert S.step_status(run, "titles") != "done"
-    monkeypatch.setattr(PK, "settled_english", lambda db, c: {})
+    monkeypatch.setattr(PK, "settled_source", lambda db, c: {})
     passes(db_session, run, ports, n=2)
     assert "titles:de" in ports.calls and S.step_status(run, "titles") == "done"
 

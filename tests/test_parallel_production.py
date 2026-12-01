@@ -32,11 +32,11 @@ THREE = ["en", "de", "fa"]
 
 
 @pytest.fixture(autouse=True)
-def english_texts_settled(monkeypatch):
-    """The other languages' titles start when every English text passed the owner's theme rule; here they have."""
+def source_texts_settled(monkeypatch):
+    """The other languages' titles start when every text of the source language passed the owner's rule; here they have."""
     from app.shortform import pack as PK
 
-    monkeypatch.setattr(PK, "settled_english", lambda db, c: {})
+    monkeypatch.setattr(PK, "settled_source", lambda db, c: {})
 
 
 @pytest.fixture(autouse=True)

@@ -68,12 +68,17 @@ def story_of(db: Session, case: Case, version: StoryVersion) -> HostStory:
     return load_story(db, case, version, _pack(db, case.id), blueprint)
 
 
-def dossier(story: HostStory, languages: list[str] | None = None, english_released: dict | None = None) -> dict:
+def source_language() -> str:
+    """The language whose titles and cover texts the owner reviews and the others are made from (config creative_pack.source_language: Persian)."""
+    return ai_config.creative_pack.source_language
+
+
+def dossier(story: HostStory, languages: list[str] | None = None, source_released: dict | None = None) -> dict:
     """Everything GPT-6 needs: the complete approved English master story, the verified facts in plain language, the five Shorts, and per language the platform limits of its titles. For the
-    languages made after the owner released the English texts, `english_released` holds those texts: the other languages write native versions of them."""
+    languages made after the source language's texts passed the owner's review, `source_released` holds those texts: the other languages write native versions of them."""
     cfg = ai_config.creative_pack
     low, high = cfg.target_seconds
-    return {**({"english_released": english_released} if english_released else {}),
+    return {**({"source_released": source_released, "source_language": LANGUAGE_NAMES.get(source_language(), source_language())} if source_released else {}),
             "case": story.case_title, "central_question": story.central_question, "acts": [{"title": a.title, "narration": a.text} for a in story.acts],
             "facts": [{"claim": f.get("claim"), "uncertain": bool(f.get("uncertain"))} for f in visible_facts(story, len(story.acts))], "names": [list(e.spellings) for e in story.entities],
             "clip_keys": cfg.clip_keys, "target_seconds": f"{low}-{high}", "min_words": cfg.min_words, "max_words": cfg.max_words, "situation_count": cfg.situation_count, "speculation_count": cfg.speculation_count,
@@ -348,10 +353,10 @@ def _write(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-async def generate(gen, story: HostStory, languages: list[str] | None = None, *, case_key: str = "case", ledger: Ledger | None = None, english_released: dict | None = None) -> dict:
+async def generate(gen, story: HostStory, languages: list[str] | None = None, *, case_key: str = "case", ledger: Ledger | None = None, source_released: dict | None = None) -> dict:
     """The complete pack: {pack (the final one), gpt6 (its first version), sources, refused, problems, usage, cache, fallback, languages}. At most two creative requests, none when the input is
     unchanged and cached; a Luna request that fails keeps the GPT-6 result (`fallback` says why). A GPT-6 request that fails raises: nothing half-made is returned."""
-    given = dossier(story, languages, english_released)
+    given = dossier(story, languages, source_released)
     codes = list(given["languages"])
     names = {n for group in given["names"] for n in group}
     fingerprint = _fingerprint(given)
@@ -519,13 +524,16 @@ def _handed_on(items: list[dict]) -> dict:
     return out
 
 
-def settled_english(db: Session, case: Case) -> dict | None:
-    """The English film title, cover texts and Short titles once every one of them passed the owner's theme rule (the erotic, sexual or betrayal side of the case): the texts the other languages are made from. None while
-    one is held back, empty or not judged yet."""
+def settled_source(db: Session, case: Case) -> dict | None:
+    """The source language's film title, cover texts and Short titles once every one of them passed the owner's theme rule (the erotic, sexual or betrayal side of the case) and, for a language the owner
+    reviews (Persian), once he released them exactly as they are: the texts the other languages are made from. None while one is held back, empty or not judged yet, or the release is missing."""
     from app.covers import text_gate as TG
 
-    items = TG.status(db, case, "en")["items"]
-    return _handed_on(items) if items and all(i["theme"] == "ok" for i in items) else None
+    state = TG.status(db, case, source_language())
+    items = state["items"]
+    if not items or not all(i["theme"] == "ok" for i in items) or (state["required"] and not state["released"]):
+        return None
+    return _handed_on(items)
 
 
 def has_pack(db: Session, case_id: int, language: str) -> bool:
@@ -533,29 +541,30 @@ def has_pack(db: Session, case_id: int, language: str) -> bool:
 
 
 async def ensure(db: Session, case: Case, gen, languages: list[str] | None = None) -> dict | None:
-    """The pack of a case from its approved English final story, when the autopilot reaches the titles (`languages`: the case's selected languages). English comes first, alone: the owner reviews and
-    corrects its film title, cover texts and Short titles. Every other language is made after every English text passed the owner's theme rule, as a native version of those texts.
-    Returns what was stored per stage, None when there is nothing to make now. A pack that cannot be made leaves the normal title writer to do its work (the failure is logged, never raised)."""
+    """The pack of a case from its approved English final story, when the autopilot reaches the titles (`languages`: the case's selected languages). The source language (Persian) comes first, alone: the
+    owner reviews and corrects its film title, cover texts and Short titles. Every other language is made after every source text passed the owner's theme rule and his release, as a native version of
+    those texts. Returns what was stored per stage, None when there is nothing to make now. A pack that cannot be made leaves the normal title writer to do its work (the failure is logged, never raised)."""
     version = (db.query(StoryVersion).filter(StoryVersion.case_id == case.id, StoryVersion.kind == "final", StoryVersion.language == "en", StoryVersion.approved_at.isnot(None))
                .order_by(StoryVersion.id.desc()).first())
     if version is None:
         return None
+    source = source_language()
     chosen = list(languages or ai_config.creative_pack.languages)
     wanted = [c for c in chosen if not has_pack(db, case.id, c)]
-    english = None
-    if "en" not in chosen:
+    handed = None
+    if source not in chosen:
         stage = wanted
-    elif "en" in wanted:
-        stage = ["en"]                                         # English first, alone
+    elif source in wanted:
+        stage = [source]                                       # the source language first, alone
     else:
-        english = settled_english(db, case)
-        if english is None:
-            return None                                        # the others wait until every English text passed the owner's rule
+        handed = settled_source(db, case)
+        if handed is None:
+            return None                                        # the others wait until every source text passed the owner's rule and his release
         stage = wanted
     if not stage:
         return None
     try:
-        result = await generate(gen, story_of(db, case, version), stage, case_key=str(case.id), ledger=lambda label: track_run(db, case.id, label), english_released=english)
+        result = await generate(gen, story_of(db, case, version), stage, case_key=str(case.id), ledger=lambda label: track_run(db, case.id, label), source_released=handed)
     except GenerationError as exc:
         log.warning("the creative pack of case %s could not be made, the title writer works alone: %s", case.id, exc)
         return None

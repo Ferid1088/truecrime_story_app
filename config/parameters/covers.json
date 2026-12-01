@@ -1072,7 +1072,9 @@
         "note": "Owner decision 2026-11-20: no acknowledgement click is asked when a cover carries a photograph, and the app approves the shapes that get uploaded (the reel and the film) by itself as soon as it has rendered them without problems; the owner's own checkpoints are the texts (Persian) and the Publishing Plan."
       }
     },
-    "text_review_languages": [],
+    "text_review_languages": [
+      "fa"
+    ],
     "face_rule": {
       "min_crop_width": 200,
       "margins": [

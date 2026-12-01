@@ -59,7 +59,7 @@ switch and is off).
 | Voice of every language (up to 9) | Its own approved final text; only `fa` also waits for the owner's voice approval before the pictures and the film |
 | The film jobs of all languages (cap `jobs` 9, admitted by the machine guard) | Their own text |
 | Film direction/render of a language | Case-level picture approval; for `fa` also the voice approval |
-| Titles of a language | Its approved final text (not its film) |
+| Titles of a language | Its approved final text (not its film). **Persian first (owner decision 2026-12-01):** the Persian film title, film cover text and every Short's title and cover text are made first and alone, shown to the owner (`covers.text_review_languages` = ["fa"], `creative_pack.source_language` = "fa"); every other language's titles and cover texts are written as native versions of the Persian texts only after the owner released them (`pack.settled_source`) |
 | Shorts of a language | Its finished film (the clips are cut from it; the script uses the words actually spoken there) |
 | The dry-run publish queue of a language | Its rendered film, its titles, its settled Shorts |
 | Real publishing | The Publishing Plan approvals in the Publishing Studio; nothing in the Autopilot publishes |

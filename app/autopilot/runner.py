@@ -564,10 +564,10 @@ class AutopilotRunner:
         return out
 
     @staticmethod
-    def _english_texts_settled(db: Session, case: Case) -> bool:
+    def _source_texts_settled(db: Session, case: Case) -> bool:
         from app.shortform import pack as creative_pack
 
-        return creative_pack.settled_english(db, case) is not None
+        return creative_pack.settled_source(db, case) is not None
 
     async def _titles(self, db: Session, run: AutopilotRun, case: Case, languages) -> bool:
         from app.shortform import pack as creative_pack
@@ -575,7 +575,8 @@ class AutopilotRunner:
         target = ai_config.case_naming.candidates_per_language
         ready = [lang for lang in languages if approved_final(db, case.id, lang) is not None]      # a title needs the case and the language's approved final text, not its film
         tried = S.recall(run, "titles", "tried", [])
-        english_settled = "en" not in languages or self._english_texts_settled(db, case)
+        source = ai_config.creative_pack.source_language
+        source_settled = source not in languages or self._source_texts_settled(db, case)
 
         def lacks(lang: str) -> bool:
             """Titles are not enough: the language also needs its creative pack (Short titles, cover texts), made once."""
@@ -583,7 +584,7 @@ class AutopilotRunner:
 
         short = [lang for lang in ready
                  if lacks(lang) and lang not in tried
-                 and (lang == "en" or english_settled)]          # English first: the other languages' titles and cover texts are made from the English ones that passed the owner's theme rule
+                 and (lang == source or source_settled)]          # the source language (Persian) first: the other languages' titles and cover texts are made from its texts, after the owner's review
         if short:
             self._budget(db, case)
             await self._try(db, run, "titles", lambda: self.ports.write_titles(db, case, short, languages),
@@ -595,7 +596,7 @@ class AutopilotRunner:
             tried = S.recall(run, "titles", "tried", [])
         for lang in ready:
             have = len(live_titles(db, case.id, lang))
-            if have < target and (lang == "en" or english_settled):
+            if have < target and (lang == source or source_settled):
                 S.add_need(run, f"titles:{lang}:titles_short", "titles_short",
                            f"Only {have} of {target} title suggestions exist for {lang}.",
                            language=lang)
@@ -603,7 +604,7 @@ class AutopilotRunner:
                 S.add_need(run, f"titles:{lang}:pack_missing", "pack_missing",
                            f"The Short titles and cover texts of {lang} could not be made (the creative pack failed); see the log, then run the titles again.",
                            language=lang, blocking=False)
-        return len(ready) == len(languages) and english_settled and all(
+        return len(ready) == len(languages) and source_settled and all(
             len(live_titles(db, case.id, lang)) >= target and (lang in tried or not lacks(lang)) for lang in ready)
 
     async def _shorts(self, db: Session, run: AutopilotRun, case: Case, languages) -> bool:
