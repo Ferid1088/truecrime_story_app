@@ -143,3 +143,8 @@ def test_the_owners_direction_for_a_case_goes_to_the_judge_and_the_writer(db_ses
     asyncio.run(TH.judge(db_session, review, "fa", object(), texts))
     asyncio.run(TH.rewrite(db_session, review, "fa", object(), {**item, "label": "x"}, "off theme", [], {}))
     assert [sent["owner_direction"] for _, sent in models.asked] == ["name the murder and the indicated abuse"] * 2
+
+
+def test_no_case_is_taken_out_of_the_theme_rule():
+    """Owner decision 2026-12-01: the rule holds for every case (443, 444 and 445 were exempt before)."""
+    assert ai_config.covers_settings().theme_gate.exempt_case_ids == []

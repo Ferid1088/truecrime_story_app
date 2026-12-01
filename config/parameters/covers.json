@@ -1037,11 +1037,7 @@
     "theme_gate": {
       "story_chars": 14000,
       "attempts": 3,
-      "exempt_case_ids": [
-        443,
-        444,
-        445
-      ],
+      "exempt_case_ids": [],
       "case_directions": {
         "446": "For this case the owner wants every title and cover text to name the sexual-abuse side (Persian: تجاوز) and the murder (Persian: قتل) plainly. The story documents a murder and only INDICATIONS of possible sexual abuse of the 16-year-old victim, and her father is a named suspect who has not been convicted: name the abuse as indicated or possible, never state rape or any guilt as established fact, never graphic, never titillating."
       }
