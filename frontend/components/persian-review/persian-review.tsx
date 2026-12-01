@@ -51,7 +51,7 @@ export function PersianReviewPage() {
               className="h-8 w-full rounded-md border border-border bg-transparent pl-8 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             />
           </div>
-          <p className="px-1 text-[11px] uppercase tracking-wide text-muted-foreground">{search.trim() ? "Search results" : "Last five cases"}</p>
+          <p className="px-1 text-[11px] uppercase tracking-wide text-muted-foreground">{search.trim() ? "Search results" : "Last five and pinned cases"}</p>
           {listError && !list && <InlineAlert tone="error">{listError}</InlineAlert>}
           {!list && !listError && <Skeleton className="h-40 w-full" />}
           {list && cases.length === 0 && <p className="px-1 text-sm text-muted-foreground">No case with Persian texts{search.trim() ? " matches" : " yet"}.</p>}

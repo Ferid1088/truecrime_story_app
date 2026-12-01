@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.core.ai_config import ai_config
 from app.core.tasks import spawn
 from app.covers import photo_gate as PG
 from app.covers import source_texts as ST
@@ -67,13 +68,17 @@ def _state_of(db: Session, case: Case) -> str:
 
 @router.get("/api/persian-review/cases")
 def cases(q: str = "", db: Session = Depends(get_db)):
-    """The last five cases that have Persian texts; with a search word, every case whose name contains it (at most twenty)."""
+    """The last five cases that have Persian texts plus the pinned cases (config covers.persian_review_pinned_case_ids); with a search word, every case whose name contains it (at most twenty)."""
     source = PK.source_language()
     with_texts = {row[0] for row in db.query(CoverProposal.case_id).filter(CoverProposal.language == source).distinct()}
     query = db.query(Case).filter(Case.id.in_(with_texts)).order_by(Case.id.desc())
     if q.strip():
-        query = query.filter(Case.canonical_title.ilike(f"%{q.strip()}%"))
-    rows = query.limit(20 if q.strip() else LAST).all()
+        rows = query.filter(Case.canonical_title.ilike(f"%{q.strip()}%")).limit(20).all()
+    else:
+        rows = query.limit(LAST).all()
+        pinned = ai_config.covers_settings().persian_review_pinned_case_ids
+        shown = {c.id for c in rows}
+        rows += query.filter(Case.id.in_([i for i in pinned if i not in shown])).all()
     return {"cases": [{"id": c.id, "title": c.canonical_title, "status": c.status, "review": _state_of(db, c)} for c in rows]}
 
 

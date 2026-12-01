@@ -36,7 +36,7 @@ async function mockPage(page: import("@playwright/test").Page, state: Record<str
 test("the page lists the last cases on the left, searches by name, and shows the Persian film and Short texts of the chosen case", async ({ page }) => {
   const seen = await mockPage(page);
   await page.goto("/persian-review");
-  await expect(page.getByText("Last five cases")).toBeVisible();
+  await expect(page.getByText("Last five and pinned cases")).toBeVisible();
   await expect(page.getByRole("button", { name: /Murder of Allison Feldman/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /The Lighthouse Keeper Vanishing/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Murder of Allison Feldman" })).toBeVisible();          // the first case is open

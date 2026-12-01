@@ -111,3 +111,9 @@ def test_the_photographs_are_the_ones_a_cover_may_show_each_once_and_never_a_pla
     people = [{"name": "Victim", "photos": [photo(1), photo(2), photo(3), photo(4)]}, {"name": "Same photo, other name", "photos": [photo(1), photo(5)]}]
     listed = API._photos(SimpleNamespace(get=lambda model, key: assets.get(key)), people)
     assert [(p["asset_id"], p["person"]) for p in listed] == [(1, "Victim"), (5, "Same photo, other name")] and listed[0]["face_ok"] is True
+
+
+def test_a_pinned_case_is_listed_besides_the_last_five(db_session, review, client, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(ai_config.covers_settings(), "persian_review_pinned_case_ids", [review.id])
+    monkeypatch.setattr(API, "LAST", 0)
+    assert [c["id"] for c in client.get("/api/persian-review/cases").json()["cases"]] == [review.id]

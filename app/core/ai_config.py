@@ -3759,6 +3759,7 @@ class CoversConfig(BaseModel):
     scene_image: dict
     avatar: dict
     text_review_languages: list[str] = []           # languages whose titles and cover texts wait for the owner's release before any cover is made (none now: the owner's theme rule decides, not a click)
+    persian_review_pinned_case_ids: list[int] = []   # cases the Persian review page lists besides the last five
     theme_gate: ThemeGateConfig
     face_rule: FaceRuleConfig
     themes: dict[str, CoverThemeConfig]

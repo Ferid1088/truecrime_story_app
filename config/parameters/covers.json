@@ -1088,6 +1088,9 @@
     "text_review_languages": [
       "fa"
     ],
+    "persian_review_pinned_case_ids": [
+      15
+    ],
     "face_rule": {
       "min_crop_width": 200,
       "margins": [
