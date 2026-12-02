@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -84,6 +85,17 @@ class EndScreenLabels(BaseModel):
     related_search: str                               # the placeholder of the search box in the dialog that lists the channel's videos
 
 
+class StudioExtrasSettings(BaseModel):
+    """The reconciler that gives every published YouTube film its end screen and every published Short its related video."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+    since: datetime                                   # only items published at or after this time are looked after
+    retry_minutes: int = Field(gt=0)                  # a failed try is repeated after this long
+    note: str
+
+
 class EndScreenSettings(BaseModel):
     """The end screen of a full film (two video elements: the one best for the viewer and the latest upload), set in YouTube Studio's editor."""
 
@@ -104,6 +116,7 @@ class EndScreenSettings(BaseModel):
     labels: EndScreenLabels
     template_card_above_label_px: int = Field(gt=0)
     min_film_seconds: int = Field(gt=0)
+    extras: StudioExtrasSettings
     max_steps: int = Field(gt=0)                      # a run never makes more than this many clicks for one video
     recovery_reloads: int = Field(ge=0)               # how often an error page is reloaded before the browser goes back
     recovery_back_steps: int = Field(gt=0)            # how many pages the browser goes back at most to reach a page that works

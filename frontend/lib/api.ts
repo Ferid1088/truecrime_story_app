@@ -1530,8 +1530,8 @@ export type StudioSnapshot = {
 };
 
 /** The Publishing Studio of a case and language: plan, edits, approvals and routing links. Nothing here uploads or publishes. */
-export type LampState = "published" | "waiting" | "failed" | "uncertain" | "unscheduled";
-export type PublicationLamp = { id: number; language: string; platform: string; kind: string; asset_key: string; status: string; state: LampState; scheduled_at: string | null; error: string | null; revision: number; manual: { state: "running" | "failed"; reason: string } | null };
+export type LampState = "published" | "incomplete" | "waiting" | "failed" | "uncertain" | "unscheduled";
+export type PublicationLamp = { id: number; language: string; platform: string; kind: string; asset_key: string; status: string; state: LampState; scheduled_at: string | null; error: string | null; revision: number; missing: string | null; manual: { state: "running" | "failed"; reason: string } | null };
 
 export type CoverShapeKey = "reel" | "feed" | "grid" | "film";
 export type CoverVariantView = {

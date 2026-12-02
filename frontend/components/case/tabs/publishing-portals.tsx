@@ -181,13 +181,14 @@ export function TestAll({ portals, lamps, onDone }: { portals: readonly Portal[]
 
 const STATE_STYLE: Record<LampState, { dot: string; label: string }> = {
   published: { dot: "bg-emerald-500 shadow-[0_0_6px_1px_rgba(16,185,129,0.6)]", label: "published" },
+  incomplete: { dot: "bg-pink-500 shadow-[0_0_6px_1px_rgba(236,72,153,0.6)]", label: "published, but its end screen or related video is missing" },
   waiting: { dot: "bg-sky-500", label: "waiting for its publishing time" },
   failed: { dot: "bg-rose-500", label: "publishing failed" },
   uncertain: { dot: "bg-amber-500", label: "outcome unknown: check the platform" },
   unscheduled: { dot: "bg-muted-foreground/30", label: "not scheduled" },
 };
 
-/** The publishing plan against what really happened, per portal and language, one lamp per film and Short: green published, blue waiting for its time, red failed. */
+/** The publishing plan against what really happened, per portal and language, one lamp per film and Short: green published, pink published but its end screen or related video is missing, blue waiting for its time, red failed. */
 export function PublishingStatus({ publications, onOpen, portals = PORTALS }: { publications: PublicationLamp[]; onOpen: (portal: Portal, publication: PublicationLamp) => void; portals?: readonly Portal[] }) {
   const count = (s: LampState) => publications.filter((p) => p.state === s).length;
   return (
@@ -213,7 +214,7 @@ export function PublishingStatus({ publications, onOpen, portals = PORTALS }: { 
                           {cell.map((p) => (
                             <button key={p.id} type="button" data-testid={`status-${portal.toLowerCase()}-${language}-${p.asset_key}`} data-state={p.state} onClick={() => onOpen(portal, p)}
                               aria-label={`${portal} ${language.toUpperCase()} ${p.kind === "film" ? "film" : p.asset_key}: ${STATE_STYLE[p.state].label}. Open it.`}
-                              title={`${p.kind === "film" ? "Film" : p.asset_key} · ${STATE_STYLE[p.state].label}${p.scheduled_at ? ` · ${new Date(p.scheduled_at).toLocaleString()}` : ""}${p.state === "failed" && p.error ? ` · ${p.error}` : ""} (click to open the video and cover)`}
+                              title={`${p.kind === "film" ? "Film" : p.asset_key} · ${STATE_STYLE[p.state].label}${p.scheduled_at ? ` · ${new Date(p.scheduled_at).toLocaleString()}` : ""}${p.state === "failed" && p.error ? ` · ${p.error}` : ""}${p.missing ? ` · missing: ${p.missing}` : ""} (click to open the video and cover)`}
                               className={`inline-flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-full px-1 text-[10px] font-semibold leading-none text-white hover:ring-2 hover:ring-foreground/40 ${STATE_STYLE[p.state].dot}`}>
                               {p.kind === "film" ? "F" : p.asset_key}
                             </button>

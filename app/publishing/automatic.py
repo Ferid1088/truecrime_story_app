@@ -122,6 +122,9 @@ async def _loop() -> None:
         try:
             with SessionLocal() as db:
                 done = await publish_due(db)
+                from app.youtube_publishing import extras
+
+                await extras.run_pending(db)                     # what a published YouTube video still needs from Studio (end screen, related video), however it became public
             if done:
                 log.info("automatic publishing handled publications %s", done)
         except Exception as exc:  # noqa: BLE001 - the automatic publisher never dies

@@ -823,8 +823,11 @@ class PublicationRegistry:
         from app.publishing import manual
 
         rows = self.db.query(Publication).filter_by(case_id=case_id).order_by(Publication.language, Publication.platform, Publication.sequence, Publication.asset_key).all()
-        events = manual.last_events(self.db, case_id)
-        return [{"id": p.id, "language": p.language, "platform": p.platform, "kind": p.kind, "asset_key": p.asset_key, "revision": p.revision, "status": p.status, "state": self.lamp_state(p),
+        from app.youtube_publishing import extras
+
+        events, missing = manual.last_events(self.db, case_id), extras.missing_for_case(self.db, case_id)
+        return [{"id": p.id, "language": p.language, "platform": p.platform, "kind": p.kind, "asset_key": p.asset_key, "revision": p.revision, "status": p.status, "state": self.lamp_state(p, p.id in missing),
+                 "missing": missing.get(p.id),
                  "scheduled_at": p.scheduled_at.isoformat() if p.scheduled_at else None, "error": p.error, "manual": self._manual_state(p, events.get(p.id))}
                 for p in rows if p.status != "voided" or p.error != "Superseded by a newer render."]
 
@@ -839,9 +842,9 @@ class PublicationRegistry:
         return {"state": "failed", "reason": reason} if decision == "manual_publish_failed" else None
 
     @staticmethod
-    def lamp_state(pub: Publication) -> str:
+    def lamp_state(pub: Publication, incomplete: bool = False) -> str:
         if pub.status == "published":
-            return "published"
+            return "incomplete" if incomplete else "published"
         if pub.status == "failed":
             return "failed"
         if pub.status == "publish_uncertain":
