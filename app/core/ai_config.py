@@ -2280,6 +2280,8 @@ class AudioDirectionConfig(BaseModel):
     # The emotional function of a cue (never "suspense because it is
     # true crime").
     moods: list[str] = ["suspense", "investigation", "mystery", "melancholy", "danger",
+    # The transition music of a chapter break (the one after the cold open, before the logo) fills the break itself and lasts at most this long, in every language: no lead, no tail.
+    chapter_break_music_seconds: float = Field(default=6.0, gt=0.0, le=10.0)
                         "discovery", "tension", "relief", "resolution", "uncertainty"]
 
     @model_validator(mode="after")

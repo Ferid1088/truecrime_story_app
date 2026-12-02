@@ -956,3 +956,16 @@ def test_no_pause_without_narration_is_longer_than_six_seconds_and_every_one_of_
 
     transitions = ai_config.audio_direction.transitions
     assert all(hi <= 6.0 for kind, (lo, hi) in transitions.items() if kind in ("music_bridge", "emotional_moment", "chapter_break", "silence", "sting"))
+
+
+def test_the_music_of_a_chapter_break_lasts_six_seconds_at_most_in_every_language():
+    """The transition music after the cold open fills the break only: the Persian Frankfurt film had 15 s of dead air there, the other films 22 s of music."""
+    for language in ("fa", "en", "de"):
+        manifest = _manifest(language=language)
+        script = _script()
+        script["beat_audio"]["B02"]["after"] = {"type": "chapter_break", "seconds": 10.1, "mood": "mystery"}
+        places, _ = _plan(manifest, script)
+        cue = next(p for p in places if p["after_beat"] == "B02")
+        assert cue["role"] == "chapter_break" and cue["duration"] <= ai_config.audio_direction.chapter_break_music_seconds + 1e-6
+        bridge = next(p for p in _plan(manifest, _script())[0] if p["after_beat"] == "B02")
+        assert bridge["duration"] > 6.0, "a bridge between sections keeps its length"

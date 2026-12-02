@@ -692,6 +692,8 @@ def _clean_moments(spans, beat_audio, manifest, direction) -> tuple[list[dict], 
             continue
         sting = kind == "sting"
         start, end = lo + after_word, hi - before_word
+        if kind == "chapter_break":                       # the transition music fills the break from its start and lasts at most `chapter_break_music_seconds`, in every language
+            end = min(end, start + direction.chapter_break_music_seconds)
         dur = end - start
         if dur < MIN_CUE_SECONDS["sting" if sting else "music"]:
             skipped.append({"role": kind, "after_beat": s["beat_id"],
@@ -772,10 +774,13 @@ def _overlapping_placements(spans, beat_audio, total, direction) -> list[dict]:
         sting = kind == "sting"
         # Music moments rise softly under the beat's last words and keep
         # playing under the next beat's first words (never a hard stop).
-        lead = 0.0 if sting else min(direction.music_lead_seconds, s["end"] - s["start"])
-        tail = 2.0 if sting else direction.music_tail_seconds
+        chapter = kind == "chapter_break"           # its music fills the break only: no lead under the last words, no tail under the next ones, at most `chapter_break_music_seconds`
+        lead = 0.0 if sting or chapter else min(direction.music_lead_seconds, s["end"] - s["start"])
+        tail = 2.0 if sting else 0.0 if chapter else direction.music_tail_seconds
         start = max(s["end"] - lead, 0.0)
         dur = min(gap + lead + tail, total - start)
+        if chapter:
+            dur = min(dur, direction.chapter_break_music_seconds)
         out.append({
             "role": kind, "cue_kind": "sting" if sting else kind,
             "mood": normalize_mood(after.get("mood"), kind), "after_beat": s["beat_id"],
