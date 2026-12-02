@@ -67,7 +67,12 @@ def apply_after_public(publication_id: int) -> str:
         registry = PublicationRegistry(db)
         try:
             with sync_playwright() as playwright:
-                result = apply_to(db, publication_id, RelatedVideoMaker(ChromeStudio(playwright)))
+                studio = ChromeStudio(playwright)
+                try:
+                    result = apply_to(db, publication_id, RelatedVideoMaker(studio))
+                except Exception:
+                    studio.recover()
+                    raise
             registry.event(pub, "youtube_related_video", result)
         except Exception as exc:  # noqa: BLE001 - the Short is public already: a missing related video is reported, not raised
             result = f"failed: {type(exc).__name__}: {exc}"[:300]

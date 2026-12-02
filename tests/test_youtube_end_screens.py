@@ -49,6 +49,9 @@ class FakeStudio:
     def shows(self, text):
         return self.has_editor and self.correct
 
+    def recover(self):
+        self.log.append(("recover",))
+
 
 def test_the_two_video_template_is_applied_and_saved_on_the_right_channel():
     studio = FakeStudio()
@@ -141,3 +144,59 @@ def test_a_related_video_that_is_not_offered_or_does_not_stick_is_reported():
     with pytest.raises(EndScreenError) as caught:
         RelatedVideoMaker(FakeDetailsPage(saves=False)).apply_related("en", "short1", "The Film Title")
     assert caught.value.reason == "not_saved"
+
+
+class FakePage:
+    """A browser page whose history is a list of addresses; an address in `broken` shows Studio's error page."""
+
+    def __init__(self, history, broken, fixed_by_reload=False):
+        self.history, self.broken, self.fixed_by_reload, self.log = list(history), set(broken), fixed_by_reload, []
+
+    @property
+    def url(self):
+        return self.history[-1]
+
+    def set_viewport_size(self, size):
+        pass
+
+    def goto(self, url):
+        self.history.append(url)
+
+    def reload(self):
+        self.log.append("reload")
+        if self.fixed_by_reload:
+            self.broken.discard(self.url)
+
+    def go_back(self):
+        self.log.append("back")
+        if len(self.history) > 1:                       # a browser has nothing before its first page
+            self.history.pop()
+
+    def wait_for_timeout(self, ms):
+        pass
+
+    def get_by_text(self, text, exact=False):
+        broken = self.url in self.broken
+        return type("Found", (), {"count": lambda self_: 1 if broken and text == youtube_config().end_screen.labels.error else 0})()
+
+
+def _studio(page):
+    from app.youtube_publishing.end_screens import ChromeStudio
+
+    context = type("Context", (), {"pages": [page]})()
+    playwright = type("PW", (), {"chromium": type("Chromium", (), {"connect_over_cdp": lambda self, url: type("Browser", (), {"contexts": [context]})()})()})()
+    return ChromeStudio(playwright)
+
+
+def test_an_error_page_is_reloaded_and_a_browser_left_on_one_goes_back_until_a_page_works():
+    page = FakePage(["https://studio.youtube.com/channel/UCa", "https://studio.youtube.com/video/x/editor"], {"https://studio.youtube.com/video/x/editor"}, fixed_by_reload=True)
+    studio = _studio(page)
+    studio.open("https://studio.youtube.com/video/x/editor")
+    assert page.log == ["reload"], "a failed load is tried again before anything else"
+    page = FakePage(["https://studio.youtube.com/channel/UCa", "https://studio.youtube.com/video/x/details", "https://studio.youtube.com/video/x/editor"],
+                    {"https://studio.youtube.com/video/x/editor", "https://studio.youtube.com/video/x/details"})
+    _studio(page).recover()
+    assert page.log == ["back", "back"] and page.url == "https://studio.youtube.com/channel/UCa"
+    page = FakePage(["https://studio.youtube.com/video/x/editor"], {"https://studio.youtube.com/video/x/editor"})
+    _studio(page).recover()
+    assert page.url == youtube_config().end_screen.studio_url, "no page that works to go back to: Studio's start page is opened"

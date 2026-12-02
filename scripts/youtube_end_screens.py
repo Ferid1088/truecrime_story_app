@@ -23,6 +23,11 @@ def main(languages: set[str]) -> int:
             except EndScreenError as exc:
                 failed += exc.reason != "not_on_channel"          # a film that is no longer on its channel is skipped, not a failure
                 print(f"publication {publication_id} ({language}, {video_id}): FAILED {exc.reason}: {exc}", flush=True)
+                maker.studio.recover()
+            except Exception as exc:  # noqa: BLE001 - one film's browser trouble does not stop the others
+                failed += 1
+                print(f"publication {publication_id} ({language}, {video_id}): FAILED {type(exc).__name__}: {exc}", flush=True)
+                maker.studio.recover()
     return 1 if failed else 0
 
 

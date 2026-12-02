@@ -39,6 +39,7 @@ class Studio(Protocol):
     def press_button(self, label: str) -> None: ...
     def dismiss(self, label: str) -> None: ...
     def shows(self, text: str) -> bool: ...
+    def recover(self) -> None: ...
 
 
 class EndScreenMaker:
@@ -94,6 +95,29 @@ class ChromeStudio:
     def open(self, url: str) -> None:
         self.page.goto(url)
         self.page.wait_for_timeout(self.cfg.load_wait_ms)
+        for _ in range(self.cfg.recovery_reloads):          # Studio's error page is often only a failed load
+            if not self._error_shown():
+                return
+            self.page.reload()
+            self.page.wait_for_timeout(self.cfg.load_wait_ms)
+
+    def _error_shown(self) -> bool:
+        return self.page.get_by_text(self.cfg.labels.error, exact=False).count() > 0
+
+    def recover(self) -> None:
+        """After a failure the owner's Chrome must not be left on an error page: go back, one page after the other, until a page that works is reached (at most `recovery_back_steps`), else
+        open Studio's start page."""
+        try:
+            for _ in range(self.cfg.recovery_back_steps):
+                if not self._error_shown() and self.page.url not in ("", "about:blank"):
+                    return
+                self.page.go_back()
+                self.page.wait_for_timeout(self.cfg.step_wait_ms)
+            if self._error_shown():
+                self.page.goto(self.cfg.studio_url)
+                self.page.wait_for_timeout(self.cfg.load_wait_ms)
+        except Exception as exc:  # noqa: BLE001 - the browser may be gone: nothing more can be done here
+            log.warning("the browser could not be taken back to a working page: %s", exc)
 
     def address(self) -> str:
         return self.page.url
@@ -181,7 +205,12 @@ def apply_after_public(publication_id: int) -> str:
         try:
             channel_id = YouTubeChannels(db).channel_id(pub.language)
             with sync_playwright() as playwright:
-                result = EndScreenMaker(ChromeStudio(playwright)).apply(pub.language, channel_id, pub.remote_id)
+                studio = ChromeStudio(playwright)
+                try:
+                    result = EndScreenMaker(studio).apply(pub.language, channel_id, pub.remote_id)
+                except Exception:
+                    studio.recover()
+                    raise
             registry.event(pub, "youtube_end_screen", result)
         except Exception as exc:  # noqa: BLE001 - the film is public already: a missing end screen is reported, not raised
             result = f"failed: {type(exc).__name__}: {exc}"[:300]

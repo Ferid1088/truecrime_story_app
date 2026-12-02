@@ -77,6 +77,7 @@ class EndScreenLabels(BaseModel):
     welcome: str
     contents: str                                     # the side menu's entry that opens the channel's contents (its videos)
     switch_account: str
+    error: str                                        # what Studio's error page says ("an error occurred")
     related_video: str                                # the details page's field "related video" (a Short points to its full film)
     related_search: str                               # the placeholder of the search box in the dialog that lists the channel's videos
 
@@ -101,6 +102,8 @@ class EndScreenSettings(BaseModel):
     labels: EndScreenLabels
     template_card_above_label_px: int = Field(gt=0)
     min_film_seconds: int = Field(gt=0)
+    recovery_reloads: int = Field(ge=0)               # how often an error page is reloaded before the browser goes back
+    recovery_back_steps: int = Field(gt=0)            # how many pages the browser goes back at most to reach a page that works
     note: str
 
 

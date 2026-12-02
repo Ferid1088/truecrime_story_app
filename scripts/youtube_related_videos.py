@@ -24,6 +24,11 @@ def main(languages: set[str]) -> int:
                 except EndScreenError as exc:
                     failed += 1
                     print(f"publication {publication_id} ({language}): FAILED {exc.reason}: {exc}", flush=True)
+                    maker.studio.recover()
+                except Exception as exc:  # noqa: BLE001 - one Short's browser trouble does not stop the others
+                    failed += 1
+                    print(f"publication {publication_id} ({language}): FAILED {type(exc).__name__}: {exc}", flush=True)
+                    maker.studio.recover()
     return 1 if failed else 0
 
 
