@@ -825,9 +825,9 @@ class PublicationRegistry:
         rows = self.db.query(Publication).filter_by(case_id=case_id).order_by(Publication.language, Publication.platform, Publication.sequence, Publication.asset_key).all()
         from app.youtube_publishing import extras
 
-        events, missing = manual.last_events(self.db, case_id), extras.missing_for_case(self.db, case_id)
+        events, missing, unchecked = manual.last_events(self.db, case_id), extras.missing_for_case(self.db, case_id), extras.unchecked_for_case(self.db, case_id)
         return [{"id": p.id, "language": p.language, "platform": p.platform, "kind": p.kind, "asset_key": p.asset_key, "revision": p.revision, "status": p.status, "state": self.lamp_state(p, p.id in missing),
-                 "missing": missing.get(p.id),
+                 "missing": missing.get(p.id), "unchecked": p.id in unchecked,
                  "scheduled_at": p.scheduled_at.isoformat() if p.scheduled_at else None, "error": p.error, "manual": self._manual_state(p, events.get(p.id))}
                 for p in rows if p.status != "voided" or p.error != "Superseded by a newer render."]
 

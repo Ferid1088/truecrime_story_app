@@ -93,6 +93,7 @@ class StudioExtrasSettings(BaseModel):
     enabled: bool
     since: datetime                                   # only items published at or after this time are looked after
     retry_minutes: int = Field(gt=0)                  # a failed try is repeated after this long
+    per_poll: int = Field(gt=0)                       # how many videos are checked at one poll of the automatic publisher
     note: str
 
 

@@ -38,10 +38,18 @@ def _events(db: Session, case_ids: set[int]) -> dict[int, dict[str, PolicyEvent]
 
 
 def missing_for_case(db: Session, case_id: int) -> dict[int, str]:
-    """{publication id: what is missing} for the published YouTube films and Shorts of the case that have no success event."""
+    """{publication id: what is missing} for the published YouTube films and Shorts of the case where a check in Studio found it missing or could not make it (a failure event and no success event). A
+    video that has not been checked yet is not listed: nothing is known about it."""
     pubs = _published(db, case_id)
     events = _events(db, {case_id}) if pubs else {}
-    return {p.id: NEEDS[p.kind] for p in pubs if DONE[p.kind] not in events.get(p.id, {})}
+    return {p.id: NEEDS[p.kind] for p in pubs if FAILED[p.kind] in events.get(p.id, {}) and DONE[p.kind] not in events[p.id]}
+
+
+def unchecked_for_case(db: Session, case_id: int) -> set[int]:
+    """The published YouTube films and Shorts of the case that no check in Studio has looked at yet."""
+    pubs = _published(db, case_id)
+    events = _events(db, {case_id}) if pubs else {}
+    return {p.id for p in pubs if not events.get(p.id)}
 
 
 def next_todo(db: Session) -> Publication | None:
@@ -63,18 +71,22 @@ def next_todo(db: Session) -> Publication | None:
     return todo[0] if todo else None
 
 
-async def run_pending(db: Session) -> int | None:
-    """Make what is missing for one video (called at every poll of the automatic publisher). Returns the publication handled, or None. The browser driver is synchronous: it runs in a thread."""
+async def run_pending(db: Session) -> list[int]:
+    """Check, and make what is missing for, a few videos (`per_poll`; called at every poll of the automatic publisher). Returns the publications handled. The browser driver is synchronous: it runs in a thread."""
     from app.youtube_publishing import end_screens, related_video
 
     if not youtube_config().end_screen.extras.enabled:
-        return None
-    pub = next_todo(db)
-    if pub is None:
-        return None
-    work = end_screens.apply_after_public if pub.kind == "film" else related_video.apply_after_public
-    pub_id = pub.id
-    db.rollback()
-    result = await asyncio.to_thread(work, pub_id)
-    log.info("studio extras of publication %s: %s", pub_id, result)
-    return pub_id
+        return []
+    handled = []
+    for _ in range(youtube_config().end_screen.extras.per_poll):
+        pub = next_todo(db)
+        if pub is None:
+            break
+        work = end_screens.apply_after_public if pub.kind == "film" else related_video.apply_after_public
+        pub_id = pub.id
+        db.rollback()
+        result = await asyncio.to_thread(work, pub_id)
+        log.info("studio extras of publication %s: %s", pub_id, result)
+        handled.append(pub_id)
+        db.expire_all()
+    return handled

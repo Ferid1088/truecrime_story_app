@@ -42,11 +42,16 @@ def _event(db, pub, decision, when=None):
     db.commit()
 
 
-def test_a_published_film_and_short_without_their_success_event_are_missing_and_the_lamp_is_pink(db_session, case):
+def test_only_a_check_that_found_something_missing_makes_the_lamp_pink_a_video_not_checked_yet_is_not_pink(db_session, case):
     film, short = _pub(db_session, case, "film", "V1"), _pub(db_session, case, "short", "C1")
+    assert extras.missing_for_case(db_session, case.id) == {} and extras.unchecked_for_case(db_session, case.id) == {film.id, short.id}
+    rows = {r["asset_key"]: r for r in PublicationRegistry(db_session).overview(case.id)}
+    assert rows["V1"]["state"] == "published" and rows["V1"]["unchecked"] is True and rows["V1"]["missing"] is None
+    _event(db_session, film, "youtube_end_screen_failed")
+    _event(db_session, short, "youtube_related_video_failed")
     assert extras.missing_for_case(db_session, case.id) == {film.id: "end screen", short.id: "related video"}
     rows = {r["asset_key"]: r for r in PublicationRegistry(db_session).overview(case.id)}
-    assert rows["V1"]["state"] == "incomplete" and rows["V1"]["missing"] == "end screen" and rows["C1"]["missing"] == "related video"
+    assert rows["V1"]["state"] == "incomplete" and rows["V1"]["missing"] == "end screen" and rows["C1"]["missing"] == "related video" and rows["V1"]["unchecked"] is False
     _event(db_session, film, "youtube_end_screen")
     _event(db_session, short, "youtube_related_video")
     assert extras.missing_for_case(db_session, case.id) == {}
@@ -77,6 +82,8 @@ def test_one_missing_video_is_made_at_each_call_with_the_work_of_its_kind(db_ses
     monkeypatch.setattr(related_video, "apply_after_public", lambda pid: made.append(("short", pid)) or "applied")
     monkeypatch.setattr(extras, "next_todo", lambda db: db.query(Publication).filter_by(case_id=case.id, kind="short").first())
     short = _pub(db_session, case, "short", "C1")
-    assert asyncio.run(extras.run_pending(db_session)) == short.id and made == [("short", short.id)]
+    calls = iter([short, None])
+    monkeypatch.setattr(extras, "next_todo", lambda db: next(calls))
+    assert asyncio.run(extras.run_pending(db_session)) == [short.id] and made == [("short", short.id)]
     monkeypatch.setattr(extras, "next_todo", lambda db: None)
-    assert asyncio.run(extras.run_pending(db_session)) is None
+    assert asyncio.run(extras.run_pending(db_session)) == []
