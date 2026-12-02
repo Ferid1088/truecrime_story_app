@@ -331,6 +331,10 @@ class YouTubeUploader:
             from app.youtube_publishing import end_screens
 
             await asyncio.to_thread(end_screens.apply_after_public, pub.id)
+        elif pub.kind == "short":                                    # every Short points to its full film (the related video) in YouTube Studio
+            from app.youtube_publishing import related_video
+
+            await asyncio.to_thread(related_video.apply_after_public, pub.id)
 
     def _became_public(self, session: YouTubeUploadSession, pub: Publication, privacy: str, decision: str) -> None:
         pub.visibility, pub.status, pub.published_at = privacy, "published", pub.published_at or utc_now()

@@ -400,6 +400,15 @@ def test_a_cover_approved_after_the_upload_can_be_put_on_the_video_that_is_alrea
     assert refused.value.reason == "no_video"
 
 
+@pytest.fixture(autouse=True)
+def _never_drive_the_owners_chrome(monkeypatch):
+    """Making a video public asks Studio (through the owner's Chrome) for the end screen or the related video: never from a test."""
+    from app.youtube_publishing import end_screens, related_video
+
+    monkeypatch.setattr(end_screens, "apply_after_public", lambda publication_id: "applied")
+    monkeypatch.setattr(related_video, "apply_after_public", lambda publication_id: "applied")
+
+
 def test_a_processed_video_is_made_public_at_once_when_the_config_says_so_and_a_refusal_leaves_it_private(world, google):
     connect(google)
     google.cfg.upload.public_after_processing = True
@@ -1068,17 +1077,18 @@ def test_a_video_is_deleted_with_videos_delete_and_one_that_is_already_gone_coun
     asyncio.run(google.client.delete_video("abc123"))
 
 
-def test_a_film_that_becomes_public_gets_its_end_screen_and_a_short_does_not(world, google, monkeypatch):
-    from app.youtube_publishing import end_screens
+def test_a_film_that_becomes_public_gets_its_end_screen_and_a_short_its_related_video(world, google, monkeypatch):
+    from app.youtube_publishing import end_screens, related_video
 
-    asked = []
+    asked, related = [], []
     monkeypatch.setattr(end_screens, "apply_after_public", lambda publication_id: asked.append(publication_id) or "applied")
+    monkeypatch.setattr(related_video, "apply_after_public", lambda publication_id: related.append(publication_id) or "applied")
     connect(google)
     p = approved_short(world)
     session = run(world, google, p)
     p = pub(world, "youtube", "short", "C1")
     asyncio.run(uploader(world, google).make_public(session, p))
-    assert asked == []                                                                              # a Short has no end screen
+    assert asked == [] and related == [p.id]                                                        # a Short has no end screen, it gets its related video
     p.kind, p.video_id = "film", None
     asyncio.run(uploader(world, google).make_public(session, p))
-    assert asked == [p.id]
+    assert asked == [p.id] and related == [p.id]

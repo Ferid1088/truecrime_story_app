@@ -109,7 +109,9 @@
       "save": "Speichern",
       "welcome": "Jetzt starten",
       "contents": "Inhalte",
-      "switch_account": "Konto wechseln"
+      "switch_account": "Konto wechseln",
+      "related_video": "Ähnliches Video",
+      "related_search": "Deine Videos durchsuchen"
     },
     "template_card_above_label_px": 70,
     "min_film_seconds": 25,
@@ -126,6 +128,7 @@
       "tr": "@GizliIzler_TR"
     },
     "avatar_button": "#avatar-btn",
-    "editor_wait_ms": 30000
+    "editor_wait_ms": 30000,
+    "details_url": "https://studio.youtube.com/video/{video_id}/edit"
   }
 }

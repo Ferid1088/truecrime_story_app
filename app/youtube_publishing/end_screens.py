@@ -33,6 +33,7 @@ class Studio(Protocol):
     def lists_video(self, video_id: str) -> bool: ...
     def choose_channel(self, handle: str) -> None: ...
     def has_button(self, label: str) -> bool: ...
+    def choose_related_video(self, field: str, search: str, title: str) -> None: ...
     def click_text(self, label: str) -> None: ...
     def click_card_above(self, label: str, pixels: int) -> None: ...
     def press_button(self, label: str) -> None: ...
@@ -44,23 +45,25 @@ class EndScreenMaker:
     def __init__(self, studio: Studio, cfg: EndScreenSettings | None = None):
         self.studio, self.cfg = studio, cfg or youtube_config().end_screen
 
-    def make_active(self, language: str, channel_id: str) -> None:
-        """Studio only edits the videos of the channel that is active in the signed-in account: switch to the language's channel when another one is."""
+    def make_active(self, language: str, probe_url: str, marker: str) -> None:
+        """Studio only edits the videos of the channel that is active in the signed-in account: when the page of the video does not show `marker`, switch to the language's channel in the account menu and
+        look again. The page of the video itself decides (Studio's neutral address keeps leading to the channel last visited, whichever one the account menu made active)."""
         cfg, studio = self.cfg, self.studio
-        studio.open(cfg.studio_url)          # the neutral address leads to the active channel; another channel's own address would show "not authorised" while it is not the active one
-        if channel_id in studio.address():
+        studio.open(probe_url)
+        if studio.shows(marker):
             return
         try:
+            studio.open(cfg.studio_url)
             studio.choose_channel(cfg.handles[language])
         except Exception as exc:                           # the account menu did not behave: reported for this language, the others go on
             raise EndScreenError("wrong_channel", f"switching to the {language} channel failed: {type(exc).__name__}") from exc
-        studio.open(cfg.studio_url)
-        if channel_id not in studio.address():
-            raise EndScreenError("wrong_channel", f"the channel of language {language} could not be made the active one ({channel_id})")
+        studio.open(probe_url)
+        if not studio.shows(marker):
+            raise EndScreenError("wrong_channel", f"the page of the video did not open after switching to the {language} channel")
 
     def apply(self, language: str, channel_id: str, video_id: str) -> str:
         cfg, labels, studio = self.cfg, self.cfg.labels, self.studio
-        self.make_active(language, channel_id)
+        self.make_active(language, cfg.editor_url.format(video_id=video_id), labels.end_screen)
         studio.open(cfg.content_url.format(channel_id=channel_id))
         if not studio.lists_video(video_id):
             raise EndScreenError("not_on_channel", f"video {video_id} is not among the contents of the {language} channel (deleted or never public)")
@@ -113,6 +116,19 @@ class ChromeStudio:
 
     def has_button(self, label: str) -> bool:
         return self.page.get_by_role("button", name=label, exact=True).count() > 0
+
+    def choose_related_video(self, field: str, search: str, title: str) -> None:
+        """Open the field's dialog, search the channel's videos for the title, click the first video found. The dialog lists only the newest videos until a search narrows it."""
+        self.page.get_by_text(field, exact=False).first.click(timeout=self.cfg.click_timeout_ms)
+        self.page.wait_for_timeout(self.cfg.step_wait_ms)
+        self.page.get_by_placeholder(search).first.fill(title[:40])
+        self.page.keyboard.press("Enter")
+        self.page.wait_for_timeout(self.cfg.step_wait_ms)
+        box = self.page.get_by_text(title[:30], exact=False).first.bounding_box()
+        if box is None:
+            raise EndScreenError("film_not_offered", f"the dialog of the related video does not offer {title!r}")
+        self.page.mouse.click(box["x"] + 40, box["y"] - 30)          # the picture above the title is the clickable part of the card
+        self.page.wait_for_timeout(self.cfg.step_wait_ms)
 
     def click_text(self, label: str) -> None:
         self.page.get_by_text(label, exact=True).first.click(timeout=self.cfg.click_timeout_ms)

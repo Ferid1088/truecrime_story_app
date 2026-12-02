@@ -9,12 +9,14 @@ from app.youtube_publishing.end_screens import ALREADY, APPLIED, EndScreenError,
 
 
 class FakeStudio:
-    def __init__(self, *, has_editor=True, has_end_screen=False, saves=True, active="UCchannel", switchable=True, listed=True):
-        self.has_editor, self.has_end_screen, self.saves, self.active, self.switchable, self.listed, self.log, self.url = has_editor, has_end_screen, saves, active, switchable, listed, [], ""
+    """`correct`: the language's channel is the one the account menu made active, so the page of a video opens. The channel menu switches only when `switchable`."""
+
+    def __init__(self, *, has_editor=True, has_end_screen=False, saves=True, correct=True, switchable=True, listed=True):
+        self.has_editor, self.has_end_screen, self.saves, self.correct, self.switchable, self.listed, self.log, self.url = has_editor, has_end_screen, saves, correct, switchable, listed, [], ""
 
     def open(self, url):
         self.log.append(("open", url))
-        self.url = f"https://studio.youtube.com/channel/{self.active}" if url == youtube_config().end_screen.studio_url else url.replace("UCchannel", self.active).replace("UCother", self.active)          # Studio shows the channel that is active, whichever one was asked for
+        self.url = url
 
     def address(self):
         return self.url
@@ -25,7 +27,7 @@ class FakeStudio:
     def choose_channel(self, handle):
         self.log.append(("choose", handle))
         if self.switchable:
-            self.active = "UCother"
+            self.correct = True
 
     def has_button(self, label):
         return label == "Bearbeiten" and self.has_end_screen
@@ -45,14 +47,14 @@ class FakeStudio:
         self.log.append(("dismiss", label))
 
     def shows(self, text):
-        return self.has_editor
+        return self.has_editor and self.correct
 
 
 def test_the_two_video_template_is_applied_and_saved_on_the_right_channel():
     studio = FakeStudio()
     assert EndScreenMaker(studio).apply("en", "UCchannel", "vid123") == APPLIED
     cfg = youtube_config().end_screen
-    assert studio.log[0] == ("open", cfg.studio_url)          # the channel is made active before the editor opens
+    assert studio.log[0] == ("open", cfg.editor_url.format(video_id="vid123")) and not any(step[0] == "choose" for step in studio.log)          # the right channel is active already: nothing is switched
     assert ("card", "2 Videos", cfg.template_card_above_label_px) in studio.log and ("button", "Speichern") in studio.log
 
 
@@ -65,27 +67,27 @@ def test_a_film_that_has_an_end_screen_is_left_alone():
 def test_an_editor_that_does_not_open_and_a_save_that_does_not_stick_are_reported_not_hidden():
     with pytest.raises(EndScreenError) as caught:
         EndScreenMaker(FakeStudio(has_editor=False)).apply("en", "UCchannel", "vid123")
-    assert caught.value.reason == "editor_not_found"
+    assert caught.value.reason == "wrong_channel"
     with pytest.raises(EndScreenError) as caught:
         EndScreenMaker(FakeStudio(saves=False)).apply("en", "UCchannel", "vid123")
     assert caught.value.reason == "not_saved"
 
 
 def test_another_active_channel_is_switched_to_the_languages_channel_by_its_handle_and_a_switch_that_fails_is_reported():
-    studio = FakeStudio(active="UCsomethingelse")
+    studio = FakeStudio(correct=False)
     assert EndScreenMaker(studio).apply("en", "UCother", "vid123") == APPLIED
     assert ("choose", youtube_config().end_screen.handles["en"]) in studio.log
     with pytest.raises(EndScreenError) as caught:
-        EndScreenMaker(FakeStudio(active="UCsomethingelse", switchable=False)).apply("en", "UCother", "vid123")
+        EndScreenMaker(FakeStudio(correct=False, switchable=False)).apply("en", "UCother", "vid123")
     assert caught.value.reason == "wrong_channel"
 
 
-def test_a_film_that_is_not_among_the_channels_contents_is_reported_and_its_editor_never_opened():
+def test_a_film_that_is_not_among_the_channels_contents_is_reported_and_nothing_is_changed_in_its_editor():
     studio = FakeStudio(listed=False)
     with pytest.raises(EndScreenError) as caught:
         EndScreenMaker(studio).apply("en", "UCchannel", "vid123")
     assert caught.value.reason == "not_on_channel"
-    assert not any("/editor" in step[1] for step in studio.log if step[0] == "open")
+    assert not any(step[0] in ("text", "card", "button", "dismiss") for step in studio.log)
 
 
 def test_an_account_menu_that_fails_is_reported_as_a_channel_that_could_not_be_made_active():
@@ -94,5 +96,48 @@ def test_an_account_menu_that_fails_is_reported_as_a_channel_that_could_not_be_m
             raise TimeoutError("no account list")
 
     with pytest.raises(EndScreenError) as caught:
-        EndScreenMaker(Broken(active="UCsomethingelse")).apply("en", "UCother", "vid123")
+        EndScreenMaker(Broken(correct=False)).apply("en", "UCother", "vid123")
     assert caught.value.reason == "wrong_channel"
+
+
+class FakeDetailsPage(FakeStudio):
+    """The details page of a Short: its related-video field shows a title once it is chosen and saved."""
+
+    def __init__(self, *, offered=True, **kw):
+        super().__init__(**kw)
+        self.offered, self.related = offered, ""
+
+    def choose_related_video(self, field, search, title):
+        self.log.append(("related", field, search, title))
+        if not self.offered:
+            raise EndScreenError("film_not_offered", "not offered")
+        self.chosen = title
+
+    def press_button(self, label):
+        self.log.append(("button", label))
+        if label == "Speichern" and self.saves:
+            self.related = getattr(self, "chosen", "")
+
+    def shows(self, text):
+        return self.correct and (text in (youtube_config().end_screen.labels.related_video, self.related))
+
+
+def test_a_short_gets_its_film_as_the_related_video_and_a_short_that_has_it_is_left_alone():
+    from app.youtube_publishing.related_video import RelatedVideoMaker
+
+    studio = FakeDetailsPage(correct=False)
+    assert RelatedVideoMaker(studio).apply_related("en", "short1", "The Film Title") == APPLIED
+    cfg = youtube_config().end_screen
+    assert ("choose", cfg.handles["en"]) in studio.log and ("related", cfg.labels.related_video, cfg.labels.related_search, "The Film Title") in studio.log and ("button", "Speichern") in studio.log
+    assert RelatedVideoMaker(studio).apply_related("en", "short1", "The Film Title") == ALREADY
+
+
+def test_a_related_video_that_is_not_offered_or_does_not_stick_is_reported():
+    from app.youtube_publishing.related_video import RelatedVideoMaker
+
+    with pytest.raises(EndScreenError) as caught:
+        RelatedVideoMaker(FakeDetailsPage(offered=False)).apply_related("en", "short1", "The Film Title")
+    assert caught.value.reason == "film_not_offered"
+    with pytest.raises(EndScreenError) as caught:
+        RelatedVideoMaker(FakeDetailsPage(saves=False)).apply_related("en", "short1", "The Film Title")
+    assert caught.value.reason == "not_saved"

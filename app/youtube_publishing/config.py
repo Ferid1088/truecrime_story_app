@@ -77,6 +77,8 @@ class EndScreenLabels(BaseModel):
     welcome: str
     contents: str                                     # the side menu's entry that opens the channel's contents (its videos)
     switch_account: str
+    related_video: str                                # the details page's field "related video" (a Short points to its full film)
+    related_search: str                               # the placeholder of the search box in the dialog that lists the channel's videos
 
 
 class EndScreenSettings(BaseModel):
@@ -91,6 +93,7 @@ class EndScreenSettings(BaseModel):
     handles: dict[str, str]                           # language -> the channel's handle as that list shows it
     content_url: str
     editor_url: str                                   # {video_id}
+    details_url: str                                  # {video_id}: the page with the field "related video"
     load_wait_ms: int = Field(gt=0)
     step_wait_ms: int = Field(gt=0)
     click_timeout_ms: int = Field(gt=0)
