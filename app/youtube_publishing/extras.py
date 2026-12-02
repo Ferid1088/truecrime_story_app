@@ -53,7 +53,7 @@ def unchecked_for_case(db: Session, case_id: int) -> set[int]:
 
 
 def next_todo(db: Session) -> Publication | None:
-    """The oldest published video that lacks what it needs and was not tried within `retry_minutes` (a film before a Short: its Short points to it)."""
+    """The oldest published video that lacks what it needs and was not tried within `retry_minutes` (what a check found missing first, then a film before a Short: its Short points to it)."""
     cfg = youtube_config().end_screen.extras
     pubs = _published(db)
     if not pubs:
@@ -67,7 +67,7 @@ def next_todo(db: Session) -> Publication | None:
         if DONE[p.kind] in seen or (failed is not None and failed.created_at is not None and now - failed.created_at < wait):
             continue
         todo.append(p)
-    todo.sort(key=lambda p: (p.kind != "film", p.published_at, p.id))
+    todo.sort(key=lambda p: (FAILED[p.kind] not in events.get(p.id, {}), p.kind != "film", p.published_at, p.id))          # what a check found missing comes first (it shows pink)
     return todo[0] if todo else None
 
 

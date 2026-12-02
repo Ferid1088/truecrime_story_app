@@ -87,3 +87,10 @@ def test_one_missing_video_is_made_at_each_call_with_the_work_of_its_kind(db_ses
     assert asyncio.run(extras.run_pending(db_session)) == [short.id] and made == [("short", short.id)]
     monkeypatch.setattr(extras, "next_todo", lambda db: None)
     assert asyncio.run(extras.run_pending(db_session)) == []
+
+
+def test_what_a_check_found_missing_is_looked_at_before_the_videos_not_checked_yet(db_session, case, monkeypatch):
+    film, short = _pub(db_session, case, "film", "V1"), _pub(db_session, case, "short", "C1")
+    monkeypatch.setattr(extras, "_published", lambda db, case_id=None: db.query(Publication).filter_by(case_id=case.id).all())
+    _event(db_session, short, "youtube_related_video_failed", when=utc_now() - timedelta(minutes=youtube_config().end_screen.extras.retry_minutes + 5))
+    assert extras.next_todo(db_session).id == short.id
