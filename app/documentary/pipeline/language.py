@@ -248,6 +248,9 @@ class LanguageChain:
         except FileNotFoundError as e:
             raise LanguageFailed(f"A planning job uses the narration of an earlier run, and the {lang} version has "
                                  "none: run a pilot or a full film first.") from e
+        if not planning and not manifest.get("mix") and performance_for_version(db, version).get("directed"):
+            await mix_approved()          # a directed film is never made with a narration that has no music under it (the owner's review replaced the narration after the voice stage was done)
+            manifest = holder["m"]
 
         if not planning:
             from app.documentary import voice_review as VRV

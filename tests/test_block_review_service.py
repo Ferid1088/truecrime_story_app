@@ -280,3 +280,20 @@ def test_a_removed_block_is_gone_from_the_review_and_from_the_approved_narration
     S.remove_block(db, review, "FA_B01_g01_01")
     with pytest.raises(S.ReviewError, match="last block"):
         S.remove_block(db, review, "FA_B03_g01_01")
+
+
+def test_approving_mixes_the_music_under_the_reviewed_narration_at_once(narration, monkeypatch):
+    """The owner's review replaced the narration of the Frankfurt film after the voice stage was done: the film had no music at all (its manifest lost the mix). The approval mixes the music itself."""
+    db, _, version, voice = narration
+    review = S.open_review(db, version)
+    S.save_edit(db, review, "FA_B03_g01_01", "بعد رفت و آمد.", [])
+    asyncio.run(S.send_block(db, review, "FA_B03_g01_01", provider=voice))
+    mixed = []
+
+    async def mix(manifest, plan, out, **kw):
+        mixed.append((manifest["language"], out))
+        return manifest
+
+    monkeypatch.setattr(S, "mix_narration", mix)
+    asyncio.run(S.approve(db, review))
+    assert mixed == [("fa", S.narration_folder(version))]

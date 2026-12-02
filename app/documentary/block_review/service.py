@@ -17,6 +17,7 @@ from app.db.models import StoryVersion, VoiceBlock, VoiceBlockTake, VoiceBlockWo
 from app.documentary import voice_review as VRV
 from app.documentary.block_review import edits as E
 from app.documentary.performance import performance_for_version
+from app.documentary.production.audio import mix_narration
 from app.documentary.voice_render import VoiceRenderer
 from app.providers.voice.base import VoiceRequest
 from app.utils import utc_now
@@ -370,6 +371,7 @@ async def approve(db: Session, review: VoiceReview, note: str | None = None) -> 
     manifest = json.loads((main / "manifest.json").read_text(encoding="utf-8"))
     manifest["files"] = {k: v.replace("/reviewed/", "/") for k, v in manifest["files"].items()}
     (main / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    await mix_narration(manifest, performance_for_version(db, version), main, db=db)          # the reviewed narration has no music: the music is mixed under it now, never left for a later stage
     state = VRV.approve(version, note or "approved after the hand review")
     review.status = "approved"
     db.commit()
