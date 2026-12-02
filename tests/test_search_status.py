@@ -115,7 +115,7 @@ def test_search_counts_cover_every_state(db_session):
 
     counts = search_counts(db_session, job.id)
     assert counts == {"total": 4, "free": 1, "created_not_published": 1,
-                      "created_published": 1, "archived": 1}
+                      "created_published": 1, "archived": 1, "known_earlier": 0}
 
 
 def test_search_counts_reflect_a_real_publish_and_a_real_archive(db_session):

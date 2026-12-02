@@ -594,6 +594,17 @@ export interface SuggestionRecord {
   case_status: DiscoveredCaseStatus;
   /** D3: per-production-language Video state, or "not_created". */
   language_badges: Record<string, string>;
+  /** For a duplicate: the earlier suggestion (whatever its state) or the case it is, so it can be seen and used again. */
+  known_earlier: KnownEarlier | null;
+}
+
+export interface KnownEarlier {
+  kind: "suggestion" | "case";
+  candidate_id: number | null;
+  title: string;
+  state: string;
+  case_id: number | null;
+  discovery_job_id: number | null;
 }
 
 /** What the `case_status_verifier` read from targeted searches. */
@@ -1185,6 +1196,8 @@ export interface SearchCounts {
   created_not_published: number;
   created_published: number;
   archived: number;
+  /** Cases the Search found again that were suggested before (any state) or already are a case. */
+  known_earlier: number;
 }
 
 /** D2: one row of GET /api/discovery/searches — a discovery run as a Search. */

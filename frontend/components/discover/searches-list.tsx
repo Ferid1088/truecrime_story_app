@@ -39,6 +39,8 @@ function criteriaChips(generatedName: string): string[] {
 export function SearchesList() {
   const searches = useApi(() => api.searches(), []);
   const [undo, setUndo] = useState<{ candidateId: number; title: string } | null>(null);
+  const [undoSearch, setUndoSearch] = useState<{ id: number; name: string } | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   if (searches.loading && !searches.data) {
     return (
@@ -74,9 +76,36 @@ export function SearchesList() {
           </Button>
         </div>
       )}
+      {undoSearch && (
+        <div className="flex items-center justify-between rounded-md border border-border bg-muted px-3 py-2 text-sm">
+          <span>Deleted the Search &ldquo;{undoSearch.name}&rdquo;.</span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={async () => {
+              await api.restoreSearch(undoSearch.id);
+              setUndoSearch(null);
+              searches.refetch();
+            }}
+          >
+            Undo
+          </Button>
+        </div>
+      )}
+      {deleteError && <p role="alert" className="text-sm text-rose-600">{deleteError}</p>}
       {rows.map((search) => (
         <SearchRow key={search.id} search={search} onChanged={searches.refetch}
-                  onDeleted={(candidateId, title) => setUndo({ candidateId, title })} />
+                  onDeleted={(candidateId, title) => setUndo({ candidateId, title })}
+                  onSearchDelete={async () => {
+                    setDeleteError(null);
+                    try {
+                      await api.deleteSearch(search.id);
+                      setUndoSearch({ id: search.id, name: search.name });
+                      searches.refetch();
+                    } catch (e) {
+                      setDeleteError(e instanceof Error ? e.message : String(e));
+                    }
+                  }} />
       ))}
     </div>
   );
@@ -86,10 +115,12 @@ function SearchRow({
   search,
   onChanged,
   onDeleted,
+  onSearchDelete,
 }: {
   search: Search;
   onChanged: () => void;
   onDeleted: (candidateId: number, title: string) => void;
+  onSearchDelete: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -161,9 +192,15 @@ function SearchRow({
             <Badge variant="info">{counts.created_not_published} not published</Badge>
             <Badge variant="success">{counts.created_published} published</Badge>
             <Badge variant="warning">{counts.archived} archived</Badge>
+            {counts.known_earlier > 0 && <Badge variant="outline">{counts.known_earlier} found again</Badge>}
             <span className="text-muted-foreground">
               {search.status}{search.total_cost_eur != null ? ` · €${search.total_cost_eur.toFixed(3)}` : ""}
             </span>
+            <Button size="sm" variant="ghost" onClick={onSearchDelete} aria-label={`Delete the Search ${search.name}`}
+                    data-testid={`delete-search-${search.id}`}
+                    title="Removes this Search from the list. Its suggestions and its cost stay on record. You can undo it right after.">
+              <Trash2 className="size-3.5" /> Delete
+            </Button>
           </div>
         </div>
         {open && <SearchExpandedView jobId={search.id} onChanged={onChanged} onDeleted={onDeleted} />}
@@ -172,8 +209,52 @@ function SearchRow({
   );
 }
 
+/** A case the Search found again: shown with what it was before (suggested, archived, deleted, ignored, or already a case), and usable from here. */
+function FoundAgainRow({ found, onChanged }: { found: SuggestionRecord; onChanged: () => void }) {
+  const earlier = found.known_earlier!;
+  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const comesBack = earlier.kind === "suggestion" && ["archived", "deleted", "ignored"].includes(earlier.state);
+
+  async function restore() {
+    setError(null);
+    try {
+      await api.restoreCandidate(earlier.candidate_id!);
+      onChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-sm" data-testid={`found-again-${found.candidate_id}`}>
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <span className="font-medium">{earlier.title}</span>
+        <Badge variant="outline">Found again</Badge>
+        <Badge variant={comesBack ? "warning" : "info"}>
+          {earlier.kind === "case" ? `Already case #${earlier.case_id}` : `Suggested before${earlier.discovery_job_id ? ` in Search #${earlier.discovery_job_id}` : ""}: ${earlier.state}`}
+        </Badge>
+      </div>
+      <div className="flex shrink-0 items-center gap-1">
+        {comesBack && (
+          <Button size="sm" variant="outline" onClick={restore}>
+            <RotateCcw className="size-3.5" /> Restore
+          </Button>
+        )}
+        {earlier.kind === "suggestion" && earlier.state === "suggested" && !earlier.case_id && <OpenCaseButton candidateId={earlier.candidate_id!} />}
+        {earlier.case_id && (
+          <Button size="sm" onClick={() => router.push(`/cases/${earlier.case_id}`)}>
+            <FolderOpen className="size-3.5" /> Open case
+          </Button>
+        )}
+        {error && <span role="alert" className="text-xs text-rose-600">{error}</span>}
+      </div>
+    </div>
+  );
+}
+
 /** Open case: the suggestion becomes a case. Its name, languages, outfits and the Autopilot button are on the case page. */
-function OpenCaseButton({ candidate }: { candidate: SuggestionRecord }) {
+function OpenCaseButton({ candidateId }: { candidateId: number }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -181,7 +262,7 @@ function OpenCaseButton({ candidate }: { candidate: SuggestionRecord }) {
     setBusy(true);
     setError(null);
     try {
-      const created = await api.investigate(candidate.candidate_id, "en");
+      const created = await api.investigate(candidateId, "en");
       router.push(`/cases/${created.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -190,7 +271,7 @@ function OpenCaseButton({ candidate }: { candidate: SuggestionRecord }) {
   }
   return (
     <>
-      <Button size="sm" onClick={open} loading={busy} data-testid={`open-case-${candidate.candidate_id}`}>
+      <Button size="sm" onClick={open} loading={busy} data-testid={`open-case-${candidateId}`}>
         <FolderOpen className="size-3.5" /> Open case
       </Button>
       {error && <span role="alert" className="text-xs text-rose-600">{error}</span>}
@@ -208,7 +289,7 @@ function SearchExpandedView({
   onDeleted: (candidateId: number, title: string) => void;
 }) {
   const history = useApi(() => api.discoveryHistory(undefined, jobId), [jobId]);
-  const rows = (history.data ?? []).filter((r) => r.state !== "duplicate" && r.state !== "filtered");
+  const rows = (history.data ?? []).filter((r) => r.state !== "filtered" && (r.state !== "duplicate" || r.known_earlier));
 
   async function archive(c: SuggestionRecord) {
     await api.archiveCandidate(c.candidate_id);
@@ -238,7 +319,9 @@ function SearchExpandedView({
 
   return (
     <div className="mt-3 space-y-2 border-t border-border pt-3 pl-5">
-      {rows.map((c) => (
+      {rows.map((c) => c.state === "duplicate" && c.known_earlier ? (
+        <FoundAgainRow key={c.candidate_id} found={c} onChanged={() => { history.refetch(); onChanged(); }} />
+      ) : (
         <div key={c.candidate_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="font-medium">{c.title}</span>
@@ -254,7 +337,7 @@ function SearchExpandedView({
             ))}
           </div>
           <div className="flex shrink-0 gap-1">
-            {c.case_status === "free" && c.state === "suggested" && <OpenCaseButton candidate={c} />}
+            {c.case_status === "free" && c.state === "suggested" && <OpenCaseButton candidateId={c.candidate_id} />}
             {c.state === "archived" || c.state === "deleted" ? (
               <Button size="sm" variant="outline" onClick={() => restore(c)}>
                 <RotateCcw className="size-3.5" /> Restore

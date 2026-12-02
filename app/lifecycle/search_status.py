@@ -61,7 +61,9 @@ def search_counts(db: Session, job_id: int) -> dict[str, int]:
         .all()
     )
     counts = {"total": len(candidates), "free": 0, "created_not_published": 0,
-              "created_published": 0, "archived": 0}
+              "created_published": 0, "archived": 0,
+              "known_earlier": db.query(DiscoveryCandidate).filter(
+                  DiscoveryCandidate.discovery_job_id == job_id, DiscoveryCandidate.state == "duplicate").count()}
     for candidate in candidates:
         counts[candidate_status(db, candidate)] += 1
     return counts

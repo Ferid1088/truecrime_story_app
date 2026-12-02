@@ -388,6 +388,8 @@ export const api = {
   searches: () => request<Search[]>("/api/discovery/searches"),
   renameSearch: (jobId: number, displayName: string | null) =>
     patch<ResearchJob>(`/api/research-jobs/${jobId}/name`, { display_name: displayName }),
+  deleteSearch: (jobId: number) => post<{ id: number; deleted: boolean }>(`/api/discovery/searches/${jobId}/delete`),
+  restoreSearch: (jobId: number) => post<{ id: number; deleted: boolean }>(`/api/discovery/searches/${jobId}/restore`),
   archiveCandidate: (candidateId: number) =>
     post<{ id: number; state: SuggestionState }>(`/api/discovery/${candidateId}/archive`),
   deleteCandidate: (candidateId: number) =>
@@ -1529,7 +1531,7 @@ export type StudioSnapshot = {
 
 /** The Publishing Studio of a case and language: plan, edits, approvals and routing links. Nothing here uploads or publishes. */
 export type LampState = "published" | "waiting" | "failed" | "uncertain" | "unscheduled";
-export type PublicationLamp = { id: number; language: string; platform: string; kind: string; asset_key: string; status: string; state: LampState; scheduled_at: string | null; error: string | null };
+export type PublicationLamp = { id: number; language: string; platform: string; kind: string; asset_key: string; status: string; state: LampState; scheduled_at: string | null; error: string | null; revision: number; manual: { state: "running" | "failed"; reason: string } | null };
 
 export type CoverShapeKey = "reel" | "feed" | "grid" | "film";
 export type CoverVariantView = {
@@ -1607,6 +1609,8 @@ export const publishingApi = {
     post<StudioSnapshot>(`/api/cases/${caseId}/publishing/${language}/plan`, body),
   edit: (id: number, body: { caption?: string; scheduled_local?: string; clear_schedule?: boolean; visibility?: string; metadata?: Partial<PublicationMetadata> }) =>
     patch<PublicationView & { propagation: Propagation }>(`/api/publications/${id}`, body),
+  publishNow: (caseId: number, language: string, body: { platform: string; kind: string; asset_key: string }) =>
+    post<{ publication_id: number; status: string }>(`/api/cases/${caseId}/publishing/${language}/publish-now`, body),
   approveContent: (id: number) => post<PublicationView>(`/api/publications/${id}/content-approval`),
   approvePublication: (id: number) => post<PublicationView>(`/api/publications/${id}/publication-approval`),
   revoke: (id: number) => post<PublicationView>(`/api/publications/${id}/revoke`),

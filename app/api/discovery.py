@@ -20,6 +20,7 @@ from app.schemas import (
     TopicDiscoveryRequest,
 )
 from app.services import research_jobs
+from app.utils import utc_now
 
 router = APIRouter()
 
@@ -177,9 +178,25 @@ def discovery_history(state: str | None = None, discovery_job_id: int | None = N
     rows = q.order_by(DiscoveryCandidate.created_at.desc()).limit(200).all()
     return [
         {**candidate_dict(r), "case_status": candidate_status(db, r),
-         "language_badges": language_badges(db, r.case_id)}
+         "language_badges": language_badges(db, r.case_id), "known_earlier": _known_earlier(db, r)}
         for r in rows
     ]
+
+
+def _known_earlier(db: Session, candidate: DiscoveryCandidate) -> dict | None:
+    """What a duplicate really is: the earlier suggestion (whatever its state: suggested, archived, deleted, ignored) or the case it
+    matched, so the owner can see it again and use it again from the Search that found it."""
+    if candidate.state != "duplicate":
+        return None
+    earlier = db.get(DiscoveryCandidate, candidate.duplicate_of_candidate_id) if candidate.duplicate_of_candidate_id else None
+    if earlier:
+        return {"kind": "suggestion", "candidate_id": earlier.id, "title": earlier.title, "state": earlier.state,
+                "case_id": earlier.case_id, "discovery_job_id": earlier.discovery_job_id}
+    if candidate.duplicate_of_case_id:
+        case = db.get(Case, candidate.duplicate_of_case_id)
+        return {"kind": "case", "candidate_id": None, "title": case.canonical_title if case else candidate.title,
+                "state": "case", "case_id": candidate.duplicate_of_case_id, "discovery_job_id": None}
+    return None
 
 
 @router.get("/api/discovery/search")
@@ -202,7 +219,7 @@ def discovery_searches(db: Session = Depends(get_db)):
 
     rows = (
         db.query(ResearchJob)
-        .filter(ResearchJob.job_type == "discovery")
+        .filter(ResearchJob.job_type == "discovery", ResearchJob.deleted_at.is_(None))
         .order_by(ResearchJob.created_at.desc())
         .limit(200)
         .all()
@@ -211,6 +228,34 @@ def discovery_searches(db: Session = Depends(get_db)):
         {**research_jobs.job_dict(job, include_result=False), "counts": search_counts(db, job.id)}
         for job in rows
     ]
+
+
+def _discovery_search(db: Session, job_id: int) -> ResearchJob:
+    job = db.get(ResearchJob, job_id)
+    if not job or job.job_type != "discovery":
+        raise HTTPException(status_code=404, detail="Search not found")
+    return job
+
+
+@router.post("/api/discovery/searches/{job_id}/delete")
+def delete_search(job_id: int, db: Session = Depends(get_db)):
+    """Removes one Search from the list (restorable). Its discovered suggestions and its cost stay on record, so the
+    duplicate check and the cost estimate do not change. A Search that is still running cannot be deleted."""
+    job = _discovery_search(db, job_id)
+    if job.status in ("queued", "running"):
+        raise HTTPException(status_code=409, detail="This Search is still running: wait for it to finish.")
+    job.deleted_at = utc_now()
+    db.commit()
+    return {"id": job.id, "deleted": True}
+
+
+@router.post("/api/discovery/searches/{job_id}/restore")
+def restore_search(job_id: int, db: Session = Depends(get_db)):
+    """Brings a deleted Search back into the list."""
+    job = _discovery_search(db, job_id)
+    job.deleted_at = None
+    db.commit()
+    return {"id": job.id, "deleted": False}
 
 
 @router.post("/api/discovery/{candidate_id}/investigate")
