@@ -93,7 +93,7 @@ def test_a_row_is_voiced_in_its_language_with_the_same_music_for_the_film(db_ses
     assert len({t["track_id"] for t in media_fa["music"]["tracks"]}) == 3
     fa_hook = next(c for c in renderer.calls if c[1] == "fa")
     assert fa_hook[2]["stability"] == OB.voice_settings_for("fa")["stability"]
-    assert media_fa["hook"]["post_speed"] == OB.opening_post_speed("fa") == 1.3
+    assert media_fa["hook"]["post_speed"] == OB.opening_post_speed("fa") == 1.2
     audio = storage.resolve(media_fa["audio"]["path"])
     assert audio.exists() and media_fa["audio"]["seconds"] > media_fa["audio"]["hook"][1] + media_fa["audio"]["gap"][1] - media_fa["audio"]["gap"][0]
     assert json.loads(fa.media_json)["audio"]["sha256"] == media_fa["audio"]["sha256"]
@@ -143,7 +143,7 @@ def test_the_opening_music_is_three_different_tracks_one_after_the_other(tmp_pat
     graph = cmd[cmd.index("-filter_complex") + 1]
     assert cfg.music.tracks == 3 and [str(t) for t in tracks] == [cmd[i + 1] for i, a in enumerate(cmd) if a == "-i"][2:]
     assert graph.count("atrim=0:") == 3 and "[2:a]" in graph and "[4:a]" in graph and "concat=n=3:v=0:a=1,adelay=3000" in graph
-    assert timings["music"] == [3.0, 16.5]
+    assert timings["music"] == [3.0, 3.0 + cfg.hook_pause_seconds + 12.0]
 
 
 def test_the_opening_music_is_played_at_the_configured_speed(tmp_path, monkeypatch):

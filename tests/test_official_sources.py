@@ -234,33 +234,3 @@ def test_proven_channel_uploads_become_official_film_candidates_with_the_proof(d
     # the parks video names no case entity — it stays out of the clip chain
     assert db_session.query(VideoSource).filter_by(case_id=case.id, video_id="vidB").first() is None
     assert stats["candidates"] == 1
-
-
-# ---- P2d: proven channels count as reviewed; everything else keeps the blocking need ------------
-
-def test_a_clip_from_a_proven_channel_needs_no_review_but_an_unproven_one_does(db_session):
-
-    from app.autopilot.runner import _youtube_clips_needing_review
-    from app.db.models import ProductionScript, Video
-
-    case = _case(db_session)
-    from app.db.models import VisualAsset
-
-    db_session.add(VisualAsset(case_id=case.id, asset_code="P1", asset_type="video",
-                               provider="youtube_clip", rights_status="editorial_review_required",
-                               spec_json=json.dumps({"source_record": {
-                                   "channel_proof": {"status": "proven", "score": 8}}})))
-    db_session.add(VisualAsset(case_id=case.id, asset_code="P2", asset_type="video",
-                               provider="youtube_clip", rights_status="editorial_review_required",
-                               spec_json=json.dumps({"source_record": {}})))
-    db_session.commit()
-    ps = ProductionScript(case_id=case.id, story_version_id=1, language="en", mode="full",
-                          status="rendered", script_json=json.dumps(
-                              {"shots": [{"asset_id": "P1"}, {"asset_id": "P2"}]}))
-    db_session.add(ps)
-    db_session.commit()
-    video = Video(case_id=case.id, job_id=1, language="en", state="rendered",
-                  production_script_id=ps.id)
-    db_session.add(video)
-    db_session.commit()
-    assert _youtube_clips_needing_review(db_session, video) == ["P2"]

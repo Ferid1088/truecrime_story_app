@@ -22,7 +22,8 @@ def _variant(db, case, language, key, shape, version=1, problems=()):
     return row
 
 
-def test_the_newest_clean_version_of_an_uploaded_shape_is_approved_in_a_language_whose_texts_are_released(db_session):
+def test_the_newest_clean_version_of_an_uploaded_shape_is_approved_in_a_language_whose_texts_are_released(db_session, monkeypatch):
+    monkeypatch.setitem(V.T.settings()["approval"], "layout_problems_block", True)          # the owner's rule of 2026-11-30 lets a layout problem through; this test is about the rule with the block on
     case = _case(db_session)
     old, new = _variant(db_session, case, "de", "C2", "reel", 1), _variant(db_session, case, "de", "C2", "reel", 2)
     feed, flawed = _variant(db_session, case, "de", "C2", "feed"), _variant(db_session, case, "de", "C3", "reel", problems=["title too long"])

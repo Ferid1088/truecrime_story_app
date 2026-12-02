@@ -1153,9 +1153,9 @@ def test_one_button_pipeline_pilot_end_to_end(db_session, documentary_env, isola
 
         review = RV.current(db_session, case.id, lang)
         assert review.state in ("AWAITING_OWNER_REVIEW", "PRODUCING") and review.render_sha256
-        # after the cold open: the film's title; the film needs no chapter card
+        # after the cold open the film's title goes in the break, while the channel intro's music plays; the break of this pilot film (6.2 s) is shorter than that, so the card is left out and the script says so
         cards = [x for x in script["shots"] if x["kind"] in ("title", "chapter")]
-        assert [x["kind"] for x in cards] == ["title"]
+        assert cards == [] and [x["why"] for x in script["cards_left_out"]] == ["gap of 6.2s is too short for a card"]
         # every render is remembered as a Video with status + YouTube title
         from app.db.models import Video
 

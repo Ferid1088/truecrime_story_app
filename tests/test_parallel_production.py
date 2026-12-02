@@ -255,11 +255,14 @@ def test_updated_or_rejected_pictures_close_the_gate_and_films_waiting_at_it_are
     german.status, german.error = "failed", f"Awaiting picture review: the de film waits for {VG.WAITING_MARK}. Open Review pictures and approve the package."
     db_session.commit()
     launched.clear()
-    _candidate(db_session, case, plan, "B02", "A2", "approved")            # a picture is added: the approval no longer matches
+    _candidate(db_session, case, plan, "B02", "A2", "approved")            # a picture is added: the approval stays (owner decision 2026-11-27), the status only says the package differs
     asyncio.run(again())
-    assert launched == [] and VG.status(db_session, case.id)["state"] == "changed"
-    db_session.query(MvpCandidate).update({"final_status": "rejected"})    # and a rejected picture changes the package as well
+    state = VG.status(db_session, case.id)
+    assert launched == [german.id] and state["open"] and state["changed_since_approval"], "an approved package stays approved, a changed one does not ask again"
+    VG.withdraw(db_session, case.id)                                        # only the owner's withdrawal closes the gate again
+    german.status, german.error = "failed", f"Awaiting picture review: the de film waits for {VG.WAITING_MARK}. Open Review pictures and approve the package."
     db_session.commit()
+    launched.clear()
     asyncio.run(again())
     assert launched == [] and not VG.status(db_session, case.id)["open"]
 

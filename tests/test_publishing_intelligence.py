@@ -122,7 +122,10 @@ def test_the_estimate_names_the_models_and_is_not_a_price(world):
     assert estimate["models"] == {"publishing_planner": "gpt-6.1-sol", "publishing_metadata_writer": "gpt-6.1-sol"} and "Not a price" in estimate["basis"]
 
 
-def test_a_language_without_a_schedule_cannot_be_planned(world):
+def test_a_language_without_a_schedule_cannot_be_planned(world, monkeypatch):
+    from app.publishing.config import publishing_config
+
+    monkeypatch.setattr(publishing_config().languages["tr"], "enabled", False)          # every language has a schedule now; this one is switched off for the test
     with pytest.raises(S.PlanRunError, match="no publishing schedule"):
         S.start(world.db, world.registry, world.case, "tr")
     assert S.state(world.db, world.registry, world.case, "tr")["reason"].startswith("Language 'tr' has no publishing schedule")
@@ -153,7 +156,7 @@ def test_the_calendar_puts_each_platforms_film_first_and_follows_the_ranked_orde
     for platform in ("youtube", "facebook"):
         film = pub(world, platform, "film", f"V{world.film.id}")
         shorts = sorted((pub(world, platform, "short", k) for k in ("C1", "C2", "C3", "C4", "C5")), key=lambda p: p.sequence)
-        assert all(s.scheduled_at > film.scheduled_at for s in shorts)
+        assert all(s.scheduled_at >= film.scheduled_at for s in shorts)          # the first Short goes out on the film's day at its time or after (owner rule 2026-11-30)
         assert [s.scheduled_at for s in shorts] == sorted(s.scheduled_at for s in shorts) and len({s.scheduled_at.date() for s in shorts}) == 5
         assert film.scheduled_at.isoformat()[11:16] == "17:00"                                    # 20:30 in Tehran
     assert pub(world, "tiktok", "short", "C5").scheduled_at < pub(world, "tiktok", "short", "C1").scheduled_at

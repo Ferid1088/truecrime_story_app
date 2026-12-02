@@ -103,16 +103,16 @@ def test_the_intro_follows_the_cold_open():
     shots = [_shot(0, 28, "B01"), _shot(28, 66, "B02"), _shot(66, 90, "B03")]
     left, intro = insert_chapter_cards(shots, CARDS, spans, [])
     kinds = [(s["kind"], s["start"], s["end"]) for s in shots if s["kind"] != "image"]
-    assert [k for k, _, _ in kinds][:3] == ["intro", "title", "chapter"]
+    assert [k for k, _, _ in kinds][:3] == ["title", "intro", "chapter"]          # the title is on screen while the intro's music plays, then the logo (owner decision 2026-11-27)
     assert intro == {"mode": "gap", "start": kinds[0][1], "seconds": 6.0}
     assert kinds[0][2] - kinds[0][1] == pytest.approx(6.0)
     assert kinds[2][2] == round(28.0 - ai_config.chapters.lead_out_seconds, 3)
     assert next(s for s in shots if s["kind"] == "intro")["transition_in"] == "NONE"
-    # a shorter break: the film title goes first, the intro stays
+    # a shorter break: the title (with the intro's music) stays, the logo that follows it is dropped
     spans[1]["start"] = 6.0 + 0.5 + 6.0 + ai_config.chapters.min_card_seconds + 0.6
     shots = [_shot(0, 20, "B01"), _shot(20, 66, "B02"), _shot(66, 90, "B03")]
     left, intro = insert_chapter_cards(shots, CARDS, spans, [])
-    assert [s["kind"] for s in shots if s["kind"] != "image"][:2] == ["intro", "chapter"]
+    assert [s["kind"] for s in shots if s["kind"] != "image"][:2] == ["title", "chapter"]
     assert intro["mode"] == "gap"
     # no cold open: the intro comes before the first word
     shots = [_shot(0, 28, "B01"), _shot(28, 66, "B02"), _shot(66, 90, "B03")]

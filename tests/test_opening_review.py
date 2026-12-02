@@ -90,7 +90,7 @@ def test_a_correction_sent_becomes_the_parts_voice_and_words_and_the_audio_is_ma
     assert take.take_no == 2 and [(t.take_no, t.active) for t in S.takes_of(db, block)] == [(1, False), (2, True)]
     assert opening_json["hook"] == "یه نفر اومده تو خونه‌م و زنمو با گلوله کشته." and opening_json["context"] == CONTEXT
     assert media["hook"]["reviewed"] and media["hook"]["path"] != before["hook"]["path"] and media["audio"]["sha256"] != before["audio"]["sha256"]
-    assert media["hook"]["post_speed"] == OB.opening_post_speed("fa") == 1.3
+    assert media["hook"]["post_speed"] == OB.opening_post_speed("fa") == 1.2
     assert (voice.requests[-1].settings["stability"], voice.requests[-1].settings["speed"]) == (OB.voice_settings_for("fa")["stability"], OB.voice_settings_for("fa")["speed"])
     assert OT.opening_item(db, row.case_id, "fa")["text"]["hook"] == opening_json["hook"], "the film takes the corrected block"
 
@@ -137,7 +137,7 @@ def test_the_routes_review_the_opening_and_there_is_no_route_to_assemble_the_nar
     assert client.get(base).json() == {"exists": False, "kind": "opening", "version_id": version.id, "can_open": True}
     opened = client.post(f"{base}/open").json()
     assert opened["kind"] == "opening" and [b["block_id"] for b in opened["blocks"]] == ["opening_hook", "opening_context"]
-    assert opened["blocks"][0]["takes"][0]["voice"]["post_speed"] == 1.3, "the review shows the opening's speed, not the narration's"
+    assert opened["blocks"][0]["takes"][0]["voice"]["post_speed"] == 1.2, "the review shows the opening's speed, not the narration's"
     for path in ("approve", "assemble", "assembled-audio"):
         assert client.request("POST" if path != "assembled-audio" else "GET", f"{base}/{path}").status_code in (404, 405)
     assert client.get(f"{base}/blocks/opening_hook/takes/1/audio").headers["content-type"] == "audio/mpeg"
