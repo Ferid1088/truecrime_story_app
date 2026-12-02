@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.agents.story import strip_section_markers
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt_sha256
+from app.language_pipeline.narrative_style import styled
 from app.db.base import SessionLocal
 from app.db.models import Case, StoryVersion
 from app.language_pipeline import draft_checks, fact_report, ledger, script_hygiene
@@ -303,7 +304,7 @@ class LanguagePipeline:
         english = ai_config.language_pipeline.draft_language
         span = draft_range(requested_minutes)
         made_with = {"prompt_sha256": prompt_sha256(ai_config.prompt_of(
-            ai_config.language_pipeline.agents_for(english).inspect)),
+            styled(case, ai_config.language_pipeline.agents_for(english).inspect))),
             "allowed_word_range": {"min": span.words_min, "max": span.words_max}}
         stored = json.loads(draft.critic_notes or "{}").get("draft_review") or {}
         if stored.get("status") == "ok" and all(stored.get(k) == v for k, v in made_with.items()):

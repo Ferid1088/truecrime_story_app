@@ -52,6 +52,9 @@
     "incremental": {
       "mode": "off",
       "enforced_types": []
-    }
+    },
+    "processed_resolution_statuses": [
+      "SOLVED"
+    ]
   }
 }

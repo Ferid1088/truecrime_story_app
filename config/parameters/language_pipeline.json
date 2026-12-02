@@ -398,6 +398,16 @@
       "mode": "full",
       "scenes_per_call": 1,
       "related_facts_per_contradiction": 6
+    },
+    "default_narrative_style": "christie",
+    "narrative_styles": {
+      "christie": {
+        "story.design": "story.design.christie",
+        "language.draft": "language.draft.christie",
+        "language.rewrite.en": "language.rewrite.en.christie",
+        "language.final.en": "language.final.en.christie",
+        "language.inspect.en": "language.inspect.en.christie"
+      }
     }
   }
 }

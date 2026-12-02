@@ -111,7 +111,7 @@ def setup(db_session, monkeypatch):
     from app.core.ai_config import ai_config
     from app.services import story_plan_service
 
-    case = Case(canonical_title="Flow Test Case", slug=f"flow-{uuid.uuid4().hex[:8]}", language="en", status="researched")
+    case = Case(canonical_title="Flow Test Case", slug=f"flow-{uuid.uuid4().hex[:8]}", language="en", status="researched", narrative_style="documentary")
     db_session.add(case)
     db_session.commit()
     for i in range(3):

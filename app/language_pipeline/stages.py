@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.agents.runner import run_agent
+from app.language_pipeline.narrative_style import styled
 from app.agents.story import (
     _MARKER_INSTRUCTION,
     _mark_sections,
@@ -187,9 +188,10 @@ class LanguageStages:
         }
         if correction:
             task["correction"] = correction
+        agent = styled(case, "language.draft")
         res = await self.call(
             db, case, lambda: run_agent(
-                "language.draft", self.gen, dump(task), prefix=prefix or material.draft_block(),
+                agent, self.gen, dump(task), prefix=prefix or material.draft_block(),
                 cache_key=f"{material.cache_key()}:{act_id}" if prefix else material.cache_key(),
                 tone=tone, target_words=draft_words(),
                 marker_instruction=_MARKER_INSTRUCTION),
@@ -198,8 +200,8 @@ class LanguageStages:
         text = strip_section_markers(res.text)
         return StageOutput(
             stage=DRAFT_STAGE, language=language, text=text, sections=[{"id": act_id, "text": text}],
-            markers_ok=True, result=res, prompt_name="language_pipeline/draft_writer",
-            prompt_sha256=prompt_sha256("language_pipeline/draft_writer"))
+            markers_ok=True, result=res, prompt_name=ai_config.prompt_of(agent),
+            prompt_sha256=prompt_sha256(ai_config.prompt_of(agent)))
 
     # -- stages 2-4: the agents of the language's entry in language_agents ---------------------
     def _runner(self, table: dict, agent: str):
@@ -213,7 +215,7 @@ class LanguageStages:
                       language: str, span: LengthRange, review: list[dict] | None = None) -> StageOutput:
         """The film text of one language from the approved English master (`source_text`). `review` is
         the editorial review of the draft (its items), handed only to the language told from the draft."""
-        agent = ai_config.language_pipeline.agents_for(language).rewrite
+        agent = styled(case, ai_config.language_pipeline.agents_for(language).rewrite)
         task, system = self._native_rewrite_request(agent, material, source_text, language, span, review)
         return await self._native_rewrite(
             db, case, material, language, span, lambda: run_agent(
@@ -262,7 +264,7 @@ class LanguageStages:
                       safety_mode: bool = False) -> StageOutput:
         """The language's inspector on a text. `stage` names the ledger line: the inspection of the
         rewrite (language_inspect) or the review of the delivered text (language_review)."""
-        agent = ai_config.language_pipeline.agents_for(language).inspect
+        agent = styled(case, ai_config.language_pipeline.agents_for(language).inspect)
         task, system = self._native_inspect_request(agent, material, text, language, span, safety_mode)
         return await self._native_inspect(
             db, case, material, text, language, lambda: run_agent(
@@ -357,7 +359,7 @@ class LanguageStages:
                        span: LengthRange, last_version: str, critique: dict,
                        source_text: str) -> StageOutput:
         """Stage 4: the last version and the critique, the English master as a read-only reference."""
-        agent = ai_config.language_pipeline.agents_for(language).final
+        agent = styled(case, ai_config.language_pipeline.agents_for(language).final)
         task, system = self._native_final_request(agent, material, last_version, critique, language, span,
                                                   source_text)
         return await self._native_final(

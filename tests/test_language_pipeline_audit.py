@@ -140,6 +140,7 @@ def test_every_defined_agent_is_run_by_a_class_or_a_stage():
     # the film agents of a language are run by the name its entry in language_agents gives (config), not by a literal
     used |= {agent for entry in ai_config.language_pipeline.language_agents.values()
              for agent in (entry.rewrite, entry.inspect, entry.final)}
+    used |= {agent for table in ai_config.language_pipeline.narrative_styles.values() for pair in table.items() for agent in pair}          # the agents a narrative style names
     film_agents = [f"language.{kind}.{language}" for language in ai_config.multilingual.producible_languages
                    for kind in ("rewrite", "inspect", "final")]
     for name in ("language.draft", "english.evidence_audit", *film_agents):

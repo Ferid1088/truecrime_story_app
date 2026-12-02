@@ -25,6 +25,12 @@ from app.db.types import UTCDateTime
 from app.utils import new_case_uid, utc_now
 
 
+def _default_narrative_style() -> str:
+    from app.core.ai_config import ai_config
+
+    return ai_config.language_pipeline.default_narrative_style
+
+
 class Case(Base):
     __tablename__ = "cases"
     # One public identity per case (was created ad hoc at runtime by identity/titles.py).
@@ -39,6 +45,8 @@ class Case(Base):
     language: Mapped[str] = mapped_column(String(20), default="fa")
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+    # How the case's English story is told (config language_pipeline.narrative_styles); a case made before styles existed is "documentary".
+    narrative_style: Mapped[str] = mapped_column(String(30), default=lambda: _default_narrative_style(), server_default="documentary")
     # Whether the real-world case is solved — first-class, never only
     # text in research notes: SOLVED | UNSOLVED | UNKNOWN | STATUS_UNDER_REVIEW.
     # History of every change: CaseStatusHistory.
@@ -743,6 +751,8 @@ class ResearchJob(Base):
     # The user's override of the deterministic generated name (D2); null
     # means "use the generated name computed from input_json".
     display_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # A Search the owner deleted from the Searches list: hidden, restorable; its cost and its suggestions stay on record.
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
     started_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)

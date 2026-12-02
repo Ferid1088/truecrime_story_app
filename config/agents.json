@@ -776,6 +776,41 @@
       "output": "text",
       "description": "The final creative rewrite of the whole pack for all languages in one request; returns JSON as text.",
       "used_by": "app/agents/shorts.py"
+    },
+    "story.design.christie": {
+      "role": "story_director",
+      "prompt": "agents/story/design_christie",
+      "output": "json",
+      "description": "Acts, purpose and opening of the story, planned as a riddle (the Agatha Christie style): the reader's questions and the act that answers each.",
+      "used_by": "app/agents/story.py"
+    },
+    "language.draft.christie": {
+      "role": "language_draft_writer",
+      "prompt": "language_pipeline/christie/draft_writer",
+      "output": "text",
+      "description": "Stage 1 in the Agatha Christie style: the shared English draft told as a riddle that is answered step by step.",
+      "used_by": "app/language_pipeline/stages.py"
+    },
+    "language.rewrite.en.christie": {
+      "role": "language_rewrite_writer",
+      "prompt": "language_pipeline/christie/rewrite_writer",
+      "output": "text",
+      "description": "English film version in the Agatha Christie style.",
+      "used_by": "app/language_pipeline/stages.py"
+    },
+    "language.final.en.christie": {
+      "role": "language_final_writer",
+      "prompt": "language_pipeline/christie/final_writer",
+      "output": "text",
+      "description": "Final English film text in the Agatha Christie style.",
+      "used_by": "app/language_pipeline/stages.py"
+    },
+    "language.inspect.en.christie": {
+      "role": "language_inspector",
+      "prompt": "language_pipeline/christie/inspector",
+      "output": "json",
+      "description": "Listening-quality review of the English film version by a virtual Agatha Christie inspector.",
+      "used_by": "app/language_pipeline/stages.py"
     }
   }
 }

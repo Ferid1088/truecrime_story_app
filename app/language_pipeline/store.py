@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session
 from app.agents.story import _norm_ws, clean_sections, is_structured
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt_sha256
-from app.db.models import ProviderCall, StoryPlan, StoryVersion
+from app.db.models import Case, ProviderCall, StoryPlan, StoryVersion
+from app.language_pipeline.narrative_style import styled
 from app.language_pipeline.lengths import minutes_of
 from app.language_pipeline.materials import SharedMaterial
 from app.language_pipeline.stages import (
@@ -283,7 +284,8 @@ class StageStore:
         """The newest shared draft of this plan and this evidence with that status: "ready"
         (usable) or "needs_revision" (written, rejected: the next attempt starts from it). A draft
         written with another draft prompt is another draft: it is history, not a source."""
-        prompt_sha = prompt_sha256(ai_config.prompt_of("language.draft"))
+        case = self.db.get(Case, material.case_id)
+        prompt_sha = prompt_sha256(ai_config.prompt_of(styled(case, "language.draft")))
         for row in self._latest(material.case_id, DRAFT):
             p = pipeline_of(row)
             if row.status == status and self.plan_still_fits(p.get("plan_id"), material.plan_id) and \

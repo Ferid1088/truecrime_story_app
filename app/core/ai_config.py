@@ -284,6 +284,8 @@ class ProductionPolicies(BaseModel):
     publishing: PublishingPolicies
     retry_policy: RetryPolicyConfig
     incremental: IncrementalPolicyConfig
+    # Owner rule: the app produces only cases whose real-world status is one of these (an unsolved case is not worked on).
+    processed_resolution_statuses: list[str]
 
 
 class ModelCapabilities(BaseModel):
@@ -1120,6 +1122,15 @@ class LanguagePipelineConfig(BaseModel):
     language_agents: dict[str, LanguageAgentsConfig]
     language_stages: dict[str, LanguageStageConfig]
     post_master_fact_report: PostMasterFactReportConfig
+    # Narrative styles: a case carries one (`Case.narrative_style`); a style swaps agents of the base pipeline
+    # for its own (style -> {base agent -> styled agent}). A case whose style is not listed here (the earlier
+    # "documentary" style) runs the base agents. New cases get `default_narrative_style`.
+    default_narrative_style: str
+    narrative_styles: dict[str, dict[str, str]]
+
+    def styled_agent(self, style: str | None, agent: str) -> str:
+        """The agent a case of this narrative style runs in place of the base `agent`."""
+        return self.narrative_styles.get(style or "", {}).get(agent, agent)
 
     def agents_for(self, language: str) -> LanguageAgentsConfig:
         try:
@@ -2269,6 +2280,8 @@ class AudioDirectionConfig(BaseModel):
     # in under it) and keeps playing under the next beat's first words.
     music_lead_seconds: float = Field(default=2.0, ge=0.0, le=8.0)
     music_tail_seconds: float = Field(default=3.0, ge=0.0, le=10.0)
+    # The transition music of a chapter break (the one after the cold open, before the logo) fills the break itself and lasts at most this long, in every language: no lead, no tail.
+    chapter_break_music_seconds: float = Field(default=6.0, gt=0.0, le=10.0)
     # Clean narration: no music bed under the narrator's words. Music
     # lives in the gaps (between sections, before a reveal, after a strong
     # statement, at chapter turns, under silent picture sequences).
@@ -2280,8 +2293,6 @@ class AudioDirectionConfig(BaseModel):
     # The emotional function of a cue (never "suspense because it is
     # true crime").
     moods: list[str] = ["suspense", "investigation", "mystery", "melancholy", "danger",
-    # The transition music of a chapter break (the one after the cold open, before the logo) fills the break itself and lasts at most this long, in every language: no lead, no tail.
-    chapter_break_music_seconds: float = Field(default=6.0, gt=0.0, le=10.0)
                         "discovery", "tension", "relief", "resolution", "uncertainty"]
 
     @model_validator(mode="after")
@@ -5096,6 +5107,11 @@ class AIConfig(BaseModel):
         unknown = named - set(self.agents)
         if unknown:
             raise ValueError(f"language_pipeline names agents that are not defined: {sorted(unknown)}")
+        styled = {a for table in lp.narrative_styles.values() for pair in table.items() for a in pair}
+        if styled - set(self.agents):
+            raise ValueError(f"language_pipeline.narrative_styles names agents that are not defined: {sorted(styled - set(self.agents))}")
+        if lp.default_narrative_style not in lp.narrative_styles:
+            raise ValueError(f"language_pipeline.default_narrative_style {lp.default_narrative_style!r} is not in narrative_styles")
         languages = set(self.multilingual.producible_languages)
         for table in ("language_agents", "language_stages"):
             entries = set(getattr(lp, table))

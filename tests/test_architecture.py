@@ -94,6 +94,8 @@ def test_agent_names_in_code_are_defined_and_every_agent_is_used():
     # the film agents of a language are named by its entry (config language_pipeline.language_agents.<language>.rewrite|inspect|final)
     used |= {agent for entry in ai_config.language_pipeline.language_agents.values()
              for agent in (entry.rewrite, entry.inspect, entry.final)}
+    # a narrative style names the agents that replace the base ones (config language_pipeline.narrative_styles.<style>.<base agent>)
+    used |= {agent for table in ai_config.language_pipeline.narrative_styles.values() for pair in table.items() for agent in pair}
     assert used <= set(ai_config.agents), sorted(used - set(ai_config.agents))
     unused = set(ai_config.agents) - used - dynamic
     assert not unused, f"defined but never run: {sorted(unused)}"

@@ -24,7 +24,7 @@ def no_launch(monkeypatch):
 def case(db_session):
     for stale in db_session.query(Case).filter_by(slug="case-production-test").all():
         _delete_case_tree(db_session, stale.id)
-    row = Case(canonical_title="Production case", slug="case-production-test", language="en")
+    row = Case(canonical_title="Production case", slug="case-production-test", language="en", resolution_status="SOLVED")
     db_session.add(row)
     db_session.commit()
     yield row

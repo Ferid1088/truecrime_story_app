@@ -35,8 +35,9 @@ def test_sol_declares_reasoning_and_prompt_caching_from_the_live_probe():
 def test_each_role_is_one_agent_with_its_own_prompt():
     # the Persian/Arabic length correction is the same prompt under a role of its own (see
     # test_the_persian_and_arabic_writers_run_on_luna...), so it is not counted as another prompt
+    styled_agents = {a for table in ai_config.language_pipeline.narrative_styles.values() for a in table.values()}          # a narrative style's own agents are tested in test_narrative_style
     agents = {n: d for n, d in ai_config.agents.items()
-              if n.startswith("language.") and n not in ("language.glossary", "language.length_correction.fa_ar")}
+              if n.startswith("language.") and n not in ("language.glossary", "language.length_correction.fa_ar") and n not in styled_agents}
     assert {d.role for d in agents.values()} == {
         "language_draft_writer", *STAGE_ROLES, "language_rewrite_writer_fa_ar", "language_final_writer_fa_ar",
         "english_evidence_auditor"}                                              # the fidelity check uses the audit role
@@ -110,7 +111,7 @@ def test_the_persian_and_arabic_writers_run_on_luna_and_every_other_language_age
     expected = {**sonnet_free, **dict.fromkeys(sol, "gpt-6.1-sol"), **dict.fromkeys(luna, "gpt-5.6-luna")}
     for name, model in expected.items():
         assert ai_config.model_for(ai_config.agents[name].role) == model, name
-    assert [n for n, d in ai_config.agents.items() if d.role == "language_draft_writer"] == ["language.draft"]
+    assert [n for n, d in ai_config.agents.items() if d.role == "language_draft_writer"] == ["language.draft", "language.draft.christie"]
     assert ai_config.generation_for("language_draft_writer").max_tokens == 64000        # settings kept
     assert ai_config.generation_for("language_draft_writer").temperature == 0.7
 
@@ -156,7 +157,7 @@ def test_the_safety_retry_of_the_review_uses_its_own_model_route_and_the_neutral
     stages = ST.LanguageStages(gen=object())
     for safety in (False, True):
         seen.clear()
-        asyncio.run(stages.inspect(None, None, material, "A text.", "en", span, "language_review", safety))
+        asyncio.run(stages.inspect(None, SimpleNamespace(narrative_style="documentary"), material, "A text.", "en", span, "language_review", safety))
         assert seen["role"] == ("language_safety_inspector" if safety else None)
         assert seen["system"].startswith(prompt("language_pipeline/safety_preamble").strip()[:40]) is safety
 

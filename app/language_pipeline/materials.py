@@ -143,8 +143,8 @@ class SharedMaterial:
         return view
 
     def inspector_plan_view(self) -> dict:
-        """What the English film inspector reads of the plan: acts, purposes, the ending."""
-        view = {"acts": [{k: a.get(k) for k in ("id", "title", "purpose") if a.get(k) is not None}
+        """What the English film inspector reads of the plan: acts, purposes, the questions each act opens and answers, the ending."""
+        view = {"acts": [{k: a.get(k) for k in ("id", "title", "purpose", "open_loops", "resolved_loops") if a.get(k) is not None}
                          for a in self.acts]}
         if self.plan.get("ending_strategy") is not None:
             view["ending_strategy"] = self.plan["ending_strategy"]

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.agents.runner import run_agent
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt, prompt_sha256
+from app.language_pipeline.narrative_style import styled
 from app.db.models import (
     Case,
     Contradiction,
@@ -610,7 +611,8 @@ class StoryDirector:
         role: str = "story_director",
         context: dict | None = None,
     ) -> tuple[dict, GenerationResult]:
-        system = prompt("agents/story/design")
+        agent = styled(case, "story.design")
+        system = prompt(ai_config.agents[agent].prompt)
         user = json.dumps(
             {
                 "case": case.canonical_title,
@@ -623,7 +625,7 @@ class StoryDirector:
             ensure_ascii=False,
             default=str,
         )
-        data, res = await run_agent("story.design", self.gen, user, system=system, role=role)
+        data, res = await run_agent(agent, self.gen, user, system=system, role=role)
         return data, res
 
 

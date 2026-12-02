@@ -45,6 +45,9 @@ def latest_run(db: Session, case: Case) -> AutopilotRun | None:
 def blockers(db: Session, case: Case) -> list[str]:
     """Why the Autopilot button cannot be pressed yet, in plain words (empty when it can)."""
     out = []
+    allowed = ai_config.production_policies.processed_resolution_statuses
+    if case.resolution_status not in allowed:
+        out.append(f"This case is {case.resolution_status}: only {' / '.join(allowed)} cases are produced, an unsolved case is not worked on.")
     if not name_approved(db, case):
         out.append("Approve the case's English name first (Naming tab): nothing is produced before the case is confirmed.")
     languages = saved_languages(db, case)
