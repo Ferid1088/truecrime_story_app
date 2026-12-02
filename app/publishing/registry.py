@@ -202,7 +202,7 @@ class PublicationRegistry:
     def plan(self, case_id: int, language: str, *, start_date: date | None = None, reset_schedule: bool = False, revise: frozenset[str] = frozenset()) -> list[Publication]:
         """Create the missing publications of the language (every asset on every destination that supports its kind) and refresh the existing ones. A plan can only be made for a
         language that has a publishing schedule. Publications of an older render that were never published are voided. A Short whose key is in `revise`, whose newest publication is already
-        published and whose clip is no longer the published one, gets a NEW publication (the next revision) for the new clip; the published one is never changed."""
+        published and whose clip is no longer the published one, gets a NEW publication (the next revision) for the new clip, or for a new cover of the same clip; the published one is never changed."""
         if not self.cfg.language_enabled(language):
             raise PublishingRefused(f"Language '{language}' has no publishing schedule (config/publishing.json): its publishing is not active.")
         accounts = self.ensure_accounts(language)
@@ -222,8 +222,8 @@ class PublicationRegistry:
                 pub = (self.db.query(Publication).filter_by(case_id=case_id, language=language, platform=dest.platform.value, kind=dest.kind.value, asset_key=asset.key)
                        .order_by(Publication.revision.desc()).first())
                 revision = 1 if pub is None else pub.revision
-                if (pub is not None and asset.kind is Kind.SHORT and asset.clip is not None and pub.short_clip_id != asset.clip.id
-                        and ((pub.status == "published" and asset.key in revise) or pub.status == "voided")):
+                if (pub is not None and asset.kind is Kind.SHORT and asset.clip is not None
+                        and ((pub.status == "published" and asset.key in revise and self._renewed(pub, asset)) or (pub.status == "voided" and pub.short_clip_id != asset.clip.id))):
                     pub, revision = None, pub.revision + 1                       # a published one stays as it is, a voided one stays as history; the new clip is its own publication
                 fresh = pub is None
                 if fresh:
@@ -251,6 +251,13 @@ class PublicationRegistry:
                 with contextlib.suppress(PublishingRefused):       # not ready (no platform text yet, a blocker): it is approved when it becomes ready, at the next plan or at its publishing
                     self.ensure_approved(pub)
         return made
+
+    def _renewed(self, pub: Publication, asset: Asset) -> bool:
+        """A published Short has a new clip, or its approved cover is another picture than the one it was published with (its delivery copy opens with the cover)."""
+        if pub.short_clip_id != asset.clip.id:
+            return True
+        cover_hash = self._cover(pub.case_id, pub.language, asset.key)[1]
+        return bool(pub.cover_hash and cover_hash and cover_hash != pub.cover_hash)
 
     def retire_old_drafts(self, case_id: int, language: str) -> list[dict]:
         """Void every Short publication that is not live and is bound to an older clip than the Short's newest one (its title, caption and cover belong to that old clip). Nothing is deleted: the row
@@ -813,10 +820,23 @@ class PublicationRegistry:
 
     def overview(self, case_id: int) -> list[dict]:
         """One compact row per publication of the case, every language: the Studio's lamps (published, waiting for its time, failed, uncertain, not scheduled). Nothing is changed."""
+        from app.publishing import manual
+
         rows = self.db.query(Publication).filter_by(case_id=case_id).order_by(Publication.language, Publication.platform, Publication.sequence, Publication.asset_key).all()
+        events = manual.last_events(self.db, case_id)
         return [{"id": p.id, "language": p.language, "platform": p.platform, "kind": p.kind, "asset_key": p.asset_key, "revision": p.revision, "status": p.status, "state": self.lamp_state(p),
-                 "scheduled_at": p.scheduled_at.isoformat() if p.scheduled_at else None, "error": p.error}
+                 "scheduled_at": p.scheduled_at.isoformat() if p.scheduled_at else None, "error": p.error, "manual": self._manual_state(p, events.get(p.id))}
                 for p in rows if p.status != "voided" or p.error != "Superseded by a newer render."]
+
+    @staticmethod
+    def _manual_state(pub: Publication, last: tuple[str, str] | None) -> dict | None:
+        """What the owner's publish click did: running, or failed with the reason (nothing once it is published)."""
+        if pub.status == "published" or last is None:
+            return None
+        decision, reason = last
+        if decision == "manual_publish_started":
+            return {"state": "running", "reason": ""}
+        return {"state": "failed", "reason": reason} if decision == "manual_publish_failed" else None
 
     @staticmethod
     def lamp_state(pub: Publication) -> str:

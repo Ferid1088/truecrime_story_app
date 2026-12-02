@@ -37,14 +37,14 @@ def models(monkeypatch, db_session):
     return made
 
 
-def test_a_text_that_was_not_judged_or_was_refused_is_never_shown_and_blocks_the_release(db_session, review, models):  # noqa: F811
+def test_unjudged_and_refused_drafts_remain_visible_but_block_release(db_session, review, models):  # noqa: F811
     first = TG.items(db_session, review, "fa")
     assert {t["theme"] for t in TG.status(db_session, review, "fa")["items"]} == {"unjudged"}
-    assert all(t["text"] == "" for t in TG.status(db_session, review, "fa")["items"])
+    assert [t["text"] for t in TG.status(db_session, review, "fa")["items"]] == [t["text"] for t in first]
     models.refuse = {first[3]["text"]}
     asyncio.run(TH.judge(db_session, review, "fa", object(), [{"id": f"{t['kind']}:{t['key']}", "kind": t["kind"], "text": t["text"]} for t in first]))
     items = {t["id"]: t for t in TG.status(db_session, review, "fa")["items"]}
-    assert items["cover_text:C1"]["theme"] == "refused" and items["cover_text:C1"]["text"] == "" and "betrayal" in items["cover_text:C1"]["withheld"]
+    assert items["cover_text:C1"]["theme"] == "refused" and items["cover_text:C1"]["text"] == first[3]["text"] and "betrayal" in items["cover_text:C1"]["withheld"]
     assert items["film_title:film"]["theme"] == "ok" and items["film_title:film"]["text"] == first[0]["text"]
     with pytest.raises(TG.TextError, match="not about the erotic"):
         TG.release(db_session, review, "fa")
@@ -59,8 +59,11 @@ def test_a_text_is_judged_once(db_session, review, models):  # noqa: F811
 
 def test_a_correction_of_the_owner_that_is_off_theme_is_refused_with_the_reason(db_session, review, models):  # noqa: F811
     models.refuse = {"عنوان تازه فقط درباره قتل"}
-    with pytest.raises(TG.TextError, match="betrayal"):
-        asyncio.run(TG.edit_checked(db_session, review, "fa", "short_title", "C1", "عنوان تازه فقط درباره قتل", object()))
+    saved = asyncio.run(TG.edit_checked(db_session, review, "fa", "short_title", "C1", "عنوان تازه فقط درباره قتل", object()))
+    draft = next(t for t in saved["items"] if t["id"] == "short_title:C1")
+    assert draft["text"] == "عنوان تازه فقط درباره قتل" and draft["theme"] == "refused"
+    with pytest.raises(TG.TextError, match="not about the erotic"):
+        TG.release(db_session, review, "fa")
     asyncio.run(TG.edit_checked(db_session, review, "fa", "short_title", "C1", "عنوان تازه درباره خیانت", object()))
     assert next(t for t in TG.items(db_session, review, "fa") if t["key"] == "C1" and t["kind"] == "short_title")["text"] == "عنوان تازه درباره خیانت"
 
@@ -85,7 +88,7 @@ def test_a_text_that_still_fails_after_every_try_stays_withheld_and_is_reported(
     result = asyncio.run(TG.enforce(db_session, review, "fa", object()))
     assert result["failed"] == ["Short 1 cover text"] and result["rewritten"] == []
     item = next(t for t in TG.status(db_session, review, "fa")["items"] if t["id"] == "cover_text:C1")
-    assert item["theme"] == "refused" and item["text"] == ""
+    assert item["theme"] == "refused" and item["text"] == old
 
 
 def test_a_cover_title_that_does_not_fit_is_reported_as_skipped_and_the_other_covers_go_on(db_session, review, monkeypatch):  # noqa: F811

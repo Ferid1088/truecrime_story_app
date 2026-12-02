@@ -915,3 +915,22 @@ def test_the_film_address_written_into_an_approved_short_keeps_its_approval_beca
     assert short.id in changed and film.remote_url in pub(world, "youtube", "short", "C1").caption
     assert pub(world, "youtube", "short", "C1").status == "publication_approved", "the owner approved this Short; the address the system added does not undo it"
     assert pub(world, "youtube", "short", "C3").status == "draft", "a Short nobody approved is not approved by the link"
+
+
+def test_a_new_cover_of_an_already_published_short_gets_its_own_publication_only_when_asked(world, monkeypatch):
+    planned(world)
+    old = pub(world, "instagram", "short", "C1")
+    old.status, old.remote_id, old.published_at, old.cover_hash = "published", "oldreel", utc_now(), "old-cover-hash"
+    world.db.commit()
+    monkeypatch.setattr(type(world.registry), "_cover", lambda self, case_id, language, key: ("reel:1", "new-cover-hash", "approved", None))
+
+    def revisions():
+        world.db.expire_all()
+        return [p.revision for p in world.db.query(Publication).filter_by(case_id=world.case.id, platform="instagram", kind="short", asset_key="C1").order_by(Publication.revision)]
+
+    planned(world)
+    assert revisions() == [1]
+    planned(world, revise=frozenset({"C1"}))
+    assert revisions() == [1, 2]
+    planned(world, revise=frozenset({"C1"}))
+    assert revisions() == [1, 2], "the new draft carries the new cover: it is not revised again"

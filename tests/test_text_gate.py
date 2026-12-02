@@ -1,6 +1,7 @@
 """The owner's review of Persian titles and cover texts before any cover is made: every text is listed, each can be corrected, the release is bound to exactly the texts he saw, a changed text
 voids it, and no cover of that language is rendered without a valid release. Other languages are not held."""
 
+import asyncio
 import json
 
 import pytest
@@ -84,9 +85,21 @@ def test_a_correction_is_kept_as_the_owners_version_and_written_where_the_text_l
     assert (newest.source, newest.version) == ("owner", 2)
 
 
+def test_a_draft_survives_a_theme_checker_failure(db_session, review, monkeypatch):
+    async def unavailable(*args, **kwargs):
+        raise RuntimeError("theme checker unavailable")
+
+    monkeypatch.setattr(TH, "judge", unavailable)
+    text = "متن تازه‌ای که مالک نوشته و باید حتی بدون داوری باقی بماند"
+    saved = asyncio.run(TG.edit_checked(db_session, review, "fa", "short_title", "C1", text, object()))
+    draft = next(t for t in saved["items"] if t["id"] == "short_title:C1")
+    assert draft["text"] == text and draft["theme"] == "unjudged" and saved["released"] is False
+
+
 def test_a_bad_correction_is_refused_and_an_empty_text_blocks_the_release(db_session, review):
-    with pytest.raises(TG.TextError):
-        TG.edit(db_session, review, "fa", "cover_text", "C1", "کوتاه")                           # a cover text has 8 to 18 words
+    draft = TG.edit(db_session, review, "fa", "cover_text", "C1", "کوتاه")                           # keep an unfinished draft
+    short = next(t for t in draft["items"] if t["id"] == "cover_text:C1")
+    assert short["text"] == "کوتاه" and short["theme"] == "refused"
     with pytest.raises(TG.TextError):
         TG.edit(db_session, review, "fa", "short_title", "C1", "   ")
     clip = db_session.query(ShortClip).filter_by(case_id=review.id, language="fa", clip_key="C5").one()
@@ -102,9 +115,12 @@ def test_a_language_that_is_not_reviewed_is_not_held_and_the_routes_work(db_sess
     TG.guard(db_session, review, "en")                                                          # English has no review
     assert client.get(f"/api/cases/{review.id}/texts/fa").json()["released"] is False
     bad = client.put(f"/api/cases/{review.id}/texts/fa/cover_text/C1", json={"text": "کوتاه"})
-    assert bad.status_code == 422
+    assert bad.status_code == 200 and next(t for t in bad.json()["items"] if t["id"] == "cover_text:C1")["theme"] == "refused"
     ok = client.put(f"/api/cases/{review.id}/texts/fa/short_title/C1", json={"text": "عنوان اصلاح شده از راه مسیر"})
     _pass_theme(db_session, review)
-    assert ok.status_code == 200 and client.post(f"/api/cases/{review.id}/texts/fa/release", json={}).json()["released"] is True
+    assert ok.status_code == 200 and client.post(f"/api/cases/{review.id}/texts/fa/release", json={}).status_code == 409
+    client.put(f"/api/cases/{review.id}/texts/fa/cover_text/C1", json={"text": "خیانت پنهان در خانه و رازی که سرانجام آشکار شد"})
+    _pass_theme(db_session, review)
+    assert client.post(f"/api/cases/{review.id}/texts/fa/release", json={}).json()["released"] is True
     assert client.delete(f"/api/cases/{review.id}/texts/fa/release").json()["released"] is False
     assert client.get("/api/cases/999999/texts/fa").status_code == 404

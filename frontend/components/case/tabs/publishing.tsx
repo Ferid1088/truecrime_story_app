@@ -295,10 +295,55 @@ function CoverBlock({ asset, newCover }: { asset: StudioAsset; newCover?: NewCov
   );
 }
 
+const PUBLISH_PLATFORMS: { platform: string; label: string }[] = [{ platform: "youtube", label: "YouTube" }, { platform: "facebook", label: "Facebook" }, { platform: "instagram", label: "Instagram" }];
+const RUNNING = ["uploading", "processing", "publishing"];
+
+/** The owner's own publish buttons of one film or Short: one per platform. Green when it is published there, red with the reason when it was refused or failed, blue while it runs. */
+function PublishButtons({ caseId, language, asset, lamps, onChanged }: { caseId: number; language: string; asset: StudioAsset; lamps: PublicationLamp[]; onChanged: () => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<Record<string, string>>({});
+  const platforms = PUBLISH_PLATFORMS.filter((p) => asset.kind === "short" || p.platform !== "instagram");
+  const lampOf = (platform: string) => lamps.filter((l) => l.language === language && l.platform === platform && l.kind === asset.kind && l.asset_key === asset.key && l.status !== "voided").sort((a, b) => b.revision - a.revision)[0];
+  const click = async (platform: string) => {
+    setBusy(platform);
+    setRefusal((r) => ({ ...r, [platform]: "" }));
+    try {
+      await publishingApi.publishNow(caseId, language, { platform, kind: asset.kind, asset_key: asset.key });
+    } catch (e) {
+      const reasons = e instanceof ApiError && e.data && typeof e.data === "object" && Array.isArray((e.data as { reasons?: unknown }).reasons) ? (e.data as { reasons: string[] }).reasons : [];
+      setRefusal((r) => ({ ...r, [platform]: reasons.length > 0 ? reasons.join("; ") : e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setBusy(null);
+      onChanged();
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-start gap-3" data-testid={`publish-buttons-${asset.key}`}>
+      {platforms.map(({ platform, label }) => {
+        const lamp = lampOf(platform);
+        const published = lamp?.status === "published";
+        const running = busy === platform || lamp?.manual?.state === "running" || (lamp != null && RUNNING.includes(lamp.status));
+        const reason = refusal[platform] || lamp?.manual?.reason || (lamp && (lamp.status === "failed" || lamp.status === "publish_uncertain") ? lamp.error ?? "" : "");
+        const failed = !published && !running && reason !== "";
+        const tone = published ? "bg-emerald-600 text-white hover:bg-emerald-600" : failed ? "bg-rose-600 text-white hover:bg-rose-600" : running ? "bg-sky-600 text-white hover:bg-sky-600" : "";
+        return (
+          <div key={platform} className="max-w-xs space-y-1">
+            <Button type="button" size="sm" variant={published || failed || running ? "default" : "outline"} className={tone} disabled={published || running} data-testid={`publish-${platform}-${asset.key}`}
+              onClick={() => void click(platform)}>
+              {published ? `${label}: published` : running ? `${label}: publishing…` : `Publish ${label}`}
+            </Button>
+            {failed && <p role="alert" className="text-xs text-rose-700 dark:text-rose-400" data-testid={`publish-reason-${platform}-${asset.key}`}>{reason}</p>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 type FacebookProps = { uploads: FacebookUploads | null; refetchUploads: () => void };
 type YouTubeProps = { uploads: YouTubeUploads | null; status: YouTubeChannel | null; refetchUploads: () => void; filmUrl: string | null; filmPrivate: boolean };
 
-function AssetBlock({ caseId, asset, language, advice, onChanged, youtube, facebook, platform }: { caseId: number; asset: StudioAsset; language: string; advice: Record<string, { method: string; reason: string }>; onChanged: () => void; youtube: YouTubeProps | null; facebook: FacebookProps | null; platform?: string }) {
+function AssetBlock({ caseId, asset, language, advice, onChanged, youtube, facebook, platform, lamps }: { lamps: PublicationLamp[]; caseId: number; asset: StudioAsset; language: string; advice: Record<string, { method: string; reason: string }>; onChanged: () => void; youtube: YouTubeProps | null; facebook: FacebookProps | null; platform?: string }) {
   const publications = platform ? asset.publications.filter((p) => p.platform === platform) : asset.publications;
   const [coverTick, setCoverTick] = useState(0);
   const newCovers: NewCovers = useNewCovers(caseId, language, asset.kind === "short" ? asset.key : "long", coverTick);
@@ -310,6 +355,7 @@ function AssetBlock({ caseId, asset, language, advice, onChanged, youtube, faceb
         <span className="text-xs text-muted-foreground">{asset.file ?? "no file"} · {megabytes(asset.bytes)} · cover: {asset.cover_state}</span>
       </CardHeader>
       <CardContent className="space-y-3">
+        <PublishButtons caseId={caseId} language={language} asset={asset} lamps={lamps} onChanged={onChanged} />
         <div className="flex flex-wrap items-start gap-4">
           <Preview url={asset.preview_url} kind={asset.kind} />
           <CoverBlock asset={asset} newCover={asset.kind === "short" ? newCovers.reel : newCovers.film} />
@@ -354,6 +400,12 @@ export function PublishingTab({ caseId }: { caseId: number }) {
     const timer = setInterval(() => { refetchFacebook(); refetch(); }, 3000);
     return () => clearInterval(timer);
   }, [facebookActive, refetchFacebook, refetch]);
+  const manualRunning = (status.data?.publications ?? []).some((l) => l.manual?.state === "running" || RUNNING.includes(l.status));
+  useEffect(() => {
+    if (!manualRunning) return;
+    const timer = setInterval(() => { refetchStatus(); refetch(); }, 3000);
+    return () => clearInterval(timer);
+  }, [manualRunning, refetchStatus, refetch]);
   const [startDate, setStartDate] = useState("");
   const [planning, setPlanning] = useState(false);
   const initial = (name: string, allowed: readonly string[], fallback: string) => { const v = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get(name); return v && allowed.includes(v) ? v : fallback; };
@@ -441,7 +493,7 @@ export function PublishingTab({ caseId }: { caseId: number }) {
   const content = visibleAssets.length === 0
     ? <EmptyState title={portal ? `Nothing to publish on ${portal} yet` : "Nothing to publish yet"} description={portal ? `This language has no ${portal} content for this case.` : "This language has no film and no valid ShortClip for this case."} />
     : visibleAssets.map((asset) => <AssetBlock key={`${asset.kind}-${asset.key}`} caseId={caseId} asset={asset} language={language} advice={ai.data?.latest?.result?.analysis.routing ?? {}} onChanged={refetch}
-        youtube={youtubeProps} facebook={{ uploads: fbUploads.data ?? null, refetchUploads: refetchFacebook }} platform={portal ? portal.toLowerCase() : undefined} />);
+        youtube={youtubeProps} facebook={{ uploads: fbUploads.data ?? null, refetchUploads: refetchFacebook }} lamps={status.data?.publications ?? []} platform={portal ? portal.toLowerCase() : undefined} />);
 
   const connection = (
     <div className="space-y-4">

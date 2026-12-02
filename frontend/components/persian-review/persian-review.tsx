@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Search, Wand2 } from "lucide-react";
 import { apiFileUrl, persianReviewApi, textReviewApi, type PersianCover, type PersianPhoto, type PersianReview, type PersianReviewState, type TextReviewItem } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
@@ -15,7 +15,6 @@ import { InlineAlert } from "@/components/documentary/shared";
 import { PhotoPicker } from "./photo-picker";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const TITLE_LOCKED = "explicit title revision";
 
 const STATE: Record<PersianReviewState, { label: string; variant: "success" | "warning" | "default" }> = {
   approved: { label: "Approved", variant: "success" },
@@ -36,6 +35,15 @@ export function PersianReviewPage() {
   const [picked, setPicked] = useState<number | null>(null);
   const cases = list?.cases ?? [];
   const selected = picked ?? cases[0]?.id ?? null;
+  const saves = useRef(new Map<string, () => Promise<boolean>>());
+  const registerSave = useCallback((id: string, flush: (() => Promise<boolean>) | null) => {
+    if (flush) saves.current.set(id, flush); else saves.current.delete(id);
+  }, []);
+  const flushSaves = useCallback(async () => (await Promise.all([...saves.current.values()].map((flush) => flush()))).every(Boolean), []);
+  const pickCase = async (id: number) => {
+    if (id === selected) return;
+    if (await flushSaves()) setPicked(id);
+  };
   return (
     <div data-testid="persian-review">
       <PageHeader title="Persian Review" description="Review the Persian titles, cover texts and photographs of a case. When you approve, every other language is written from your Persian texts." />
@@ -47,7 +55,7 @@ export function PersianReviewPage() {
               aria-label="Search cases"
               placeholder="Search a case name"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => { if (picked === null && selected !== null) setPicked(selected); setQuery(e.target.value); }}
               className="h-8 w-full rounded-md border border-border bg-transparent pl-8 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             />
           </div>
@@ -60,7 +68,7 @@ export function PersianReviewPage() {
               <li key={c.id}>
                 <button
                   type="button"
-                  onClick={() => setPicked(c.id)}
+                  onClick={() => void pickCase(c.id)}
                   aria-current={selected === c.id}
                   className={cn("w-full cursor-pointer rounded-md border px-3 py-2 text-left text-sm transition-colors hover:bg-muted", selected === c.id ? "border-primary bg-muted" : "border-border")}
                 >
@@ -74,13 +82,13 @@ export function PersianReviewPage() {
             ))}
           </ul>
         </nav>
-        <main>{selected === null ? <p className="text-sm text-muted-foreground">Select a case on the left.</p> : <CasePanel key={selected} caseId={selected} onChanged={() => setTick((t) => t + 1)} />}</main>
+        <main>{selected === null ? <p className="text-sm text-muted-foreground">Select a case on the left.</p> : <CasePanel key={selected} caseId={selected} onChanged={() => setTick((t) => t + 1)} registerSave={registerSave} flushSaves={flushSaves} />}</main>
       </div>
     </div>
   );
 }
 
-function CasePanel({ caseId, onChanged }: { caseId: number; onChanged: () => void }) {
+function CasePanel({ caseId, onChanged, registerSave, flushSaves }: { caseId: number; onChanged: () => void; registerSave: (id: string, flush: (() => Promise<boolean>) | null) => void; flushSaves: () => Promise<boolean> }) {
   const [tick, setTick] = useState(0);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
@@ -100,10 +108,12 @@ function CasePanel({ caseId, onChanged }: { caseId: number; onChanged: () => voi
   if (!data) return <Skeleton className="h-96 w-full" />;
   const missing = data.covers.flatMap((c) => [c.title, c.cover_text]).filter((i): i is TextReviewItem => i !== null && i.theme !== "ok");
   const enforce = () => act(async () => {
+    if (!await flushSaves()) throw new Error("Save the current draft before checking and rewriting.");
     const r = await textReviewApi.enforce(caseId, "fa");
     return `Checked ${r.judged} texts: ${r.refused} refused, ${r.rewritten.length} rewritten${r.failed.length ? `, still failing: ${r.failed.join(", ")}` : ""}.`;
   });
   const approve = () => act(async () => {
+    if (!await flushSaves()) throw new Error("Save the current draft before approving.");
     const r = await persianReviewApi.approve(caseId);
     return `Approved. ${r.covers ? `${r.covers.made} Persian covers made${r.covers.skipped.length ? `, ${r.covers.skipped.length} skipped` : ""}.` : "The Persian covers wait for photographs."} The other languages are being written from your texts.`;
   });
@@ -132,7 +142,7 @@ function CasePanel({ caseId, onChanged }: { caseId: number; onChanged: () => voi
       {missing.length > 0 && <InlineAlert tone="warning">Not ready to approve: {missing.map((i) => i.label).join(", ")} {missing.length === 1 ? "is" : "are"} empty, refused or not checked. Write it yourself or press “Check and rewrite”.</InlineAlert>}
       <div className="space-y-4">
         {data.covers.map((cover) => (
-          <CoverCard key={`${caseId}:${cover.key}`} caseId={caseId} cover={cover} photos={data.photos} busy={busy} onPhoto={(id) => void choosePhoto(cover, id)} onSaved={(text) => { setNote({ tone: "ok", text }); reload(); }} onFailed={(text) => setNote({ tone: "bad", text })} />
+          <CoverCard key={`${caseId}:${cover.key}`} caseId={caseId} cover={cover} photos={data.photos} busy={busy} onPhoto={(id) => void choosePhoto(cover, id)} onSaved={(text) => { setNote({ tone: "ok", text }); reload(); }} onFailed={(text) => setNote({ tone: "bad", text })} registerSave={registerSave} />
         ))}
       </div>
       <PropagationCard propagation={data.propagation} />
@@ -140,7 +150,7 @@ function CasePanel({ caseId, onChanged }: { caseId: number; onChanged: () => voi
   );
 }
 
-function CoverCard({ caseId, cover, photos, busy, onPhoto, onSaved, onFailed }: { caseId: number; cover: PersianCover; photos: PersianPhoto[]; busy: boolean; onPhoto: (id: number | null) => void; onSaved: (text: string) => void; onFailed: (text: string) => void }) {
+function CoverCard({ caseId, cover, photos, busy, onPhoto, onSaved, onFailed, registerSave }: { caseId: number; cover: PersianCover; photos: PersianPhoto[]; busy: boolean; onPhoto: (id: number | null) => void; onSaved: (text: string) => void; onFailed: (text: string) => void; registerSave: (id: string, flush: (() => Promise<boolean>) | null) => void }) {
   const photo = photos.find((p) => p.asset_id === cover.photo_asset_id) ?? null;
   return (
     <Card>
@@ -150,8 +160,8 @@ function CoverCard({ caseId, cover, photos, busy, onPhoto, onSaved, onFailed }: 
       </CardHeader>
       <CardContent className="grid gap-4 md:grid-cols-[minmax(0,1fr)_9rem]">
         <div className="space-y-3">
-          <TextField caseId={caseId} item={cover.title} label={cover.key === "long" ? "Film title" : "Short title"} onSaved={onSaved} onFailed={onFailed} />
-          <TextField caseId={caseId} item={cover.cover_text} label="Cover text" onSaved={onSaved} onFailed={onFailed} />
+          <TextField caseId={caseId} item={cover.title} label={cover.key === "long" ? "Film title" : "Short title"} onSaved={onSaved} onFailed={onFailed} registerSave={registerSave} />
+          <TextField caseId={caseId} item={cover.cover_text} label="Cover text" onSaved={onSaved} onFailed={onFailed} registerSave={registerSave} />
         </div>
         <div className="flex items-start justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -162,21 +172,63 @@ function CoverCard({ caseId, cover, photos, busy, onPhoto, onSaved, onFailed }: 
   );
 }
 
-/** One Persian text: saved on the server when the owner leaves the box. A refused or empty text shows why it is withheld. */
-function TextField({ caseId, item, label, onSaved, onFailed }: { caseId: number; item: TextReviewItem | null; label: string; onSaved: (text: string) => void; onFailed: (text: string) => void }) {
+/** Save edits while typing and flush the last change before another case opens. */
+function TextField({ caseId, item, label, onSaved, onFailed, registerSave }: { caseId: number; item: TextReviewItem | null; label: string; onSaved: (text: string) => void; onFailed: (text: string) => void; registerSave: (id: string, flush: (() => Promise<boolean>) | null) => void }) {
   const [value, setValue] = useState(item?.text ?? "");
-  const [locked, setLocked] = useState(false);
-  if (item === null) return <p className="text-sm text-muted-foreground">{label}: there is no text for this place yet.</p>;
-  const save = async (revise: boolean, text = value) => {
-    if (text.trim() === "" || text === item.text) return;
-    try {
-      await textReviewApi.edit(caseId, "fa", item.kind, item.key, text, revise);
-      setLocked(false);
-      onSaved(`${label} saved.`);
-    } catch (e) {
-      const text = message(e);
-      if (text.includes(TITLE_LOCKED)) setLocked(true); else onFailed(`${label}: ${text}`);
+  const [saveState, setSaveState] = useState<"editing" | "saving" | "saved" | "failed" | null>(null);
+  const latest = useRef(value);
+  const saved = useRef(item?.text ?? "");
+  const queue = useRef<Promise<boolean>>(Promise.resolve(true));
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fieldId = `${caseId}:${item?.kind}:${item?.key}`;
+  useEffect(() => {
+    if (item && latest.current === saved.current) {
+      latest.current = item.text;
+      saved.current = item.text;
+      // The server can update this text after a rewrite; preserve any newer local draft.
+      setValue(item.text);
     }
+  }, [item]);
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (latest.current !== saved.current) { event.preventDefault(); event.returnValue = ""; }
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => { window.removeEventListener("beforeunload", warn); if (timer.current) clearTimeout(timer.current); };
+  }, []);
+  const save = (next = latest.current): Promise<boolean> => {
+    if (timer.current) clearTimeout(timer.current);
+    const work = queue.current.then(async () => {
+      if (next === saved.current) return true;
+      if (!next.trim()) { setSaveState("failed"); onFailed(`${label}: enter text before switching cases.`); return false; }
+      setSaveState("saving");
+      try {
+        await textReviewApi.edit(caseId, "fa", item!.kind, item!.key, next, item!.kind === "film_title");
+        saved.current = next;
+        if (latest.current === next) setSaveState("saved");
+        onSaved(`${label} saved. Review warnings do not remove your draft.`);
+        return true;
+      } catch (e) {
+        setSaveState("failed");
+        onFailed(`${label}: ${message(e)}`);
+        return false;
+      }
+    });
+    queue.current = work;
+    return work;
+  };
+  useEffect(() => {
+    if (!item) return;
+    registerSave(fieldId, () => save());
+    return () => registerSave(fieldId, null);
+  });
+  if (item === null) return <p className="text-sm text-muted-foreground">{label}: there is no text for this place yet.</p>;
+  const change = (next: string) => {
+    latest.current = next;
+    setValue(next);
+    setSaveState("editing");
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => { void save(next); }, 600);
   };
   return (
     <div>
@@ -184,20 +236,15 @@ function TextField({ caseId, item, label, onSaved, onFailed }: { caseId: number;
         <span>{label}</span>
         {item.theme === "ok" ? <Badge variant="success">On theme</Badge> : <Badge variant="warning">{item.theme === "refused" ? "Refused" : item.theme === "empty" ? "Empty" : "Not checked"}</Badge>}
       </div>
-      <Textarea dir="rtl" lang="fa" rows={2} value={value} onChange={(e) => setValue(e.target.value)} onBlur={() => void save(false)} className="text-right text-base leading-relaxed" aria-label={label} />
+      <Textarea dir="rtl" lang="fa" rows={2} value={value} onChange={(e) => change(e.target.value)} onBlur={() => void save()} className="text-right text-base leading-relaxed" aria-label={label} />
+      {saveState && <p className="mt-1 text-xs text-muted-foreground" role="status">{saveState === "editing" ? "Editing…" : saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : "Save failed. Your text remains here."}</p>}
       {item.proposed && item.proposed !== value && (
         <p className="mt-1 text-xs text-muted-foreground">
           Suggested: <span dir="rtl" lang="fa" className="text-foreground">{item.proposed}</span>{" "}
-          <button type="button" className="underline" onClick={() => { setValue(item.proposed ?? ""); void save(false, item.proposed ?? ""); }}>Use this</button>
+          <button type="button" className="underline" onClick={() => { const proposed = item.proposed ?? ""; latest.current = proposed; setValue(proposed); void save(proposed); }}>Use this</button>
         </p>
       )}
       {item.theme !== "ok" && item.withheld && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">Withheld: {item.withheld}</p>}
-      {locked && (
-        <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
-          This film is already published, so its title changes only through an explicit revision.{" "}
-          <button type="button" className="underline" onClick={() => void save(true)}>Revise the published title</button>
-        </p>
-      )}
     </div>
   );
 }

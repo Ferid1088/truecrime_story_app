@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 
 from sqlalchemy.orm import Session
 
@@ -16,6 +17,8 @@ from app.covers import theme_gate as TH
 from app.db.models import AppSetting, Case, CoverProposal, TextApproval
 from app.shortform import clips as SC
 from app.utils import utc_now
+
+log = logging.getLogger(__name__)
 
 
 class TextsNotReleased(Exception):
@@ -76,17 +79,19 @@ def _identified(texts: list[dict]) -> list[dict]:
 
 
 def shown(db: Session, case: Case, language: str, texts: list[dict]) -> list[dict]:
-    """The texts as the owner sees them: only a text that passed the theme judge is shown; one that was refused, or not judged yet, is withheld (its text left out, the reason given)."""
+    """Show every saved draft, including a refused one, while keeping its approval gate closed."""
     verdicts = TH.verdicts_of(db, case.id, language, _identified(texts))
     out = []
     for t in _identified(texts):
         verdict = verdicts.get(t["id"])
         if not t["text"].strip():
             out.append({**t, "theme": "empty", "withheld": None})
+        elif t["kind"] == "cover_text" and (issues := C.title_issues(t["text"])):
+            out.append({**t, "theme": "refused", "withheld": issues[0]})
         elif verdict is None:
-            out.append({**t, "text": "", "theme": "unjudged", "withheld": "Not checked against the owner's rule yet (erotic, sexual or betrayal side of the case)."})
+            out.append({**t, "theme": "unjudged", "withheld": "Not checked against the owner's rule yet (erotic, sexual or betrayal side of the case)."})
         elif not verdict["ok"]:
-            out.append({**t, "text": "", "theme": "refused", "withheld": verdict["why"] or "Not about the erotic, sexual or betrayal side of the case."})
+            out.append({**t, "theme": "refused", "withheld": verdict["why"] or "Not about the erotic, sexual or betrayal side of the case."})
         else:
             out.append({**t, "theme": "ok", "withheld": None})
     proposed = _proposed(db, case.id, language)
@@ -122,8 +127,6 @@ def edit(db: Session, case: Case, language: str, kind: str, key: str, text: str,
     if not text:
         raise TextError("a text cannot be empty")
     if kind == "cover_text":
-        if problems := C.title_issues(text):
-            raise TextError(problems[0])
         row = P.current(db, case.id, language).get(key)
         if row is None:
             raise TextError(f"there is no {language} cover {key} to correct")
@@ -174,12 +177,15 @@ def withdraw(db: Session, case: Case, language: str) -> dict:
 
 
 async def edit_checked(db: Session, case: Case, language: str, kind: str, key: str, text: str, gen, *, revise: bool = False) -> dict:
-    """The owner's correction, which has to keep the owner's own rule too: a text that is not about the erotic, sexual or betrayal side of the case is refused with the reason."""
+    """Save the owner's draft first; its verdict controls release, never whether the draft survives."""
     text = " ".join(text.split())
-    verdict = (await TH.judge(db, case, language, gen, [{"id": f"{kind}:{key}", "kind": kind, "text": text}]))[f"{kind}:{key}"] if text else None
-    if verdict is not None and not verdict["ok"]:
-        raise TextError(f"This text is not about the erotic, sexual or betrayal side of the case: {verdict['why']}")
-    return edit(db, case, language, kind, key, text, revise=revise)
+    edit(db, case, language, kind, key, text, revise=revise)
+    try:
+        await TH.judge(db, case, language, gen, [{"id": f"{kind}:{key}", "kind": kind, "text": text}])
+    except Exception:
+        log.exception("Theme check failed after saving %s text for case %s", language, case.id)
+        db.rollback()
+    return status(db, case, language)
 
 
 def _limits(kind: str) -> dict:

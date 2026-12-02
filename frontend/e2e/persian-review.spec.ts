@@ -89,14 +89,67 @@ test("the progress and the proposed film titles of the other languages are shown
   await expect(page.getByRole("button", { name: "Approved", exact: true })).toBeDisabled();                               // nothing to approve again
 });
 
-test("a locked film title shows the writer's suggestion, and Use this takes it", async ({ page }) => {
+test("Use this saves a published film title and it survives switching cases", async ({ page }) => {
   const covers = review().covers;
   covers[0] = { ...covers[0], title: item("film_title", "film", "Film title", "", "refused", "Gives away the twist.", "آیا خیانت به مرگ منجر شد؟") };
   const seen = await mockPage(page, { covers });
+  let persisted = "";
+  await page.route("**/api/cases/2/texts/fa/film_title/film", async (route) => {
+    const body = route.request().postDataJSON();
+    seen.edits.push(body);
+    persisted = body.text;
+    await route.fulfill(ok({}));
+  });
+  await page.route("**/api/cases/2/persian-review", (route) => {
+    const current = review({ covers: [{ ...covers[0], title: item("film_title", "film", "Film title", persisted, "refused", "Gives away the twist.", "آیا خیانت به مرگ منجر شد؟") }, covers[1]] });
+    return route.fulfill(ok(current));
+  });
+  await page.route("**/api/cases/1/persian-review", (route) => route.fulfill(ok(review({ case: { id: 1, title: "The Lighthouse Keeper Vanishing", status: "published" }, covers: [] }))));
   await page.goto("/persian-review");
   await expect(page.getByText("Suggested:")).toBeVisible();
   await expect(page.getByText("آیا خیانت به مرگ منجر شد؟")).toBeVisible();
   await page.getByRole("button", { name: "Use this" }).click();
   await expect(page.getByLabel("Film title")).toHaveValue("آیا خیانت به مرگ منجر شد؟");
   await expect.poll(() => seen.edits.length).toBeGreaterThan(0);
+  expect(seen.edits[0]).toEqual({ text: "آیا خیانت به مرگ منجر شد؟", revise_published: true });
+  await page.getByRole("button", { name: /The Lighthouse Keeper Vanishing/ }).click();
+  await expect(page.getByRole("heading", { name: "The Lighthouse Keeper Vanishing" })).toBeVisible();
+  await page.getByRole("button", { name: /Murder of Allison Feldman/ }).click();
+  await expect(page.getByLabel("Film title")).toHaveValue("آیا خیانت به مرگ منجر شد؟");
+});
+
+test("switching cases waits for a typed draft to save", async ({ page }) => {
+  await mockPage(page);
+  let persisted = "هوس ممنوع در خانه";
+  await page.route("**/api/cases/2/texts/fa/short_title/C1", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    persisted = route.request().postDataJSON().text;
+    await route.fulfill(ok({}));
+  });
+  await page.route("**/api/cases/2/persian-review", (route) => {
+    const covers = review().covers;
+    covers[1] = { ...covers[1], title: item("short_title", "C1", "Short 1 title", persisted) };
+    return route.fulfill(ok(review({ covers })));
+  });
+  await page.route("**/api/cases/1/persian-review", (route) => route.fulfill(ok(review({ case: { id: 1, title: "The Lighthouse Keeper Vanishing", status: "published" }, covers: [] }))));
+  await page.goto("/persian-review");
+  await page.getByLabel("Short title").fill("خیانت پنهان در خانه");
+  await page.getByRole("button", { name: /The Lighthouse Keeper Vanishing/ }).click();
+  await expect(page.getByRole("heading", { name: "The Lighthouse Keeper Vanishing" })).toBeVisible();
+  expect(persisted).toBe("خیانت پنهان در خانه");
+  await page.getByRole("button", { name: /Murder of Allison Feldman/ }).click();
+  await expect(page.getByLabel("Short title")).toHaveValue("خیانت پنهان در خانه");
+});
+
+test("a failed save keeps the draft open instead of discarding it on case switch", async ({ page }) => {
+  const seen = await mockPage(page);
+  await page.route("**/api/cases/2/texts/fa/short_title/C1", (route) => route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ detail: "save unavailable" }) }));
+  await page.goto("/persian-review");
+  await page.getByLabel("Short title").fill("متنی که هنوز ذخیره نشده");
+  await page.getByRole("button", { name: /The Lighthouse Keeper Vanishing/ }).click();
+  await expect(page.getByRole("heading", { name: "Murder of Allison Feldman" })).toBeVisible();
+  await expect(page.getByLabel("Short title")).toHaveValue("متنی که هنوز ذخیره نشده");
+  await expect(page.getByText("Save failed. Your text remains here.")).toBeVisible();
+  await page.getByRole("button", { name: "Approved", exact: true }).click();
+  expect(seen.approved).toBe(0);
 });

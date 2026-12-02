@@ -1,6 +1,5 @@
-"""The owner's theme rule for every title and cover text: each must be about the erotic, sexual or betrayal side of the case (and supported by the approved story). A text that fails the
-paranoid judge is never shown to the owner: the text review withholds it, a refused text is written again (`theme_gate.attempts` times, each try judged and checked against the cover limits) and a text
-that still fails stays withheld and is reported. The judge's verdicts are kept per case and language, by the hash of the text, so a text is judged once."""
+"""The owner's theme rule for every title and cover text. Drafts remain visible when the judge refuses them, but cannot be released. The automatic rewrite path tries refused texts again and
+reports those it cannot fix. Verdicts are kept per case and language by text hash, so a text is judged once."""
 
 from __future__ import annotations
 

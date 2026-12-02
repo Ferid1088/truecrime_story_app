@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.db.base import get_db
 from app.db.models import Case, RoutingLink
+from app.publishing import manual
 from app.publishing.connections import connection_table
 from app.publishing.registry import PublicationRegistry, PublishingRefused
 
@@ -33,6 +34,12 @@ class EditBody(BaseModel):
 class RoutingBody(BaseModel):
     status: str
     evidence_note: str | None = None
+
+
+class PublishNowBody(BaseModel):
+    platform: str                              # youtube, facebook or instagram
+    kind: str                                  # film or short
+    asset_key: str
 
 
 def _refuse(exc: PublishingRefused) -> HTTPException:
@@ -63,6 +70,19 @@ def studio(case_id: int, language: str, db: Session = Depends(get_db)):
 def overview(case_id: int, db: Session = Depends(get_db)):
     _case(db, case_id)
     return {"publications": PublicationRegistry(db).overview(case_id)}
+
+
+@router.post("/api/cases/{case_id}/publishing/{language}/publish-now", status_code=202)
+def publish_now(case_id: int, language: str, body: PublishNowBody, background: BackgroundTasks, db: Session = Depends(get_db)):
+    """The owner's click: publish this film or Short on this platform now. The checks run here (a refusal is 409 with each reason and is kept for the button); the upload runs in the background."""
+    _case(db, case_id)
+    try:
+        pub = manual.prepare(db, case_id, language, body.platform, body.kind, body.asset_key)
+    except PublishingRefused as exc:
+        manual.refused(db, case_id, language, body.platform, body.kind, body.asset_key, exc)
+        raise _refuse(exc) from exc
+    background.add_task(manual.run, pub.id)
+    return {"publication_id": pub.id, "status": "started"}
 
 
 @router.post("/api/cases/{case_id}/publishing/{language}/plan")
