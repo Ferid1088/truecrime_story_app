@@ -31,6 +31,8 @@ class Studio(Protocol):
     def open(self, url: str) -> None: ...
     def address(self) -> str: ...
     def lists_video(self, video_id: str) -> bool: ...
+    def open_video(self, video_id: str) -> None: ...
+    def back_to_contents(self, label: str) -> None: ...
     def choose_channel(self, handle: str) -> None: ...
     def has_button(self, label: str) -> bool: ...
     def choose_related_video(self, field: str, search: str, title: str) -> None: ...
@@ -40,6 +42,7 @@ class Studio(Protocol):
     def dismiss(self, label: str) -> None: ...
     def shows(self, text: str) -> bool: ...
     def recover(self) -> None: ...
+    def close(self) -> None: ...
 
 
 class EndScreenMaker:
@@ -62,26 +65,40 @@ class EndScreenMaker:
         if not studio.shows(marker):
             raise EndScreenError("wrong_channel", f"the page of the video did not open after switching to the {language} channel")
 
-    def apply(self, language: str, channel_id: str, video_id: str) -> str:
+    def open_video_from_contents(self, language: str, channel_id: str, video_id: str) -> None:
+        """The way the owner goes: the channel's contents, the video in the list, its page. The right channel is active when the contents page opens (a channel that is not active shows an error page)."""
         cfg, labels, studio = self.cfg, self.cfg.labels, self.studio
-        self.make_active(language, cfg.editor_url.format(video_id=video_id), labels.end_screen)
-        studio.open(cfg.content_url.format(channel_id=channel_id))
+        self.make_active(language, cfg.content_url.format(channel_id=channel_id), labels.contents)
         if not studio.lists_video(video_id):
             raise EndScreenError("not_on_channel", f"video {video_id} is not among the contents of the {language} channel (deleted or never public)")
-        studio.open(cfg.editor_url.format(video_id=video_id))
-        studio.dismiss(labels.welcome)
-        if not studio.shows(labels.end_screen):
-            raise EndScreenError("editor_not_found", f"the editor of video {video_id} did not open on channel {channel_id}: the signed-in account may not own it")
-        if studio.has_button(labels.edit):
-            return ALREADY
-        studio.click_text(labels.end_screen)
-        studio.click_text(labels.apply_template)
-        studio.click_card_above(labels.template, cfg.template_card_above_label_px)
-        studio.press_button(labels.save)
-        studio.open(cfg.editor_url.format(video_id=video_id))
-        if not studio.has_button(labels.edit):
-            raise EndScreenError("not_saved", f"the end screen of video {video_id} was not saved")
-        return APPLIED
+        studio.open_video(video_id)
+
+    def apply(self, language: str, channel_id: str, video_id: str) -> str:
+        """Contents, the video, Editor, Abspann, Vorlage anwenden, "2 Videos" (the first element chosen by YouTube as best for the viewer, the second the latest upload), Speichern, then back to the
+        channel's contents. Before each click the page must show what the click needs; otherwise the run stops with the reason and goes back."""
+        cfg, labels, studio = self.cfg, self.cfg.labels, self.studio
+        self.open_video_from_contents(language, channel_id, video_id)
+        try:
+            if not studio.shows(labels.editor_menu):
+                raise EndScreenError("editor_not_found", f"the page of video {video_id} shows no {labels.editor_menu!r}: the signed-in account may not own it")
+            studio.click_text(labels.editor_menu)
+            studio.dismiss(labels.welcome)
+            if not studio.shows(labels.end_screen):
+                raise EndScreenError("editor_not_found", f"the editor of video {video_id} did not open on channel {channel_id}")
+            if studio.has_button(labels.edit):
+                return ALREADY
+            studio.click_text(labels.end_screen)
+            if not studio.shows(labels.apply_template):
+                raise EndScreenError("template_not_found", f"video {video_id}: the end screen offers no {labels.apply_template!r}")
+            studio.click_text(labels.apply_template)
+            studio.click_card_above(labels.template, cfg.template_card_above_label_px)
+            studio.press_button(labels.save)
+            studio.open(cfg.editor_url.format(video_id=video_id))
+            if not studio.has_button(labels.edit):
+                raise EndScreenError("not_saved", f"the end screen of video {video_id} was not saved")
+            return APPLIED
+        finally:
+            studio.back_to_contents(labels.back_to_contents)
 
 
 class ChromeStudio:
@@ -89,8 +106,14 @@ class ChromeStudio:
 
     def __init__(self, playwright, cfg: EndScreenSettings | None = None):
         self.cfg = cfg or youtube_config().end_screen
-        self.page = playwright.chromium.connect_over_cdp(self.cfg.cdp_url).contexts[0].pages[0]
+        self.page = playwright.chromium.connect_over_cdp(self.cfg.cdp_url).contexts[0].new_page()          # a tab of its own: the owner's tabs are never driven or closed
         self.page.set_viewport_size({"width": self.cfg.viewport[0], "height": self.cfg.viewport[1]})
+
+    def close(self) -> None:
+        try:
+            self.page.close()
+        except Exception as exc:  # noqa: BLE001 - the tab may be closed already
+            log.warning("the tab of the studio driver could not be closed: %s", exc)
 
     def open(self, url: str) -> None:
         self.page.goto(url)
@@ -137,6 +160,18 @@ class ChromeStudio:
         except Exception:
             return False
         return self.page.locator(f"a[href*='/video/{video_id}/']").count() > 0
+
+    def open_video(self, video_id: str) -> None:
+        self.page.locator(f"a[href*='/video/{video_id}/']").first.click(timeout=self.cfg.click_timeout_ms)
+        self.page.wait_for_timeout(self.cfg.load_wait_ms)
+
+    def back_to_contents(self, label: str) -> None:
+        """The back arrow at the top left of a video's page (it reads "back to the channel's contents"); a page without it is left as it is."""
+        try:
+            self.page.get_by_text(label, exact=True).first.click(timeout=3000)
+            self.page.wait_for_timeout(self.cfg.step_wait_ms)
+        except Exception:
+            return
 
     def has_button(self, label: str) -> bool:
         return self.page.get_by_role("button", name=label, exact=True).count() > 0
@@ -208,9 +243,8 @@ def apply_after_public(publication_id: int) -> str:
                 studio = ChromeStudio(playwright)
                 try:
                     result = EndScreenMaker(studio).apply(pub.language, channel_id, pub.remote_id)
-                except Exception:
-                    studio.recover()
-                    raise
+                finally:
+                    studio.close()
             registry.event(pub, "youtube_end_screen", result)
         except Exception as exc:  # noqa: BLE001 - the film is public already: a missing end screen is reported, not raised
             result = f"failed: {type(exc).__name__}: {exc}"[:300]

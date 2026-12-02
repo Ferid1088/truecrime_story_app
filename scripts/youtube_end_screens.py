@@ -28,6 +28,7 @@ def main(languages: set[str]) -> int:
                 failed += 1
                 print(f"publication {publication_id} ({language}, {video_id}): FAILED {type(exc).__name__}: {exc}", flush=True)
                 maker.studio.recover()
+        maker.studio.close()
     return 1 if failed else 0
 
 

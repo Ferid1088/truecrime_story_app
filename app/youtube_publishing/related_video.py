@@ -26,18 +26,25 @@ def film_title(film: Publication) -> str:
 
 
 class RelatedVideoMaker(EndScreenMaker):
-    def apply_related(self, language: str, short_id: str, title: str) -> str:
+    def apply_related(self, language: str, channel_id: str, short_id: str, title: str) -> str:
+        """Contents (the Shorts tab is not needed: the Short's page is opened by its address once the channel is active), the field "related video", the film, Speichern, back to the contents."""
         cfg, labels, studio = self.cfg, self.cfg.labels, self.studio
         url = cfg.details_url.format(video_id=short_id)
-        self.make_active(language, url, labels.related_video)
-        if studio.shows(title):                                  # the field already shows the film
-            return ALREADY
-        studio.choose_related_video(labels.related_video, labels.related_search, title)
-        studio.press_button(labels.save)
+        self.make_active(language, cfg.content_url.format(channel_id=channel_id), labels.contents)
         studio.open(url)
-        if not studio.shows(title):
-            raise EndScreenError("not_saved", f"the related video of {short_id} was not saved")
-        return APPLIED
+        try:
+            if not studio.shows(labels.related_video):
+                raise EndScreenError("details_not_found", f"the page of {short_id} shows no {labels.related_video!r}")
+            if studio.shows(title):                                  # the field already shows the film
+                return ALREADY
+            studio.choose_related_video(labels.related_video, labels.related_search, title)
+            studio.press_button(labels.save)
+            studio.open(url)
+            if not studio.shows(title):
+                raise EndScreenError("not_saved", f"the related video of {short_id} was not saved")
+            return APPLIED
+        finally:
+            studio.back_to_contents(labels.back_to_contents)
 
 
 def shorts_without_related_video(db: Session) -> list[tuple[int, str]]:
@@ -51,7 +58,7 @@ def apply_to(db: Session, publication_id: int, maker: RelatedVideoMaker) -> str:
     film = film_of(db, pub)
     if film is None or not film_title(film):
         raise EndScreenError("no_film", f"the {pub.language} film of this case is not live on YouTube yet")
-    return maker.apply_related(pub.language, pub.remote_id, film_title(film))
+    return maker.apply_related(pub.language, YouTubeChannels(db).channel_id(pub.language), pub.remote_id, film_title(film))
 
 
 def apply_after_public(publication_id: int) -> str:
@@ -70,9 +77,8 @@ def apply_after_public(publication_id: int) -> str:
                 studio = ChromeStudio(playwright)
                 try:
                     result = apply_to(db, publication_id, RelatedVideoMaker(studio))
-                except Exception:
-                    studio.recover()
-                    raise
+                finally:
+                    studio.close()
             registry.event(pub, "youtube_related_video", result)
         except Exception as exc:  # noqa: BLE001 - the Short is public already: a missing related video is reported, not raised
             result = f"failed: {type(exc).__name__}: {exc}"[:300]

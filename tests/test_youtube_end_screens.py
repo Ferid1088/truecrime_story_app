@@ -29,6 +29,12 @@ class FakeStudio:
         if self.switchable:
             self.correct = True
 
+    def open_video(self, video_id):
+        self.log.append(("video", video_id))
+
+    def back_to_contents(self, label):
+        self.log.append(("back", label))
+
     def has_button(self, label):
         return label == "Bearbeiten" and self.has_end_screen
 
@@ -57,14 +63,17 @@ def test_the_two_video_template_is_applied_and_saved_on_the_right_channel():
     studio = FakeStudio()
     assert EndScreenMaker(studio).apply("en", "UCchannel", "vid123") == APPLIED
     cfg = youtube_config().end_screen
-    assert studio.log[0] == ("open", cfg.editor_url.format(video_id="vid123")) and not any(step[0] == "choose" for step in studio.log)          # the right channel is active already: nothing is switched
+    assert studio.log[0] == ("open", cfg.content_url.format(channel_id="UCchannel")) and not any(step[0] == "choose" for step in studio.log)          # the right channel is active already: nothing is switched
+    clicks = [step for step in studio.log if step[0] in ("video", "text", "card", "button", "back")]
+    assert clicks == [("video", "vid123"), ("text", "Editor"), ("text", "Abspann"), ("text", "Vorlage anwenden"), ("card", "2 Videos", cfg.template_card_above_label_px), ("button", "Speichern"),
+                      ("back", "Inhalte des Kanals")], "the owner's way: the video from the contents, Editor, Abspann, template, two videos, save, back to the contents"
     assert ("card", "2 Videos", cfg.template_card_above_label_px) in studio.log and ("button", "Speichern") in studio.log
 
 
 def test_a_film_that_has_an_end_screen_is_left_alone():
     studio = FakeStudio(has_end_screen=True)
     assert EndScreenMaker(studio).apply("en", "UCchannel", "vid123") == ALREADY
-    assert not any(step[0] in ("card", "button") for step in studio.log)
+    assert not any(step[0] in ("card", "button") for step in studio.log) and studio.log[-1] == ("back", "Inhalte des Kanals")
 
 
 def test_an_editor_that_does_not_open_and_a_save_that_does_not_stick_are_reported_not_hidden():
@@ -122,27 +131,28 @@ class FakeDetailsPage(FakeStudio):
             self.related = getattr(self, "chosen", "")
 
     def shows(self, text):
-        return self.correct and (text in (youtube_config().end_screen.labels.related_video, self.related))
+        labels = youtube_config().end_screen.labels
+        return self.correct and (text in (labels.related_video, labels.contents, self.related))
 
 
 def test_a_short_gets_its_film_as_the_related_video_and_a_short_that_has_it_is_left_alone():
     from app.youtube_publishing.related_video import RelatedVideoMaker
 
     studio = FakeDetailsPage(correct=False)
-    assert RelatedVideoMaker(studio).apply_related("en", "short1", "The Film Title") == APPLIED
+    assert RelatedVideoMaker(studio).apply_related("en", "UCchannel", "short1", "The Film Title") == APPLIED
     cfg = youtube_config().end_screen
     assert ("choose", cfg.handles["en"]) in studio.log and ("related", cfg.labels.related_video, cfg.labels.related_search, "The Film Title") in studio.log and ("button", "Speichern") in studio.log
-    assert RelatedVideoMaker(studio).apply_related("en", "short1", "The Film Title") == ALREADY
+    assert RelatedVideoMaker(studio).apply_related("en", "UCchannel", "short1", "The Film Title") == ALREADY
 
 
 def test_a_related_video_that_is_not_offered_or_does_not_stick_is_reported():
     from app.youtube_publishing.related_video import RelatedVideoMaker
 
     with pytest.raises(EndScreenError) as caught:
-        RelatedVideoMaker(FakeDetailsPage(offered=False)).apply_related("en", "short1", "The Film Title")
+        RelatedVideoMaker(FakeDetailsPage(offered=False)).apply_related("en", "UCchannel", "short1", "The Film Title")
     assert caught.value.reason == "film_not_offered"
     with pytest.raises(EndScreenError) as caught:
-        RelatedVideoMaker(FakeDetailsPage(saves=False)).apply_related("en", "short1", "The Film Title")
+        RelatedVideoMaker(FakeDetailsPage(saves=False)).apply_related("en", "UCchannel", "short1", "The Film Title")
     assert caught.value.reason == "not_saved"
 
 
@@ -175,6 +185,9 @@ class FakePage:
     def wait_for_timeout(self, ms):
         pass
 
+    def close(self):
+        self.log.append("close")
+
     def get_by_text(self, text, exact=False):
         broken = self.url in self.broken
         return type("Found", (), {"count": lambda self_: 1 if broken and text == youtube_config().end_screen.labels.error else 0})()
@@ -183,7 +196,7 @@ class FakePage:
 def _studio(page):
     from app.youtube_publishing.end_screens import ChromeStudio
 
-    context = type("Context", (), {"pages": [page]})()
+    context = type("Context", (), {"new_page": lambda self: page})()
     playwright = type("PW", (), {"chromium": type("Chromium", (), {"connect_over_cdp": lambda self, url: type("Browser", (), {"contexts": [context]})()})()})()
     return ChromeStudio(playwright)
 
@@ -200,3 +213,10 @@ def test_an_error_page_is_reloaded_and_a_browser_left_on_one_goes_back_until_a_p
     page = FakePage(["https://studio.youtube.com/video/x/editor"], {"https://studio.youtube.com/video/x/editor"})
     _studio(page).recover()
     assert page.url == youtube_config().end_screen.studio_url, "no page that works to go back to: Studio's start page is opened"
+
+
+def test_the_studio_driver_works_in_a_tab_of_its_own_and_closes_it():
+    page = FakePage(["about:blank"], set())
+    studio = _studio(page)
+    studio.close()
+    assert page.log == ["close"]

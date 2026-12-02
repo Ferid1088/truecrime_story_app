@@ -112,7 +112,9 @@
       "switch_account": "Konto wechseln",
       "related_video": "Ähnliches Video",
       "related_search": "Deine Videos durchsuchen",
-      "error": "Ein Fehler ist aufgetreten"
+      "error": "Ein Fehler ist aufgetreten",
+      "editor_menu": "Editor",
+      "back_to_contents": "Inhalte des Kanals"
     },
     "template_card_above_label_px": 70,
     "min_film_seconds": 25,
@@ -132,6 +134,7 @@
     "editor_wait_ms": 30000,
     "details_url": "https://studio.youtube.com/video/{video_id}/edit",
     "recovery_reloads": 2,
-    "recovery_back_steps": 6
+    "recovery_back_steps": 6,
+    "max_steps": 12
   }
 }
