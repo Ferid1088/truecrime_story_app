@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.agents.runner import run_agent
 from app.language_pipeline.narrative_style import styled
+from app.language_pipeline.riddle import name_leaks
 from app.agents.story import (
     _MARKER_INSTRUCTION,
     _mark_sections,
@@ -265,7 +266,8 @@ class LanguageStages:
         """The language's inspector on a text. `stage` names the ledger line: the inspection of the
         rewrite (language_inspect) or the review of the delivered text (language_review)."""
         agent = styled(case, ai_config.language_pipeline.agents_for(language).inspect)
-        task, system = self._native_inspect_request(agent, material, text, language, span, safety_mode)
+        task, system = self._native_inspect_request(agent, material, text, language, span, safety_mode,
+                                                    leaks=name_leaks(material.plan, text) if case.narrative_style in ai_config.language_pipeline.narrative_styles else None)
         return await self._native_inspect(
             db, case, material, text, language, lambda: run_agent(
                 agent, self.gen, task, system=system, role=self._inspector_role(safety_mode),
@@ -277,12 +279,13 @@ class LanguageStages:
         return "language_safety_inspector" if safety_mode else None
 
     def _native_inspect_request(self, agent: str, material, text, language, span,
-                                safety_mode: bool = False) -> tuple[str, str]:
+                                safety_mode: bool = False, leaks: list[str] | None = None) -> tuple[str, str]:
         """Stage 3 of a native film language: the text, the plan and the counts; never the master,
         never evidence."""
         task = ordered_dump({"language": language, "plan": material.inspector_plan_view(),
                              "word_count": len(text.split()),
                              "allowed_word_range": {"min": span.words_min, "max": span.words_max},
+                             **({"deterministic_findings": leaks} if leaks else {}),
                              "story": text})
         system = self._prompt_of(agent, style_guide=style_guide(language))
         if safety_mode:

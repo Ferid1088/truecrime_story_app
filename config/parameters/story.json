@@ -350,6 +350,12 @@
     }
   },
   "spoken": {
+    "narrative_style_blocks": {
+      "christie": "documentary/spoken/christie_block"
+    },
+    "grammar_fix": true,
+    "grammar_beats_per_call": 12,
+    "grammar_max_changed_share": 0.12,
     "languages": [
       "en",
       "de",

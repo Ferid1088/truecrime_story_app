@@ -313,16 +313,39 @@ def _words_minutes(text: str, language: str) -> float:
     return len((text or "").split()) / max(ai_config.words_per_minute_for(language), 1)
 
 
-def writer_system_prompt(language: str) -> str:
+def writer_system_prompt(language: str, narrative_style: str | None = None) -> str:
     name = LANG_NAMES.get(language, language)
     limit = ai_config.spoken.max_sentence_words.get(language, 24)
     style = STYLE_GUIDES.get(language, STYLE_GUIDES["en"])
     connectors = CONNECTORS.get(language, CONNECTORS["en"])
 
-    return prompt("documentary/spoken/writer_system_prompt").format(name=name, limit=limit, connectors=connectors, style=style, examples_block=_examples_block(language), numbers_rule=numbers_rule(language), _MARKER_INSTRUCTION=_MARKER_INSTRUCTION)
+    base = prompt("documentary/spoken/writer_system_prompt").format(name=name, limit=limit, connectors=connectors, style=style, examples_block=_examples_block(language), numbers_rule=numbers_rule(language), _MARKER_INSTRUCTION=_MARKER_INSTRUCTION)
+    block = ai_config.spoken.narrative_style_blocks.get(narrative_style or "")
+    return base + (prompt(block) if block else "")
 
 
 MEANING_SYSTEM = prompt("documentary/spoken/meaning_system")
+
+
+def grammar_system_prompt(language: str) -> str:
+    return prompt("documentary/spoken/grammar_fixer").format(name=LANG_NAMES.get(language, language))
+
+
+def grammar_fix_problem(before: str, after: str, language: str) -> str | None:
+    """Why a proofreader's version of a beat is not taken (None = it is): it changed more words than `spoken.grammar_max_changed_share`, it touched a digit, or it lost a name."""
+    import difflib
+
+    a, b = before.split(), after.split()
+    if not b:
+        return "empty"
+    changed = sum(max(i2 - i1, j2 - j1) for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes() if tag != "equal")
+    if changed > ai_config.spoken.grammar_max_changed_share * max(len(a), 1):
+        return f"changed {changed} of {len(a)} words"
+    if re.findall(r"[0-9٠-٩۰-۹]+", before) != re.findall(r"[0-9٠-٩۰-۹]+", after):
+        return "touched a digit"
+    if missing_anchors(before, after, language)[0]:
+        return "lost a name"
+    return None
 
 
 def critic_system_prompt(language: str) -> str:

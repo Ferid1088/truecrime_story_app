@@ -79,6 +79,7 @@ REQUIRED_ROLES = {
     "spoken_meaning_checker",
     "spoken_style_critic",
     "spoken_addition_inspector",
+    "spoken_grammar_fixer",
     # Voice performance: ElevenLabs v4 audio tags, emphasis and the
     # narrator's tension arc (neutral -> dark -> slow and plain climaxes, never whispered).
     "voice_performance_director",
@@ -1087,6 +1088,16 @@ class DraftReviewConfig(BaseModel):
     enabled: bool
 
 
+class RiddleConfig(BaseModel):
+    """Owner decision 2026-12-05 (Poirot structure of a narrative style that has a riddle): where in the film the names are allowed to appear."""
+
+    culprit_reveal_min_share: float = Field(ge=0.5, le=0.95)          # the act that names a culprit and answers the central question starts at this share of the words or later
+    victim_reveal_max_share: float = Field(ge=0.0, le=0.5)            # the victim is named by the act that starts at this share at the latest
+    min_open_questions: int = Field(ge=1, le=8)                       # after every act but the last at least this many questions are open (opened, not yet answered)
+    min_name_chars: int = Field(ge=2, le=8)                           # a part of a name shorter than this is not looked for in the text
+    plan_retries: int = Field(ge=0, le=3)                             # the director is asked again this many times with what its plan lacks
+
+
 class LanguagePipelineConfig(BaseModel):
     """One shared draft, then an independent finishing pipeline per language."""
 
@@ -1127,6 +1138,7 @@ class LanguagePipelineConfig(BaseModel):
     # "documentary" style) runs the base agents. New cases get `default_narrative_style`.
     default_narrative_style: str
     narrative_styles: dict[str, dict[str, str]]
+    riddle: RiddleConfig
 
     def styled_agent(self, style: str | None, agent: str) -> str:
         """The agent a case of this narrative style runs in place of the base `agent`."""
@@ -1902,6 +1914,14 @@ class SpokenConfig(BaseModel):
     natively per language, facts and uncertainty unchanged."""
 
     languages: list[str] = ["en", "de", "fa", "ar", "es", "it", "fr", "pt", "tr"]
+    # Owner decision 2026-12-05: a cheap model (the `writer` alias, Gemini Flash) proofreads the grammar of every spoken version once, after the
+    # writing and the repair rounds. It may change only a small share of a beat's words; a beat it changed more, or one whose digits or names it
+    # touched, keeps its text (and the version records it).
+    # A narrative style's own block of the spoken writer's prompt (style name -> prompt file): the riddle of the Poirot structure, told aloud.
+    narrative_style_blocks: dict[str, str] = {}
+    grammar_fix: bool = True
+    grammar_beats_per_call: int = Field(default=12, ge=1, le=60)
+    grammar_max_changed_share: float = Field(default=0.12, gt=0.0, le=0.5)
     # Estimated speaking time of the spoken text vs. the source (per
     # language words-per-minute). Storytelling may breathe a little more.
     min_duration_ratio: float = Field(default=0.85, gt=0.0, le=1.0)

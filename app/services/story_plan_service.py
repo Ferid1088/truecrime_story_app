@@ -20,6 +20,7 @@ from app.agents.story import (
 )
 from app.core.ai_config import ai_config
 from app.db.models import Case, Contradiction, Fact, Source, StoryPlan, StoryVersion
+from app.language_pipeline.riddle import plan_issues as riddle_issues
 from app.services import story_plans as SP
 from app.services.tracking import stamp_run, track_run
 from app.utils import utc_now
@@ -96,6 +97,9 @@ class StoryPlanService:
         wpm = ai_config.words_per_minute_for(language)
         plan = SP.enrich(plan, pack)
         report = SP.validate_plan(plan, pack, int(target_minutes * wpm))
+        if case.narrative_style in ai_config.language_pipeline.narrative_styles:          # what the Poirot structure still lacks after the retries is shown, not hidden
+            report["warnings"] += [{"code": "riddle", "message": m} for m in riddle_issues(plan, case.resolution_status == "SOLVED")]
+            report["status"] = "invalid" if report["errors"] else ("needs_review" if report["warnings"] else "valid")
         count = self.db.query(StoryPlan).filter(StoryPlan.case_id == case.id).count()
         if supersedes is not None:
             supersedes.status = "superseded"
@@ -126,6 +130,16 @@ class StoryPlanService:
             stamp_run(run, res, role)
             if not isinstance(plan, dict):
                 plan = {}
+            for _ in range(ai_config.language_pipeline.riddle.plan_retries if case.narrative_style in ai_config.language_pipeline.narrative_styles else 0):
+                missing = riddle_issues(plan, case.resolution_status == "SOLVED")
+                if not missing:
+                    break
+                plan, res = await StoryDirector().design(          # the plan lacks part of the Poirot structure: the director is asked again with what is missing
+                    case, pack, int(target_minutes), language, role=role,
+                    context={**context, "your_last_plan_lacked_this_fix_it_and_keep_the_rest": missing})
+                stamp_run(run, res, role)
+                if not isinstance(plan, dict):
+                    plan = {}
             plan["opening_strategy"], plan["opening_reason"] = choose_opening(plan, context)
             plan["case_status"] = context["case_status"]
             if follow_up:

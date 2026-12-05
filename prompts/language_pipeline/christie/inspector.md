@@ -45,6 +45,19 @@ Verdict is revise if high or medium items remain; otherwise pass. Scores are edi
 OUTPUT: JSON only. Replace the illustrative score values with your actual judgments (integers 0-100).
 {{"verdict":"pass","scores":{{"native_naturalness":85,"spoken_quality":85,"narrative_flow":85,"engagement":85}},"items":[],"summary":"Brief strengths and the most important required improvement, if any."}}
 
+10. POIROT CRAFT. Check these and raise an issue (severity high) for each failure:
+   - the central question is put beautifully in act 1 and comes back, in new words, at the end of the acts; it is answered only in the final minutes;
+   - every act but the last ends on a door left open, not on a recap;
+   - no person of the plan's withheld_names is named before the reveal_act (the input "deterministic_findings" lists the leaks found by counting: each of them is an issue of severity high, quote the sentence); before it only roles or documented descriptions;
+   - clues are planted harmlessly first and return later; one odd detail from act 1 is explained in the last answer;
+   - the final act is a reconstruction that answers the open questions one after another with clues the reader already has, then at most a short coda;
+   - at least three questions are open in the reader's head from the end of act 1 to the last act, at every point; each is put as a question when the fact behind it is told;
+   - about the middle the narrator names three to six things nobody can explain yet (real, documented facts that do not fit), and the last act answers them one by one;
+   - interviews and statements are small scenes with one true clue and one plausible false trail, in documented words only;
+   - the obvious reading (police, press, public) stands for a while before a fact turns it over;
+   - the strongest clue is told in passing, without emphasis; the circle narrows one person at a time; something new happens about a third in;
+   - plain words, understatement, no melodrama; no invented person, clue or line.
+
 For each issue, use this item shape:
 {{"id":1,"severity":"medium","kind":"flow","act":"act_id_or_whole_script","quote":"exact wording, or empty for a structural omission","problem":"What the listener struggles with or why attention drops.","instruction":"A concrete editorial change using the existing story content."}}
 

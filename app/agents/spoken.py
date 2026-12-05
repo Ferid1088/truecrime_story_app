@@ -34,6 +34,8 @@ from app.documentary.spoken import (
     beat_sections,
     clean_writer_output,
     critic_system_prompt,
+    grammar_fix_problem,
+    grammar_system_prompt,
     has_meta_text,
     missing_anchors,
     read_aloud_metrics,
@@ -52,6 +54,7 @@ class SpokenNarrator:
         self.gen = get_generation_provider()
         self.cfg = ai_config.spoken
         self.resume_dir = resume_dir
+        self.narrative_style: str | None = None          # the case's, set by `create`
 
     def _kept(self, role: str, system: str, user: str) -> tuple[Path | None, dict | None]:
         if self.resume_dir is None:
@@ -99,7 +102,7 @@ class SpokenNarrator:
     async def _write(self, db, case_id, language, source: list[dict],
                      uncertain: list[str]) -> tuple[list[dict], GenerationResult, list[str]]:
         """Whole story in one call; on lost markers chunks, then beats."""
-        system = writer_system_prompt(language)
+        system = writer_system_prompt(language, self.narrative_style)
         log: list[str] = []
 
         async def call(beats: list[dict], before: str = ""):
@@ -156,6 +159,36 @@ class SpokenNarrator:
                 text = got[0]["text"] if ok else strip_section_markers(res.text)
                 out.append({"id": beat["id"], "text": text})
         return out, res, log
+
+    async def _grammar(self, db, case_id, language, spoken: list[dict]) -> tuple[list[dict], dict]:
+        """One proofreading pass of the cheap model over the finished text: grammar and typos only. A beat whose fix is not safe
+        (`grammar_fix_problem`) keeps its text; what happened is returned for the version's record."""
+        system = grammar_system_prompt(language)
+        size = self.cfg.grammar_beats_per_call
+        out: list[dict] = []
+        record = {"model_calls": 0, "changed": [], "kept_original": {}}
+        for i in range(0, len(spoken), size):
+            chunk = spoken[i:i + size]
+            res = await self._text(db, case_id, f"Spoken grammar ({language})", "spoken_grammar_fixer", system,
+                                   {"language": language, "text": _mark_sections(chunk)})
+            record["model_calls"] += 1
+            got, ok = realign_sections(chunk, res.text, allow_paragraph_fallback=False)
+            if not (ok and [s["id"] for s in got] == [s["id"] for s in chunk]):
+                record["kept_original"].update({s["id"]: "markers lost" for s in chunk})
+                out.extend(chunk)
+                continue
+            for before, after in zip(chunk, got):
+                if after["text"].strip() == before["text"].strip():
+                    out.append(before)
+                    continue
+                problem = grammar_fix_problem(before["text"], after["text"], language)
+                if problem:
+                    record["kept_original"][before["id"]] = problem
+                    out.append(before)
+                else:
+                    record["changed"].append(before["id"])
+                    out.append(after)
+        return out, record
 
     async def _check(self, db, case_id, language, source: list[dict],
                      spoken: list[dict], beat_ids: set[str] | None = None,
@@ -301,7 +334,7 @@ class SpokenNarrator:
     async def _repair_chunk(self, db, case_id, language, source, spoken, checks,
                             uncertain, targets) -> dict[str, str]:
         src = {s["id"]: s["text"] for s in source}
-        system = writer_system_prompt(language) + prompt("documentary/spoken/repair_chunk")
+        system = writer_system_prompt(language, self.narrative_style) + prompt("documentary/spoken/repair_chunk")
         payload = {
             "language": language,
             "if_mentioned_keep_uncertain": uncertain,
@@ -373,6 +406,7 @@ class SpokenNarrator:
                      pilot_seconds: float | None = None) -> StoryVersion:
         if language not in self.cfg.languages:
             raise ValueError(f"Language {language!r} is not configured for spoken narration.")
+        self.narrative_style = case.narrative_style
         row = latest_blueprint(db, master.id)
         if not row or row.status == "invalid" or (
             row.story_text_hash and row.story_text_hash != master.text_hash
@@ -429,6 +463,20 @@ class SpokenNarrator:
             if new_overall:
                 overall, notes = new_overall, new_notes
 
+        grammar = None
+        if self.cfg.grammar_fix:
+            before_fix = {s["id"]: s for s in spoken}
+            spoken, grammar = await self._grammar(db, case.id, language, spoken)
+            if grammar["changed"]:
+                ids = set(grammar["changed"])
+                earlier = {b: checks[b] for b in ids}
+                rechecked, *_ = await self._check(db, case.id, language, source, spoken, ids, style_ids=set(), previous=checks)
+                checks.update(rechecked)
+                for beat_id in [b for b in ids if not checks[b]["meaning_ok"]]:         # the fix made the beat fail the fact guard: the text from before the fix stays
+                    spoken = [before_fix[beat_id] if s["id"] == beat_id else s for s in spoken]
+                    checks[beat_id] = earlier[beat_id]
+                    grammar["changed"].remove(beat_id)
+                    grammar["kept_original"][beat_id] = "failed the meaning check after the fix"
         failures, text, ear, lq, ratio, storyteller, n = self._gates(language, source, spoken, checks)
         meaning_ok = sum(1 for c in checks.values() if c["meaning_ok"])
         critique = {
@@ -437,7 +485,7 @@ class SpokenNarrator:
                 "language": language, "overall": overall, "notes": notes,
                 "storyteller_beats": storyteller, "beats": n,
                 "meaning_ok_beats": meaning_ok, "duration_ratio": round(ratio, 3),
-                "repair_iterations": repairs, "write_log": write_log,
+                "repair_iterations": repairs, "write_log": write_log, "grammar": grammar,
                 "language_quality": lq,
                 "ear": {k: v for k, v in ear.items() if k != "long_sentences"}
                 | {"long_sentences": ear["long_sentences"][:20]},

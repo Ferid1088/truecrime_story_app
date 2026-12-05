@@ -80,6 +80,7 @@
         "spoken_writer": "premium",
         "spoken_meaning_checker": "writer",
         "spoken_style_critic": "writer",
+        "spoken_grammar_fixer": "writer",
         "spoken_addition_inspector": "cheap",
         "audio_director": "writer",
         "overlay_localizer": "writer",
@@ -244,6 +245,10 @@
     "spoken_style_critic": {
       "temperature": 0.2,
       "max_tokens": 12000
+    },
+    "spoken_grammar_fixer": {
+      "temperature": 0.0,
+      "max_tokens": 32000
     },
     "spoken_addition_inspector": {
       "temperature": 0.0

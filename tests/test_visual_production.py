@@ -1171,16 +1171,17 @@ def test_one_button_pipeline_pilot_end_to_end(db_session, documentary_env, isola
     assert {json.loads(p.validation_json)["mvp"].get("language") for p in plans} == {None, "en"}
     vp = next(p for p in plans if json.loads(p.validation_json)["mvp"].get("language") == "en")
     assert vp.status == "planned" and json.loads(vp.plan_json)["mvp"] is True
-    # the narrator's performance (v3 audio tags) reached the voice
+    # the narrator's performance is planned, and since the owner's decision of 2026-12-05 (voice_performance.audio_tags off) no audio tag reaches the voice
     assert stages["performance:en"]["detail"]["incident_beat"] == "B02"
-    assert stages["voice:en"]["detail"]["audio_tags"] is True
+    assert stages["voice:en"]["detail"]["audio_tags"] is False
     # the on-screen host: one plan, dialogue per language
     assert stages["host_plan"]["detail"]["segments"] == ["S1:opening", "S2:mid@B03", "S3:final"]    # the appearances are numbered S1, S2, ... in film order (the plan above skips S3)
     assert {stages[f"host:{language}"]["detail"]["status"] for language in ("en",)} == {
         "valid"
     }
-    tagged = [r for r in documentary_env.tts.requests if "[slowly]" in r.text]
-    assert tagged and all(r.model_id == "eleven_v4" for r in documentary_env.tts.requests)
+    requests = documentary_env.tts.requests
+    assert requests and not [r for r in requests if "[" in r.text]
+    assert all(r.model_id == "eleven_v4" for r in requests)
     # a re-run resumes without new model calls
     roles_before = len(documentary_env.roles)
     job2 = J.create_job(db_session, case, master, ["en"], "pilot", 80.0, "preview")

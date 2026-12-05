@@ -399,6 +399,13 @@
       "scenes_per_call": 1,
       "related_facts_per_contradiction": 6
     },
+    "riddle": {
+      "culprit_reveal_min_share": 0.7,
+      "victim_reveal_max_share": 0.25,
+      "min_name_chars": 4,
+      "min_open_questions": 3,
+      "plan_retries": 1
+    },
     "default_narrative_style": "christie",
     "narrative_styles": {
       "christie": {

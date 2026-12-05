@@ -200,6 +200,10 @@ class SpokenGen:
     def is_configured(self):
         return True
 
+    def proofread(self, text: str) -> str:
+        """The cheap proofreader of the fake: a text with nothing wrong comes back as it is."""
+        return text
+
     @staticmethod
     def _payload(user: str) -> dict:
         return json.loads(user.split("INPUT:\n", 1)[1] if "INPUT:\n" in user else user)
@@ -207,6 +211,8 @@ class SpokenGen:
     async def generate_text(self, role, system, user):
         self.calls.append((role, system, user))
         payload = self._payload(user)
+        if role == "spoken_grammar_fixer":
+            return GenerationResult(text=self.proofread(payload["text"]), model="m/grammar", provider="fake")
         if "beats" in payload:  # repair
             pairs = [(b["beat_id"], _told(b["source"], "That part is fixed now."))
                      for b in payload["beats"]]
@@ -685,6 +691,8 @@ class WordyGen(SpokenGen):
     async def generate_text(self, role, system, user):
         self.calls.append((role, system, user))
         payload = self._payload(user)
+        if role == "spoken_grammar_fixer":
+            return GenerationResult(text=payload["text"], model="m/grammar", provider="fake")
         if "beats" in payload:
             pairs = [(b["beat_id"], _told(b["source"]) if b.get("too_long_for_the_length")
                       else _told(b["current"])) for b in payload["beats"]]

@@ -148,6 +148,8 @@ class SharedMaterial:
                          for a in self.acts]}
         if self.plan.get("ending_strategy") is not None:
             view["ending_strategy"] = self.plan["ending_strategy"]
+        if self.plan.get("withheld_names"):          # a plan with the Poirot structure of a narrative style with a riddle
+            view.update({k: self.plan[k] for k in ("central_question", "last_answer", "withheld_names") if self.plan.get(k)})
         return view
 
     def _follow_up_part(self) -> dict:

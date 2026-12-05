@@ -280,6 +280,13 @@
       "description": "Does the retelling give anything the script does not give?",
       "used_by": "app/agents/spoken.py"
     },
+    "spoken_grammar_fixer": {
+      "role": "spoken_grammar_fixer",
+      "prompt": null,
+      "output": "text",
+      "description": "Grammar and typos of the spoken version, nothing else.",
+      "used_by": "app/agents/spoken.py"
+    },
     "spoken_style_critic": {
       "role": "spoken_style_critic",
       "prompt": null,

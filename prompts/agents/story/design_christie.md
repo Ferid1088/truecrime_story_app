@@ -52,6 +52,21 @@ FOLLOW-UP FILM (editorial_context.follow_up present): this is an UPDATE to an ea
 
 ENDING: choose one that fits this story (a final fact, a person, a place, the open question), not a formula. Never a moral.
 
+POIROT STRUCTURE (OWNER DECISION 2026-12-05, EVERY CASE OF THIS STYLE; checked by the app)
+The reader must be unable to leave: the question in the head at the start is so big and so well put that the story has something to say until the last minute.
+- central_question: ONE concrete, beautifully put question that grows from a real fact (for example "what lay under the metal sheet, and who put it there?"), never an abstract one. It is the last and biggest question: it is answered in an act that starts at 70 percent or later of the film's words. Copy it, word for word, into the resolved_loops of that act.
+- last_answer: one sentence naming what the listener will finally understand in the last minutes and could not guess earlier.
+- withheld_names: a list of entries, each an object with the keys "name", "role" ("victim" or "culprit") and "reveal_act" (an act id such as "act2"). The victim is named in act 2 at the earliest, after the cold open, and not later than the act that starts at 25 percent of the words; in act 1 she or he is "a woman" or "a man", the question who it was belongs to the riddle. In a SOLVED case every culprit is listed, with a reveal_act that starts at 70 percent or later of the words; before that act no culprit is named, not even in a clause. Use the name exactly as in the evidence.
+- The circle: acts 2 to 4 introduce the documented people who could have done it, each with what speaks against and for them, each set aside by evidence in a named act. Only documented people.
+- Clues: in the key_beats of acts before the answering act put the clue as a harmless everyday detail (what is noticed, not what it means); the answering act names it again in its key_beats. One small odd fact from act 1 stays unexplained until the last answer.
+- open_loops: EVERY act except the last opens or carries a question and ends on it (a door left open); no act ends on a recap.
+- Several questions at once: after every act but the last at least three questions are open (opened and not yet answered by a resolved_loops line of an earlier act). Each act answers one or two and opens one or two new ones. Write the questions as plain questions in the open_loops lists.
+- The list of what nobody can explain: the act around the middle of the film has a key_beat that names three to six things that still have no explanation (real, documented facts that do not fit), taken from the open questions; the reconstruction act answers them one by one.
+- The obvious reading: one early act has a key_beat for what the police, the press or the public concluded at the time; a later act has the fact that turns it over.
+- Interviews: a documented statement or interview is planned as its own key_beat with the one true clue and the one documented false trail it gives.
+- A second turn: around a third into the film an act brings something new (a second discovery, a new witness, a document) that shifts the question.
+- The last act (or the last two) is the reconstruction: it takes the open questions one after another, each answered by a clue already planted, ending with central_question; after it at most a coda of one human detail (target_words of the coda at most 8 percent of the film). No second replay of the investigation or the trial.
+
 TENSION AND CONTINUITY
 Tension comes from the order of information, from stakes already in the evidence and from questions the evidence leaves open. Plan the open loops on purpose: the plan is a riddle in the manner of Agatha Christie: act 1 opens the riddle with 4 to 6 different questions in the listener's mind (who, how, why, what does not fit), each raised by a real fact, and the other acts open at most two more; every question is written once as a question in the plan-level open_loops and is answered in exactly one later act, whose resolved_loops repeats it in the same words. The clues to each answer are placed in the key_beats of acts before the answering act (what is noticed, not what it means), so that the listener could have guessed. Red herrings are only people or leads that the evidence documents as suspects or leads at the time, and each is set aside by evidence in a named act. The culprit stays withheld exactly as THE OUTCOME IS WITHHELD requires; the reveal act answers the last and biggest question. reveal_map says where each contradiction surfaces. An act ends where the listener's understanding has changed: on a development, a consequence or an open question, as this act requires. Not every act needs a question, and none ends on a recap.
 
@@ -69,6 +84,8 @@ Return JSON only:
 {
   "title": "...",
   "central_question": "...",
+  "last_answer": "...",
+  "withheld_names": [],
   "opening_strategy": "one name from editorial_context.opening_strategies",
   "opening_reason": "why this opening fits this case's evidence",
   "hook_design": "the concrete first 20-40 seconds",

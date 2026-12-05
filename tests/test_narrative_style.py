@@ -77,3 +77,59 @@ def test_the_shape_of_the_story_is_in_the_design_the_writers_and_the_inspector()
         assert "The shape of the story" in text and "first responders" in text and "unsurvivable" in text
     inspector = prompt("language_pipeline/christie/inspector")
     assert "first responders" in inspector and "goes back to the first alarm" in inspector
+
+
+# ---- the Poirot structure (owner decision 2026-12-05) -----------------------------------------------------------------------------------------------
+
+def _plan(**changes):
+    plan = {"central_question": "What lay under the metal sheet?", "last_answer": "Who put it there and why.",
+            "withheld_names": [{"name": "Sarah Mayhew", "role": "victim", "reveal_act": "act2"},
+                               {"name": "Gemma Watts", "role": "culprit", "reveal_act": "act5"}],
+            "acts": [{"id": f"act{i}", "target_words": 1000, "open_loops": [f"question {i}.1", f"question {i}.2", f"question {i}.3"], "resolved_loops": []} for i in range(1, 6)]}
+    plan["acts"][4]["resolved_loops"] = ["What lay under the metal sheet?"]
+    plan.update(changes)
+    return plan
+
+
+def test_a_plan_with_the_poirot_structure_has_no_issue_and_each_lack_is_named():
+    from app.language_pipeline.riddle import plan_issues
+
+    assert plan_issues(_plan(), solved=True) == []
+    assert any("central_question" in i for i in plan_issues(_plan(central_question=""), True))
+    early = _plan(withheld_names=[{"name": "Sarah Mayhew", "role": "victim", "reveal_act": "act1"}, {"name": "Gemma Watts", "role": "culprit", "reveal_act": "act2"}])
+    issues = plan_issues(early, True)
+    assert any("victim" in i for i in issues) and any("culprit" in i and "70%" in i for i in issues)
+    assert any("no culprit" in i for i in plan_issues(_plan(withheld_names=[{"name": "Sarah Mayhew", "role": "victim", "reveal_act": "act2"}]), True))
+    assert not any("no culprit" in i for i in plan_issues(_plan(withheld_names=[{"name": "Sarah Mayhew", "role": "victim", "reveal_act": "act2"}]), False))
+    unanswered = _plan()
+    unanswered["acts"][4]["resolved_loops"] = []
+    assert any("central_question" in i for i in plan_issues(unanswered, True))
+    closed = _plan()
+    closed["acts"][1]["open_loops"] = []
+    assert any("act2 opens no question" in i for i in plan_issues(closed, True))
+    thin = _plan()
+    for act in thin["acts"]:
+        act["open_loops"] = act["open_loops"][:1]
+    assert any("questions are open" in i for i in plan_issues(thin, True))          # one question at a time is not enough: at least three stay open
+
+
+def test_a_name_before_its_reveal_act_is_counted_as_a_leak():
+    from app.language_pipeline.riddle import name_leaks
+
+    text = "[[ACT:act1]]\nA woman was found. Sarah Mayhew had been missing.\n\n[[ACT:act2]]\nSarah Mayhew was thirty-eight.\n\n[[ACT:act3]]\nGemma Watts came in.\n\n[[ACT:act5]]\nGemma Watts spoke."
+    leaks = name_leaks(_plan(), text)
+    assert len(leaks) == 2 and "Sarah Mayhew (victim) is named in act1" in leaks[0] and "Gemma Watts (culprit) is named in act3" in leaks[1]
+
+
+def test_the_poirot_craft_is_in_the_plan_the_writers_the_inspector_and_the_spoken_writer():
+    from app.core.prompts import prompt
+    from app.documentary.spoken import writer_system_prompt
+
+    for name in ("agents/story/design_christie", "language_pipeline/christie/draft_writer", "language_pipeline/christie/rewrite_writer",
+                 "language_pipeline/christie/final_writer", "language_pipeline/christie/inspector"):
+        assert "POIROT" in prompt(name), name
+    for craft in ("SEVERAL QUESTIONS AT ONCE", "THE LIST OF WHAT NOBODY CAN EXPLAIN", "THE OBVIOUS READING FIRST", "THE CLUE IN PLAIN SIGHT"):
+        assert craft in prompt("language_pipeline/christie/draft_writer"), craft
+    assert "Several questions at once" in prompt("agents/story/design_christie") and "Keep several questions alive" in prompt("documentary/spoken/christie_block")
+    assert "withheld_names" in prompt("agents/story/design_christie") and "deterministic_findings" in prompt("language_pipeline/christie/inspector")
+    assert "THE STORY HAS A RIDDLE" in writer_system_prompt("de", "christie") and "THE STORY HAS A RIDDLE" not in writer_system_prompt("de", "documentary")
