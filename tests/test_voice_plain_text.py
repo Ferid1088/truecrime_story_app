@@ -30,3 +30,10 @@ def test_the_spoken_writer_and_critic_ask_for_street_talk_and_no_delivery_tags()
         text = writer_system_prompt(language)
         assert "STREET TALK" in text and "No bracketed tags" in text
     assert "on the street" in prompt("documentary/spoken/critic_system_prompt")
+
+
+def test_the_persian_style_forbids_court_and_report_language_and_the_writer_is_told_not_to_talk_like_a_lawyer():
+    from app.documentary.spoken import STYLE_GUIDES
+
+    assert "طبق شواهد" in STYLE_GUIDES["fa"] and "دادستانی اعلام کرد" in STYLE_GUIDES["fa"]          # named as the phrases not to use
+    assert "like a court report or a lawyer" in writer_system_prompt("fa")

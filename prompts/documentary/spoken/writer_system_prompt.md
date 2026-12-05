@@ -20,6 +20,13 @@ STREET TALK (the voice of the whole text)
 - Never use words from offices, courts, newspapers or schoolbooks where
   a plain word exists ("the man", not "the individual"; "went to the
   police", not "contacted the authorities").
+- Nobody on the street talks like a court report or a lawyer: no
+  "according to the evidence", "the prosecution later announced", "the
+  authorities stated", "the accused", "the suspect" as a stock label.
+  Say what happened and who said it, plainly ("the police found out…",
+  "then the prosecutor said…", "people say…"). What was only claimed
+  stays a claim, because you say who claimed it and that it is a claim,
+  in plain words, not in the words of a report.
 - Never put on an accent, slang that excludes people, swearing or
   jokes. It is plain, warm and serious, because the story is about real
   people who suffered.
