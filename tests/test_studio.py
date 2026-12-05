@@ -164,7 +164,7 @@ def test_a_channel_never_resolves_another_channels_studio(tmp_path):
 
 
 def test_voice_and_channel_mapping_stay_consistent():
-    expected = dict.fromkeys(("de", "ar", "en", "fa"), "rexsZJO2OhnY5Ihuqj89")          # owner decision 2026-12-05: one voice for every language
+    expected = dict.fromkeys(("de", "ar", "en", "fa"), "pqHfZKP75CvOlQylNhV4")          # owner decision 2026-12-05: one voice for every language
     for lang, voice in expected.items():
         cp = ST.channel_profile(lang)
         assert cp["elevenlabs_voice_id"] == voice == ai_config.voice.languages[lang].voice_id
@@ -391,7 +391,7 @@ def test_host_scenes_are_planned_with_the_channel_studio(db_session, tmp_path, m
     assert s1.channel == "Fallspur" and s1.studio_profile_id == "STUDIO_DE"
     assert s1.framing_preset == "HOST_MEDIUM" and s1.studio_asset_id == "STUDIO_DE_01_OVERVIEW_WIDE"
     assert s2.framing_preset == "HOST_CLOSE"
-    assert s1.voice_id == "rexsZJO2OhnY5Ihuqj89" and len(s1.text_sha256) == 64
+    assert s1.voice_id == "pqHfZKP75CvOlQylNhV4" and len(s1.text_sha256) == 64
     assert s1.status == "planned" and json.loads(s1.history_json)[0]["step"] == "plan"
     again = plan_host_scenes(db_session, row)
     assert [s.id for s in again] == [s1.id, s2.id]   # idempotent, text stays frozen
@@ -411,7 +411,7 @@ def test_voice_is_saved_before_the_avatar_and_never_made_twice(db_session, tmp_p
     p = storage.resolve(scene.voice_path)
     side = json.loads(p.with_name(p.name + ".json").read_text(encoding="utf-8"))
     assert side["text"] == scene.text and side["text_sha256"] == scene.text_sha256
-    assert side["voice_id"] == "rexsZJO2OhnY5Ihuqj89" and side["request_id"] == "req-1"
+    assert side["voice_id"] == "pqHfZKP75CvOlQylNhV4" and side["request_id"] == "req-1"
     # the avatar provider is down for the first request
     av = FakeAvatar(fail_request=1)
     with pytest.raises(Exception, match="network down"):
