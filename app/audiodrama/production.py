@@ -1,0 +1,202 @@
+"""One audio drama from screenplay to mp3 in two steps, with the owner's review between them.
+1. `prepare`: voice every line alone and hand over the dry takes (one numbered file per line and a text index) for the owner to listen to. Nothing is mixed.
+2. `render`, only with the owner's approval of those takes: direct (who speaks over whom, which sounds), make the sounds, place everything on the timeline
+   by the real word times, mix, check, and repair only the faulty interaction. No line is voiced anew after the approval: the mix uses exactly the takes
+   that were reviewed (checked against the manifest), a take that no longer matches stops the mix."""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import shutil
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from app.audiodrama.agents import InteractionDirector
+from app.audiodrama.mixer import Mixer, MixReport
+from app.audiodrama.models import DramaPlan, Finding, Interaction, Script, Take
+from app.audiodrama.planner import InteractionPlanner, PlanError
+from app.audiodrama.qa import QualityChecker
+from app.audiodrama.store import load_plan, plan_to_dict, save_plan
+from app.audiodrama.studio import SoundStudio, TakeStudio
+from app.audiodrama.timeline import SoundFile, Timeline, TimelineBuilder
+from app.audiodrama.vocab import InteractionType
+from app.core.ai_config import ai_config
+
+
+class ApprovalRequired(RuntimeError):
+    """The mix was asked for without the owner's approval of the dry takes, or the takes are no longer the ones he reviewed."""
+
+
+@dataclass
+class DryTakes:
+    directory: Path
+    files: list[Path]
+    index: Path
+    paid_characters: int
+    findings: list[Finding]
+
+
+@dataclass
+class RenderResult:
+    path: Path
+    seconds: float
+    findings: list[Finding]
+    fixed: list[Finding]
+    paid_characters: int
+    report: MixReport
+    timeline: Timeline = field(repr=False, default_factory=Timeline)
+
+
+class DramaProduction:
+    def __init__(self, work: Path | None = None, voices: TakeStudio | None = None, sounds: SoundStudio | None = None,
+                 director: InteractionDirector | None = None, narrator_voice_id: str | None = None):
+        self.cfg = ai_config.audiodrama_settings()
+        self.work = work or Path(self.cfg.work_dir)
+        self.work.mkdir(parents=True, exist_ok=True)
+        self._voices, self._sounds, self._director = voices, sounds, director
+        self.narrator_voice_id = narrator_voice_id
+        self.planner = InteractionPlanner(self.cfg)
+
+    # -- the cast ------------------------------------------------------------------------------
+    def cast(self, script: Script, plan: DramaPlan) -> None:
+        """The narrator's voice (the drama's own choice, else the drama's configured narrator, else the app's voice of the language, else the script's), every character's traits
+        (the script's, then the director's, over the defaults) and their places in the room."""
+        app_voice = ai_config.voice.languages.get(script.language)
+        narrator_voice = self.narrator_voice_id or self.cfg.narrator_voice_id or (app_voice.voice_id if app_voice else None)
+        speaking = [c for c in script.characters.values() if not c.is_narrator]
+        names = {voice_id: name for name, voice_id in self.cfg.voices.items()}
+        for character in script.characters.values():
+            if character.is_narrator and narrator_voice:
+                character.voice_id = narrator_voice
+            character.voice_name = names.get(character.voice_id, character.voice_name)
+            character.profile = self.cfg.profile_of({**plan.profiles.get(character.key, {}), **character.profile})
+        for index, character in enumerate(speaking):
+            place = plan.positions.get(character.key)
+            slot = self.cfg.positions[index % len(self.cfg.positions)]
+            character.pan = float(place["pan"]) if place and "pan" in place else slot.pan
+            character.distance = float(place["distance"]) if place and "distance" in place else slot.distance
+
+    # -- the plan ---------------------------------------------------------------------------------
+    async def plan(self, script: Script, plan_file: Path | None = None) -> DramaPlan:
+        if plan_file is not None and plan_file.exists():
+            plan = load_plan(plan_file)
+        else:
+            director = self._director or InteractionDirector()
+            plan = await director.direct(script)
+            if plan_file is not None:
+                save_plan(plan, plan_file)
+        problems = self.planner.validate(script, plan)
+        if problems:
+            raise PlanError("; ".join(problems))
+        return plan
+
+    # -- voices and sounds -----------------------------------------------------------------------
+    async def voice_all(self, script: Script, attempts: dict[str, int]) -> dict[str, Take]:
+        studio = self._voices or TakeStudio(self.work)
+        self._voices = studio
+        lines = script.lines()
+        takes = await asyncio.gather(*[studio.take(script.characters[line.speaker], line, script.language, attempts.get(line.id, 0))
+                                       for line in lines])
+        return {line.id: take for line, take in zip(lines, takes, strict=True)}
+
+    async def sound_all(self, plan: DramaPlan, mixer: Mixer) -> dict[str, SoundFile]:
+        studio = self._sounds or SoundStudio(self.work)
+        paths = await asyncio.gather(*[studio.sound(spec) for spec in plan.sounds.values()])
+        return {cue_id: SoundFile(str(path), mixer.duration(str(path))) for cue_id, path in zip(plan.sounds, paths, strict=True)}
+
+    # -- step 1: the dry takes for the owner's review ----------------------------------------------
+    async def prepare(self, script: Script, review_dir: Path) -> DryTakes:
+        """Voice every line (a take that lost words or has a wrong pace is voiced again, at most `max_fix_rounds` times) and write the files
+        the owner listens to: `NNN_<line>_<voice>.mp3` per line, `index.txt` with the speaker and the words, and the manifest the mix checks."""
+        self.cast(script, DramaPlan())
+        checker = QualityChecker(Mixer(self.cfg.mix, self.cfg.seed), self.cfg)
+        attempts: dict[str, int] = {}
+        for _ in range(self.cfg.checks.max_fix_rounds + 1):
+            takes = await self.voice_all(script, attempts)
+            findings = [f for f in checker.takes(script, takes) if f.action == "retake"]
+            if not findings:
+                break
+            for finding in findings:
+                self._repair(DramaPlan(), attempts, finding)
+        review_dir.mkdir(parents=True, exist_ok=True)
+        for old in review_dir.glob("[0-9][0-9][0-9]_*"):
+            old.unlink()
+        files, rows, manifest = [], [], {}
+        for number, line in enumerate(script.lines(), 1):
+            character = script.characters[line.speaker]
+            target = review_dir / f"{number:03d}_{line.id}_{character.voice_name or 'voice'}.mp3"
+            shutil.copyfile(takes[line.id].path, target)
+            files.append(target)
+            manifest[line.id] = self._fingerprint(takes[line.id])
+            rows.append(f"{number:03d} | {line.id} | {character.key} ({character.voice_name}) | {takes[line.id].speech_end - takes[line.id].speech_start:.1f} s | {line.text}")
+        index = review_dir / "index.txt"
+        index.write_text("\n".join(rows) + "\n", encoding="utf-8")
+        (review_dir / "manifest.json").write_text(json.dumps({"takes": manifest, "attempts": attempts}, indent=1), encoding="utf-8")
+        return DryTakes(directory=review_dir, files=files, index=index, paid_characters=self._voices.paid_characters if self._voices else 0,
+                        findings=[f for f in checker.takes(script, takes)])
+
+    @staticmethod
+    def _fingerprint(take: Take) -> str:
+        """The take's file (named by a hash of its text, voice and settings) and its sound: what the owner heard."""
+        return f"{Path(take.path).name}:{hashlib.sha256(Path(take.path).read_bytes()).hexdigest()}"
+
+    # -- step 2: the mix, only after the approval ------------------------------------------------------
+    def _reviewed(self, review_dir: Path) -> dict:
+        manifest = review_dir / "manifest.json"
+        if not manifest.exists():
+            raise ApprovalRequired(f"there are no reviewed takes in {review_dir}: run the dry takes first and let the owner listen to them")
+        return json.loads(manifest.read_text(encoding="utf-8"))
+
+    async def render(self, script: Script, out: Path, review_dir: Path, approved: bool, plan_file: Path | None = None) -> RenderResult:
+        if not approved:
+            raise ApprovalRequired("the dry takes are not approved by the owner: nothing is mixed")
+        reviewed = self._reviewed(review_dir)
+        plan = await self.plan(script, plan_file)
+        self.cast(script, plan)
+        mixer = Mixer(self.cfg.mix, self.cfg.seed)
+        takes = await self.voice_all(script, reviewed["attempts"])
+        changed = [lid for lid, take in takes.items() if self._fingerprint(take) != reviewed["takes"].get(lid)]
+        if changed:
+            raise ApprovalRequired(f"the takes of {changed} are not the ones the owner reviewed (the text or the voice changed): review them again")
+        sounds = await self.sound_all(plan, mixer)
+        builder, checker = TimelineBuilder(self.cfg), QualityChecker(mixer, self.cfg)
+        fixed: list[Finding] = []
+        for round_ in range(self.cfg.checks.max_fix_rounds + 1):
+            timeline = builder.build(script, plan, takes, sounds)
+            master, report = mixer.render(timeline)
+            findings = checker.check(script, plan, takes, timeline, report)
+            todo = [f for f in findings if f.action == "adjust" and f.line_id and all((f.kind, f.line_id) != (g.kind, g.line_id) for g in fixed)]
+            if not todo or round_ == self.cfg.checks.max_fix_rounds:
+                break
+            for finding in todo:
+                self._repair(plan, {}, finding)
+                fixed.append(finding)
+        mixer.export(master, out)
+        if self.cfg.mix.export_stems:
+            for character in script.characters:
+                stem, _ = mixer.render(timeline, only_track=character)
+                mixer.export(stem, out.with_name(f"{out.stem} - {character}.mp3"))
+        remaining = [f for f in findings if f not in fixed]
+        out.with_suffix(".json").write_text(json.dumps({
+            "seconds": timeline.total, "plan": plan_to_dict(plan), "fixed": [vars(f) for f in fixed], "findings": [vars(f) for f in remaining],
+            "placements": [{**vars(p), "type": p.type.value} for p in timeline.placements]}, ensure_ascii=False, indent=1), encoding="utf-8")
+        return RenderResult(path=out, seconds=timeline.total, findings=remaining, fixed=fixed,
+                            paid_characters=(self._voices.paid_characters if self._voices else 0), report=report, timeline=timeline)
+
+    @staticmethod
+    def _repair(plan: DramaPlan, attempts: dict[str, int], finding: Finding) -> None:
+        """Only the line or the interaction the finding names is touched."""
+        line_id = finding.line_id
+        if line_id is None:
+            return
+        if finding.action == "retake":
+            attempts[line_id] = attempts.get(line_id, 0) + 1
+            return
+        interaction = plan.interactions.get(line_id) or Interaction(line_id, InteractionType.NORMAL_TURN, "the next turn")
+        if "amount_s" in finding.detail:
+            interaction.amount_s = finding.detail["amount_s"]
+        if "duck_db" in finding.detail:
+            interaction.duck_db = finding.detail["duck_db"]
+        plan.interactions[line_id] = interaction

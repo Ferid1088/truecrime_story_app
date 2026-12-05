@@ -1,0 +1,172 @@
+"""The data of an audio drama: the script (cast, scenes, lines and cues), the plan of who speaks over whom and which sounds belong where, and the takes."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from app.audiodrama.vocab import InteractionType
+
+
+@dataclass
+class Character:
+    key: str                          # the name in the script (the cast table)
+    voice_id: str
+    voice_name: str = ""
+    description: str = ""
+    is_narrator: bool = False
+    profile: dict[str, float] = field(default_factory=dict)
+    pan: float = 0.0
+    distance: float = 0.0
+
+
+@dataclass
+class Line:
+    id: str
+    speaker: str
+    text: str
+    tone: str = ""
+    intensity: float | None = None
+    # The script marks a line that is cut off by a dash at the end: it is told as an unfinished sentence.
+    unfinished: bool = False
+    # A speech that goes on after a pause the script wrote inside it: the same speaker, no change of turn.
+    continues: bool = False
+
+
+@dataclass
+class Cue:
+    id: str
+    kind: str                         # "sfx" | "music" | "silence"
+    text: str
+    seconds: float | None = None      # a silence's length; the written length of a sound if the script gave one
+
+
+@dataclass
+class Scene:
+    id: str
+    title: str
+    items: list[Line | Cue] = field(default_factory=list)
+
+
+@dataclass
+class Script:
+    title: str
+    characters: dict[str, Character]
+    scenes: list[Scene]
+    language: str = "fa"
+
+    def lines(self) -> list[Line]:
+        return [i for s in self.scenes for i in s.items if isinstance(i, Line)]
+
+    def cues(self) -> list[Cue]:
+        return [i for s in self.scenes for i in s.items if isinstance(i, Cue)]
+
+    def insert_cues(self, after_line: str | None, cues: list[Cue]) -> None:
+        """Puts cues right after a line (or at the very beginning when `after_line` is None), in the order given."""
+        for scene in self.scenes:
+            if after_line is None:
+                scene.items[0:0] = cues
+                return
+            for index, item in enumerate(scene.items):
+                if isinstance(item, Line) and item.id == after_line:
+                    scene.items[index + 1:index + 1] = cues
+                    return
+        raise KeyError(after_line)
+
+    def line(self, line_id: str) -> Line:
+        for line in self.lines():
+            if line.id == line_id:
+                return line
+        raise KeyError(line_id)
+
+
+@dataclass
+class Interaction:
+    """How `line_id` comes in after the line before it, and why."""
+
+    line_id: str
+    type: InteractionType
+    reason: str
+    # The word of the line before it at which the second voice reacts (its index, negative from the end), or the words after which it comes in.
+    trigger_word: int | None = None
+    trigger_text: str | None = None
+    # Seconds that replace the traits' result (a repair after a quality check); None = the traits decide.
+    amount_s: float | None = None
+    # dB the line before it is turned down while this one speaks (a repair after a quality check); None = the kind's setting.
+    duck_db: float | None = None
+
+
+@dataclass
+class SoundSpec:
+    cue_id: str
+    prompt: str                       # what the sound is, in English (the sound model's language)
+    seconds: float
+    role: str = "event"               # "event" plays once where the cue stands, "bed" runs under the story
+    until: str = "scene_end"          # a bed ends at "scene_end", "script_end" or the id of a cue
+    gain_db: float = -12.0
+    duck_db: float = 0.0              # a bed turned down by this much while someone speaks (0 = not at all)
+
+
+@dataclass
+class DramaPlan:
+    interactions: dict[str, Interaction] = field(default_factory=dict)
+    sounds: dict[str, SoundSpec] = field(default_factory=dict)
+    profiles: dict[str, dict[str, float]] = field(default_factory=dict)
+    positions: dict[str, dict[str, float]] = field(default_factory=dict)
+
+
+def _plain(word: str) -> str:
+    """A word without its punctuation (the zero-width joiner of Persian stays)."""
+    return "".join(c for c in word if c.isalnum() or c == "\u200c")
+
+
+@dataclass
+class WordTime:
+    text: str
+    start: float
+    end: float
+
+
+@dataclass
+class Take:
+    """One voiced line: the audio (mp3) and where each word is in it."""
+
+    line_id: str
+    path: str
+    words: list[WordTime]
+    duration: float
+    voice_id: str
+    attempt: int = 0
+
+    @property
+    def speech_start(self) -> float:
+        return self.words[0].start if self.words else 0.0
+
+    @property
+    def speech_end(self) -> float:
+        return self.words[-1].end if self.words else self.duration
+
+    def word_index(self, trigger_word: int | None, trigger_text: str | None) -> int | None:
+        """The word a trigger names: its index, or the last word of the (last) place where `trigger_text` stands."""
+        count = len(self.words)
+        if trigger_text:
+            wanted = [_plain(w) for w in trigger_text.split() if _plain(w)]
+            tokens = [_plain(w.text) for w in self.words]
+            for start in range(count - len(wanted), -1, -1):
+                if tokens[start:start + len(wanted)] == wanted:
+                    return start + len(wanted) - 1
+            return None
+        if trigger_word is None:
+            return None
+        index = trigger_word if trigger_word >= 0 else count + trigger_word
+        return index if 0 <= index < count else None
+
+
+@dataclass
+class Finding:
+    """A fault the checks found. `action` says how it is repaired: only the one line or interaction named is touched."""
+
+    kind: str
+    line_id: str | None
+    message: str
+    action: str = "none"              # "retake" (voice the line again) | "adjust" (place the interaction again) | "none" (for the writer)
+    detail: dict = field(default_factory=dict)

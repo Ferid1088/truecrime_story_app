@@ -818,6 +818,20 @@
       "output": "json",
       "description": "Listening-quality review of the English film version by a virtual Agatha Christie inspector.",
       "used_by": "app/language_pipeline/stages.py"
+    },
+    "drama_writer": {
+      "role": "drama_writer",
+      "prompt": "audiodrama/drama_writer",
+      "output": "text",
+      "description": "Writes the screenplay of an audio drama from the told story.",
+      "used_by": "app/audiodrama/agents.py"
+    },
+    "interaction_director": {
+      "role": "interaction_director",
+      "prompt": "audiodrama/interaction_director",
+      "output": "json",
+      "description": "Decides who speaks over whom and why, each character's conversation traits and every sound of a screenplay.",
+      "used_by": "app/audiodrama/agents.py"
     }
   }
 }

@@ -1,0 +1,122 @@
+"""The engineering checks after the mix. Every finding names the one line or interaction that is faulty, and how it is repaired:
+`retake` (voice that line again), `adjust` (place that interaction again with other numbers), `none` (nothing the machine can change)."""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from app.audiodrama.mixer import Mixer, MixReport
+from app.audiodrama.models import DramaPlan, Finding, Script, Take
+from app.audiodrama.settings import AudioDramaConfig
+from app.audiodrama.timeline import Timeline
+from app.audiodrama.vocab import InteractionType
+from app.core.ai_config import ai_config
+
+
+class QualityChecker:
+    def __init__(self, mixer: Mixer, cfg: AudioDramaConfig | None = None):
+        self.cfg = cfg or ai_config.audiodrama_settings()
+        self.mixer = mixer
+
+    def check(self, script: Script, plan: DramaPlan, takes: dict[str, Take], timeline: Timeline, report: MixReport) -> list[Finding]:
+        found: list[Finding] = []
+        found += self.takes(script, takes)
+        found += self._overlaps(timeline, plan)
+        found += self._silences(script, timeline)
+        found += self._patterns(script, plan)
+        found += self._clipping(report)
+        return found
+
+    # -- the voices ----------------------------------------------------------------------------
+    def takes(self, script: Script, takes: dict[str, Take]) -> list[Finding]:
+        """The checks of the dry voices alone (before any mixing): lost words and a pace that is wrong."""
+        cfg = self.cfg.checks
+        found = []
+        for line in script.lines():
+            take = takes[line.id]
+            expected = len(line.text.split())
+            if len(take.words) < cfg.min_word_share * expected:
+                found.append(Finding("lost_words", line.id, f"the voice's alignment found {len(take.words)} of {expected} words", "retake"))
+                continue
+            pace = (take.speech_end - take.speech_start) / max(1, len(take.words))
+            if not cfg.min_seconds_per_word <= pace <= cfg.max_seconds_per_word:
+                found.append(Finding("pace", line.id, f"{pace:.2f} s per word is outside {cfg.min_seconds_per_word}..{cfg.max_seconds_per_word}", "retake"))
+        return found
+
+    # -- overlaps --------------------------------------------------------------------------------
+    def _level(self, timeline: Timeline, line_id: str, start: float, end: float) -> float:
+        """The loudness (dB RMS) of one voice, as it is mixed (ducking included), between two clock times."""
+        clip = timeline.voice(line_id)
+        signal = self.mixer.signal(clip)
+        a, b = max(0, int((start - clip.at) * self.mixer.rate)), min(len(signal), int((end - clip.at) * self.mixer.rate))
+        piece = signal[a:b]
+        if len(piece) == 0:
+            return -120.0
+        rms = float(np.sqrt(np.mean(piece.astype(np.float64) ** 2)))
+        return 20 * math.log10(max(rms, 1e-6))
+
+    def _overlaps(self, timeline: Timeline, plan: DramaPlan) -> list[Finding]:
+        cfg = self.cfg.checks
+        found = []
+        for placement in timeline.placements:
+            if placement.mode != "overlap":
+                continue
+            window = (placement.speech_at, min(placement.holder_end, placement.entering_end))
+            achieved = max(0.0, window[1] - window[0])
+            if abs(achieved - placement.planned_s) > cfg.max_planned_deviation_s:
+                found.append(Finding("overlap_deviation", placement.line_id,
+                                     f"{placement.type.value}: {achieved:.2f} s of overlap, {placement.planned_s:.2f} s planned",
+                                     "adjust", {"amount_s": max(0.0, min(placement.planned_s, achieved))}))
+                continue
+            if achieved <= 0:
+                continue
+            holder = self._level(timeline, placement.holder_id, *window)
+            entering = self._level(timeline, placement.line_id, *window)
+            interaction = plan.interactions.get(placement.line_id)
+            timing = self.cfg.timings[placement.type.value]
+            wants_priority = (timing.duck_holder_db > 0) or (interaction is not None and interaction.duck_db)
+            if min(holder, entering) - max(holder, entering) < cfg.buried_below_db:
+                found.append(Finding("buried", placement.line_id, f"one voice is {max(holder, entering) - min(holder, entering):.0f} dB under the other in the overlap",
+                                     "adjust", {"amount_s": min(placement.planned_s, cfg.max_clear_overlap_s)}))
+            elif wants_priority and entering - holder < cfg.min_priority_db:
+                found.append(Finding("priority", placement.line_id, f"the voice that comes in is only {entering - holder:.1f} dB over the one it interrupts",
+                                     "adjust", {"duck_db": (timing.duck_holder_db or 0) + (cfg.min_priority_db - (entering - holder))}))
+            elif achieved > cfg.max_clear_overlap_s and abs(entering - holder) < cfg.min_priority_db:
+                found.append(Finding("unclear_overlap", placement.line_id, f"{achieved:.1f} s of two voices at the same level is hard to follow",
+                                     "adjust", {"amount_s": cfg.max_clear_overlap_s}))
+        return found
+
+    # -- pauses ---------------------------------------------------------------------------------
+    def _silences(self, script: Script, timeline: Timeline) -> list[Finding]:
+        cfg = self.cfg.checks
+        spans = sorted((c.at, c.end, c.ref) for c in timeline.voices())
+        planned = timeline.silences + timeline.events
+        found = []
+        for (_, end, _), (start, _, line_id) in zip(spans, spans[1:], strict=False):
+            if start - end <= cfg.max_unplanned_gap_s:
+                continue
+            if any(a < start and b > end for a, b in planned) or any(end - 0.01 <= a <= start for a, _ in planned):
+                continue
+            found.append(Finding("long_silence", line_id, f"{start - end:.1f} s of nothing before this line that no pause asked for", "adjust",
+                                 {"amount_s": cfg.max_unplanned_gap_s / 2}))
+        return found
+
+    # -- patterns ---------------------------------------------------------------------------------
+    def _patterns(self, script: Script, plan: DramaPlan) -> list[Finding]:
+        cfg = self.cfg.checks
+        lines = [line.id for line in script.lines()][1:]
+        kinds = [plan.interactions[i].type if i in plan.interactions else InteractionType.NORMAL_TURN for i in lines]
+        found, run = [], 0
+        for index, kind in enumerate(kinds):
+            run = run + 1 if index and kind == kinds[index - 1] and kind is not InteractionType.NORMAL_TURN else 1
+            if run > cfg.max_same_type_run:
+                found.append(Finding("repetitive", lines[index], f"{kind.value} {run} times in a row sounds mechanical", "none"))
+        return found
+
+    def _clipping(self, report: MixReport) -> list[Finding]:
+        cfg = self.cfg.checks
+        if report.limited_share > cfg.max_limited_share:
+            return [Finding("clipping", None, f"the limiter worked on {report.limited_share:.2%} of the drama (peak {report.peak_before_limit:.2f})", "none")]
+        return []

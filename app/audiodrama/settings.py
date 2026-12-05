@@ -1,0 +1,137 @@
+"""The settings of the audio drama (config/parameters/audiodrama.json). Every number of the timing, the mix and the checks lives there."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from app.audiodrama.vocab import TRAITS, InteractionType
+
+
+class Timing(BaseModel):
+    """When the second voice comes in. `gap`: seconds of silence after the first voice; `overlap`: seconds both voices are heard together.
+    The point inside the range follows the traits of the two characters (`entering` of the one who comes in, `holding` of the one who is talking);
+    a trait with a leading "!" counts the other way round (1 minus the number)."""
+
+    mode: Literal["gap", "overlap"]
+    min_s: float = Field(ge=0)
+    max_s: float = Field(ge=0)
+    entering: list[str]
+    holding: list[str] = []
+    # The overlap is counted back from the end of the first voice ("end") or from the end of the trigger word ("trigger").
+    anchor: Literal["end", "trigger"] = "end"
+    # How much the first voice is turned down while the second one speaks (dB, 0 = not at all): arguments and shared laughter keep both loud.
+    duck_holder_db: float = Field(default=0.0, ge=0)
+    # The line that is interrupted must be told as an unfinished sentence (it ends with a dash in the script).
+    holder_unfinished: bool = False
+
+    @model_validator(mode="after")
+    def _check(self):
+        if self.max_s < self.min_s:
+            raise ValueError("timing: max_s is smaller than min_s")
+        unknown = {t.lstrip("!") for t in self.entering + self.holding} - set(TRAITS)
+        if unknown:
+            raise ValueError(f"timing names unknown traits {sorted(unknown)}")
+        return self
+
+
+class StagePosition(BaseModel):
+    pan: float = Field(ge=-1, le=1)         # -1 left, 0 centre, 1 right
+    distance: float = Field(default=0.0, ge=0, le=1)
+
+
+class MixSettings(BaseModel):
+    sample_rate: int = Field(default=44100, ge=8000)
+    mp3_kbps: int = Field(default=192, ge=64)
+    # The silence around a take is cut at the first and last word; this much stays (seconds).
+    lead_pad_s: float = Field(default=0.03, ge=0)
+    tail_pad_s: float = Field(default=0.12, ge=0)
+    # A voice cut by hand (the fallback) fades out over this long, so there is no click.
+    cut_fade_s: float = Field(default=0.06, gt=0)
+    # Beds and sounds fade in and out over this long; a bed that is repeated crossfades over `loop_crossfade_s`.
+    bed_fade_s: float = Field(default=2.0, ge=0)
+    loop_crossfade_s: float = Field(default=0.5, ge=0)
+    # Ducking of music and beds under speech: gain in dB while someone speaks, and the ramps.
+    duck_ramp_s: float = Field(default=0.25, gt=0)
+    # A sound effect blocks the story at most this long: its tail may ring under the next voice.
+    event_block_max_s: float = Field(default=2.5, ge=0)
+    # Seconds between two lines of the same speaker (a continued speech) when the script gives no pause.
+    continue_gap_s: float = Field(default=0.15, ge=0)
+    # Distance: gain drop (dB at distance 1), the moving-average window (ms at distance 1; a duller voice) and the share of room reverb.
+    distance_gain_db: float = Field(default=9.0, ge=0)
+    distance_dull_ms: float = Field(default=0.6, ge=0)
+    reverb_max_wet: float = Field(default=0.25, ge=0, le=1)
+    reverb_seconds: float = Field(default=0.35, gt=0)
+    limiter_ceiling: float = Field(default=0.95, gt=0, le=1)
+    export_stems: bool = False
+
+
+class Checks(BaseModel):
+    """The engineering checks after the mix (qa.py)."""
+
+    max_planned_deviation_s: float = Field(default=0.12, ge=0)       # an overlap or gap this far from the plan is a finding
+    max_unplanned_gap_s: float = Field(default=2.5, gt=0)           # speech gaps longer than this that no pause cue asked for
+    min_priority_db: float = Field(default=3.0, ge=0)               # the voice that comes in must be this much louder in an interruption
+    buried_below_db: float = Field(default=-18.0, le=0)             # a voice this far under the other in an overlap is not understood
+    max_clear_overlap_s: float = Field(default=1.2, gt=0)           # overlaps longer than this need a clear level difference
+    clip_peak: float = Field(default=1.0, gt=0)
+    max_limited_share: float = Field(default=0.001, ge=0, le=1)
+    max_same_type_run: int = Field(default=2, ge=1)                  # the same kind of interaction this many times in a row sounds mechanical
+    max_interaction_share: float = Field(default=0.6, gt=0, le=1)    # at most this share of the turns may be anything but a normal turn
+    min_seconds_per_word: float = Field(default=0.12, gt=0)         # a take faster than this lost words
+    max_seconds_per_word: float = Field(default=1.2, gt=0)          # a take slower than this stumbles or drags
+    min_word_share: float = Field(default=0.8, gt=0, le=1)          # the share of the line's words the voice's alignment must find
+    max_fix_rounds: int = Field(default=2, ge=0, le=5)
+
+
+class AudioDramaConfig(BaseModel):
+    model_id: str = "eleven_v4"
+    voice_settings: dict[str, float] = {"stability": 0.45, "similarity_boost": 0.8}
+    seed: int = 0
+    work_dir: str = "data/audiodrama"
+    default_intensity: float = Field(default=0.5, ge=0, le=1)
+    # How much the line's emotional intensity moves the point in the timing range (0 = not at all).
+    intensity_weight: float = Field(default=0.3, ge=0, le=1)
+    # How much of the holder's traits counts against the entering character's.
+    holder_weight: float = Field(default=0.3, ge=0, le=1)
+    # The offset of the point inside the range that no trait explains, as a share of the range, from a seeded hash of the line.
+    jitter_share: float = Field(default=0.1, ge=0, le=1)
+    default_profile: dict[str, float] = {}
+    narrator_names: list[str] = []
+    # The narrator's voice in a drama (owner decision of 2026-12-06: Bill); None = the app's voice of the language. A drama may name its own.
+    narrator_voice_id: str | None = None
+    # The known voices by name, for scripts that name a voice only ("Erzaehler (Bill):"); the ElevenLabs key cannot list voices.
+    voices: dict[str, str] = {}
+    # A line that starts with one of these ends the script ("پایانِ بخش اول").
+    end_markers: list[str] = []
+    # Spoken numbers of a pause cue ("دو ثانیه"): word -> seconds; "half" words add 0.5.
+    silence_words: dict[str, float] = {}
+    silence_half_words: list[str] = ["نیم"]
+    positions: list[StagePosition] = [StagePosition(pan=0.0)]
+    timings: dict[str, Timing]
+    mix: MixSettings = Field(default_factory=MixSettings)
+    checks: Checks = Field(default_factory=Checks)
+    prompt_influence: float = Field(default=0.5, ge=0, le=1)
+    director_retries: int = Field(default=1, ge=0, le=3)
+
+    @field_validator("default_profile")
+    @classmethod
+    def _profile(cls, value):
+        unknown = set(value) - set(TRAITS)
+        if unknown or any(not 0 <= v <= 1 for v in value.values()):
+            raise ValueError(f"default_profile: unknown traits {sorted(unknown)} or numbers outside 0..1")
+        return value
+
+    @model_validator(mode="after")
+    def _all_types(self):
+        missing = {t.value for t in InteractionType} - set(self.timings)
+        extra = set(self.timings) - {t.value for t in InteractionType}
+        if missing or extra:
+            raise ValueError(f"audiodrama.timings: missing {sorted(missing)}, unknown {sorted(extra)}")
+        return self
+
+    def profile_of(self, overrides: dict[str, float] | None = None) -> dict[str, float]:
+        base = {t: self.default_profile.get(t, 0.5) for t in TRAITS}
+        base.update({k: min(1.0, max(0.0, float(v))) for k, v in (overrides or {}).items() if k in base})
+        return base

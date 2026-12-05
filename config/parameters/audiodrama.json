@@ -1,0 +1,353 @@
+{
+  "audiodrama": {
+    "model_id": "eleven_v4",
+    "voice_settings": {
+      "stability": 0.45,
+      "similarity_boost": 0.8
+    },
+    "seed": 7,
+    "work_dir": "data/audiodrama",
+    "default_intensity": 0.5,
+    "intensity_weight": 0.3,
+    "holder_weight": 0.3,
+    "jitter_share": 0.1,
+    "default_profile": {
+      "interruption_tendency": 0.5,
+      "conversational_dominance": 0.5,
+      "turn_taking_style": 0.5,
+      "response_latency": 0.5,
+      "listening_behavior": 0.5,
+      "backchannel_frequency": 0.5,
+      "overlap_tolerance": 0.5,
+      "silence_tolerance": 0.5,
+      "impulsiveness": 0.5,
+      "conflict_response": 0.5,
+      "hesitation_behavior": 0.5,
+      "sentence_completion_tendency": 0.5,
+      "self_repair_behavior": 0.5,
+      "conversational_assertiveness": 0.5
+    },
+    "narrator_names": [
+      "راوی",
+      "narrator",
+      "erzähler",
+      "erzaehler"
+    ],
+    "narrator_voice_id": "pqHfZKP75CvOlQylNhV4",
+    "voices": {
+      "Bill": "pqHfZKP75CvOlQylNhV4",
+      "George": "JBFqnCBsd6RMkjVDRZzb",
+      "Rachel": "21m00Tcm4TlvDq8ikWAM",
+      "Charlie": "IKne3meq5aSn9XLyUdCD",
+      "Charlotte": "XB0fDUnXU5powFXDhCwa",
+      "Clyde": "2EiwWnXFnvU5JabPnv8n",
+      "Mohsen": "rexsZJO2OhnY5Ihuqj89",
+      "Connery": "4D8rX5FMrycxXbF6iW0I"
+    },
+    "end_markers": [
+      "پایان",
+      "end of",
+      "ende"
+    ],
+    "silence_words": {
+      "یک": 1,
+      "دو": 2,
+      "سه": 3,
+      "چهار": 4,
+      "پنج": 5,
+      "شش": 6,
+      "هفت": 7,
+      "هشت": 8,
+      "نه": 9,
+      "ده": 10
+    },
+    "silence_half_words": [
+      "نیم"
+    ],
+    "positions": [
+      {
+        "pan": -0.35,
+        "distance": 0.1
+      },
+      {
+        "pan": 0.35,
+        "distance": 0.1
+      },
+      {
+        "pan": -0.2,
+        "distance": 0.25
+      },
+      {
+        "pan": 0.2,
+        "distance": 0.25
+      },
+      {
+        "pan": 0.45,
+        "distance": 0.4
+      },
+      {
+        "pan": -0.45,
+        "distance": 0.4
+      }
+    ],
+    "timings": {
+      "normal_turn": {
+        "mode": "gap",
+        "min_s": 0.1,
+        "max_s": 0.5,
+        "entering": [
+          "response_latency"
+        ],
+        "holding": [
+          "!turn_taking_style"
+        ],
+        "anchor": "end",
+        "duck_holder_db": 0.0,
+        "holder_unfinished": false
+      },
+      "hard_interruption": {
+        "mode": "overlap",
+        "min_s": 0.2,
+        "max_s": 0.6,
+        "entering": [
+          "interruption_tendency",
+          "impulsiveness",
+          "conversational_assertiveness"
+        ],
+        "holding": [
+          "conversational_dominance"
+        ],
+        "anchor": "end",
+        "duck_holder_db": 6.0,
+        "holder_unfinished": true
+      },
+      "soft_interruption": {
+        "mode": "overlap",
+        "min_s": 0.1,
+        "max_s": 0.35,
+        "entering": [
+          "interruption_tendency",
+          "!overlap_tolerance"
+        ],
+        "holding": [],
+        "anchor": "end",
+        "duck_holder_db": 4.0,
+        "holder_unfinished": true
+      },
+      "cooperative_overlap": {
+        "mode": "overlap",
+        "min_s": 0.1,
+        "max_s": 0.4,
+        "entering": [
+          "listening_behavior",
+          "overlap_tolerance"
+        ],
+        "holding": [
+          "overlap_tolerance"
+        ],
+        "anchor": "end",
+        "duck_holder_db": 0.0,
+        "holder_unfinished": false
+      },
+      "competitive_overlap": {
+        "mode": "overlap",
+        "min_s": 0.3,
+        "max_s": 1.2,
+        "entering": [
+          "conflict_response",
+          "conversational_assertiveness",
+          "impulsiveness"
+        ],
+        "holding": [
+          "conversational_dominance"
+        ],
+        "anchor": "end",
+        "duck_holder_db": 0.0,
+        "holder_unfinished": false
+      },
+      "backchannel": {
+        "mode": "overlap",
+        "min_s": 0.1,
+        "max_s": 0.4,
+        "entering": [
+          "backchannel_frequency",
+          "listening_behavior"
+        ],
+        "holding": [],
+        "anchor": "trigger",
+        "duck_holder_db": 0.0,
+        "holder_unfinished": false
+      },
+      "sentence_completion": {
+        "mode": "overlap",
+        "min_s": 0.0,
+        "max_s": 0.25,
+        "entering": [
+          "sentence_completion_tendency",
+          "impulsiveness"
+        ],
+        "holding": [],
+        "anchor": "end",
+        "duck_holder_db": 3.0,
+        "holder_unfinished": true
+      },
+      "failed_interruption": {
+        "mode": "overlap",
+        "min_s": 0.15,
+        "max_s": 0.5,
+        "entering": [
+          "interruption_tendency",
+          "!conversational_assertiveness"
+        ],
+        "holding": [
+          "conversational_dominance"
+        ],
+        "anchor": "end",
+        "duck_holder_db": 0.0,
+        "holder_unfinished": false
+      },
+      "floor_reclaiming": {
+        "mode": "overlap",
+        "min_s": 0.2,
+        "max_s": 0.6,
+        "entering": [
+          "conversational_dominance",
+          "conversational_assertiveness"
+        ],
+        "holding": [
+          "interruption_tendency"
+        ],
+        "anchor": "end",
+        "duck_holder_db": 5.0,
+        "holder_unfinished": false
+      },
+      "immediate_reaction": {
+        "mode": "gap",
+        "min_s": 0.0,
+        "max_s": 0.15,
+        "entering": [
+          "impulsiveness",
+          "!response_latency"
+        ],
+        "holding": [],
+        "anchor": "end",
+        "duck_holder_db": 0.0,
+        "holder_unfinished": false
+      },
+      "delayed_reaction": {
+        "mode": "gap",
+        "min_s": 0.5,
+        "max_s": 2.0,
+        "entering": [
+          "response_latency",
+          "hesitation_behavior"
+        ],
+        "holding": [],
+        "anchor": "end",
+        "duck_holder_db": 0.0,
+        "holder_unfinished": false
+      },
+      "nonverbal_reaction": {
+        "mode": "gap",
+        "min_s": 0.1,
+        "max_s": 0.4,
+        "entering": [
+          "listening_behavior",
+          "!response_latency"
+        ],
+        "holding": [],
+        "anchor": "end",
+        "duck_holder_db": 0.0,
+        "holder_unfinished": false
+      },
+      "shared_laughter": {
+        "mode": "overlap",
+        "min_s": 0.3,
+        "max_s": 1.0,
+        "entering": [
+          "overlap_tolerance",
+          "listening_behavior"
+        ],
+        "holding": [
+          "overlap_tolerance"
+        ],
+        "anchor": "end",
+        "duck_holder_db": 0.0,
+        "holder_unfinished": false
+      },
+      "self_repair": {
+        "mode": "gap",
+        "min_s": 0.05,
+        "max_s": 0.3,
+        "entering": [
+          "self_repair_behavior"
+        ],
+        "holding": [],
+        "anchor": "end",
+        "duck_holder_db": 0.0,
+        "holder_unfinished": false
+      },
+      "abandoned_utterance": {
+        "mode": "gap",
+        "min_s": 0.3,
+        "max_s": 1.0,
+        "entering": [
+          "hesitation_behavior",
+          "silence_tolerance"
+        ],
+        "holding": [],
+        "anchor": "end",
+        "duck_holder_db": 0.0,
+        "holder_unfinished": false
+      },
+      "meaningful_silence": {
+        "mode": "gap",
+        "min_s": 1.0,
+        "max_s": 4.0,
+        "entering": [
+          "silence_tolerance",
+          "hesitation_behavior"
+        ],
+        "holding": [],
+        "anchor": "end",
+        "duck_holder_db": 0.0,
+        "holder_unfinished": false
+      }
+    },
+    "mix": {
+      "sample_rate": 44100,
+      "mp3_kbps": 192,
+      "lead_pad_s": 0.03,
+      "tail_pad_s": 0.12,
+      "cut_fade_s": 0.06,
+      "bed_fade_s": 2.0,
+      "loop_crossfade_s": 0.5,
+      "duck_ramp_s": 0.25,
+      "event_block_max_s": 2.5,
+      "continue_gap_s": 0.15,
+      "distance_gain_db": 9.0,
+      "distance_dull_ms": 0.6,
+      "reverb_max_wet": 0.25,
+      "reverb_seconds": 0.35,
+      "limiter_ceiling": 0.95,
+      "export_stems": false
+    },
+    "checks": {
+      "max_planned_deviation_s": 0.12,
+      "max_unplanned_gap_s": 2.5,
+      "min_priority_db": 3.0,
+      "buried_below_db": -18.0,
+      "max_clear_overlap_s": 1.2,
+      "clip_peak": 1.0,
+      "max_limited_share": 0.001,
+      "max_same_type_run": 2,
+      "max_interaction_share": 0.6,
+      "min_seconds_per_word": 0.12,
+      "max_seconds_per_word": 1.2,
+      "min_word_share": 0.8,
+      "max_fix_rounds": 2
+    },
+    "prompt_influence": 0.5,
+    "director_retries": 1
+  }
+}

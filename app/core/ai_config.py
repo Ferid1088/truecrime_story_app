@@ -17,6 +17,8 @@ from urllib.parse import urlparse
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.audiodrama.settings import AudioDramaConfig
+
 # Provider secrets are referenced by env-var NAME in the config below
 # (secret_env). Loading .env here — once, alongside the module that
 # defines those names — guarantees os.environ lookups resolve in any
@@ -80,6 +82,9 @@ REQUIRED_ROLES = {
     "spoken_style_critic",
     "spoken_addition_inspector",
     "spoken_grammar_fixer",
+    # The audio drama: the screenplay writer and the director of who speaks over whom, and which sounds belong where.
+    "drama_writer",
+    "interaction_director",
     # Voice performance: ElevenLabs v4 audio tags, emphasis and the
     # narrator's tension arc (neutral -> dark -> slow and plain climaxes, never whispered).
     "voice_performance_director",
@@ -5031,6 +5036,7 @@ class AIConfig(BaseModel):
     description: DescriptionConfig | None = None
     short_clips: ShortClipsConfig | None = None
     outro: OutroConfig | None = None
+    audiodrama: AudioDramaConfig | None = None
     monitoring: MonitoringConfig | None = None
     main_visual_planner: MainVisualPlannerConfig | None = None
     fill_ways: FillWaysConfig = Field(default_factory=FillWaysConfig)
@@ -5256,6 +5262,12 @@ class AIConfig(BaseModel):
         if self.main_visual_planner is None:
             raise RuntimeError("config/parameters/main_visual_planner.json is missing")
         return self.main_visual_planner
+
+    def audiodrama_settings(self) -> AudioDramaConfig:
+        """The audio drama (config/parameters/audiodrama.json)."""
+        if self.audiodrama is None:
+            raise RuntimeError("config/parameters/audiodrama.json is missing")
+        return self.audiodrama
 
     def outro_settings(self) -> OutroConfig:
         """The film's ending (config/parameters/outro.json)."""
