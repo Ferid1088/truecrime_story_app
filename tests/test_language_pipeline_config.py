@@ -11,19 +11,19 @@ STAGE_ROLES = ("language_rewrite_writer", "language_inspector", "language_final_
 
 
 def test_the_four_roles_are_routed_as_decided():
-    assert ai_config.alias_for("language_draft_writer") == "writer"          # Gemini Flash (owner decision 2026-10-18)
+    assert ai_config.alias_for("language_draft_writer") == "sol"          # Sol (owner decision 2026-12-06; Flash before)
     for role in STAGE_ROLES:
         assert ai_config.alias_for(role) == "sol"
-    assert ai_config.model_for("language_draft_writer") == "gemini-3.8-flash"
+    assert ai_config.model_for("language_draft_writer") == "gpt-6.1-sol"
     assert ai_config.model_for("language_rewrite_writer") == "gpt-6.1-sol"
 
 
 def test_every_stage_role_has_its_own_reasoning_effort_default_high():
     for role in STAGE_ROLES:
         assert ai_config.generation_for(role).reasoning_effort == "high", role
-    # the draft's effort setting is kept as it was; Gemini Flash has no effort setting, so none is sent
+    # the draft's effort setting is kept as it was; Sol takes an effort setting, so it is sent
     assert ai_config.generation_for("language_draft_writer").reasoning_effort == "low"
-    assert ai_config.capabilities_of(ai_config.model_for("language_draft_writer")).reasoning_effort is False
+    assert ai_config.capabilities_of(ai_config.model_for("language_draft_writer")).reasoning_effort is True
 
 
 def test_sol_declares_reasoning_and_prompt_caching_from_the_live_probe():
@@ -102,13 +102,13 @@ def test_the_glossary_agent_is_a_cheap_validator_role_with_its_own_prompt():
 def test_the_persian_and_arabic_writers_run_on_luna_and_every_other_language_agent_keeps_sol():
     """Owner decision 2026-10-18: gpt-5.6-luna writes the Persian and Arabic texts (rewrite, final, length
     correction); the inspectors, the meaning check, the audit and the English and German writers stay on sol."""
-    sonnet_free = {"language.draft": "gemini-3.8-flash"}
+    sonnet_free = {"language.draft": "gpt-6.1-sol"}
     luna = ["language.length_correction.fa_ar", *(f"language.{stage}.{lg}" for stage in ("rewrite", "final")
                                                   for lg in ("fa", "ar"))]
-    sol = ["english.evidence_audit", "english.audit_fix", "language.fidelity", "language.length_correction",
+    sol = ["language.length_correction",
            *(f"language.inspect.{lg}" for lg in ("en", "fa", "de", "ar")),
            *(f"language.{stage}.{lg}" for stage in ("rewrite", "final") for lg in ("en", "de"))]
-    expected = {**sonnet_free, **dict.fromkeys(sol, "gpt-6.1-sol"), **dict.fromkeys(luna, "gpt-5.6-luna")}
+    expected = {**sonnet_free, "english.evidence_audit": "claude-sonnet-5-5", "english.audit_fix": "claude-sonnet-5-5", "language.fidelity": "claude-sonnet-5-5", **dict.fromkeys(sol, "gpt-6.1-sol"), **dict.fromkeys(luna, "gpt-5.6-luna")}
     for name, model in expected.items():
         assert ai_config.model_for(ai_config.agents[name].role) == model, name
     assert [n for n, d in ai_config.agents.items() if d.role == "language_draft_writer"] == ["language.draft", "language.draft.christie"]

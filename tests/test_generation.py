@@ -107,7 +107,7 @@ EXPECTED_ROUTING = {
     "grounding_validator": "cheap",
     "consistency_checker": "cheap",
     "story_director": "premium",
-    "language_draft_writer": "writer",
+    "language_draft_writer": "sol",
     "language_rewrite_writer": "sol",
     "language_inspector": "sol",
     "language_final_writer": "sol",
@@ -131,8 +131,8 @@ def test_model_aliases_resolve():
 
 def test_fallback_chain_from_config():
     models = ai_config.generation_provider().models
-    assert ai_config.fallback_models_for("fact_extractor") == [models["writer"]]
-    assert ai_config.fallback_models_for("language_draft_writer") == [models["premium"]]   # Flash falls back to Sonnet
+    assert ai_config.fallback_models_for("fact_extractor") == []             # no silent switch to Flash
+    assert ai_config.fallback_models_for("language_draft_writer") == []   # the draft is written by Sol and a failure stays visible
     # Reviewers never fall back to the writer model (review_independence):
     # a rate-limited critic must not become the author grading itself.
     assert models["premium"] not in ai_config.fallback_models_for("grounding_validator")
@@ -186,9 +186,9 @@ def test_fallback_on_rate_limit_records_actual_model():
         return "text", model, {}
 
     with patch.object(provider, "_chat", side_effect=flaky):
-        res = asyncio.run(provider.generate_text("fact_extractor", "sys", "user"))
-    assert calls == [models["premium"], models["writer"]]
-    assert res.model == models["writer"]
+        res = asyncio.run(provider.generate_text("timeline_builder", "sys", "user"))
+    assert calls == [models["cheap"], models["premium"]]
+    assert res.model == models["premium"]
     assert res.fallback_used is True
 
 
@@ -793,3 +793,23 @@ def test_a_request_without_images_sends_the_user_message_as_it_is(monkeypatch):
 def test_the_story_director_has_room_for_a_whole_plan():
     """Case 444's plan (about 15,000 tokens) was cut off at the old 14,000 limit on both tries and the fallback model then returned nothing: the director's limit leaves room for a plan twice that size."""
     assert ai_config.generation_for("story_director").max_tokens >= 28000
+
+
+def test_no_writing_role_runs_on_or_falls_back_to_a_cheap_model():
+    from app.core.ai_config import AIConfig
+    from app.core.ai_config import load_raw_config
+
+    gp = ai_config.generation_provider()
+    assert gp.writing_roles and set(gp.writing_roles) <= set(gp.routing)
+    for role in gp.writing_roles:
+        assert gp.routing[role] not in gp.cheap_aliases, role
+        cheap_models = {gp.models[a] for a in gp.cheap_aliases}
+        assert not cheap_models & set(ai_config.fallback_models_for(role)), role
+    raw = load_raw_config()
+    raw["generation_providers"]["apimaster"]["routing"]["story_director"] = "writer"
+    with pytest.raises(Exception, match="cheap model"):
+        AIConfig.model_validate(raw)
+    raw = load_raw_config()
+    raw["generation_providers"]["apimaster"]["fallbacks"]["premium"] = ["writer"]
+    with pytest.raises(Exception, match="fall back to the cheap model"):
+        AIConfig.model_validate(raw)

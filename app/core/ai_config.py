@@ -449,6 +449,10 @@ class GenerationProviderSection(BaseModel):
     capabilities: dict[str, ModelCapabilities] = {}
     routing: dict[str, str]
     fallbacks: dict[str, list[str]] = {}
+    # Aliases of the cheap models, and the roles that write or plan what viewers read and hear: a writing role never runs on a cheap alias and never falls back to one
+    # (owner decision 2026-12-06: the app is not written by Flash, not even after a failure).
+    cheap_aliases: list[str] = []
+    writing_roles: list[str] = []
 
     @model_validator(mode="before")
     @classmethod
@@ -498,6 +502,19 @@ class GenerationProviderSection(BaseModel):
                     )
                 if target == alias:
                     raise ValueError(f"fallback for {alias!r} targets itself")
+        unknown_writing = set(self.writing_roles) - set(self.routing)
+        if unknown_writing:
+            raise ValueError(f"writing_roles names unknown roles: {sorted(unknown_writing)}")
+        unknown_cheap = set(self.cheap_aliases) - set(self.models)
+        if unknown_cheap:
+            raise ValueError(f"cheap_aliases names unknown aliases: {sorted(unknown_cheap)}")
+        for role in self.writing_roles:
+            alias = self.routing[role]
+            if alias in self.cheap_aliases:
+                raise ValueError(f"writing role {role!r} is routed to the cheap model {alias!r}")
+            cheap_fallbacks = [a for a in self.fallbacks.get(alias, []) if a in self.cheap_aliases]
+            if cheap_fallbacks:
+                raise ValueError(f"writing role {role!r} would fall back to the cheap model {cheap_fallbacks[0]!r}")
         known_model_ids = set(self.models.values())
         unknown_caps = set(self.capabilities) - known_model_ids
         if unknown_caps:
@@ -5406,16 +5423,6 @@ class AIConfig(BaseModel):
         there is deliberately no cross-provider fallback (Part 13/14)."""
         section = self._section_for_role(role)
         alias = self.alias_for(role)
-        # Host dialogue is optional for a film, but a provider content filter or
-        # transient quota error must not silently remove an entire language's
-        # host layer when a safe writer model is available.  Keep this narrow:
-        # adding a global sol/luna fallback would let protected review roles
-        # fall back to their own authors and violate reviewer independence.
-        if role in {"host_angle", "host_writer", "host_writer_fa_ar"}:
-            writer_model = section.models.get("writer")
-            primary_model = section.models.get(alias)
-            if writer_model and writer_model != primary_model:
-                return [writer_model]
         chain = section.fallbacks.get(alias) or []
         ri = self.review_independence
         if ri.enabled and role in ri.all_reviewers():

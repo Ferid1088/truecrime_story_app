@@ -338,9 +338,7 @@
       }
     ],
     "reviewer_fallbacks": {
-      "premium": [
-        "writer"
-      ],
+      "premium": [],
       "cheap": [],
       "writer": [
         "sol"

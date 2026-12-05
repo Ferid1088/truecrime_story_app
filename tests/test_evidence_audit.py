@@ -254,9 +254,8 @@ def test_the_agent_the_role_and_the_independent_group_are_configured_as_specifie
     agent = ai_config.agents["english.evidence_audit"]
     assert (agent.role, agent.prompt, agent.output) == (
         "english_evidence_auditor", "language_pipeline/audit/evidence_audit", "json")
-    assert ai_config.model_for("english_evidence_auditor") == "gpt-6.1-sol" or \
-        ai_config.alias_for("english_evidence_auditor") == "sol"
-    assert ai_config.alias_for("language_draft_writer") == "writer"        # Gemini Flash (2026-10-18)
+    assert ai_config.alias_for("english_evidence_auditor") == "premium"     # Sonnet judges the draft that Sol writes (owner decision 2026-12-06)
+    assert ai_config.alias_for("language_draft_writer") == "sol"
     assert ai_config.generation_for("english_evidence_auditor").reasoning_effort == "high"
     raw = load_raw_config()
     group = next(g for g in raw["review_independence"]["groups"] if g["name"] == "english_evidence_audit")

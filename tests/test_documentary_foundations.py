@@ -188,7 +188,7 @@ def test_reviewer_fallbacks_skip_author_models():
         assert models["premium"] not in chain, role
         assert ai_config.model_for(role) not in chain, role
     # Author-side roles keep their normal chain.
-    assert ai_config.fallback_models_for("story_director") == [models["writer"]]
+    assert ai_config.fallback_models_for("story_director") == []
 
 
 def test_reviewer_routed_to_writer_model_is_a_config_error():

@@ -260,7 +260,7 @@ def test_every_required_role_is_routed():
 def test_specific_role_ownership():
     gen = ai_config.generation_provider()
     assert ai_config.model_for("story_director") == gen.models["premium"]
-    assert ai_config.model_for("language_draft_writer") == gen.models["writer"]      # Gemini Flash (2026-10-18)
+    assert ai_config.model_for("language_draft_writer") == gen.models["sol"]      # owner decision 2026-12-06: not written by Flash
     assert ai_config.model_for("language_rewrite_writer") == gen.models["sol"]
     assert ai_config.model_for("fact_extractor") == gen.models["premium"]
     assert ai_config.model_for("evidence_verifier") == gen.models["cheap"]

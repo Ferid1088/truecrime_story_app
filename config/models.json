@@ -80,7 +80,7 @@
         "spoken_writer": "sol",
         "spoken_reviewer": "premium",
         "drama_writer": "sol",
-        "interaction_director": "writer",
+        "interaction_director": "premium",
         "audio_director": "writer",
         "overlay_localizer": "writer",
         "automation_feel_critic": "writer",
@@ -107,14 +107,14 @@
         "case_naming_agent": "sol",
         "cover_subject_picker": "sol",
         "thumbnail_critic": "writer",
-        "language_draft_writer": "writer",
+        "language_draft_writer": "sol",
         "language_rewrite_writer": "sol",
         "language_inspector": "sol",
         "language_safety_inspector": "premium",
         "language_final_writer": "sol",
         "language_rewrite_writer_fa_ar": "luna",
         "language_final_writer_fa_ar": "luna",
-        "english_evidence_auditor": "sol",
+        "english_evidence_auditor": "premium",
         "host_meaning_checker": "writer",
         "mvp_needs_planner": "writer",
         "mvp_crime_scene_finder": "writer",
@@ -153,10 +153,36 @@
           "sol",
           "premium"
         ],
-        "premium": [
-          "writer"
-        ]
-      }
+        "premium": []
+      },
+      "cheap_aliases": [
+        "cheap",
+        "writer",
+        "research_intelligence",
+        "audio_listener"
+      ],
+      "writing_roles": [
+        "story_director",
+        "narrative_director",
+        "spoken_writer",
+        "drama_writer",
+        "interaction_director",
+        "language_draft_writer",
+        "language_rewrite_writer",
+        "language_final_writer",
+        "language_rewrite_writer_fa_ar",
+        "language_final_writer_fa_ar",
+        "host_angle",
+        "host_writer",
+        "host_writer_fa_ar",
+        "chapter_writer",
+        "opening_native_writer",
+        "texts_theme_writer",
+        "texts_source_writer",
+        "publishing_metadata_writer",
+        "creative_pack",
+        "creative_polisher"
+      ]
     }
   },
   "generation": {
@@ -174,7 +200,8 @@
     },
     "story_director": {
       "temperature": 0.5,
-      "max_tokens": 28000
+      "max_tokens": 40000,
+      "reasoning_effort": "medium"
     },
     "grounding_validator": {
       "temperature": 0.0,

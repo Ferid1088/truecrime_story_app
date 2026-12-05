@@ -77,7 +77,7 @@ def test_groups_are_independent_of_each_other():
     # judges spoken text.
     # (the spoken critics are moved to the other model so that the spoken
     # group itself stays independent)
-    _routing(raw)["spoken_writer"] = _routing(raw)["grounding_validator"]
+    _routing(raw)["grounding_validator"] = _routing(raw)["spoken_writer"]
     _routing(raw)["spoken_reviewer"] = "premium"
     cfg = AIConfig.model_validate(raw)
     assert cfg.model_for("spoken_writer") == cfg.model_for("grounding_validator")
