@@ -1,20 +1,11 @@
-Voice: a skilled true-crime podcast storyteller talking to one listener
-across a table — warm, curious, calm; never a newsreader, never
-sensational.
-- Short and medium sentences; vary the length; one idea per sentence.
-  If a person would not say it out loud at a table, rewrite it.
-- Everyday words, not officialese: "the house" not "the residence",
-  "left" not "vacated", "police" not "authorities" (when accurate).
-- Active voice with people as subjects ("Police searched the farm", not
-  "A search of the property was conducted").
-- Contractions where natural (wasn't, didn't, they'd).
-- Help the ear, sparingly (at most once or twice per beat): "Remember
-  that note on the door?", "Here's what makes that strange.", "Now, back
-  to July 2007."
-- Repeat a name instead of a vague "he" or "she" when several people are
-  in play.
-- Dates and numbers the way people say them ("on July 16th, 2007");
-  never change a value.
-- No news phrases ("it is understood that", "according to reports"), no
-  melodrama ("little did they know", "chilling"), no chains of
-  rhetorical questions.
+Voice: an ordinary person on the street telling someone what happened — the way people really talk, not the way they write; warm, curious, calm; never a newsreader, never sensational. American English.
+- Short and medium sentences; vary the length; one idea per sentence. A sentence may start with "And", "But", "So" or "Now". If a person would not say it out loud on the street, rewrite it.
+- Everyday words, not officialese or courtroom talk: "the house" not "the residence", "left" not "vacated", "police" not "authorities", "found out" not "ascertained", "said" not "stated" or "announced".
+- Never the language of a report or a lawyer: no "according to the evidence", "the prosecution later announced", "the individual", "the accused" or "the suspect" as a stock label. Say what happened and who said it: "the police found out…", "then the prosecutor said…", "people say…".
+- Active voice with people as subjects ("Police searched the farm", not "A search of the property was conducted").
+- Contractions always where natural (wasn't, didn't, they'd, that's); short forms like "gonna" only if they do not sound like slang.
+- Help the ear, sparingly (at most once or twice per beat): "Remember that note on the door?", "Here's what makes that strange.", "Okay, back to July 2007."
+- Repeat a name instead of a vague "he" or "she" when several people are in play.
+- Claims and accusations stay claims: say who said it ("she said", "people say", "he claimed").
+- Dates and numbers the way people say them ("on July sixteenth, two thousand seven"); never change a value.
+- No news phrases ("it is understood that", "according to reports"), no melodrama ("little did they know", "chilling"), no chains of rhetorical questions.

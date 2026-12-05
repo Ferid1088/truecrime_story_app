@@ -36,47 +36,47 @@
     },
     "languages": {
       "en": {
-        "voice_id": "UF84IGrTBtegPkgbbrS2",
+        "voice_id": "rexsZJO2OhnY5Ihuqj89",
         "model_id": "eleven_v4",
         "language_code": "en"
       },
       "de": {
-        "voice_id": "02KhC7wycOLwuF6sc5Qu",
+        "voice_id": "rexsZJO2OhnY5Ihuqj89",
         "model_id": "eleven_v4",
         "language_code": "de"
       },
       "fa": {
-        "voice_id": "I3gMKh0nwZ8NQXKqUg6F",
+        "voice_id": "rexsZJO2OhnY5Ihuqj89",
         "model_id": "eleven_v4",
         "language_code": "fa"
       },
       "ar": {
-        "voice_id": "EFlRMcr2Nd9ah6iW85Z4",
+        "voice_id": "rexsZJO2OhnY5Ihuqj89",
         "model_id": "eleven_v4",
         "language_code": "ar"
       },
       "es": {
-        "voice_id": "YdM4xLoFzBS8MnZ4g6h8",
+        "voice_id": "rexsZJO2OhnY5Ihuqj89",
         "model_id": "eleven_v4",
         "language_code": "es"
       },
       "tr": {
-        "voice_id": "PghkGpDIcnh5M555fvw9",
+        "voice_id": "rexsZJO2OhnY5Ihuqj89",
         "model_id": "eleven_v4",
         "language_code": "tr"
       },
       "pt": {
-        "voice_id": "6ZTGklPa8U0kJDUEILeW",
+        "voice_id": "rexsZJO2OhnY5Ihuqj89",
         "model_id": "eleven_v4",
         "language_code": "pt"
       },
       "fr": {
-        "voice_id": "eZUebR2xvfa9ZVDUpL4j",
+        "voice_id": "rexsZJO2OhnY5Ihuqj89",
         "model_id": "eleven_v4",
         "language_code": "fr"
       },
       "it": {
-        "voice_id": "F2XgGFev6G3XPUewXB7g",
+        "voice_id": "rexsZJO2OhnY5Ihuqj89",
         "model_id": "eleven_v4",
         "language_code": "it"
       }

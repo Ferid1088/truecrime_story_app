@@ -37,8 +37,7 @@ def _res(role):
 
 
 def test_all_languages_use_v3_with_the_new_voices():
-    want = {"en": "UF84IGrTBtegPkgbbrS2", "de": "02KhC7wycOLwuF6sc5Qu",
-            "fa": "I3gMKh0nwZ8NQXKqUg6F", "ar": "EFlRMcr2Nd9ah6iW85Z4"}
+    want = dict.fromkeys(ai_config.multilingual.producible_languages, "rexsZJO2OhnY5Ihuqj89")          # owner decision 2026-12-05: Mohsen reads every language, from the next voicing on
     for lang, voice in want.items():
         cfg = ai_config.voice.for_language(lang)
         assert cfg.voice_id == voice and cfg.model_id == "eleven_v4"
