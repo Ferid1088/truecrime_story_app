@@ -458,7 +458,7 @@ def performance_for_version(db, version) -> dict:
             speech = {s["beat_id"]: s["paragraphs"] for s in speech_structure(version)}
         lang_cfg = ai_config.voice.languages.get(language)
         use_tags = bool(
-            row is not None and ai_config.voice_performance.enabled and lang_cfg
+            row is not None and ai_config.voice_performance.enabled and ai_config.voice_performance.audio_tags and lang_cfg
             and lang_cfg.model_id in ai_config.voice.elevenlabs.audio_tag_models)
         script = build_directed_performance(
             version_sections(version), language, blueprint, audio_plan,

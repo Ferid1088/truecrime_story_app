@@ -770,6 +770,7 @@
   },
   "voice_performance": {
     "enabled": true,
+    "audio_tags": false,
     "punctuation_languages": ["en", "de", "es", "it", "fr", "pt", "tr", "fa", "ar"],
     "punctuation_reference": {"ar": "fa"},
     "reference_max_chars": 3000,

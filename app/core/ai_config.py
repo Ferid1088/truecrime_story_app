@@ -4198,6 +4198,8 @@ class VoicePerformanceConfig(BaseModel):
     removed by the validator."""
 
     enabled: bool = True
+    # Owner decision 2026-12-05: false = the narration is voiced as plain text: no ElevenLabs audio tags (such as [whispering]) and no voice style per level; the director still sets the punctuation.
+    audio_tags: bool = True
     sentences_per_call: int = Field(default=70, ge=10)
     # Voice style per level (names in voice.styles).
     level_styles: dict[str, str] = {

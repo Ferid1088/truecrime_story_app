@@ -313,6 +313,7 @@ def test_director_builds_the_arc_and_validates_every_sentence(db_session, monkey
 
 
 def test_directed_blocks_carry_tags_display_and_level_styles(db_session, monkeypatch):
+    monkeypatch.setattr(ai_config.voice_performance, "audio_tags", True)          # off in config since 2026-12-05; this test is about the tagged mechanism
     from app.documentary.audio_director import AudioDirector
     from app.documentary.performance import performance_for_version
 
