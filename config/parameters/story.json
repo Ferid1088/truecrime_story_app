@@ -352,6 +352,8 @@
       "christie": "documentary/spoken/christie_block"
     },
     "review_beats_per_call": 0,
+    "review_verify": false,
+    "review_back_translation": false,
     "review_max_changed_share": 0.4,
     "review_fact_fix_max_changed_share": 0.8,
     "review_min_changed_words": 6,
@@ -368,7 +370,7 @@
     ],
     "min_duration_ratio": 0.85,
     "max_duration_ratio": 1.3,
-    "max_repair_iterations": 1,
+    "max_repair_iterations": 0,
     "max_repairs_per_beat": 2,
     "max_redos": 0,
     "text_order": ["en", "fa", "de"],

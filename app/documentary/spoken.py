@@ -11,20 +11,22 @@ level of certainty never change.
 Pipeline per language:
   1. writer (role spoken_writer): whole story in one call, beat markers
      kept; if markers get lost: chunks of beats, then single beats;
-  2. ONE reviewer (role spoken_reviewer, another model than the writer), one
-     call per language and round, answering every check in its own field:
-     facts against the script (missing / added / changed / certainty), the voice
-     (storyteller | mixed | newsreader), the literal English back-translation,
-     the problems a native editor names (grammar, calques, wrong word sense,
-     vague or meaningless sentences, report words, each with its exact quote)
-     and the corrected beat. Code guards what costs nothing: a correction is
-     taken only when it changes few words and touches no digit or name, and a
-     correction that breaks a fact goes back (see app/agents/spoken.py `_review`);
-  3. further rounds (spoken.max_repair_iterations) read only the beats the last
-     round corrected; a last verifying call checks the final corrections.
-The reviewer is independent of the writer (review_independence group
-"spoken_adaptation", strict): it never uses the writer's model, and the writer
-never falls back to the reviewer's model.
+  2. the cheap flow of the checks, in the cheapest order (app/agents/spoken.py `_review`):
+     code first (stiff phrases, digits, long sentences, the owner's known
+     corrections: free); a screener (spoken.screener_roles) answers per beat only
+     a flag, a verdict and the exact wrong words (facts against the script, the
+     voice, what a native speaker would not say); the editor (spoken_rewriter)
+     rewrites only the flagged beats, with the English back-translation only for
+     a beat whose meaning is in doubt. Code guards what costs nothing: a
+     correction is taken only when it changes few words and touches no digit or
+     name, and a correction that breaks a fact goes back;
+  3. the screener reads every changed beat once more; further rounds
+     (spoken.max_repair_iterations) rewrite only the beats it still flags. A
+     beat whose text, source, house style and corrections are the same as in
+     the master's last spoken version keeps that version's verdict.
+The screener and the editor are independent of the writer (review_independence group
+"spoken_adaptation", strict): they never use the writer's model, and the writer
+never falls back to their model.
 The result is a StoryVersion (kind "spoken") whose sections are the
 blueprint's beats — so every later stage (voice, pauses, music, visuals)
 lines up beat by beat in every language.
@@ -186,7 +188,8 @@ STIFF_PATTERNS = {
            r"\bhinsichtlich\b", r"\bdiesbezüglich\b", r"\bin der Folge\b",
            r"\bfraglichen\b"],
     "fa": [r"مذکور", r"نامبرده", r"مزبور", r"(?<!\S)توسط(?!\S)", r"مورد \S+ قرار",
-           r"صورت گرفت", r"علی‌رغم", r"معهذا", r"می‌باشد", r"گردید", r"متعاقباً"],
+           r"صورت گرفت", r"علی‌رغم", r"معهذا", r"می‌باشد", r"گردید", r"متعاقباً",
+           r"اعلام (?:کرد|کردند|می‌کنه|می‌کنن|می‌کند)", r"اظهار داشت", r"به عمل آمد", r"در این رابطه", r"(?:طبق|بر اساس) (?:شواهد|مدارک)"],
     "ar": [r"(?<!\S)و?تمّ?(?!\S)", r"(?<!\S)قام(?:ت)? بـ?", r"من قِبَل", r"من قبل",
            r"حيث إنّ?", r"الجهات المختصة", r"الجهات الأمنية", r"المذكور"],
     "es": [r"\ben base a\b", r"\ba nivel de\b", r"\bllev(?:ó|o|aron) a cabo\b", r"\btuvo lugar\b", r"\bacto seguido\b", r"\bmencionad[oa]s?\b", r"\bdicho (?:vehículo|individuo|sujeto|inmueble)\b", r"\bdel cual\b|\bla cual\b|\blo cual\b", r"\bposteriormente\b", r"\bse procedió a\b", r"\bel referido\b", r"\bhabría(?:n)? sido\b", r"\bel individuo\b"],

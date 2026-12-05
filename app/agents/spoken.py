@@ -7,6 +7,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -151,75 +152,106 @@ class SpokenNarrator:
                 out.append({"id": beat["id"], "text": text})
         return out, res, log
 
-    async def _review(self, db, case_id: int, language: str, source: list[dict], spoken: list[dict]) -> tuple[list[dict], dict, dict]:
-        """The rounds of the one reviewer. Round 1 reviews every beat and corrects what is wrong; each next round (at most `max_repair_iterations` more) reviews only the beats the last round
-        corrected, which is also the check of those corrections; a last verifying call (no corrections) checks the beats the final round corrected. A corrected beat is taken only when
-        `correction_problem` accepts it (few words changed, no digit or name touched); a beat whose correction broke a fact goes back to the text it had before. Returns (the beats, the check of
-        each beat, the record of the rounds)."""
+    async def _review(self, db, case_id: int, language: str, source: list[dict], spoken: list[dict],
+                      previous: dict[str, dict] | None = None) -> tuple[list[dict], dict, dict]:
+        """The checks of the spoken text, light: ONE pass of the reviewer over the beats of the language (`review_beats_per_call` splits it, the calls share one cached prefix), after code
+        has looked at each beat for free and handed its findings over. A beat the reviewer answers `ok` is done; for one with a problem it returns the corrected text, which is taken only
+        when `correction_problem` accepts it (few words changed, no digit or name touched). A beat whose text, source, house style, corrections and prompts are those of the master's last
+        spoken version keeps that version's verdict (`previous`: its checks by beat id). More is configuration, off by default: repair rounds (`max_repair_iterations`: each reviews only the beats
+        the last round corrected) and a last call that checks the final corrections (`review_verify`); a beat that breaks a fact after a correction then goes back to the text it had. Without
+        them a taken correction counts as fixed and is marked `unverified_fix`. Returns (the beats, the check of each beat, the record of the rounds)."""
         reviewer = SpokenReviewer(self._json)
         src = {s["id"]: s["text"] for s in source}
+        texts = {s["id"]: s["text"] for s in spoken}
         order = [s["id"] for s in spoken]
-        record = {"rounds": 0, "model_calls": 0, "corrected": {}, "kept_original": {}, "reverted": {}}
+        record: dict[str, Any] = {"rounds": 0, "model_calls": 0, "cached": [], "corrected": {}, "kept_original": {}, "reverted": {}, "unverified_fixes": []}
         checks: dict[str, dict] = {}
+        rows: dict[str, dict] = {}
         before_edit: dict[str, tuple[str, dict]] = {}       # beat -> (its text, its check) before its last correction
-        ids = list(order)
+        for i in order:
+            old = (previous or {}).get(i)
+            if old and old.get("flag") == "ok" and old.get("meaning_ok") and old.get("review_hash") == reviewer.review_hash(language, src[i], texts[i]):
+                checks[i] = old
+                record["cached"].append(i)
+        ids = [i for i in order if i not in checks]
         last_corrected: list[str] = []
         for _ in range(1 + self.cfg.max_repair_iterations):
-            by_id = {s["id"]: s for s in spoken}
-            asked = [by_id[i] for i in ids]
-            rows, calls = await reviewer.review(db, case_id, language, asked, src, "review", self._findings(language, src, asked))
+            if not ids:
+                break
+            rows, calls = await reviewer.review(db, case_id, language, [{"id": i, "text": texts[i]} for i in ids], src, "review", self._hints(reviewer, language, src, texts, ids))
             record["rounds"] += 1
             record["model_calls"] += calls
             for i in ids:
-                checks[i] = self._check_of(language, src[i], by_id[i]["text"], rows[i])
-            spoken, reverted = self._revert_broken(spoken, checks, before_edit, record, ids)
-            by_id = {s["id"]: s for s in spoken}
+                checks[i] = self._check_of(language, src[i], texts[i], rows[i])
+            reverted = self._revert_broken(texts, checks, before_edit, record, ids)
             last_corrected = []
             for i in ids:
                 fixed = rows[i].get("corrected")
-                if not fixed or i in reverted or fixed.strip() == by_id[i]["text"].strip():
+                if not fixed or i in reverted or fixed.strip() == texts[i].strip() or record["corrected"].get(i, 0) >= self.cfg.max_repairs_per_beat:
                     continue
-                if record["corrected"].get(i, 0) >= self.cfg.max_repairs_per_beat:
-                    continue
-                problem = reviewer.correction_problem(by_id[i]["text"], fixed, language, not checks[i]["meaning_ok"] or checks[i]["length"]["too_long"])
+                problem = reviewer.correction_problem(texts[i], fixed, language, not checks[i]["meaning_ok"] or checks[i]["length"]["too_long"])
                 if problem:
                     record["kept_original"][i] = problem
                     continue
-                before_edit[i] = (by_id[i]["text"], checks[i])
-                spoken = [{**s, "text": fixed} if s["id"] == i else s for s in spoken]
+                before_edit[i] = (texts[i], checks[i])
+                texts[i] = fixed
+                checks[i] = self._fixed_check(language, src[i], fixed, rows[i])
                 record["corrected"][i] = record["corrected"].get(i, 0) + 1
                 last_corrected.append(i)
-            if not last_corrected:
-                break
             ids = last_corrected
-        if last_corrected:
-            by_id = {s["id"]: s for s in spoken}
-            asked = [by_id[i] for i in last_corrected]
-            rows, calls = await reviewer.review(db, case_id, language, asked, src, "verify", self._findings(language, src, asked))
+        if last_corrected and self.cfg.review_verify:
+            rows, calls = await reviewer.review(db, case_id, language, [{"id": i, "text": texts[i]} for i in last_corrected], src, "verify", self._hints(reviewer, language, src, texts, last_corrected))
             record["rounds"] += 1
             record["model_calls"] += calls
             for i in last_corrected:
-                checks[i] = self._check_of(language, src[i], by_id[i]["text"], rows[i])
-            spoken, _reverted = self._revert_broken(spoken, checks, before_edit, record, last_corrected)
-        return spoken, checks, record
+                checks[i] = self._check_of(language, src[i], texts[i], rows[i])
+            self._revert_broken(texts, checks, before_edit, record, last_corrected)
+        for i in order:
+            if i in record["cached"]:
+                continue
+            if checks[i].get("unverified_fix"):
+                record["unverified_fixes"].append(i)
+            checks[i]["flag"] = "ok" if checks[i]["meaning_ok"] and not checks[i].get("unverified_fix") and checks[i]["verdict"] == "storyteller" and not checks[i]["problems"] else "fix"
+            checks[i]["review_hash"] = reviewer.review_hash(language, src[i], texts[i])
+        return [{**s, "text": texts[s["id"]]} for s in spoken], checks, record
 
     @staticmethod
-    def _revert_broken(spoken: list[dict], checks: dict, before_edit: dict, record: dict, ids: list[str]) -> tuple[list[dict], set[str]]:
-        """A beat the reviewer corrected earlier that now fails the fact check, while the text before the correction passed it, goes back to that text and that check.
-        Returns the beats and the ids that went back."""
+    def _previous_checks(db: Session, master_id: int, language: str) -> dict[str, dict]:
+        """The checks of the beats of the master's newest spoken version in the language (by beat id): a beat that has not changed since needs no new look."""
+        row = (db.query(StoryVersion)
+               .filter(StoryVersion.master_version_id == master_id, StoryVersion.kind == "spoken", StoryVersion.language == language, StoryVersion.status != "archived")
+               .order_by(StoryVersion.id.desc()).first())
+        try:
+            return json.loads(row.critic_notes or "{}")["spoken"]["per_beat"] if row else {}
+        except (KeyError, TypeError, ValueError):
+            return {}
+
+    def _hints(self, reviewer: SpokenReviewer, language: str, src: dict[str, str], texts: dict[str, str], ids: list[str]) -> dict[str, dict]:
+        """What code found in each beat for free (long sentences, stiff phrases, digits, a length over the limit, wording the owner corrected before): given to the reviewer next to the text."""
+        return {i: reviewer.code_findings(language, texts[i], self._length(language, src[i], texts[i])) for i in ids}
+
+    def _fixed_check(self, language: str, source_text: str, text: str, row: dict) -> dict:
+        """The check of a beat after the reviewer's correction was taken and nothing has read it since: the problems it was corrected for stay on the record, and the beat counts as fixed
+        (marked `unverified_fix`) until a verifying call or a repair round reads the new text."""
+        clean = {**row, "ok": True, "verdict": "storyteller", "facts": {k: [] for k in row["facts"]}}
+        return {**self._check_of(language, source_text, text, clean), "problems": row["problems"][:self.cfg.max_style_problems], "unverified_fix": True}
+
+    @staticmethod
+    def _revert_broken(texts: dict, checks: dict, before_edit: dict, record: dict, ids: list[str]) -> set[str]:
+        """A beat the reviewer corrected earlier that now fails the fact check, while the text before the correction passed it, goes back to that text and that check. Returns the ids that went back."""
         reverted: set[str] = set()
         for i in ids:
             if i in before_edit and not checks[i]["meaning_ok"] and before_edit[i][1]["meaning_ok"]:
-                spoken = [{**s, "text": before_edit[i][0]} if s["id"] == i else s for s in spoken]
-                checks[i] = before_edit[i][1]
+                texts[i], checks[i] = before_edit[i]
                 record["reverted"][i] = "failed the fact check after the correction"
                 reverted.add(i)
                 del before_edit[i]
-        return spoken, reverted
+        return reverted
 
     def _check_of(self, language: str, source_text: str, text: str, row: dict) -> dict:
-        """The record of one beat's check: the reviewer's row (facts, voice, back-translation, problems) and what code measures. A beat the reviewer did not return is not assumed fine,
+        """The record of one beat's check: the reviewer's row (facts, voice, problems, back-translation) and what code measures. A beat the reviewer did not return is not assumed fine,
         and neither is a beat that lost the names of its source (up to `max_missing_name_share`)."""
+        meaning: dict[str, Any]
         if row.get("unchecked"):
             meaning, verdict, problems, back = {"unchecked": True}, "unrated", [], ""
             ok = False
@@ -232,17 +264,6 @@ class SpokenNarrator:
             ok = False
         return {"meaning": meaning, "meaning_ok": ok, "verdict": verdict, "problems": problems[:self.cfg.max_style_problems], "back_translation": back,
                 "ear": read_aloud_metrics(text, language), "length": self._length(language, source_text, text)}
-
-    def _findings(self, language: str, src: dict[str, str], beats: list[dict]) -> dict[str, dict]:
-        """What code measured in each beat (long sentences, stiff phrases, digits, a length over the limit): given to the reviewer, who fixes them in its corrected text."""
-        found = {}
-        for s in beats:
-            ear = read_aloud_metrics(s["text"], language)
-            length = self._length(language, src[s["id"]], s["text"])
-            row = {"long_sentences": ear["long_sentences"][:3], "stiff_phrases": ear["stiff_phrases"], "digits_left": ear["digits"],
-                   "too_long_tell_it_in_at_most_words": length["max_words"] if length["too_long"] else None}
-            found[s["id"]] = {k: v for k, v in row.items() if v}
-        return found
 
     def _length(self, language: str, source_text: str, spoken_text: str) -> dict:
         """A beat told much longer than its script: how long it is against what the whole film may
@@ -323,7 +344,7 @@ class SpokenNarrator:
         spoken, writer_res, write_log = await self._write(
             db, case.id, language, source, uncertain)
         written = {s["id"]: s["text"] for s in spoken}
-        spoken, checks, review = await self._review(db, case.id, language, source, spoken)
+        spoken, checks, review = await self._review(db, case.id, language, source, spoken, self._previous_checks(db, master.id, language))
         review["changed"] = [s["id"] for s in spoken if s["text"] != written[s["id"]]]
         failures, text, ear, lq, ratio, storyteller, n = self._gates(language, source, spoken, checks)
         meaning_ok = sum(1 for c in checks.values() if c["meaning_ok"])
@@ -333,7 +354,7 @@ class SpokenNarrator:
                 "language": language, "overall": next((v for v in VERDICT_ORDER if any(c["verdict"] == v for c in checks.values())), None), "notes": "",
                 "storyteller_beats": storyteller, "beats": n,
                 "meaning_ok_beats": meaning_ok, "duration_ratio": round(ratio, 3),
-                "repair_iterations": review["rounds"] - 1, "write_log": write_log, "review": review,
+                "repair_iterations": max(review["rounds"] - 1, 0), "write_log": write_log, "review": review,
                 "language_quality": lq,
                 "ear": {k: v for k, v in ear.items() if k != "long_sentences"}
                 | {"long_sentences": ear["long_sentences"][:20]},

@@ -29,7 +29,7 @@ def test_the_spoken_writer_and_critic_ask_for_street_talk_and_no_delivery_tags()
     for language in ("de", "fa", "en"):
         text = writer_system_prompt(language)
         assert "STREET TALK" in text and "No bracketed tags" in text
-    assert "on the street" in prompt("documentary/spoken/reviewer")
+    assert "on the street" in prompt("documentary/spoken/review_shared")
 
 
 def test_the_persian_style_forbids_court_and_report_language_and_the_writer_is_told_not_to_talk_like_a_lawyer():

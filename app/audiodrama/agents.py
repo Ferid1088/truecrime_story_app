@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -63,9 +64,10 @@ class DramaWriter(_Staged):
         screenplay `text`, each changed line is replaced where its words stand unchanged. A voice that is cut off keeps its dash. There is no English source to check a drama's invented
         everyday words against: the guards are the share of changed words, digits and names, and the reviewer checks no facts without a source."""
         lines = [i for scene in script.scenes for i in scene.items if isinstance(i, Line)]
-        rows, calls = await SpokenReviewer(self._json).review(self.db, self.case_id, language, [{"id": i.id, "text": i.text} for i in lines], None, "review",
-                                                              cache_scope=f"audiodrama{self.case_id or ''}")
-        record = {"model_calls": calls, "changed": [], "kept_original": {}, "flagged": {i: r["problems"] for i, r in rows.items() if r.get("problems")}}
+        reviewer = SpokenReviewer(self._json)
+        rows, calls = await reviewer.review(self.db, self.case_id, language, [{"id": i.id, "text": i.text} for i in lines], None, "review",
+                                            {i.id: reviewer.code_findings(language, i.text) for i in lines}, cache_scope=f"audiodrama{self.case_id or ''}")
+        record: dict[str, Any] = {"model_calls": calls, "changed": [], "kept_original": {}, "flagged": {i: r["problems"] for i, r in rows.items() if r.get("problems")}}
         for line in lines:
             fixed = rows[line.id].get("corrected")
             if not fixed or fixed.strip() == line.text.strip():

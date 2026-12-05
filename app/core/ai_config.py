@@ -1938,10 +1938,14 @@ class SpokenConfig(BaseModel):
     languages: list[str] = ["en", "de", "fa", "ar", "es", "it", "fr", "pt", "tr"]
     # A narrative style's own block of the spoken writer's prompt (style name -> prompt file): the riddle of the Poirot structure, told aloud.
     narrative_style_blocks: dict[str, str] = {}
-    # Owner decision 2026-12-05: every check of a spoken text is the work of ONE reviewer (role spoken_reviewer, one call per language and round): facts against the
-    # script, the voice (storyteller or newsreader), grammar, what a native speaker would not say, the English back-translation and the corrected text. 0 = all beats of the
-    # language in one call; N = N beats per call.
+    # Owner decision 2026-12-05 (light flow, quality comes from the writer): the checks of a spoken text are ONE pass of ONE reviewer (role spoken_reviewer, premium) per language: facts
+    # against the script, the voice, what a native speaker would not say, and the corrected text only for a beat with a problem (a beat without one is answered "ok"). Code looks
+    # first, free (stiff phrases, digits, long sentences, the owner's known corrections) and hands its findings to the reviewer. 0 = all beats of the language in one call; N = N beats
+    # per call (the calls share one cached prefix).
     review_beats_per_call: int = Field(default=0, ge=0)
+    # Off by default, each one costs a call or output: a last call that checks the beats the final round changed (no corrections), and the literal English back-translation of every beat.
+    review_verify: bool = False
+    review_back_translation: bool = False
     # The reviewer's corrected beat is taken only when it changes this share of the beat's words (a beat with a fact problem may change `review_fact_fix_max_changed_share`),
     # and a short beat may always change `review_min_changed_words`; a digit or a name it touches is never taken. A beat not taken keeps its text and the version says why.
     review_max_changed_share: float = Field(default=0.4, gt=0.0, le=0.8)
@@ -1951,7 +1955,7 @@ class SpokenConfig(BaseModel):
     # language words-per-minute). Storytelling may breathe a little more.
     min_duration_ratio: float = Field(default=0.85, gt=0.0, le=1.0)
     max_duration_ratio: float = Field(default=1.3, ge=1.0, le=3.0)
-    # Rounds of the reviewer after the first (each one reviews only the beats the last round corrected); a last verifying call checks the beats the final round corrected.
+    # Rounds of the reviewer after the first (each one reviews only the beats the last round corrected); 0 = the one pass.
     max_repair_iterations: int = Field(default=3, ge=0, le=20)
     # Whole redos of a language's spoken version when it fails its gates (0 = none: a failing version is mended by the repair round, which rewrites only the beats that failed, and then goes on with its findings; the global documentary.max_redos does not apply here).
     max_redos: int = Field(default=0, ge=0, le=5)

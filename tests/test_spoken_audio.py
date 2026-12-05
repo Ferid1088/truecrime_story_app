@@ -151,9 +151,9 @@ def test_writer_prompt_is_native_per_language(lang, needle):
 def test_persian_is_told_in_colloquial_persian_script():
     prompt = SP.writer_system_prompt("fa")
     assert "خونواده" in prompt and "می‌گه" in prompt
-    from app.documentary.native import reviewer_system_prompt
+    from app.documentary.native import review_system_prompt
 
-    assert "خونواده" in reviewer_system_prompt("fa")
+    assert "خونواده" in review_system_prompt("fa")
 
 
 def test_beat_sections_follow_the_blueprint():
@@ -208,7 +208,7 @@ class SpokenGen:
     def _sources(prefix: str | None) -> dict[str, str]:
         if not prefix or "SOURCE BEATS" not in prefix:
             return {}
-        return {b["beat_id"]: b["source"] for b in json.loads(prefix.split("SOURCE BEATS (JSON; the same in every round)\n", 1)[1])}
+        return {b["beat_id"]: b["source"] for b in json.loads(prefix.split("SOURCE BEATS (JSON; the same in every call)\n", 1)[1])}
 
     async def generate_text(self, role, system, user, **extra):
         self.calls.append((role, system, user))
@@ -228,7 +228,7 @@ class SpokenGen:
         self.extras.append((role, extra.get("prefix"), extra.get("cache_key")))
         payload = json.loads(user)
         assert role == "spoken_reviewer", role
-        mode = payload["mode"]
+        mode = mode_of(system)
         sources = self._sources(extra.get("prefix"))
         verdicts = self.style_rounds.pop(0) if self.style_rounds and mode == "review" else {}
         rows = []
@@ -237,19 +237,29 @@ class SpokenGen:
             added = [self.additions[beat_id]] if self.additions.get(beat_id) and self.additions[beat_id] in text else []
             verdict = verdicts.get(beat_id, "storyteller")
             corrected = None
+            problems = [{"type": "fact_added", "quote": a} for a in added] + ([{"type": "fact_changed", "quote": "a relative"}] if beat_id in self.meaning_flags else [])
             if added:
                 corrected = text.replace(self.additions[beat_id], "").strip()
-            elif (b.get("findings") or {}).get("too_long_tell_it_in_at_most_words"):
+            elif (b.get("code_findings") or {}).get("too_long_tell_it_in_at_most_words"):
                 corrected = _told(sources[beat_id])
+                problems.append({"type": "stiff_phrase", "quote": ""})
             elif verdict != "storyteller":
                 corrected = text + " That part is fixed now."
             elif self.edit(text) != text:
                 corrected = self.edit(text)
-            rows.append({"beat_id": beat_id, "verdict": verdict, "back_translation": "back: " + text[:20],
-                         "facts": {"missing": [], "added": added, "changed": ["a relative"] if beat_id in self.meaning_flags else [], "certainty": []},
-                         "problems": [] if verdict == "storyteller" else [{"type": "stiff_phrase", "quote": "walked", "why": "stiff"}],
-                         "corrected": corrected if mode == "review" else None})
+                problems.append({"type": "grammar", "quote": "x"})
+            if verdict != "storyteller" and not any(p["type"] == "stiff_phrase" for p in problems):
+                problems.append({"type": "stiff_phrase", "quote": "walked"})
+            if not problems:
+                rows.append({"beat_id": beat_id, "ok": True})
+                continue
+            rows.append({"beat_id": beat_id, "ok": False, "verdict": verdict, "problems": problems, **({"corrected": corrected} if corrected and mode == "review" else {})})
         return {"beats": rows}, GenerationResult(text="{}", model=f"m/{role}", provider="fake")
+
+
+def mode_of(system: str) -> str:
+    """The mode a review call was asked for (it stands in the task line after the shared prefix)."""
+    return "verify" if system.startswith('TASK: REVIEW in mode "verify"') else "review"
 
 
 def _with_blueprint(db, monkeypatch):
@@ -291,6 +301,7 @@ class FailsOnce(SpokenGen):
 
 def test_a_run_that_stops_on_a_provider_error_continues_without_paying_again(db_session, monkeypatch, tmp_path):
     case, v = _with_blueprint(db_session, monkeypatch)
+    monkeypatch.setattr(ai_config.spoken, "max_repair_iterations", 1)             # the repair round is the third call, the one that fails
     first = FailsOnce(fail_at=3, style_rounds=[{"B02": "mixed"}])
     monkeypatch.setattr("app.agents.spoken.get_generation_provider", lambda: first)
     with pytest.raises(RuntimeError, match="503"):
@@ -321,9 +332,9 @@ def test_spoken_version_is_told_beat_by_beat(db_session, monkeypatch):
     # two of five beats are mixed: the reviewer corrects them in round one and reads only those two again in round two
     reviews = [json.loads(u) for r, _, u in gen.calls if r == "spoken_reviewer"]
     assert [[b["beat_id"] for b in r["beats"]] for r in reviews] == [["B01", "B02", "B03", "B04", "B05"], ["B02", "B03"]]
-    assert {r["mode"] for r in reviews} == {"review"} and spoken["repair_iterations"] == 1
+    assert {mode_of(sy) for r, sy, _ in gen.calls if r == "spoken_reviewer"} == {"review"} and spoken["repair_iterations"] == 1
     assert spoken["review"]["corrected"] == {"B02": 1, "B03": 1} and spoken["review"]["changed"] == ["B02", "B03"]
-    assert spoken["per_beat"]["B02"]["verdict"] == "storyteller" and spoken["per_beat"]["B02"]["back_translation"].startswith("back: ")
+    assert spoken["per_beat"]["B02"]["verdict"] == "storyteller" and spoken["per_beat"]["B02"]["back_translation"] == ""          # no back-translation unless the switch is on
     assert "That part is fixed now." in stored_sections(sv)[1]["text"]
     assert all(s.startswith("TASK:") for r, s, _ in gen.calls if r == "spoken_writer")
     assert sv.native_quality_score == 100.0
@@ -694,7 +705,7 @@ def test_a_beat_told_much_longer_than_its_script_is_tightened_not_just_rejected(
     assert notes["quality_gates"] == {"pass": True, "failures": []}
     assert notes["spoken"]["repair_iterations"] >= 1
     first = json.loads(next(u for r, _, u in gen.calls if r == "spoken_reviewer"))
-    limit = first["beats"][0]["findings"]["too_long_tell_it_in_at_most_words"]
+    limit = first["beats"][0]["code_findings"]["too_long_tell_it_in_at_most_words"]
     assert limit < len(first["beats"][0]["text"].split())
 
 
@@ -748,9 +759,9 @@ def test_a_correction_that_breaks_a_fact_goes_back_to_the_text_before_it(db_sess
     class BreaksAFact(SpokenGen):
         async def generate_structured(self, role, system, user, **extra):
             data, res = await super().generate_structured(role, system, user, **extra)
-            for row in data["beats"]:
-                if json.loads(user)["mode"] == "review" and any(b["text"].endswith("That part is fixed now.") for b in json.loads(user)["beats"] if b["beat_id"] == row["beat_id"]):
-                    row["facts"]["changed"] = ["the correction changed a date"]
+            texts = {b["beat_id"]: b["text"] for b in json.loads(user)["beats"]}
+            data["beats"] = [{"beat_id": r["beat_id"], "ok": False, "verdict": "mixed", "problems": [{"type": "fact_changed", "quote": "the correction changed a date"}]}
+                             if texts[r["beat_id"]].endswith("That part is fixed now.") else r for r in data["beats"]]
             return data, res
 
     _, _, sv = _narrate(db_session, monkeypatch, BreaksAFact(style_rounds=[{"B02": "mixed"}]))
@@ -767,11 +778,12 @@ def test_a_beat_is_never_corrected_more_often_than_the_limit_and_the_rounds_stay
     assert spoken["repair_iterations"] <= ai_config.spoken.max_repair_iterations
 
 
-def test_the_last_round_is_verified_by_one_more_call_that_corrects_nothing(db_session, monkeypatch):
+def test_the_last_round_is_verified_by_one_more_call_that_corrects_nothing_only_when_the_switch_is_on(db_session, monkeypatch):
+    monkeypatch.setattr(ai_config.spoken, "review_verify", True)
     gen = SpokenGen(style_rounds=[{"B03": "newsreader"}] * 10)
     _narrate(db_session, monkeypatch, gen, repair_rounds=0)             # one round of corrections, then the verifying call
     reviews = [json.loads(u) for r, _, u in gen.calls if r == "spoken_reviewer"]
-    assert [r["mode"] for r in reviews] == ["review", "verify"] and [b["beat_id"] for b in reviews[1]["beats"]] == ["B03"]
+    assert [mode_of(sy) for r, sy, _ in gen.calls if r == "spoken_reviewer"] == ["review", "verify"] and [b["beat_id"] for b in reviews[1]["beats"]] == ["B03"]
 
 
 def test_every_reviewer_call_of_a_case_and_language_starts_with_the_same_prefix_and_the_writers_calls_share_theirs(db_session, monkeypatch):
@@ -788,9 +800,9 @@ def test_every_reviewer_call_of_a_case_and_language_starts_with_the_same_prefix_
 
 
 def test_the_reviewer_is_asked_for_at_most_the_configured_number_of_problems():
-    from app.documentary.native import reviewer_system_prompt
+    from app.documentary.native import reviewer_task
 
-    assert f"at most {ai_config.spoken.max_style_problems} per beat" in reviewer_system_prompt("en")
+    assert f"at most {ai_config.spoken.max_style_problems}," in reviewer_task("en", "review")
 
 
 def test_a_story_saved_as_one_section_gives_beats_without_the_act_markers():
@@ -827,7 +839,9 @@ def test_by_default_one_reviewer_call_checks_the_whole_text_and_a_clean_text_is_
     assert sv.native_quality_score == 100.0 and sv.semantic_consistency_score == 100.0
 
 
-def test_a_beat_with_an_addition_is_corrected_by_the_reviewer_and_read_again_alone(db_session, monkeypatch):
+@pytest.mark.parametrize("verify", [False, True])
+def test_a_beat_with_an_addition_is_corrected_in_the_one_pass_and_read_again_alone_only_with_the_verify_switch(db_session, monkeypatch, verify):
+    monkeypatch.setattr(ai_config.spoken, "review_verify", verify)
     class AddsAFrame(SpokenGen):
         async def generate_text(self, role, system, user, **extra):
             res = await super().generate_text(role, system, user, **extra)
@@ -839,10 +853,12 @@ def test_a_beat_with_an_addition_is_corrected_by_the_reviewer_and_read_again_alo
     monkeypatch.setattr("app.agents.spoken.get_generation_provider", lambda: gen)
     sv = asyncio.run(SP.SpokenNarrator().create(db_session, case, v, "en"))
     reviews = [json.loads(u) for r, _, u in gen.calls if r == "spoken_reviewer"]
-    assert [[b["beat_id"] for b in r["beats"]] for r in reviews] == [["B01", "B02", "B03", "B04", "B05"], ["B03"]]
+    assert [[b["beat_id"] for b in r["beats"]] for r in reviews] == [["B01", "B02", "B03", "B04", "B05"]] + ([["B03"]] if verify else [])
     assert "court was told" not in sv.story_text
     notes = json.loads(sv.critic_notes)["spoken"]
-    assert notes["review"]["corrected"] == {"B03": 1} and notes["repair_iterations"] == 1
+    assert notes["review"]["corrected"] == {"B03": 1} and notes["repair_iterations"] == (1 if verify else 0)
+    assert notes["review"]["unverified_fixes"] == ([] if verify else ["B03"]) and notes["per_beat"]["B03"]["meaning_ok"] is True
+    assert [problem["type"] for problem in notes["per_beat"]["B03"]["problems"]] in (["fact_added"], [])
 
 
 def test_a_beat_that_loses_names_of_its_source_does_not_pass_the_fact_check():
