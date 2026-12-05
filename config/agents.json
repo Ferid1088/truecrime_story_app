@@ -266,33 +266,12 @@
       "description": "Spoken version.",
       "used_by": "app/agents/spoken.py"
     },
-    "spoken_meaning_checker": {
-      "role": "spoken_meaning_checker",
+    "spoken_reviewer": {
+      "role": "spoken_reviewer",
       "prompt": null,
       "output": "json",
-      "description": "Same facts and meaning?",
-      "used_by": "app/agents/spoken.py"
-    },
-    "spoken_addition_inspector": {
-      "role": "spoken_addition_inspector",
-      "prompt": null,
-      "output": "json",
-      "description": "Does the retelling give anything the script does not give?",
-      "used_by": "app/agents/spoken.py"
-    },
-    "spoken_grammar_fixer": {
-      "role": "spoken_grammar_fixer",
-      "prompt": null,
-      "output": "text",
-      "description": "Grammar and typos of the spoken version, nothing else.",
-      "used_by": "app/agents/spoken.py"
-    },
-    "spoken_style_critic": {
-      "role": "spoken_style_critic",
-      "prompt": null,
-      "output": "json",
-      "description": "Told or read?",
-      "used_by": "app/agents/spoken.py"
+      "description": "The one reviewer of a spoken text: facts against the script, the voice, grammar, what a native speaker would not say, the English back-translation and the corrected beat.",
+      "used_by": "app/agents/spoken.py, app/audiodrama/agents.py"
     },
     "language.draft": {
       "role": "language_draft_writer",

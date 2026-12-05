@@ -8,12 +8,15 @@ from dataclasses import asdict
 from sqlalchemy.orm import Session
 
 from app.agents.runner import run_agent
-from app.audiodrama.models import Cue, DramaPlan, Interaction, Script, SoundSpec
+from app.agents.spoken_review import SpokenReviewer
+from app.audiodrama.models import Cue, DramaPlan, Interaction, Line, Script, SoundSpec
 from app.audiodrama.parser import ScriptError, ScriptParser
 from app.audiodrama.planner import InteractionPlanner
 from app.audiodrama.vocab import TRAITS, InteractionType
 from app.core.ai_config import ai_config
+from app.core.prompts import prompt
 from app.db.models import StoryVersion
+from app.documentary.native import corrections_block
 from app.providers.generation import get_generation_provider
 from app.services.tracking import stamp_run, track_run
 
@@ -50,16 +53,49 @@ class _Staged:
 
 
 class DramaWriter(_Staged):
+    async def _json(self, db, case_id, label: str, role: str, system: str, payload: dict, prefix: str | None = None, cache_key: str | None = None):
+        """One JSON agent for the reviewer (its way of calling a model, booked like the writer's own calls)."""
+        user = json.dumps(payload, ensure_ascii=False)
+        return await self._run(label, lambda: run_agent(role, self.gen, user, system=system, prefix=prefix, cache_key=cache_key), role)
+
+    async def native_review(self, script: Script, language: str, text: str = "") -> tuple[str, dict]:
+        """The reviewer reads every spoken line of the script as a native speaker and corrects what a native speaker would not say. The words in the script change in place; in the
+        screenplay `text`, each changed line is replaced where its words stand unchanged. A voice that is cut off keeps its dash. There is no English source to check a drama's invented
+        everyday words against: the guards are the share of changed words, digits and names, and the reviewer checks no facts without a source."""
+        lines = [i for scene in script.scenes for i in scene.items if isinstance(i, Line)]
+        rows, calls = await SpokenReviewer(self._json).review(self.db, self.case_id, language, [{"id": i.id, "text": i.text} for i in lines], None, "review",
+                                                              cache_scope=f"audiodrama{self.case_id or ''}")
+        record = {"model_calls": calls, "changed": [], "kept_original": {}, "flagged": {i: r["problems"] for i, r in rows.items() if r.get("problems")}}
+        for line in lines:
+            fixed = rows[line.id].get("corrected")
+            if not fixed or fixed.strip() == line.text.strip():
+                continue
+            problem = SpokenReviewer.correction_problem(line.text, fixed, language, False)
+            if not problem and line.unfinished and not fixed.rstrip().endswith(("—", "–")):
+                problem = "a cut-off line must end with its dash"
+            if problem:
+                record["kept_original"][line.id] = problem
+                continue
+            text = text.replace(line.text, fixed, 1)
+            line.text = fixed
+            record["changed"].append(line.id)
+        return text, record
+
     async def write(self, story: str, language: str, narrator_voice: dict, voices: list[dict], target_minutes: float) -> tuple[str, Script]:
         """The screenplay text and its parse. A screenplay the program cannot read is asked for again once, with what was wrong."""
         payload = {"language": language, "story": story, "target_minutes": target_minutes, "narrator_voice": narrator_voice,
                    "voices": voices, "traits": list(TRAITS)}
+        prefix = prompt("audiodrama/drama_writer") + corrections_block(language)
+        task = prompt("audiodrama/task_line")
+        key = f"audiodrama{self.case_id or ''}:write:{language}"
         parser = ScriptParser(self.cfg)
         for _ in range(2):
             user = json.dumps(payload, ensure_ascii=False)
-            result = await self._run("Drama Writer", lambda user=user: run_agent("drama_writer", self.gen, user), "drama_writer")
+            result = await self._run("Drama Writer", lambda user=user: run_agent("drama_writer", self.gen, user, system=task, prefix=prefix, cache_key=key), "drama_writer")
             try:
-                return result.text, parser.parse(result.text, language)
+                script = parser.parse(result.text, language)
+                text, _record = await self.native_review(script, language, result.text)
+                return text, script
             except ScriptError as e:
                 payload["your_last_screenplay_could_not_be_read"] = str(e)
         raise DirectorError(f"the screenplay could not be read after two tries: {payload['your_last_screenplay_could_not_be_read']}")
@@ -82,12 +118,16 @@ class InteractionDirector(_Staged):
         """The plan of the script. A plan that does not pass the planner's checks is asked for again with the problems, `director_retries` times."""
         planner = InteractionPlanner(self.cfg)
         payload = self.view(script)
+        prefix = prompt(ai_config.agents["interaction_director"].prompt)
+        task = prompt("audiodrama/task_line")
+        key = f"audiodrama{self.case_id or ''}:direct:{script.language}"
         problems: list[str] = []
         for _ in range(self.cfg.director_retries + 1):
             if problems:
                 payload["your_last_plan_had_these_problems_fix_them"] = problems
             user = json.dumps(payload, ensure_ascii=False)
-            data, _res = await self._run("Interaction Director", lambda user=user: run_agent("interaction_director", self.gen, user), "interaction_director")
+            data, _res = await self._run("Interaction Director", lambda user=user: run_agent(
+                "interaction_director", self.gen, user, system=task, prefix=prefix, cache_key=key), "interaction_director")
             data = data if isinstance(data, dict) else {}
             self._add_cues(script, data.get("cues") or [])
             plan = self._plan(script, data)

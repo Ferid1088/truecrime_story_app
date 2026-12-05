@@ -78,10 +78,9 @@ REQUIRED_ROLES = {
     "english_evidence_auditor",
     # Spoken storytelling adaptation (author) + its independent checks.
     "spoken_writer",
-    "spoken_meaning_checker",
-    "spoken_style_critic",
-    "spoken_addition_inspector",
-    "spoken_grammar_fixer",
+    # The one reviewer of a spoken text (owner decision 2026-12-05): facts against the script, the voice, grammar, what a native speaker would not say, the English
+    # back-translation and the corrected text, in one call per language and round.
+    "spoken_reviewer",
     # The audio drama: the screenplay writer and the director of who speaks over whom, and which sounds belong where.
     "drama_writer",
     "interaction_director",
@@ -1913,25 +1912,46 @@ class BlueprintConfig(BaseModel):
     max_revision_iterations: int = Field(default=1, ge=0, le=3)
 
 
+class NativeCorrection(BaseModel):
+    """One owner correction of a spoken text: what was written, what a native speaker says instead and why (config/parameters/native_corrections.json).
+    `right` empty = the sentence is cut."""
+
+    wrong: str = Field(min_length=1)
+    right: str = ""
+    kind: str
+    why: str = Field(min_length=1)
+
+
+class NativeWriterConfig(BaseModel):
+    """What the spoken reviewer knows about writing like a native speaker (config/parameters/native_writer.json): the kinds of problems a native editor names, and how many
+    of the owner's corrections of a language go into a prompt (the newest first)."""
+
+    kinds: list[str]
+    corrections_in_prompt: int = Field(default=60, ge=1)
+
+
 class SpokenConfig(BaseModel):
     """Spoken storytelling adaptation: the approved script rewritten the
     way a person TELLS a true story (not how a newsreader reads it),
     natively per language, facts and uncertainty unchanged."""
 
     languages: list[str] = ["en", "de", "fa", "ar", "es", "it", "fr", "pt", "tr"]
-    # Owner decision 2026-12-05: a cheap model (the `writer` alias, Gemini Flash) proofreads the grammar of every spoken version once, after the
-    # writing and the repair rounds. It may change only a small share of a beat's words; a beat it changed more, or one whose digits or names it
-    # touched, keeps its text (and the version records it).
     # A narrative style's own block of the spoken writer's prompt (style name -> prompt file): the riddle of the Poirot structure, told aloud.
     narrative_style_blocks: dict[str, str] = {}
-    grammar_fix: bool = True
-    grammar_beats_per_call: int = Field(default=12, ge=1, le=60)
-    grammar_max_changed_share: float = Field(default=0.12, gt=0.0, le=0.5)
+    # Owner decision 2026-12-05: every check of a spoken text is the work of ONE reviewer (role spoken_reviewer, one call per language and round): facts against the
+    # script, the voice (storyteller or newsreader), grammar, what a native speaker would not say, the English back-translation and the corrected text. 0 = all beats of the
+    # language in one call; N = N beats per call.
+    review_beats_per_call: int = Field(default=0, ge=0)
+    # The reviewer's corrected beat is taken only when it changes this share of the beat's words (a beat with a fact problem may change `review_fact_fix_max_changed_share`),
+    # and a short beat may always change `review_min_changed_words`; a digit or a name it touches is never taken. A beat not taken keeps its text and the version says why.
+    review_max_changed_share: float = Field(default=0.4, gt=0.0, le=0.8)
+    review_fact_fix_max_changed_share: float = Field(default=0.8, gt=0.0, le=1.0)
+    review_min_changed_words: int = Field(default=6, ge=0)
     # Estimated speaking time of the spoken text vs. the source (per
     # language words-per-minute). Storytelling may breathe a little more.
     min_duration_ratio: float = Field(default=0.85, gt=0.0, le=1.0)
     max_duration_ratio: float = Field(default=1.3, ge=1.0, le=3.0)
-    # Repair rounds, all beats together; the rounds stop earlier when the version's gates pass or no beat is left to repair.
+    # Rounds of the reviewer after the first (each one reviews only the beats the last round corrected); a last verifying call checks the beats the final round corrected.
     max_repair_iterations: int = Field(default=3, ge=0, le=20)
     # Whole redos of a language's spoken version when it fails its gates (0 = none: a failing version is mended by the repair round, which rewrites only the beats that failed, and then goes on with its findings; the global documentary.max_redos does not apply here).
     max_redos: int = Field(default=0, ge=0, le=5)
@@ -1940,34 +1960,27 @@ class SpokenConfig(BaseModel):
     # after `text_order_wait_s` seconds it goes on anyway.
     text_order: list[str] = []
     text_order_wait_s: int = Field(default=1800, ge=0)
-    # False = no model inspects the spoken text (the meaning checker and the style critic are not called): the writer's answer stands, and code
-    # checks that what it was given is still there (the names of people, places and organisations of each beat, its length, digits, long sentences).
-    llm_checks: bool = False
-    # The small inspector (one cheap model, a short prompt, an answer that lists only the beats with a problem): it looks for what the retelling gives that the script
-    # does not give (a fact, a legal frame, an attribution or hedge, a spoiler, an announcement). A beat it flags goes back to the writer with the quoted additions.
-    addition_inspector: bool = True
     # The languages whose beats are checked for the capitalized names of their source (the others have no capital letters, or capitalize every noun).
     anchor_languages: list[str] = ["en", "es", "fr", "it", "pt", "tr"]
     # The share of a beat's source names the narration may leave out before the beat counts as not backed.
     max_missing_name_share: float = Field(default=0.25, ge=0.0, le=1.0)
-    # A beat the writer has already rewritten this many times is not sent back again (the gates still judge it).
+    # A beat the reviewer has already corrected this many times is not corrected again (the gates still judge it).
     max_repairs_per_beat: int = Field(default=2, ge=1, le=10)
-    # The problems the style critic lists per beat, the worst first (a shorter answer is a faster and cheaper call).
+    # The problems the reviewer keeps per beat in the version's record, the worst first.
     max_style_problems: int = Field(default=2, ge=1, le=6)
     # 0 = the whole story in one writer call (best flow); N = N beats per
     # call, each continuing from the previous chunk's spoken ending.
     beats_per_call: int = Field(default=0, ge=0)
-    # The same for the writer's first pass only (0 = beats_per_call): a beat is one or two paragraphs, so 1 sends the story paragraph by paragraph, each
-    # once, while the checks and the repairs keep their larger chunks.
+    # The same for the writer's first pass only (0 = beats_per_call): a beat is one or two paragraphs, so 1 sends the story paragraph by paragraph, each once.
     write_beats_per_call: int = Field(default=0, ge=0)
-    # Share of beats the native style critic must rate "storyteller"
+    # Share of beats the reviewer must rate "storyteller"
     # ("mixed" beats are tolerated up to the rest; "newsreader" fails).
     min_storyteller_share: float = Field(default=0.7, ge=0.0, le=1.0)
     # Ear-friendly sentences: words per sentence above which a sentence is
     # "long" for the listener, and the share of long sentences allowed.
     max_sentence_words: dict[str, int] = {"en": 24, "de": 20, "fa": 24, "ar": 22}
     max_long_sentence_share: float = Field(default=0.12, ge=0.0, le=1.0)
-    # The share of beats whose meaning the checker may still flag when the repair rounds are used up: a few small wording
+    # The share of beats whose facts the reviewer may still flag when the rounds are used up: a few small wording
     # differences (a relative, a place name) do not hold a whole narration back; more than this share does.
     max_meaning_changed_share: float = Field(default=0.05, ge=0.0, le=0.5)
     # The languages whose numbers are written out in words in the spoken version (the writer's prompt says how, a check sends a beat with a digit
@@ -5014,6 +5027,8 @@ class AIConfig(BaseModel):
     blueprint: BlueprintConfig = Field(default_factory=BlueprintConfig)
     performance: PerformanceConfig = Field(default_factory=PerformanceConfig)
     spoken: SpokenConfig = Field(default_factory=SpokenConfig)
+    native_writer: NativeWriterConfig | None = None
+    native_corrections: dict[str, list[NativeCorrection]] = {}
     audio_direction: AudioDirectionConfig = Field(default_factory=AudioDirectionConfig)
     host: HostConfig
     channels: dict[str, ChannelConfig] = {}
@@ -5106,6 +5121,7 @@ class AIConfig(BaseModel):
             for role in _WEB_FETCH_ROLES:
                 self._require_capability(rp, role, "web_fetch")
         self._validate_review_independence()
+        self._validate_native_writer()
         self._validate_language_agents()
         self._validate_host_voice_style()
         gp = self.generation_provider()
@@ -5155,6 +5171,17 @@ class AIConfig(BaseModel):
                     f"language ({lp.draft_language}) and 'english_final' for every other language")
             if stage.check == "fidelity" and not lp.language_agents[language].fidelity:
                 raise ValueError(f"language_pipeline.language_agents.{language} needs a fidelity agent")
+
+    def _validate_native_writer(self) -> None:
+        nw = self.native_writer
+        if nw is None:
+            raise RuntimeError("config/parameters/native_writer.json is missing")
+        for language, rows in self.native_corrections.items():
+            if language not in self.spoken.languages:
+                raise ValueError(f"native_corrections has an unknown language {language!r}")
+            bad = sorted({r.kind for r in rows} - set(nw.kinds))
+            if bad:
+                raise ValueError(f"native_corrections.{language} uses unknown kinds {bad}; native_writer.kinds are {nw.kinds}")
 
     def _validate_review_independence(self) -> None:
         ri = self.review_independence
@@ -5262,6 +5289,12 @@ class AIConfig(BaseModel):
         if self.main_visual_planner is None:
             raise RuntimeError("config/parameters/main_visual_planner.json is missing")
         return self.main_visual_planner
+
+    def native_writer_settings(self) -> NativeWriterConfig:
+        """The native editor (config/parameters/native_writer.json)."""
+        if self.native_writer is None:
+            raise RuntimeError("config/parameters/native_writer.json is missing")
+        return self.native_writer
 
     def audiodrama_settings(self) -> AudioDramaConfig:
         """The audio drama (config/parameters/audiodrama.json)."""

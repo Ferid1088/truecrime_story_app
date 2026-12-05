@@ -11,17 +11,20 @@ level of certainty never change.
 Pipeline per language:
   1. writer (role spoken_writer): whole story in one call, beat markers
      kept; if markers get lost: chunks of beats, then single beats;
-  2. meaning check (role spoken_meaning_checker, a different model):
-     per beat — missing / added / changed facts, certainty changes;
-  3. style critic (role spoken_style_critic, a different model, judging
-     as a native listener): storyteller | mixed | newsreader, with the
-     exact phrases that sound read-aloud and spoken alternatives — plus a
-     deterministic ear check (sentence length, stiff written phrases);
-  4. repair rounds (spoken.max_repair_iterations) for the beats that
-     failed 2 or 3, re-checked each time.
-The writer and its critics are independent (review_independence group
-"spoken_adaptation", strict): the critics never use the writer's model,
-and the writer never falls back to a critic's model.
+  2. ONE reviewer (role spoken_reviewer, another model than the writer), one
+     call per language and round, answering every check in its own field:
+     facts against the script (missing / added / changed / certainty), the voice
+     (storyteller | mixed | newsreader), the literal English back-translation,
+     the problems a native editor names (grammar, calques, wrong word sense,
+     vague or meaningless sentences, report words, each with its exact quote)
+     and the corrected beat. Code guards what costs nothing: a correction is
+     taken only when it changes few words and touches no digit or name, and a
+     correction that breaks a fact goes back (see app/agents/spoken.py `_review`);
+  3. further rounds (spoken.max_repair_iterations) read only the beats the last
+     round corrected; a last verifying call checks the final corrections.
+The reviewer is independent of the writer (review_independence group
+"spoken_adaptation", strict): it never uses the writer's model, and the writer
+never falls back to the reviewer's model.
 The result is a StoryVersion (kind "spoken") whose sections are the
 blueprint's beats — so every later stage (voice, pauses, music, visuals)
 lines up beat by beat in every language.
@@ -321,38 +324,28 @@ def writer_system_prompt(language: str, narrative_style: str | None = None) -> s
 
     base = prompt("documentary/spoken/writer_system_prompt").format(name=name, limit=limit, connectors=connectors, style=style, examples_block=_examples_block(language), numbers_rule=numbers_rule(language), _MARKER_INSTRUCTION=_MARKER_INSTRUCTION)
     block = ai_config.spoken.narrative_style_blocks.get(narrative_style or "")
-    return base + (prompt(block) if block else "")
+    from app.documentary.native import corrections_block
+
+    return base + (prompt(block) if block else "") + corrections_block(language)
 
 
-MEANING_SYSTEM = prompt("documentary/spoken/meaning_system")
-
-
-def grammar_system_prompt(language: str) -> str:
-    return prompt("documentary/spoken/grammar_fixer").format(name=LANG_NAMES.get(language, language))
-
-
-def grammar_fix_problem(before: str, after: str, language: str) -> str | None:
-    """Why a proofreader's version of a beat is not taken (None = it is): it changed more words than `spoken.grammar_max_changed_share`, it touched a digit, or it lost a name."""
+def edit_problem(before: str, after: str, language: str, max_share: float, min_words: int) -> str | None:
+    """Why the reviewer's corrected beat is not taken (None = it is): it is empty, it changed more words than `max_share` of the beat (a beat may always change
+    `min_words`), it holds a digit the beat did not have (a digit written out in words is fine: that is a fix), or it lost a name."""
     import difflib
+    from collections import Counter
 
     a, b = before.split(), after.split()
     if not b:
         return "empty"
     changed = sum(max(i2 - i1, j2 - j1) for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes() if tag != "equal")
-    if changed > ai_config.spoken.grammar_max_changed_share * max(len(a), 1):
+    if changed > max(max_share * max(len(a), 1), min_words):
         return f"changed {changed} of {len(a)} words"
-    if re.findall(r"[0-9٠-٩۰-۹]+", before) != re.findall(r"[0-9٠-٩۰-۹]+", after):
+    if Counter(re.findall(r"[0-9٠-٩۰-۹]+", after)) - Counter(re.findall(r"[0-9٠-٩۰-۹]+", before)):
         return "touched a digit"
     if missing_anchors(before, after, language)[0]:
         return "lost a name"
     return None
-
-
-def critic_system_prompt(language: str) -> str:
-    name = LANG_NAMES.get(language, language)
-    house = STYLE_GUIDES.get(language, STYLE_GUIDES["en"])
-    return prompt("documentary/spoken/critic_system_prompt").format(
-        name=name, house=house, max_problems=ai_config.spoken.max_style_problems)
 
 
 _RULE_LINE = re.compile(r"^\s*(?:-{3,}|\*{3,}|_{3,}|={3,})\s*$", re.M)
@@ -382,15 +375,8 @@ def has_meta_text(text: str) -> bool:
     return bool(_META.search(text or "") or _RULE_LINE.search(text or ""))
 
 
-def _task_line(language: str, beats: int, repair: bool = False) -> str:
-    name = LANG_NAMES.get(language, language)
-    if repair:
-        return (prompt("documentary/spoken/task_line_2").format(beats=beats, name=name))
-    return (prompt("documentary/spoken/task_line").format(beats=beats, name=name))
-
-
-def _meaning_ok(entry: dict) -> bool:
-    return not any(entry.get(k) for k in ("missing", "added", "changed", "certainty"))
+def _task_line(language: str, beats: int) -> str:
+    return prompt("documentary/spoken/task_line").format(beats=beats, name=LANG_NAMES.get(language, language))
 
 
 def spoken_blueprint(db: Session, version: StoryVersion) -> dict | None:

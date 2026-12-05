@@ -1,0 +1,22 @@
+{
+  "native_writer": {
+    "kinds": [
+      "grammar",
+      "typo",
+      "stiff_phrase",
+      "invented_addition",
+      "wrong_word_sense",
+      "calque",
+      "literal_metaphor",
+      "odd_collocation",
+      "awkward_compound",
+      "wrong_verb",
+      "vague_question",
+      "missing_information",
+      "unclear_reference",
+      "meaningless_sentence",
+      "report_word"
+    ],
+    "corrections_in_prompt": 60
+  }
+}

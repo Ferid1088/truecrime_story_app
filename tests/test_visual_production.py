@@ -491,7 +491,7 @@ class PipelineGen:
             request=generation_request_payload(role, system, user, images),
         )
         self.roles.append(role)
-        result = await self.spoken.generate_text(role, system, user)
+        result = await self.spoken.generate_text(role, system, user, prefix=prefix, cache_key=cache_key)
         result.text += f"\n\n[MOCK_REQUEST_SHA256:{fingerprint}]"
         return result
 
@@ -506,8 +506,8 @@ class PipelineGen:
             request=generation_request_payload(role, system, user, images),
         )
         self.roles.append(role)
-        if role in ("spoken_meaning_checker", "spoken_style_critic"):
-            data, result = await self.spoken.generate_structured(role, system, user)
+        if role == "spoken_reviewer":
+            data, result = await self.spoken.generate_structured(role, system, user, prefix=prefix, cache_key=cache_key)
             data["_mock_request_sha256"] = fingerprint
             return data, result
         if role == "fact_extractor":
@@ -696,8 +696,6 @@ class PipelineGen:
                 "summary": "fine",
                 "_mock_request_sha256": fingerprint,
             }, self._res(role)
-        if role == "spoken_addition_inspector":              # the cheap check of what the spoken text adds: nothing here
-            return {"beats": [], "_mock_request_sha256": fingerprint}, self._res(role)
         raise AssertionError(f"unexpected role {role}")
 
 
@@ -1294,10 +1292,10 @@ def test_shadow_pipeline_real_job(
     # scripts so the real fa/ar language gates and renderers execute.
     real_spoken = documentary_env.spoken.generate_text
 
-    async def target_script(role, system, user):
-        result = await real_spoken(role, system, user)
+    async def target_script(role, system, user, **extra):
+        result = await real_spoken(role, system, user, **extra)
         if role == "spoken_writer":
-            payload = json.loads(user.split("INPUT:\n", 1)[1])
+            payload = json.loads(user)
             token = (
                 "این ماجرا آرام ادامه یافت"
                 if payload.get("language") == "fa"

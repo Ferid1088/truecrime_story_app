@@ -242,9 +242,7 @@
           "spoken_writer"
         ],
         "reviewers": [
-          "spoken_meaning_checker",
-          "spoken_style_critic",
-          "spoken_addition_inspector"
+          "spoken_reviewer"
         ],
         "strict": true
       },
@@ -353,9 +351,10 @@
     "narrative_style_blocks": {
       "christie": "documentary/spoken/christie_block"
     },
-    "grammar_fix": true,
-    "grammar_beats_per_call": 12,
-    "grammar_max_changed_share": 0.12,
+    "review_beats_per_call": 0,
+    "review_max_changed_share": 0.4,
+    "review_fact_fix_max_changed_share": 0.8,
+    "review_min_changed_words": 6,
     "languages": [
       "en",
       "de",
@@ -374,8 +373,6 @@
     "max_redos": 0,
     "text_order": ["en", "fa", "de"],
     "text_order_wait_s": 1800,
-    "llm_checks": false,
-    "addition_inspector": true,
     "anchor_languages": ["en", "es", "fr", "it", "pt", "tr"],
     "max_missing_name_share": 0.25,
     "max_style_problems": 2,

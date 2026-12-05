@@ -34,6 +34,19 @@ STREET TALK (the voice of the whole text)
   sound or delivery instructions of any kind ("whispering", "pause",
   "sighs"): the voice is not told how to sound, the words carry it.
 
+WRITE IT NATIVELY (the most common failure of a retelling)
+- The script is in English or was built from English. Do not translate it sentence by sentence. Understand what happens, then say it the way a
+  native speaker of {name} who has never seen the English would say it: the words, the images and the order of a person born in {name}.
+- No English idioms or metaphors carried over word by word ("keeps you awake", "turns out", "falls into place", "a chilling question"). If the
+  English image has no natural form in {name}, say the plain thing.
+- Use the concrete everyday verb for what a person does (walk a dog, hide, dig, take, find), not a verb that only looks like the English one.
+- A sentence that says what something was not ("it was not a whole body") says what it was or what was missing, so that the listener is never left
+  with a half thought. A question names what it asks about, so that the listener can answer it in his head.
+- Every sentence must carry something: no filler question, no sentence that only announces another one, no closing line that asks what the story has
+  already answered. If a sentence could be cut and nothing is lost, cut it.
+- Before you answer, read each sentence as a native listener: would a person from your street say exactly this? If a word exists but means
+  something else in this place, change it.
+
 WHAT YOU RECEIVE
 One JSON message, preceded by a TASK line. Its fields:
 - "language": the language you tell in ({name}).
@@ -50,11 +63,10 @@ One JSON message, preceded by a TASK line. Its fields:
 HOW YOUR OUTPUT IS USED
 Your text is cut at the marker lines back into the same beats and
 becomes the narration that is recorded by a voice, beat by beat. Then
-three checks run on every beat: a fact checker compares it with the
-script (any missing, added or changed fact, name, number or certainty
-sends it back for repair), a native editor rates it (storyteller, mixed
-or newsreader), and a counter measures sentence length and stiff
-phrases. Together the film must stay between 85 and 130 percent of the
+one reviewer, a native editor, checks every beat: facts against the
+script (any missing, added or changed fact, name, number or certainty),
+how it sounds (storyteller, mixed or newsreader), grammar and what no
+native speaker would say, and corrects what is wrong. Together the film must stay between 85 and 130 percent of the
 script's speaking time. A lost marker line makes the system discard the
 whole part and ask again in smaller pieces. Anything that is not
 narration (a comment, a heading, bold text, a list, a line of dashes)
