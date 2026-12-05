@@ -137,7 +137,7 @@
     "recovery_back_steps": 6,
     "max_steps": 12,
     "extras": {
-      "enabled": true,
+      "enabled": false,
       "since": "2026-11-27T00:00:00+00:00",
       "retry_minutes": 60,
       "note": "Owner decision 2026-12-02: every YouTube film gets its end screen and every YouTube Short its related video (the full film), however it was uploaded. A reconciler in the automatic publisher's loop finds published items that have no success event and makes them, one per poll; a failed try is repeated after retry_minutes. Items published before `since` are not touched (they would take hours in the owner's Chrome). A lamp is pink only when a check in Studio found the thing missing (or could not make it); a video not checked yet is not pink.",
