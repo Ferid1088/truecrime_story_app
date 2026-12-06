@@ -145,7 +145,7 @@ def test_the_story_director_limits_its_reasoning_so_that_the_plan_is_not_an_empt
 def test_a_withheld_name_that_stands_too_early_fails_the_reveal_names_gate():
     from types import SimpleNamespace
 
-    from app.language_pipeline.gates import GateResult, FinalGates
+    from app.language_pipeline.gates import FinalGates, GateResult
 
     plan = {"acts": [{"id": "act1"}, {"id": "act2"}, {"id": "act3"}],
             "withheld_names": [{"name": "Gemma Watts", "role": "culprit", "reveal_act": "act3"}]}

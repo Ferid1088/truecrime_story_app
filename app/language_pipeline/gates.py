@@ -16,8 +16,8 @@ from app.language_pipeline.coverage import EvidenceCoverage, Telling
 from app.language_pipeline.lengths import LengthRange
 from app.language_pipeline.materials import SharedMaterial
 from app.language_pipeline.originality import OriginalityGuard
-from app.language_pipeline.stages import StageOutput
 from app.language_pipeline.riddle import name_leaks
+from app.language_pipeline.stages import StageOutput
 from app.lifecycle.followups import opens_with_earlier_video
 from app.services.tracking import documentary_run_context
 from app.utils import language_quality

@@ -91,9 +91,9 @@ class DramaWriter(_Staged):
                        "first_act": index == 0, "scene_start": scene_start, "narrator_voice": narrator_voice, "voices": voices, "traits": list(TRAITS),
                        "so_far": {"end_of_screenplay": "\n".join(written)[-self.cfg.so_far_chars:], "open_questions": open_questions}}
             key = f"audiodrama{self.case_id or ''}:acts:{language}"
-            for attempt in range(2):
+            for _ in range(2):
                 user = json.dumps(payload, ensure_ascii=False)
-                result = await self._run(f"Drama Writer {act.id}", lambda user=user: run_agent("drama_writer", self.gen, user, system=task, prefix=prefix, cache_key=key), "drama_writer")
+                result = await self._run(f"Drama Writer {act.id}", lambda user=user, key=key: run_agent("drama_writer", self.gen, user, system=task, prefix=prefix, cache_key=key), "drama_writer")
                 try:
                     parser.parse(("\n".join(written) + "\n" + result.text) if index else result.text, language)
                     break
