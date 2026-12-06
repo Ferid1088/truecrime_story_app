@@ -54,7 +54,7 @@ class ScriptParser:
             self._add_speech(scene, speech, counter)
             speech = None
 
-        for raw in lines:
+        for row, raw in enumerate(lines):
             stripped = raw.strip()
             match = _SCENE.match(stripped)
             if match and not raw.startswith(" "):
@@ -78,15 +78,16 @@ class ScriptParser:
                 continue
             if raw.startswith(" ") and speech is not None:
                 speech["parts"].append(stripped)
+                speech["rows"].append(row)
                 continue
             if raw.startswith(" ") and last is not None and not (stripped.startswith("(") and stripped.endswith(")")):
-                speech = {"role": last["role"], "tone": last["tone"], "parts": [stripped]}
+                speech = {"role": last["role"], "tone": last["tone"], "parts": [stripped], "rows": [row]}
                 continue
             speaker = self._speaker(raw, characters)
             if speaker:
                 close_speech()
                 last = None
-                speech = {"role": speaker[0], "tone": speaker[1], "parts": []}
+                speech = {"role": speaker[0], "tone": speaker[1], "parts": [], "rows": []}
                 continue
             if stripped.startswith("(") and stripped.endswith(")"):
                 continue                      # a note to the reader of the script
@@ -161,27 +162,31 @@ class ScriptParser:
     # -- speeches and cues ------------------------------------------------------
     def _add_speech(self, scene: Scene, speech: dict, counter: dict) -> None:
         pending: list[str] = []
+        pending_rows: list[int] = []
         first = True
 
         def flush():
             nonlocal first
             words = " ".join(pending).strip()
+            rows = tuple(pending_rows)
             pending.clear()
+            pending_rows.clear()
             if not words:
                 return
             counter["line"] += 1
             scene.items.append(Line(
                 id=f"L{counter['line']:03d}", speaker=speech["role"], text=words, tone=speech["tone"],
-                unfinished=words.rstrip().endswith(("—", "–")), continues=not first))
+                unfinished=words.rstrip().endswith(("—", "–")), continues=not first, rows=rows))
             first = False
 
-        for part in speech["parts"]:
+        for part, row in zip(speech["parts"], speech["rows"], strict=True):
             if part.startswith("⏸"):
                 flush()
                 counter["cue"] += 1
                 scene.items.append(Cue(id=f"C{counter['cue']:03d}", kind="silence", text=part, seconds=self._seconds(part)))
             else:
                 pending.append(part)
+                pending_rows.append(row)
         flush()
 
     def _add_cues(self, scene: Scene, body: str, counter: dict) -> None:

@@ -81,3 +81,16 @@ def test_indented_words_after_a_blank_line_go_on_with_the_same_voice_until_a_cue
         "راوی  «کوتاه»\n  از زیر ورقه یه استخون بیرون زده.", "راوی  «کوتاه»\n  از زیر ورقه یه استخون بیرون زده.\n\n  دومین بند همون حرف.")
     lines = ScriptParser().parse(text).lines()
     assert [l.speaker for l in lines][-2:] == ["راوی", "راوی"] and lines[-1].text == "دومین بند همون حرف."
+
+
+def test_a_line_written_over_several_rows_is_replaced_through_its_rows_and_the_next_lines_keep_theirs():
+    from app.audiodrama.edit import replace_line
+
+    text = "نمایش\nCast\nراوی  Bill pqHfZKP75CvOlQylNhV4 narrator\nزن  Rachel 21m00Tcm4TlvDq8ikWAM a\n=====\nScene 1 — x\n=====\nراوی  «آرام»\n  اول.\n  دوم.\n  ⏸ یک ثانیه\n  سوم.\nزن  «تند»\n  اول. دوم.\n"
+    script = ScriptParser().parse(text, "fa")
+    first, third, woman = script.lines()
+    assert first.text == "اول. دوم." and len(first.rows) == 2 and third.text == "سوم." and woman.text == "اول. دوم."
+    once = replace_line(text, script, first.id, "یه چیز دیگه.")
+    twice = replace_line(once, script, woman.id, "جواب.")                   # the script parsed before the first change is still right for the next one
+    lines = ScriptParser().parse(twice, "fa").lines()
+    assert [i.text for i in lines] == ["یه چیز دیگه.", "سوم.", "جواب."]

@@ -254,7 +254,7 @@ class DramaWriter(_Staged):
             for form in forms:
                 fixed = re.sub(rf"(?<!\S){re.escape(form.from_)}(?!\S)", form.to, fixed)
             if fixed != line.text:
-                text = text.replace(line.text, fixed, 1)
+                text = replace_line(text, script, line.id, fixed)
                 line.text = fixed
         return text
 

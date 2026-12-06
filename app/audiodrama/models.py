@@ -32,6 +32,8 @@ class Line:
     continues: bool = False
     # The ElevenLabs audio tag that acts the line's tone ([whispers] ...), set by audiodrama/tags.py; it is sent before the words and is not one of them.
     tag: str = ""
+    # The rows (0-based) of the screenplay text that hold the line's words, in order (a speech may be written over several rows); the text of a line is changed through them.
+    rows: tuple[int, ...] = ()
 
 
 @dataclass
