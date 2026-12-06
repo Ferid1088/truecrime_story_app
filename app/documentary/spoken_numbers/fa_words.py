@@ -13,13 +13,15 @@ NINE = "نه"
 SPOKEN = {"پانزده": "پونزده", "شانزده": "شونزده", "پانصد": "پونصد", "چهارصد": "چارصد", "ششصد": "شیشصد", "چهل": "چل", "شش": "شیش", "چهار": "چار"}
 ORDINAL_STEMS = {"یک": "یکم", "سه": "سوم"}
 
+# The Gregorian May is written with the kasra so that a voice says "mey": plain «مه» is fog (documentary/persian_pronunciation.py).
+MAY = "مِی"
 SOLAR_MONTHS = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"]
 GREGORIAN_MONTHS = {
-    "farhangestan": ["ژانویه", "فوریه", "مارس", "آوریل", "مه", "ژوئن", "ژوئیه", "اوت", "سپتامبر", "اکتبر", "نوامبر", "دسامبر"],
-    "common": ["ژانویه", "فوریه", "مارس", "آوریل", "مه", "ژوئن", "جولای", "آگوست", "سپتامبر", "اکتبر", "نوامبر", "دسامبر"]}
+    "farhangestan": ["ژانویه", "فوریه", "مارس", "آوریل", MAY, "ژوئن", "ژوئیه", "اوت", "سپتامبر", "اکتبر", "نوامبر", "دسامبر"],
+    "common": ["ژانویه", "فوریه", "مارس", "آوریل", MAY, "ژوئن", "جولای", "آگوست", "سپتامبر", "اکتبر", "نوامبر", "دسامبر"]}
 # Names a month shares with an ordinary noun (an arrow, a seal, fog): "۲ تیر" is a date only with a year or "ماه" after it.
-AMBIGUOUS_MONTHS = {"تیر", "مهر", "دی", "مه", "می"}
-MONTH_NAMES = sorted({*SOLAR_MONTHS, *GREGORIAN_MONTHS["farhangestan"], *GREGORIAN_MONTHS["common"], "می"}, key=len, reverse=True)
+AMBIGUOUS_MONTHS = {"تیر", "مهر", "دی", "مه", "می", MAY}
+MONTH_NAMES = sorted({*SOLAR_MONTHS, *GREGORIAN_MONTHS["farhangestan"], *GREGORIAN_MONTHS["common"], "می", "مه"}, key=len, reverse=True)
 
 ERAS = {"هـ.ق": "هجری قمری", "ه.ق": "هجری قمری", "هـ.ش": "هجری شمسی", "ه.ش": "هجری شمسی", "هـ": "هجری قمری", "م": "میلادی"}
 UNITS = {

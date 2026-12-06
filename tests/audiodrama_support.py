@@ -104,4 +104,5 @@ def install_test_pool(monkeypatch):
 
     cfg = ai_config.audiodrama_settings()
     monkeypatch.setattr(cfg, "voices_by_language", {"fa": [CastVoice(name=n, id=i, gender="x", age="x", character="test voice", label_source="test") for n, i in TEST_VOICE_IDS.items()]})
+    monkeypatch.setattr(cfg, "narrator_style", cfg.narrator_style.model_copy(update={"max_formal_ra": 100, "max_markers_per_100_words": 100, "max_average_sentence_words": 1000}))
     monkeypatch.setattr(cfg, "punctuation", PunctuationRules(terminal=cfg.punctuation.terminal, max_words_without_comma=500, max_lines_without_terminal=10**6))

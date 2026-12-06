@@ -151,6 +151,16 @@ class LoudnessSettings(BaseModel):
     tone_offsets_db: dict[str, float] = {}
 
 
+class NarratorStyle(BaseModel):
+    """The narrator is a storyteller talking to a friend: plain spoken language, a hint more careful than the characters. What makes a narrator line sound written: bookish words (per language), the written
+    object mark «را» (a spoken «رو» is right), and long sentences."""
+
+    bookish_markers: dict[str, list[str]]
+    max_markers_per_100_words: float = Field(ge=0)
+    max_formal_ra: int = Field(ge=0)
+    max_average_sentence_words: float = Field(gt=0)
+
+
 class AudioDramaConfig(BaseModel):
     model_id: str = "eleven_v4"
     voice_settings: dict[str, float] = {"stability": 0.45, "similarity_boost": 0.8}
@@ -196,6 +206,7 @@ class AudioDramaConfig(BaseModel):
     voices_by_language: dict[str, list[CastVoice]]
     audio_tags: AudioTags
     loudness: LoudnessSettings
+    narrator_style: NarratorStyle
     punctuation: PunctuationRules
     # Cut-off lines (ending with a dash, the next voice cutting in) the writer must write: per 100 lines of an act with at least `cutoff_check_min_lines` lines.
     min_cutoffs_per_100_lines: float = Field(ge=0)          # the whole drama

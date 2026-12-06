@@ -1,6 +1,7 @@
 """The two model stages: the writer's screenplay must be readable by the program, the director's plan must pass the planner's checks, and both are registered like every agent."""
 
 import asyncio
+import json
 
 import pytest
 from audiodrama_support import FIXTURE, SAMPLE_PLAN, FakeGen, install_test_pool
@@ -10,6 +11,7 @@ from app.audiodrama.parser import ScriptParser
 from app.audiodrama.source import ActSource, CaseSource
 from app.core.ai_config import REQUIRED_ROLES, ai_config
 from app.core.prompts import prompt
+from app.providers.generation.base import GenerationResult
 
 
 def test_both_stages_are_agents_with_a_role_a_model_and_a_prompt_file():
@@ -194,7 +196,7 @@ def test_the_street_voice_block_of_the_language_reaches_the_writer_prompt_and_th
     persian, german = drama_prefix("fa"), drama_prefix("de")
     assert "می‌خوام" in persian and "لذا" in persian and "NATIVE CORRECTIONS" in persian and "THE LANGUAGE OF THE STREET" not in persian
     assert "THE LANGUAGE OF THE STREET" in german and "می‌خوام" not in german
-    assert "The narrator is the only formal voice" in persian and len(prompt("audiodrama/drama_writer").split()) < 1050
+    assert "The narrator is a storyteller talking to a friend" in persian and "سپس" in persian and len(prompt("audiodrama/drama_writer").split()) < 1050
     gen = FakeGen(screenplay=[ACT_ONE, ACT_TWO])
     asyncio.run(writer(gen).write_acts(source(), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 20))
 
@@ -202,7 +204,7 @@ def test_the_street_voice_block_of_the_language_reaches_the_writer_prompt_and_th
 def test_the_reviewer_is_told_to_flag_written_character_lines_and_a_formal_narrator():
     from app.documentary.native import review_system_prompt
 
-    assert "sounds written, translated from English or formal" in review_system_prompt("fa") and "more than slightly formal" in review_system_prompt("fa")
+    assert "sounds written, translated from English or formal" in review_system_prompt("fa") and "talking to a friend" in review_system_prompt("fa") and "without a sentence mark" in review_system_prompt("fa")
 
 
 def test_a_later_act_may_add_a_person_to_the_cast_with_a_cast_block_that_the_drama_keeps_once():
@@ -240,3 +242,58 @@ def test_an_act_with_too_few_cut_off_lines_is_asked_for_again():
     gen = FakeGen(screenplay=[drama(10), tense])
     asyncio.run(writer(gen, min_cutoffs_per_act_per_100_lines=30, cutoff_check_min_lines=3).write_acts(source_of(1), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 5))
     assert "cut off by the next voice" in gen.calls[1][1]["your_last_text_was_refused_fix_this"][0]
+
+
+NARRATOR_ACT = """=====
+Scene 1 — x
+=====
+راوی  «آرام»
+  سپس مأمورها اطراف را بررسی نمودند. همچنین پس از آن بقایا به آزمایشگاه منتقل گردید.
+زن  «x»
+  سلام، من اینجام.
+"""
+
+
+def test_a_bookish_narrator_is_a_finding_with_numbers_and_a_spoken_one_is_not():
+    import json as _json
+
+    from app.audiodrama.balance import narrator_problems, narrator_style
+    from app.audiodrama.settings import NarratorStyle
+
+    real = NarratorStyle(**_json.loads(open("config/parameters/audiodrama.json", encoding="utf-8").read())["audiodrama"]["narrator_style"])
+    cfg = ai_config.audiodrama_settings().model_copy(update={"narrator_style": real})
+    formal = ScriptParser().parse(NARRATOR_ACT.replace("=====\nScene", "نمایش\nCast\nراوی  Bill pqHfZKP75CvOlQylNhV4 narrator\nزن  Rachel 21m00Tcm4TlvDq8ikWAM a\n=====\nScene", 1), "fa")
+    now = narrator_style(formal.lines(), formal, cfg)
+    assert now["markers"] >= 4 and now["ra"] == 1 and now["markers_per_100_words"] > 1
+    assert len(narrator_problems(formal.lines(), formal, cfg)) >= 2
+    spoken = ScriptParser().parse(NARRATOR_ACT.replace("سپس مأمورها اطراف را بررسی نمودند. همچنین پس از آن بقایا به آزمایشگاه منتقل گردید.", "مأمورها اطراف رو گشتن. بعدش بقایا رو بردن آزمایشگاه.").replace("=====\nScene", "نمایش\nCast\nراوی  Bill pqHfZKP75CvOlQylNhV4 narrator\nزن  Rachel 21m00Tcm4TlvDq8ikWAM a\n=====\nScene", 1), "fa")
+    assert narrator_problems(spoken.lines(), spoken, cfg) == []
+
+
+def test_the_month_may_is_written_mey_by_code_in_every_line_and_fog_stays(monkeypatch):
+    text = ACT_ONE.replace("دوم آوریل", "دوم مه").replace("یکی داره می‌گرده.", "در مه فرو رفت.")
+    gen = FakeGen(screenplay=[text])
+    out, script = asyncio.run(writer(gen).write_acts(source_of(1), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 5))
+    assert "دوم مِی" in out and "در مه فرو رفت" in out and "دوم مه" not in out
+
+
+def test_the_narrators_lines_are_rewritten_in_one_pass_keeping_numbers_and_the_other_lines():
+    class NarratorGen(FakeGen):
+        async def generate_structured(self, role, system, user, **extra):
+            if role != "drama_writer":
+                return await super().generate_structured(role, system, user, **extra)
+            self.calls.append((role, json.loads(user)))
+            ids = [row["id"] for row in json.loads(user)["lines"]]
+            data = {"lines": [{"id": ids[0], "text": "بیرون یه چیزی بود."}] + [{"id": i, "text": "۹۹ تا"} for i in ids[1:]]}
+            return data, GenerationResult(text=json.dumps(data), model="fake", provider="fake")
+
+    text = FIXTURE.read_text(encoding="utf-8").split("پایانِ بخش اول")[0]
+    script = ScriptParser().parse(text, "fa")
+    narrator = [i for i in script.lines() if script.characters[i.speaker].is_narrator]
+    others = [i.text for i in script.lines() if not script.characters[i.speaker].is_narrator]
+    gen = NarratorGen(screenplay="")
+    new_text, record = asyncio.run(writer(gen).rewrite_narrator(script, text, "fa"))
+    sent = [c for c in gen.calls if c[0] == "drama_writer"][0][1]["lines"]
+    assert [row["id"] for row in sent] == [i.id for i in narrator if i.text != ai_config.audiodrama_settings().disclaimer["fa"].text]
+    assert record["changed"] == [narrator[0].id] and "بیرون یه چیزی بود." in new_text and len(record["kept_original"]) == len(narrator) - 1
+    assert [i.text for i in ScriptParser().parse(new_text, "fa").lines() if i.speaker not in {n.speaker for n in narrator}] == others

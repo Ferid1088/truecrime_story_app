@@ -59,6 +59,29 @@ def punctuation_problems(lines: list[Line], cfg) -> list[str]:
     return problems
 
 
+def narrator_style(lines: list[Line], script: Script, cfg) -> dict:
+    """The numbers of how written the narrator sounds: bookish markers per 100 words, the written «را», the average sentence length."""
+    markers = cfg.narrator_style.bookish_markers.get(script.language, [])
+    texts = [line.text for line in lines if script.characters[line.speaker].is_narrator]
+    words = sum(len(t.split()) for t in texts)
+    hits = sum(t.count(m) for t in texts for m in markers)
+    sentences = [part for t in texts for part in re.split(r"[.؟?!…]+", t) if part.split()]
+    return {"words": words, "markers": hits, "markers_per_100_words": round(hits * 100 / words, 2) if words else 0.0, "ra": sum(t.split().count("را") for t in texts),
+            "average_sentence_words": round(words / len(sentences), 1) if sentences else 0.0}
+
+
+def narrator_problems(lines: list[Line], script: Script, cfg) -> list[str]:
+    rules, now = cfg.narrator_style, narrator_style(lines, script, cfg)
+    problems = []
+    if now["markers_per_100_words"] > rules.max_markers_per_100_words:
+        problems.append(f"the narrator uses bookish words ({now['markers_per_100_words']} per 100 words, at most {rules.max_markers_per_100_words:g}): tell it the way a person tells a friend")
+    if now["ra"] > rules.max_formal_ra:
+        problems.append(f"the narrator writes «را» {now['ra']} times: say «رو»")
+    if now["average_sentence_words"] > rules.max_average_sentence_words:
+        problems.append(f"the narrator's sentences average {now['average_sentence_words']} words, at most {rules.max_average_sentence_words:g}: shorter sentences")
+    return problems
+
+
 def act_problems(script: Script, first_line: int, cfg, target_words: int) -> list[str]:
     """What is wrong with the lines of one act (those after `first_line`): too much narrator, one person talking most of it, or far too short."""
     lines = script.lines()[first_line:]
@@ -67,7 +90,7 @@ def act_problems(script: Script, first_line: int, cfg, target_words: int) -> lis
     if share > cfg.narrator_share_max:
         problems.append(f"the narrator has {share:.0%} of the spoken words of this act; at most {cfg.narrator_share_max:.0%}: give the events to the people in them as scenes and keep only short bridges for the narrator")
     problems += role_problems(lines, script, cfg.max_role_share)
-    problems += cast_problems(script, cfg) + punctuation_problems(lines, cfg)
+    problems += cast_problems(script, cfg) + punctuation_problems(lines, cfg) + narrator_problems(lines, script, cfg)
     cutoffs = sum(1 for line in lines if line.unfinished)
     if len(lines) >= cfg.cutoff_check_min_lines and cutoffs * 100 / len(lines) < cfg.min_cutoffs_per_act_per_100_lines:
         problems.append(f"only {cutoffs} of {len(lines)} lines are cut off by the next voice; at least {cfg.min_cutoffs_per_act_per_100_lines:g} per 100 lines: in the tense moments (questioning, argument, panic) one person cuts the other off "

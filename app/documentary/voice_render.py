@@ -30,6 +30,7 @@ from app.core.ai_config import ai_config
 from app.core.concurrency import slot
 from app.documentary import audio as A
 from app.documentary import storage
+from app.documentary.persian_pronunciation import fix_may
 from app.documentary.spoken_numbers import LanguageNumbers, reader_for
 from app.documentary.asr import ASRUnavailable, compare_transcript, get_asr
 from app.documentary.voice_performance import scrub_forbidden
@@ -401,6 +402,8 @@ class VoiceRenderer:
         text = scrub_forbidden(b.get("tts_text") or b["text"])
         if self.says_numbers(language):      # a voice reads digits one by one: it is given the words of the number
             text = self.numbers(language).text(text)
+            if language == "fa":
+                text = fix_may(text)[0]          # the month May is said "mey": written with the kasra for the voice (the story and the display keep their words)
         asr_cfg = self.asr_cfg.for_language(language)
         asr_retakes = asr_cfg.auto_retakes if asr_cfg.mode == "strict" and listened else 0
         for attempt in range(1 + asr_retakes):

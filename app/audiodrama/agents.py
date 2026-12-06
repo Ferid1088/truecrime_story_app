@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.agents.runner import run_agent
 from app.agents.spoken_review import SpokenReviewer
 from app.audiodrama.balance import act_problems, drama_problems
+from app.audiodrama.edit import replace_line
 from app.audiodrama.models import Cue, DramaPlan, Interaction, Line, Script, SoundSpec
 from app.audiodrama.parser import ScriptError, ScriptParser
 from app.audiodrama.planner import InteractionPlanner
@@ -20,6 +21,7 @@ from app.audiodrama.vocab import TRAITS, InteractionType
 from app.core.ai_config import ai_config
 from app.core.prompts import PromptNotFound, prompt
 from app.documentary.native import corrections_block
+from app.documentary.persian_pronunciation import fix_may
 from app.language_pipeline.riddle import name_leaks
 from app.providers.generation import get_generation_provider
 from app.services.tracking import stamp_run, track_run
@@ -96,11 +98,11 @@ class DramaWriter(_Staged):
         user = json.dumps(payload, ensure_ascii=False)
         return await self._run(label, lambda: run_agent(role, self.gen, user, system=system, prefix=prefix, cache_key=cache_key), role)
 
-    async def native_review(self, script: Script, language: str, text: str = "") -> tuple[str, dict]:
+    async def native_review(self, script: Script, language: str, text: str = "", narrator_only: bool = False) -> tuple[str, dict]:
         """The reviewer reads every spoken line of the script as a native speaker and corrects what a native speaker would not say. The words in the script change in place; in the
         screenplay `text`, each changed line is replaced where its words stand unchanged. A voice that is cut off keeps its dash. There is no English source to check a drama's invented
         everyday words against: the guards are the share of changed words, digits and names, and the reviewer checks no facts without a source."""
-        lines = [i for scene in script.scenes for i in scene.items if isinstance(i, Line)]
+        lines = [i for scene in script.scenes for i in scene.items if isinstance(i, Line) and (not narrator_only or script.characters[i.speaker].is_narrator)]
         reviewer = SpokenReviewer(self._json)
         rows, calls = await reviewer.review(self.db, self.case_id, language, [{"id": i.id, "text": i.text} for i in lines], None, "review",
                                             {i.id: reviewer.code_findings(language, i.text) for i in lines}, cache_scope=f"audiodrama{self.case_id or ''}")
@@ -115,7 +117,7 @@ class DramaWriter(_Staged):
             if problem:
                 record["kept_original"][line.id] = problem
                 continue
-            text = text.replace(line.text, fixed, 1)
+            text = replace_line(text, script, line.id, fixed)
             line.text = fixed
             record["changed"].append(line.id)
         return text, record
@@ -171,8 +173,50 @@ class DramaWriter(_Staged):
             raise DirectorError("the screenplay is not a drama: " + "; ".join(problems))
         text, _record = await self.native_review(script, language, text)
         text = self.character_forms(script, language, text)
+        text, _fixed = self.fix_pronunciation(script, language, text)
         text = self.with_disclaimer(text, script, language)
         return text, parser.parse(text, language)
+
+    def fix_pronunciation(self, script: Script, language: str, text: str) -> tuple[str, int]:
+        """Pronunciation rules by code in every line, the narrator's too (Persian: the month May is «مِی», fog stays «مه»). Returns the text and the number of lines changed."""
+        if language != "fa":
+            return text, 0
+        changed = 0
+        for line in script.lines():
+            fixed, count = fix_may(line.text)
+            if count:
+                text = replace_line(text, script, line.id, fixed)
+                line.text = fixed
+                changed += 1
+        return text, changed
+
+    async def rewrite_narrator(self, script: Script, text: str, language: str) -> tuple[str, dict]:
+        """One pass over the narrator's lines (not the program's first sentence): the writer tells them the way a person tells a friend, then the reviewer reads only those lines. A rewrite that loses a number
+        or is far shorter or longer than the line is not taken. The facts, the names and the order stay; the other lines are untouched."""
+        disclaimer = self.cfg.disclaimer.get(language)
+        lines = [i for i in script.lines() if script.characters[i.speaker].is_narrator and not (disclaimer and i.text == disclaimer.text)]
+        before_by_id = {i.id: i.text for i in lines}
+        order = script.lines()
+        payload = {"language": language, "rules": "plain spoken language, short sentences, no bookish words", "lines": [
+            {"id": i.id, "text": i.text, "before": order[order.index(i) - 1].text if order.index(i) else ""} for i in lines]}
+        user = json.dumps(payload, ensure_ascii=False)
+        data, _res = await self._run("Drama narrator rewrite", lambda: run_agent("drama_writer", self.gen, user, system=prompt("audiodrama/narrator_task"), prefix=drama_prefix(language),
+                                                                              cache_key=f"audiodrama{self.case_id or ''}:narrator:{language}", output="structured"), "drama_writer")
+        record: dict[str, Any] = {"changed": [], "kept_original": {}}
+        for row in (data.get("lines") if isinstance(data, dict) else None) or []:
+            old, new = before_by_id.get(str(row.get("id"))), str(row.get("text") or "").strip()
+            if old is None or not new or new == old:
+                continue
+            digits = lambda t: sorted(re.findall(r"[0-9۰-۹]+", t))      # noqa: E731
+            if digits(old) != digits(new) or not 0.5 <= len(new.split()) / max(1, len(old.split())) <= 1.8:
+                record["kept_original"][row["id"]] = "a number was lost or the length changed too much"
+                continue
+            text = replace_line(text, script, row["id"], new)
+            next(i for i in script.lines() if i.id == row["id"]).text = new
+            record["changed"].append(row["id"])
+        text, review = await self.native_review(script, language, text, narrator_only=True)
+        record["review"] = review
+        return text, record
 
     def character_forms(self, script: Script, language: str, text: str) -> str:
         """The spoken forms of the config (Persian: "رو" for "را") in the lines of the characters; the narrator keeps his own."""

@@ -11,6 +11,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from app.audiodrama.balance import cast_problems
+from app.audiodrama.edit import replace_line
 from app.audiodrama.models import DramaPlan, Line, Script
 from app.audiodrama.parser import ScriptParser
 from app.audiodrama.production import ApprovalRequired, DramaProduction, fingerprint
@@ -132,15 +133,7 @@ def apply(db: Session, block: VoiceBlock, take: VoiceBlockTake) -> None:
     """The ticked take's words become the line's words in the drama's screenplay (the mix reads the screenplay): the line that stands there, found by its place among lines of the same words."""
     review = db.get(VoiceReview, block.review_id)
     version = db.get(StoryVersion, review.story_version_id)
-    lines = script_of(version).lines()
-    line = next(i for i in lines if i.id == block.block_id)
-    if line.text == take.text_sent:
-        return
-    before = sum(1 for i in lines[:lines.index(line)] if i.text == line.text)
-    start = -1
-    for _ in range(before + 1):
-        start = version.story_text.index(line.text, start + 1)
-    version.story_text = version.story_text[:start] + take.text_sent + version.story_text[start + len(line.text):]
+    version.story_text = replace_line(version.story_text, script_of(version), block.block_id, take.text_sent)
     version.text_hash = text_hash(version.story_text)
 
 
