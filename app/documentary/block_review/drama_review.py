@@ -88,7 +88,7 @@ def open_review(db: Session, version: StoryVersion) -> VoiceReview:
 
 def voice_names() -> dict[str, str]:
     cfg = ai_config.audiodrama_settings()
-    return {v.id: v.name for v in cfg.voice_ranking} | {cfg.narrator_voice_id: "Bill"}
+    return {v.id: v.name for pool in cfg.voices_by_language.values() for v in pool} | {cfg.narrator_voice_id: "Bill"}
 
 
 def pairs(db: Session, version: StoryVersion, review: VoiceReview | None = None) -> list[tuple[VoiceBlock, Line]]:
@@ -123,7 +123,7 @@ def overview_extras(db: Session, version: StoryVersion, review: VoiceReview) -> 
     """What the page needs to offer: the roles, the tags and the voices a line can be given, and the lines taken out of the script (they can be put back)."""
     cfg, script = ai_config.audiodrama_settings(), script_of(version)
     removed = db.query(VoiceBlock).filter_by(review_id=review.id, removed=True).order_by(VoiceBlock.position).all()
-    return {"options": {"roles": list(script.characters), "tags": list(cfg.audio_tags.tags.values()), "voices": [{"name": v.name, "id": v.id} for v in cfg.voice_ranking] + [{"name": "Bill", "id": cfg.narrator_voice_id}]},
+    return {"options": {"roles": list(script.characters), "tags": list(cfg.audio_tags.tags.values()), "voices": [{"name": v.name, "id": v.id} for v in cfg.pool(version.language or "fa")] + [{"name": "Bill", "id": cfg.narrator_voice_id}]},
             "deleted": [{"block_id": b.block_id, **json.loads(b.draft_text or "{}")} for b in removed if b.draft_text]}
 
 
@@ -161,7 +161,7 @@ def edit_fields(db: Session, review: VoiceReview, block_id: str, fields: dict) -
     if fields.get("tag") not in (None, "") and fields["tag"] not in cfg.audio_tags.tags.values():
         raise S.ReviewError(f"the tag {fields['tag']!r} is not in the whitelist")
     if fields.get("voice") not in (None, "") and fields["voice"] not in names.values():
-        raise S.ReviewError(f"the voice {fields['voice']!r} is not in the ranked pool")
+        raise S.ReviewError(f"the voice {fields['voice']!r} is not in the language's voice pool")
     changes = {k: v for k, v in fields.items() if v is not None}
     if "text" in changes and not changes["text"].strip():
         raise S.ReviewError("a line needs words; delete the line instead")

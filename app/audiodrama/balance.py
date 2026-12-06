@@ -34,16 +34,16 @@ def role_problems(lines: list[Line], script: Script, role_max: float) -> list[st
 
 
 def cast_problems(script: Script, cfg) -> list[str]:
-    """Every character except the narrator is voiced by a voice of the ranked cast pool (config audiodrama.voice_ranking), never by another voice."""
-    allowed = {v.id: v.name for v in cfg.voice_ranking}
-    return [f"{c.key} is cast with {c.voice_name or c.voice_id}, which is not in the voice ranking (use one of: {', '.join(allowed.values())})"
+    """Every character except the narrator is voiced by a voice of the drama's language pool (config audiodrama.voices_by_language), never by another voice."""
+    allowed = {v.id: v.name for v in cfg.pool(script.language)}
+    return [f"{c.key} is cast with {c.voice_name or c.voice_id}, which is not in the {script.language} voice pool (use one of: {', '.join(allowed.values())})"
             for c in script.characters.values() if not c.is_narrator and c.voice_id not in allowed]
 
 
 def assign_voices(script: Script, cfg, gender_of: dict[str, str] | None = None) -> dict[str, str]:
-    """The cast by rank: the roles that speak most get the best-ranked voices, each of the gender the writer gave the role (the gender of the voice it chose, `gender_of` for a voice
-    that is not in the ranking). A voice is given to a second role only when the two never speak in the same scene. Returns role -> voice id; the narrator keeps his voice."""
-    ranking = sorted(cfg.voice_ranking, key=lambda v: v.rank)
+    """The cast from the language's pool: the roles that speak most get the first voices of the pool, each of the gender the writer gave the role (the gender of the voice it chose, `gender_of`
+    for a voice that is not in the pool). A voice is given to a second role only when the two never speak in the same scene. Returns role -> voice id; the narrator keeps his voice."""
+    ranking = cfg.pool(script.language)
     by_id = {v.id: v for v in ranking}
     genders = {**(gender_of or {}), **{v.id: v.gender for v in ranking}}
     words = words_by_role(script.lines(), script)
@@ -61,7 +61,7 @@ def assign_voices(script: Script, cfg, gender_of: dict[str, str] | None = None) 
         usable = [v for v in pool if not any(given[o] == v.id and scenes.get(o, set()) & scenes.get(role.key, set()) for o in given)]
         choice = (free or usable or [None])[0]
         if choice is None:
-            raise ValueError(f"no voice of the ranking is free for {role.key}: every {gender} voice speaks in its scenes")
+            raise ValueError(f"no voice of the pool is free for {role.key}: every {gender} voice speaks in its scenes")
         given[role.key] = choice.id
     assert all(v in by_id for v in given.values())
     return given
@@ -69,7 +69,7 @@ def assign_voices(script: Script, cfg, gender_of: dict[str, str] | None = None) 
 
 def recast_text(text: str, script: Script, given: dict[str, str], cfg) -> str:
     """The screenplay text with the Cast rows set to the voices of `given` (the role names and the descriptions stay)."""
-    by_id = {v.id: v for v in cfg.voice_ranking}
+    by_id = {v.id: v for v in cfg.pool(script.language)}
     old = {c.key: (c.voice_name, c.voice_id) for c in script.characters.values()}
     lines = text.splitlines()
     for index, line in enumerate(lines):

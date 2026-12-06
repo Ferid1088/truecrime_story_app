@@ -102,16 +102,16 @@ class SpokenForm(BaseModel):
     to: str
 
 
-class RankedVoice(BaseModel):
-    """A voice of the drama's cast, in the owner's order (config audiodrama.voice_ranking, best first): the same ranked pool serves every language. The most speaking roles get the best-ranked voices."""
+class CastVoice(BaseModel):
+    """A voice of a language's cast pool (config audiodrama.voices_by_language): a voice labelled for the drama's own language. The pool's order is the owner's order, best first: the most speaking
+    roles get the first voices of their gender."""
 
-    rank: int = Field(ge=1)
     name: str
     id: str = Field(min_length=20, max_length=20)
     gender: str
     age: str
     character: str
-    notes: str
+    label_source: str
 
 
 class ToneTag(BaseModel):
@@ -203,8 +203,9 @@ class AudioDramaConfig(BaseModel):
     act_retries: int = Field(ge=0, le=4)
     # The languages whose drama voices the owner reviews in the app (Farsi review > Audio drama voices).
     review_languages: list[str] = []
-    # The cast pool (besides the narrator): twenty voices in the owner's order, one pool for every language.
-    voice_ranking: list[RankedVoice]
+    # The cast pool per language (besides the narrator): only voices of the drama's own language, in the owner's order. A language with an empty pool has no drama yet (its voices are added
+    # when the language is done).
+    voices_by_language: dict[str, list[CastVoice]]
     audio_tags: AudioTags
     loudness: LoudnessSettings
     narrator_style: NarratorStyle
@@ -218,11 +219,12 @@ class AudioDramaConfig(BaseModel):
     # Spoken forms the program puts in the lines of the characters (not the narrator's) after the review, per language.
     character_forms: dict[str, list[SpokenForm]] = {}
 
-    @field_validator("voice_ranking")
+    @field_validator("voices_by_language")
     @classmethod
-    def _ranking(cls, value):
-        if len(value) != 20 or len({v.id for v in value}) != 20 or [v.rank for v in value] != list(range(1, 21)):
-            raise ValueError("audiodrama.voice_ranking must hold exactly 20 voices with unique ids, ranked 1 to 20 in order")
+    def _pools(cls, value):
+        for language, pool in value.items():
+            if len({v.id for v in pool}) != len(pool) or len({v.name for v in pool}) != len(pool):
+                raise ValueError(f"audiodrama.voices_by_language.{language} must hold voices with unique ids and names")
         return value
 
     @field_validator("default_profile")
@@ -240,6 +242,10 @@ class AudioDramaConfig(BaseModel):
         if missing or extra:
             raise ValueError(f"audiodrama.timings: missing {sorted(missing)}, unknown {sorted(extra)}")
         return self
+
+    def pool(self, language: str) -> list[CastVoice]:
+        """The cast voices of a language, best first (empty: the language has no drama voices yet)."""
+        return self.voices_by_language.get(language, [])
 
     def profile_of(self, overrides: dict[str, float] | None = None) -> dict[str, float]:
         base = {t: self.default_profile.get(t, 0.5) for t in TRAITS}

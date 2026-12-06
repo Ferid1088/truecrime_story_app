@@ -97,12 +97,12 @@ TEST_VOICE_IDS = {"George": "JBFqnCBsd6RMkjVDRZzb", "Rachel": "21m00Tcm4TlvDq8ik
 
 
 def install_test_pool(monkeypatch):
-    """The fixtures cast voices that are not labelled Persian: for those tests the ranked cast pool is the fixtures' voices and the punctuation rules are out of the way (the cast and
+    """The fixtures cast voices that are not labelled Persian: for those tests the fa cast pool is the fixtures' voices and the punctuation rules are out of the way (the cast and
     punctuation tests put the real rules back)."""
-    from app.audiodrama.settings import PunctuationRules, RankedVoice
+    from app.audiodrama.settings import PunctuationRules, CastVoice
     from app.core.ai_config import ai_config
 
     cfg = ai_config.audiodrama_settings()
-    monkeypatch.setattr(cfg, "voice_ranking", [RankedVoice(rank=n, name=name, id=voice_id, gender="x", age="x", character="test voice", notes="test") for n, (name, voice_id) in enumerate(TEST_VOICE_IDS.items(), 1)])
+    monkeypatch.setitem(cfg.voices_by_language, "fa", [CastVoice(name=name, id=voice_id, gender="x", age="x", character="test voice", label_source="test") for name, voice_id in TEST_VOICE_IDS.items()])
     monkeypatch.setattr(cfg, "narrator_style", cfg.narrator_style.model_copy(update={"max_formal_ra": 100, "max_markers_per_100_words": 100, "max_average_sentence_words": 1000}))
     monkeypatch.setattr(cfg, "punctuation", PunctuationRules(terminal=cfg.punctuation.terminal, max_words_without_comma=500, max_lines_without_terminal=10**6))

@@ -38,7 +38,7 @@ def test_a_header_can_carry_a_tag_a_voice_and_none_and_the_tone_alone_still_maps
 def test_a_tag_outside_the_whitelist_and_a_voice_outside_the_pool_are_refused():
     with pytest.raises(ScriptError, match="not in the whitelist"):
         parse(CAST + "زن  «x» [moaning]\n  اول.\n")
-    with pytest.raises(ScriptError, match="not in the ranked pool"):
+    with pytest.raises(ScriptError, match="voice pool"):
         parse(CAST + "زن  «x» {Nobody}\n  اول.\n")
 
 
@@ -176,7 +176,7 @@ def test_the_approval_after_deleting_and_adding_is_keyed_by_the_ids_the_mix_read
 def test_bad_changes_are_refused_and_the_last_line_stays(drama):
     db, _, version, *_ = drama
     review = DR.open_review(db, version)
-    for fields, message in [({"role": "ناشناس"}, "no role"), ({"tag": "[moaning]"}, "whitelist"), ({"voice": "Nobody"}, "ranked pool"), ({"text": "  "}, "needs words")]:
+    for fields, message in [({"role": "ناشناس"}, "no role"), ({"tag": "[moaning]"}, "whitelist"), ({"voice": "Nobody"}, "voice pool"), ({"text": "  "}, "needs words")]:
         with pytest.raises(S.ReviewError, match=message):
             DR.edit_fields(db, review, "L004", fields)
     for block_id in ("L001", "L002", "L003", "L004"):

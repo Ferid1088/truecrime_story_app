@@ -47,10 +47,9 @@ def drama_prefix(language: str) -> str:
     return prompt("audiodrama/drama_writer") + block + punctuation_block() + tones_block() + corrections_block(language)
 
 
-def cast_pool(_language: str = "") -> list[dict]:
-    """The ranked voices a drama may cast (besides the narrator), as the writer sees them: the same pool for every language."""
-    return [{"rank": v.rank, "name": v.name, "id": v.id, "gender": v.gender, "age": v.age, "character": v.character}
-            for v in ai_config.audiodrama_settings().voice_ranking]
+def cast_pool(language: str) -> list[dict]:
+    """The voices a drama of this language may cast (besides the narrator), as the writer sees them: the language's own pool, best first."""
+    return [{"name": v.name, "id": v.id, "gender": v.gender, "age": v.age, "character": v.character} for v in ai_config.audiodrama_settings().pool(language)]
 
 
 def punctuation_block() -> str:
@@ -241,7 +240,7 @@ class DramaWriter(_Staged):
         text = recast_text(text, script, given, self.cfg)
         script = parser.parse(text, language)
         record["narrator_after"] = narrator_style(script.lines(), script, self.cfg)
-        record["cast"] = {role: next(v.name for v in self.cfg.voice_ranking if v.id == voice_id) for role, voice_id in given.items()}
+        record["cast"] = {role: next(v.name for v in self.cfg.pool(language) if v.id == voice_id) for role, voice_id in given.items()}
         return text, record
 
     def character_forms(self, script: Script, language: str, text: str) -> str:

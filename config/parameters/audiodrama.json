@@ -41,8 +41,7 @@
       "Charlie": "IKne3meq5aSn9XLyUdCD",
       "Charlotte": "XB0fDUnXU5powFXDhCwa",
       "Clyde": "2EiwWnXFnvU5JabPnv8n",
-      "Mohsen": "rexsZJO2OhnY5Ihuqj89",
-      "Connery": "4D8rX5FMrycxXbF6iW0I"
+      "Mohsen": "rexsZJO2OhnY5Ihuqj89"
     },
     "end_markers": [
       "پایان",
@@ -543,187 +542,81 @@
       "max_formal_ra": 0,
       "max_average_sentence_words": 12
     },
-    "voice_ranking": [
-      {
-        "rank": 1,
-        "name": "Paul",
-        "id": "5Q0t7uMcjvnagumLfvZi",
-        "gender": "male",
-        "age": "middle_aged",
-        "character": "ground reporter",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.042 over 3 sentences, loudness -25.3 LUFS with a spread of 2.3 LU, score 93.5; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 2,
-        "name": "Drew",
-        "id": "29vD33N1CtxCmqQRPOHJ",
-        "gender": "male",
-        "age": "middle_aged",
-        "character": "well-rounded, news",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.042 over 3 sentences, loudness -25.4 LUFS with a spread of 2.4 LU, score 93.4; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 3,
-        "name": "Daniel",
-        "id": "onwK4e9ZLuTAKqWW03F9",
-        "gender": "male",
-        "age": "middle_aged",
-        "character": "deep, formal british",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.042 over 3 sentences, loudness -21.3 LUFS with a spread of 2.8 LU, score 93.0; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 4,
-        "name": "Jeremy",
-        "id": "bVMeCyTHy58xNoL34h3p",
-        "gender": "male",
-        "age": "young",
-        "character": "excited",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.042 over 3 sentences, loudness -22.8 LUFS with a spread of 2.8 LU, score 93.0; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 5,
-        "name": "Emily",
-        "id": "LcfcDJNUP1GQjkzn1xUU",
-        "gender": "female",
-        "age": "young",
-        "character": "calm",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.042 over 3 sentences, loudness -24.7 LUFS with a spread of 2.9 LU, score 92.9; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 6,
-        "name": "Patrick",
-        "id": "ODq5zmih8GrVes37Dizd",
-        "gender": "male",
-        "age": "middle_aged",
-        "character": "shouty",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.042 over 3 sentences, loudness -23.4 LUFS with a spread of 2.9 LU, score 92.9; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 7,
-        "name": "Serena",
-        "id": "pMsXgVXv3BLzUgSXRplE",
-        "gender": "female",
-        "age": "middle_aged",
-        "character": "pleasant",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.042 over 3 sentences, loudness -25.4 LUFS with a spread of 3.3 LU, score 92.5; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 8,
-        "name": "Thomas",
-        "id": "GBv7mTt0atIp3Br8iCZE",
-        "gender": "male",
-        "age": "young",
-        "character": "calm",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.042 over 3 sentences, loudness -24.1 LUFS with a spread of 3.4 LU, score 92.4; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 9,
-        "name": "Domi",
-        "id": "AZnzlk1XvdvUeBnXmlld",
-        "gender": "female",
-        "age": "young",
-        "character": "strong",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.042 over 3 sentences, loudness -24.5 LUFS with a spread of 3.6 LU, score 92.2; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 10,
-        "name": "Ethan",
-        "id": "g5CIjZEefAph4nQFvHAz",
-        "gender": "male",
-        "age": "young",
-        "character": "soft",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.042 over 3 sentences, loudness -24.0 LUFS with a spread of 3.8 LU, score 92.0; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 11,
-        "name": "James",
-        "id": "ZQe5CZNOzWyzPSCn5a3c",
-        "gender": "male",
-        "age": "old",
-        "character": "calm",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.042 over 3 sentences, loudness -23.4 LUFS with a spread of 4.2 LU, score 91.6; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 12,
-        "name": "Giovanni",
-        "id": "zcAOhNBS3c14rBihAFp1",
-        "gender": "male",
-        "age": "young",
-        "character": "foreign accent",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.042 over 3 sentences, loudness -22.6 LUFS with a spread of 4.4 LU, score 91.4; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 13,
-        "name": "Grace",
-        "id": "oWAxZDx7w5VEj9dCyTzz",
-        "gender": "female",
-        "age": "young",
-        "character": "southern",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.083 over 3 sentences, loudness -23.1 LUFS with a spread of 1.7 LU, score 90.0; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 14,
-        "name": "Dave",
-        "id": "CYw3kZ02Hs0563khs1Fj",
-        "gender": "male",
-        "age": "young",
-        "character": "conversational",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.083 over 3 sentences, loudness -25.5 LUFS with a spread of 2.0 LU, score 89.7; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 15,
-        "name": "Michael",
-        "id": "flq6f7yk4E4fJM5XTYuZ",
-        "gender": "male",
-        "age": "old",
-        "character": "audiobook",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.083 over 3 sentences, loudness -22.9 LUFS with a spread of 2.7 LU, score 89.0; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 16,
-        "name": "Rachel",
-        "id": "21m00Tcm4TlvDq8ikWAM",
-        "gender": "female",
-        "age": "young",
-        "character": "calm",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.083 over 3 sentences, loudness -25.6 LUFS with a spread of 3.5 LU, score 88.2; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 17,
-        "name": "Lily",
-        "id": "pFZP5JQG7iQjIQuC4Bku",
-        "gender": "female",
-        "age": "middle_aged",
-        "character": "warm british",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.083 over 3 sentences, loudness -22.8 LUFS with a spread of 4.3 LU, score 87.4; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 18,
-        "name": "Elli",
-        "id": "MF3mGyEYCl7XYWbV9V6O",
-        "gender": "female",
-        "age": "young",
-        "character": "emotional",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.125 over 3 sentences, loudness -25.4 LUFS with a spread of 2.5 LU, score 85.0; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 19,
-        "name": "Nicole",
-        "id": "piTKgcLEGmPE4e6mEKli",
-        "gender": "female",
-        "age": "young",
-        "character": "whispery",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.125 over 3 sentences, loudness -24.7 LUFS with a spread of 3.1 LU, score 84.4; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      },
-      {
-        "rank": 20,
-        "name": "Jessie",
-        "id": "t0jbNlBVZ17f02VDIeMI",
-        "gender": "female",
-        "age": "old",
-        "character": "raspy",
-        "notes": "ranked 2026-12-06 by proxies only (nobody listened): Persian round trip through the app's Whisper ASR word error 0.167 over 3 sentences, loudness -24.8 LUFS with a spread of 4.9 LU, score 78.4; gender/age/character from ElevenLabs' premade voice descriptions as remembered, not read from the API (the key lacks voices_read). The owner may reorder this list."
-      }
-    ]
+    "voices_by_language": {
+      "fa": [
+        {
+          "name": "Amitis",
+          "id": "C2wYIMnQQbFDm3qaosBN",
+          "gender": "female",
+          "age": "young",
+          "character": "young woman, soft and breathy",
+          "label_source": "creativeclaw.co Persian voice directory (languages fa); TTS sample with language_code fa worked on 2026-12-06"
+        },
+        {
+          "name": "Hengameh",
+          "id": "9HVxKdwDzPJv4huwQfAt",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "expressive woman, warm storyteller",
+          "label_source": "creativeclaw.co Persian voice directory (languages fa); TTS sample with language_code fa worked on 2026-12-06"
+        },
+        {
+          "name": "Aran",
+          "id": "PEdcOLzbXYhL8IKOswXB",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "middle-aged man, plain and conversational",
+          "label_source": "creativeclaw.co Persian voice directory (languages fa); TTS sample with language_code fa worked on 2026-12-06"
+        },
+        {
+          "name": "Mard",
+          "id": "vJZ82xJdoy9JqX5RmoBD",
+          "gender": "male",
+          "age": "old",
+          "character": "older man, mature and seasoned",
+          "label_source": "creativeclaw.co Persian voice directory (languages fa); TTS sample with language_code fa worked on 2026-12-06"
+        },
+        {
+          "name": "Arash",
+          "id": "Mn0jJ3FC9Ijz7lQe8ELI",
+          "gender": "male",
+          "age": "young",
+          "character": "young man, clear and confident",
+          "label_source": "creativeclaw.co Persian voice directory (languages fa); TTS sample with language_code fa worked on 2026-12-06"
+        },
+        {
+          "name": "Mohammad",
+          "id": "HFH012sbWu3C3glfJ4q8",
+          "gender": "male",
+          "age": "young",
+          "character": "young man, casual",
+          "label_source": "public voice library card (language fa, verified for eleven_v4)"
+        },
+        {
+          "name": "Hamid",
+          "id": "CvhzeyJaTBB4N7aWZ2l9",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "middle-aged man, steady narrator voice",
+          "label_source": "public voice library card (language fa, verified for eleven_v4)"
+        },
+        {
+          "name": "Mohsen",
+          "id": "rexsZJO2OhnY5Ihuqj89",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "owner-approved Persian voice of the app",
+          "label_source": "owner approval (config audiodrama.voices); in the fa pool since 2026-12-06"
+        }
+      ],
+      "en": [],
+      "de": [],
+      "ar": [],
+      "es": [],
+      "it": [],
+      "fr": [],
+      "pt": [],
+      "tr": []
+    }
   }
 }

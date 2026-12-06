@@ -83,7 +83,7 @@ class ScriptParser:
             if raw.startswith(" ") and last is not None and not (stripped.startswith("(") and stripped.endswith(")")):
                 speech = {**{k: last[k] for k in ("role", "tone", "tag", "tag_mode", "voice_id", "header_row")}, "parts": [stripped], "rows": [row]}
                 continue
-            speaker = self._speaker(raw, characters)
+            speaker = self._speaker(raw, characters, language)
             if speaker:
                 close_speech()
                 last = None
@@ -152,8 +152,8 @@ class ScriptParser:
                 is_narrator=role.lower() in {n.lower() for n in self.cfg.narrator_names}, profile=traits)
         return characters
 
-    def _speaker(self, raw: str, characters: dict[str, Character]) -> dict | None:
-        """The header of a speech: the role, the tone, a tag written on it ([whispers]; [none] says no tag) and a voice written on it ({Name}: a voice of the ranked pool or the narrator's)."""
+    def _speaker(self, raw: str, characters: dict[str, Character], language: str) -> dict | None:
+        """The header of a speech: the role, the tone, a tag written on it ([whispers]; [none] says no tag) and a voice written on it ({Name}: a voice of the language's pool or the narrator's)."""
         row = _SPEAKER.match(raw.strip())
         if not row or raw.startswith(" ") or row["role"].strip() not in characters:
             return None
@@ -162,10 +162,10 @@ class ScriptParser:
             raise ScriptError(f"the tag [{tag}] is not in the whitelist {sorted(self.cfg.audio_tags.tags.values())}")
         voice_id = ""
         if row["voice"]:
-            known = {v.name.lower(): v.id for v in self.cfg.voice_ranking} | {"bill": self.cfg.narrator_voice_id} | {c.voice_name.lower(): c.voice_id for c in characters.values() if c.voice_name}
+            known = {v.name.lower(): v.id for v in self.cfg.pool(language)} | {"bill": self.cfg.narrator_voice_id} | {c.voice_name.lower(): c.voice_id for c in characters.values() if c.voice_name}
             voice_id = known.get(row["voice"].strip().lower(), "")
             if not voice_id:
-                raise ScriptError(f"the voice {{{row['voice']}}} is not in the ranked pool")
+                raise ScriptError(f"the voice {{{row['voice']}}} is not in the {language} voice pool")
         return {"role": row["role"].strip(), "tone": (row["tone"] or "").strip(), "tag": "" if tag in (None, "none") else f"[{tag}]", "tag_mode": "" if tag is None else ("none" if tag == "none" else "set"),
                 "voice_id": voice_id}
 
