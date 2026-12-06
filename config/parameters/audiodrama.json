@@ -412,6 +412,155 @@
     "cutoff_check_min_lines": 15,
     "review_languages": [
       "fa"
-    ]
+    ],
+    "voices_by_language": {
+      "fa": [
+        {
+          "name": "Amitis",
+          "id": "C2wYIMnQQbFDm3qaosBN",
+          "gender": "female",
+          "age": "young",
+          "character": "young woman, soft and breathy",
+          "label_source": "creativeclaw.co Persian voice directory (languages fa); TTS sample with language_code fa worked on 2026-12-06"
+        },
+        {
+          "name": "Aylin",
+          "id": "zagI4JNTfBvHyoNxaZWj",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "middle-aged woman, warm and clear",
+          "label_source": "creativeclaw.co Persian voice directory (languages fa); TTS sample with language_code fa worked on 2026-12-06"
+        },
+        {
+          "name": "Hengameh",
+          "id": "9HVxKdwDzPJv4huwQfAt",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "expressive woman, warm storyteller",
+          "label_source": "creativeclaw.co Persian voice directory (languages fa); TTS sample with language_code fa worked on 2026-12-06"
+        },
+        {
+          "name": "Aran",
+          "id": "PEdcOLzbXYhL8IKOswXB",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "middle-aged man, plain and conversational",
+          "label_source": "creativeclaw.co Persian voice directory (languages fa); TTS sample with language_code fa worked on 2026-12-06"
+        },
+        {
+          "name": "Connery",
+          "id": "4D8rX5FMrycxXbF6iW0I",
+          "gender": "male",
+          "age": "young",
+          "character": "young man, warm and conversational",
+          "label_source": "creativeclaw.co Persian voice directory (languages fa); TTS sample with language_code fa worked on 2026-12-06"
+        },
+        {
+          "name": "Mard",
+          "id": "vJZ82xJdoy9JqX5RmoBD",
+          "gender": "male",
+          "age": "old",
+          "character": "older man, mature and seasoned",
+          "label_source": "creativeclaw.co Persian voice directory (languages fa); TTS sample with language_code fa worked on 2026-12-06"
+        },
+        {
+          "name": "Arash",
+          "id": "Mn0jJ3FC9Ijz7lQe8ELI",
+          "gender": "male",
+          "age": "young",
+          "character": "young man, clear and confident",
+          "label_source": "creativeclaw.co Persian voice directory (languages fa); TTS sample with language_code fa worked on 2026-12-06"
+        },
+        {
+          "name": "Mohammad",
+          "id": "HFH012sbWu3C3glfJ4q8",
+          "gender": "male",
+          "age": "young",
+          "character": "young man, casual",
+          "label_source": "public voice library card (language fa, verified for eleven_v4)"
+        },
+        {
+          "name": "Sorena",
+          "id": "lQGJmG2vAA0BoZpjmuMb",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "middle-aged man, deep and serious",
+          "label_source": "public voice library card (language fa, verified for eleven_v4)"
+        },
+        {
+          "name": "Hamid",
+          "id": "CvhzeyJaTBB4N7aWZ2l9",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "middle-aged man, steady narrator voice",
+          "label_source": "public voice library card (language fa, verified for eleven_v4)"
+        }
+      ]
+    },
+    "audio_tags": {
+      "enabled": true,
+      "max_share": 0.25,
+      "tags": {
+        "whisper": "[whispers]",
+        "angry": "[angry]",
+        "crying": "[crying]",
+        "shouting": "[shouting]",
+        "slow": "[slowly]"
+      },
+      "tones": [
+        {
+          "tag": "crying",
+          "words": [
+            "گریه",
+            "بغض",
+            "هق‌هق",
+            "اشک"
+          ]
+        },
+        {
+          "tag": "shouting",
+          "words": [
+            "فریاد",
+            "داد می",
+            "جیغ",
+            "بلند و عصبی"
+          ]
+        },
+        {
+          "tag": "angry",
+          "words": [
+            "عصبانی",
+            "خشمگین",
+            "خشم",
+            "غضب",
+            "با عصبانیت"
+          ]
+        },
+        {
+          "tag": "whisper",
+          "words": [
+            "زمزمه",
+            "پچ",
+            "زیر لب",
+            "آهسته و ترسیده",
+            "ترسیده",
+            "وحشت"
+          ]
+        },
+        {
+          "tag": "slow",
+          "words": [
+            "کند",
+            "کشیده",
+            "سنگین و آهسته"
+          ]
+        }
+      ]
+    },
+    "punctuation": {
+      "terminal": ".؟!…—?",
+      "max_words_without_comma": 14,
+      "max_lines_without_terminal": 0
+    }
   }
 }

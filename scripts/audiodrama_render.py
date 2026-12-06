@@ -14,7 +14,7 @@ import json
 import sys
 from pathlib import Path
 
-from app.audiodrama.agents import DramaWriter
+from app.audiodrama.agents import DramaWriter, cast_pool
 from app.audiodrama.parser import ScriptParser
 from app.audiodrama.production import DramaProduction
 from app.audiodrama.source import case_source
@@ -46,9 +46,7 @@ async def main(args) -> int:
             minutes = args.minutes or round(sum(a.words for a in source.acts) / ai_config.words_per_minute_for("en"))
             app_voice = ai_config.voice.languages[args.language].voice_id
             narrator = {"name": "narrator", "id": args.narrator_voice or app_voice}
-            voices = [{"name": name, "id": voice_id} for name, voice_id in (
-                ("George", "JBFqnCBsd6RMkjVDRZzb"), ("Rachel", "21m00Tcm4TlvDq8ikWAM"), ("Charlie", "IKne3meq5aSn9XLyUdCD"),
-                ("Charlotte", "XB0fDUnXU5powFXDhCwa"), ("Clyde", "2EiwWnXFnvU5JabPnv8n"))]
+            voices = cast_pool(args.language)
             text, script = await DramaWriter(db, args.case).write_acts(source, args.language, narrator, voices, minutes)
             row = save_drama(db, db.get(Case, args.case), source, text, script, args.language, {"minutes": minutes, "from_final_id": source.final_id, "adaptation": True})
             print(f"saved as version {row.id} (kind drama, language {args.language}, from the English final {source.final_id} and plan {source.plan_id})")

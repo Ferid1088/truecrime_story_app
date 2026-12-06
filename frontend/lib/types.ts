@@ -3707,6 +3707,8 @@ export interface BlockReviewBlock {
   voice?: string;
   narrator?: boolean;
   interrupted?: boolean;
+  /** The audio tag that acts the line's tone (sent to the voice before the words; not one of them). */
+  tag?: string;
 }
 
 export interface BlockReviewMissing {

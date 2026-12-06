@@ -90,3 +90,18 @@ SAMPLE_PLAN = {
     "sounds": [{"cue_id": "C001", "prompt": "a sparse slow piano, cold", "seconds": 10, "role": "bed", "until": "scene_end", "gain_db": -15, "duck_db": 8},
                {"cue_id": "C002", "prompt": "soft wind over grass", "seconds": 5, "role": "event", "gain_db": -9}],
 }
+
+
+TEST_VOICE_IDS = {"George": "JBFqnCBsd6RMkjVDRZzb", "Rachel": "21m00Tcm4TlvDq8ikWAM", "Charlie": "IKne3meq5aSn9XLyUdCD", "Charlotte": "XB0fDUnXU5powFXDhCwa",
+                  "Clyde": "2EiwWnXFnvU5JabPnv8n", "Mohsen": "rexsZJO2OhnY5Ihuqj89"}
+
+
+def install_test_pool(monkeypatch):
+    """The fixtures cast voices that are not labelled Persian: for those tests the cast pool of "fa" is the fixtures' voices and the punctuation rules are out of the way (the cast and
+    punctuation tests put the real rules back)."""
+    from app.audiodrama.settings import CastVoice, PunctuationRules
+    from app.core.ai_config import ai_config
+
+    cfg = ai_config.audiodrama_settings()
+    monkeypatch.setattr(cfg, "voices_by_language", {"fa": [CastVoice(name=n, id=i, gender="x", age="x", character="test voice", label_source="test") for n, i in TEST_VOICE_IDS.items()]})
+    monkeypatch.setattr(cfg, "punctuation", PunctuationRules(terminal=cfg.punctuation.terminal, max_words_without_comma=500, max_lines_without_terminal=10**6))

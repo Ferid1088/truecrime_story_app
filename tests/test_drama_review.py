@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 
 import pytest
-from audiodrama_support import FIXTURE, SAMPLE_PLAN, FakeSounds, FakeVoices
+from audiodrama_support import FIXTURE, SAMPLE_PLAN, FakeSounds, FakeVoices, install_test_pool
 
 from app.audiodrama.production import ApprovalRequired, DramaProduction
 from app.audiodrama.store import plan_from_dict, save_plan
@@ -28,6 +28,11 @@ from app.documentary.block_review import service as S
 
 V = "/api/documentary/versions/{}/drama-voice-review"
 TEXT = FIXTURE.read_text(encoding="utf-8").split("پایانِ بخش اول")[0]
+
+
+@pytest.fixture(autouse=True)
+def test_pool(monkeypatch):
+    install_test_pool(monkeypatch)
 
 
 @pytest.fixture

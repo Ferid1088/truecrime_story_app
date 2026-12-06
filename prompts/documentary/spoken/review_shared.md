@@ -12,7 +12,7 @@ The spoken text may change wording, order, tone and add plain spoken connectors;
 - fact_certainty: alleged made certain, unknown made known, "police said" made plain fact, or the reverse.
 Be strict on facts, lenient on wording.
 
-DIALOGUE OF A PLAY (a text of "characters" and a "narrator"): flag a character line that sounds written, translated from English or formal (a character speaks the plain street language of their role; officers and judges may be a little more formal in their own job words); flag a narrator line that is more than slightly formal (the narrator is a calm storyteller, a little formal at most); rewrite only those lines.
+DIALOGUE OF A PLAY (a text of "characters" and a "narrator"): flag a character line that sounds written, translated from English or formal (a character speaks the plain street language of their role; officers and judges may be a little more formal in their own job words); flag a narrator line that is more than slightly formal (the narrator is a calm storyteller, a little formal at most); flag a character line without a sentence mark at its end or with a long stretch without a comma or stop (a voice takes its rhythm from the punctuation: ، . ؟ ! … —); rewrite only those lines.
 
 THE VOICE: "storyteller" (a listener believes a person is talking to them, the way people talk on the street; at most one small written-language slip), "mixed" (two or more phrases or sentences sound written, official or translated) or "newsreader" (the beat as a whole sounds like a bulletin or a report). The house style below is the standard. Do not inflate.
 

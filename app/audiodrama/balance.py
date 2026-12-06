@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 
 from app.audiodrama.models import Line, Script
@@ -32,6 +33,32 @@ def role_problems(lines: list[Line], script: Script, role_max: float) -> list[st
             if not script.characters[role].is_narrator and total and n / total > role_max]
 
 
+def cast_problems(script: Script, cfg) -> list[str]:
+    """Every character except the narrator is voiced by a voice of the language's cast pool (config audiodrama.voices_by_language: voices labelled for that language), never by a voice of another language."""
+    pool = cfg.voices_by_language.get(script.language)
+    if not pool:
+        return [f"config audiodrama.voices_by_language has no cast voices for {script.language!r}"]
+    allowed = {v.id: v.name for v in pool}
+    return [f"{c.key} is cast with {c.voice_name or c.voice_id}, which is not a {script.language} voice of the cast pool (use one of: {', '.join(allowed.values())})"
+            for c in script.characters.values() if not c.is_narrator and c.voice_id not in allowed]
+
+
+_MARKS = re.compile(r"[،,.؟?!…—–:;]+")
+
+
+def punctuation_problems(lines: list[Line], cfg) -> list[str]:
+    """The punctuation a voice needs for rhythm: every line ends with a sentence mark, and no stretch between marks is long (a voice runs out of breath and flattens)."""
+    rules = cfg.punctuation
+    bare = [line for line in lines if not line.text.rstrip().endswith(tuple(rules.terminal))]
+    long_run = [line for line in lines if any(len(part.split()) > rules.max_words_without_comma for part in _MARKS.split(line.text))]
+    problems = []
+    if len(bare) > rules.max_lines_without_terminal:
+        problems.append(f"{len(bare)} line(s) end without a sentence mark ({rules.terminal}): " + "; ".join(f"“{line.text[-30:]}”" for line in bare[:4]))
+    if long_run:
+        problems.append(f"{len(long_run)} line(s) run more than {rules.max_words_without_comma} words without a comma or a stop: " + "; ".join(f"“{line.text[:40]}…”" for line in long_run[:4]) + " (add commas and stops where a person breathes)")
+    return problems
+
+
 def act_problems(script: Script, first_line: int, cfg, target_words: int) -> list[str]:
     """What is wrong with the lines of one act (those after `first_line`): too much narrator, one person talking most of it, or far too short."""
     lines = script.lines()[first_line:]
@@ -40,6 +67,7 @@ def act_problems(script: Script, first_line: int, cfg, target_words: int) -> lis
     if share > cfg.narrator_share_max:
         problems.append(f"the narrator has {share:.0%} of the spoken words of this act; at most {cfg.narrator_share_max:.0%}: give the events to the people in them as scenes and keep only short bridges for the narrator")
     problems += role_problems(lines, script, cfg.max_role_share)
+    problems += cast_problems(script, cfg) + punctuation_problems(lines, cfg)
     cutoffs = sum(1 for line in lines if line.unfinished)
     if len(lines) >= cfg.cutoff_check_min_lines and cutoffs * 100 / len(lines) < cfg.min_cutoffs_per_100_lines:
         problems.append(f"only {cutoffs} of {len(lines)} lines are cut off by the next voice; at least {cfg.min_cutoffs_per_100_lines:g} per 100 lines: in the tense moments (questioning, argument, panic) one person cuts the other off "
@@ -58,4 +86,4 @@ def drama_problems(script: Script, cfg) -> list[str]:
         problems.append(f"only {len(roles)} voices speak besides the narrator; at least {cfg.min_speaking_roles}")
     if narrator_share(lines, script) > cfg.narrator_share_max:
         problems.append("the narrator has more than the allowed share of the spoken words of the drama")
-    return problems + role_problems(lines, script, cfg.max_role_share)
+    return problems + role_problems(lines, script, cfg.max_role_share) + cast_problems(script, cfg)

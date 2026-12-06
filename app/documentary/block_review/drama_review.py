@@ -10,6 +10,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
+from app.audiodrama.balance import cast_problems
 from app.audiodrama.models import DramaPlan, Line, Script
 from app.audiodrama.parser import ScriptParser
 from app.audiodrama.production import ApprovalRequired, DramaProduction, fingerprint
@@ -60,6 +61,9 @@ def open_review(db: Session, version: StoryVersion) -> VoiceReview:
     if review is not None:
         return review
     script, voices, language = script_of(version), studio(), version.language or "fa"
+    wrong = cast_problems(script, ai_config.audiodrama_settings())
+    if wrong:
+        raise S.ReviewError("the drama is not cast from its language's voices: " + "; ".join(wrong))
     found = []
     for line in script.lines():
         request = voices.request(script.characters[line.speaker], line, 0, language)
@@ -84,7 +88,7 @@ def extras_for(_db: Session, version: StoryVersion) -> dict[str, dict]:
     """What the page shows of each line besides its words: who speaks, in which tone, with which voice, and whether the line is cut off by the next voice."""
     script = script_of(version)
     return {line.id: {"role": line.speaker, "tone": line.tone, "voice": script.characters[line.speaker].voice_name, "narrator": script.characters[line.speaker].is_narrator,
-                      "interrupted": line.unfinished} for line in script.lines()}
+                      "interrupted": line.unfinished, "tag": line.tag} for line in script.lines()}
 
 
 def audio_path(_db: Session, block: VoiceBlock, take: VoiceBlockTake) -> Path:
@@ -105,7 +109,7 @@ async def send(db: Session, review: VoiceReview, block: VoiceBlock, takes: list[
     line = next(i for i in script.lines() if i.id == block.block_id)
     cfg = ai_config.audiodrama_settings()
     attempt = max(json.loads(t.request_json)["seed"] for t in takes) + 1 - cfg.seed
-    spoken = Line(id=line.id, speaker=line.speaker, text=text, tone=line.tone, unfinished=line.unfinished)
+    spoken = Line(id=line.id, speaker=line.speaker, text=text, tone=line.tone, unfinished=line.unfinished, tag=line.tag)
     request = voices.request(script.characters[line.speaker], spoken, attempt, review.language)
     await voices.take(script.characters[line.speaker], spoken, review.language, attempt)
     audio, meta = voices.files_of(request, review.language)

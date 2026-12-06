@@ -102,6 +102,44 @@ class SpokenForm(BaseModel):
     to: str
 
 
+class CastVoice(BaseModel):
+    """A voice of a language's cast pool: its language label is the library's (a Persian drama casts only voices labelled Persian)."""
+
+    name: str
+    id: str = Field(min_length=20, max_length=20)
+    gender: str
+    age: str
+    character: str
+    label_source: str
+
+
+class ToneTag(BaseModel):
+    tag: str
+    words: list[str]
+
+
+class AudioTags(BaseModel):
+    """ElevenLabs v4 audio tags for the drama only: the tone «...» of a line maps to a tag (the first rule whose words stand in the tone), at most `max_share` of the lines get one."""
+
+    enabled: bool
+    max_share: float = Field(ge=0, le=1)
+    tags: dict[str, str]
+    tones: list[ToneTag]
+
+    @model_validator(mode="after")
+    def _known(self):
+        unknown = {t.tag for t in self.tones} - set(self.tags)
+        if unknown:
+            raise ValueError(f"audio_tags.tones name tags that are not in the whitelist: {sorted(unknown)}")
+        return self
+
+
+class PunctuationRules(BaseModel):
+    terminal: str
+    max_words_without_comma: int = Field(ge=4)
+    max_lines_without_terminal: int = Field(ge=0)
+
+
 class AudioDramaConfig(BaseModel):
     model_id: str = "eleven_v4"
     voice_settings: dict[str, float] = {"stability": 0.45, "similarity_boost": 0.8}
@@ -143,6 +181,10 @@ class AudioDramaConfig(BaseModel):
     act_retries: int = Field(ge=0, le=4)
     # The languages whose drama voices the owner reviews in the app (Farsi review > Audio drama voices).
     review_languages: list[str] = []
+    # The cast pool per language (besides the narrator): only voices labelled for the drama's language; a language without a pool has no drama yet.
+    voices_by_language: dict[str, list[CastVoice]]
+    audio_tags: AudioTags
+    punctuation: PunctuationRules
     # Cut-off lines (ending with a dash, the next voice cutting in) the writer must write: per 100 lines of an act with at least `cutoff_check_min_lines` lines.
     min_cutoffs_per_100_lines: float = Field(ge=0)
     cutoff_check_min_lines: int = Field(ge=1)

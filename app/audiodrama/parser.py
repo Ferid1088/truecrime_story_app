@@ -7,6 +7,7 @@ import re
 
 from app.audiodrama.models import Character, Cue, Line, Scene, Script
 from app.audiodrama.settings import AudioDramaConfig
+from app.audiodrama.tags import assign_tags
 from app.core.ai_config import ai_config
 
 _DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
@@ -96,7 +97,9 @@ class ScriptParser:
         for line in (i for s in scenes for i in s.items if isinstance(i, Line)):
             if line.speaker not in characters:
                 raise ScriptError(f"{line.id}: {line.speaker!r} is not in the cast")
-        return Script(title=title, characters=characters, scenes=scenes, language=language)
+        script = Script(title=title, characters=characters, scenes=scenes, language=language)
+        assign_tags(script, self.cfg)
+        return script
 
     # -- a plain list of speeches: "Role (Voice):" and the words under it, one blank line between -------
     def _role_list(self, lines: list[str], language: str) -> Script:

@@ -30,6 +30,8 @@ class Line:
     unfinished: bool = False
     # A speech that goes on after a pause the script wrote inside it: the same speaker, no change of turn.
     continues: bool = False
+    # The ElevenLabs audio tag that acts the line's tone ([whispers] ...), set by audiodrama/tags.py; it is sent before the words and is not one of them.
+    tag: str = ""
 
 
 @dataclass

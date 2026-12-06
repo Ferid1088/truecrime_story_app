@@ -10,6 +10,7 @@ from pathlib import Path
 from app.audiodrama.alignment import words_from_characters
 from app.audiodrama.models import Character, Line, SoundSpec, Take, WordTime
 from app.audiodrama.settings import AudioDramaConfig
+from app.audiodrama.tags import spoken_text
 from app.core.ai_config import ai_config
 from app.providers.voice.base import VoiceProvider, VoiceProviderError, VoiceRequest
 
@@ -30,8 +31,8 @@ class TakeStudio:
         self.paid_characters = 0
 
     def request(self, character: Character, line: Line, attempt: int, language: str) -> VoiceRequest:
-        # Plain text only: no audio tags, no delivery instructions (owner rule of 2026-12-05).
-        return VoiceRequest(text=line.text, voice_id=character.voice_id, model_id=self.cfg.model_id, settings=dict(self.cfg.voice_settings),
+        # The words of the line, with its audio tag in front when its tone is acted (drama only; the documentary's narration stays plain text, owner rule of 2026-12-05).
+        return VoiceRequest(text=spoken_text(line), voice_id=character.voice_id, model_id=self.cfg.model_id, settings=dict(self.cfg.voice_settings),
                             seed=self.cfg.seed + attempt, language=language, language_code=language)
 
     @staticmethod
@@ -53,11 +54,13 @@ class TakeStudio:
                 raise VoiceProviderError(e.kind, f"{line.id}: {e}") from e
             audio.write_bytes(result.audio)
             words = words_from_characters(result.characters, result.char_starts, result.char_ends)
+            if line.tag:
+                words = words[next(i for i, w in enumerate(words) if w.text.endswith("]")) + 1:]          # the tag is aligned like a word but is not spoken: it is no word of the line
             if not words:
                 raise VoiceProviderError("invalid_output", f"{line.id}: the voice gave no words")
             meta.write_text(json.dumps({"words": [[w.text, w.start, w.end] for w in words], "duration": result.char_ends[-1],
                                         "characters": len(line.text), "cost": result.character_cost}, ensure_ascii=False), encoding="utf-8")
-            self.paid_characters += len(line.text)
+            self.paid_characters += len(request.text)
         data = json.loads(meta.read_text(encoding="utf-8"))
         return Take(line_id=line.id, path=str(audio), words=[WordTime(*w) for w in data["words"]], duration=float(data["duration"]),
                     voice_id=character.voice_id, attempt=attempt)

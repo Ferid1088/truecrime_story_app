@@ -158,6 +158,7 @@ export function BlockCard({ versionId, kind, language, block, current, playingTa
         <span dir="ltr">{block.block_id}</span>
         {block.role && <Badge variant={block.narrator ? "outline" : "info"} data-testid={`role-${block.block_id}`}>{block.role}{block.voice ? ` · ${block.voice}` : ""}</Badge>}
         {block.tone && <span className="italic">«{block.tone}»</span>}
+        {block.tag && <Badge variant="accent" data-testid={`tag-${block.block_id}`}>{block.tag}</Badge>}
         {block.interrupted && <Badge variant="warning" data-testid={`cutoff-${block.block_id}`}>cut off</Badge>}
         {block.edited && <Badge variant="outline" className="border-amber-400 text-amber-700">corrected</Badge>}
         {block.needs_sending && <Badge variant="warning">not voiced yet</Badge>}

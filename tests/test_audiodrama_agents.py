@@ -3,7 +3,7 @@
 import asyncio
 
 import pytest
-from audiodrama_support import FIXTURE, SAMPLE_PLAN, FakeGen
+from audiodrama_support import FIXTURE, SAMPLE_PLAN, FakeGen, install_test_pool
 
 from app.audiodrama.agents import DirectorError, DramaWriter, InteractionDirector, drama_prefix
 from app.audiodrama.parser import ScriptParser
@@ -18,6 +18,11 @@ def test_both_stages_are_agents_with_a_role_a_model_and_a_prompt_file():
         assert prompt(ai_config.agents[agent].prompt).strip()
     assert ai_config.agents["drama_writer"].output == "text" and ai_config.agents["interaction_director"].output == "json"
     assert "street" in prompt("audiodrama/drama_writer") and "No bracketed tags" not in prompt("audiodrama/drama_writer") and "Plain text only" in prompt("audiodrama/drama_writer")
+
+
+@pytest.fixture(autouse=True)
+def test_pool(monkeypatch):
+    install_test_pool(monkeypatch)
 
 
 ACT_ONE = FIXTURE.read_text(encoding="utf-8").split("پایانِ بخش اول")[0]
@@ -189,7 +194,7 @@ def test_the_street_voice_block_of_the_language_reaches_the_writer_prompt_and_th
     persian, german = drama_prefix("fa"), drama_prefix("de")
     assert "می‌خوام" in persian and "لذا" in persian and "NATIVE CORRECTIONS" in persian and "THE LANGUAGE OF THE STREET" not in persian
     assert "THE LANGUAGE OF THE STREET" in german and "می‌خوام" not in german
-    assert "The narrator is the only formal voice" in persian and len(prompt("audiodrama/drama_writer").split()) < 1000
+    assert "The narrator is the only formal voice" in persian and len(prompt("audiodrama/drama_writer").split()) < 1050
     gen = FakeGen(screenplay=[ACT_ONE, ACT_TWO])
     asyncio.run(writer(gen).write_acts(source(), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 20))
 

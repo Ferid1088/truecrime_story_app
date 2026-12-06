@@ -5,7 +5,7 @@ import asyncio
 import json
 
 import pytest
-from audiodrama_support import FIXTURE, FakeGen
+from audiodrama_support import FIXTURE, FakeGen, install_test_pool
 from test_spoken_audio import SpokenGen, _narrate, _with_blueprint
 
 from app.agents import spoken as SP
@@ -257,6 +257,11 @@ class DramaGen(FakeGen):
     async def generate_text(self, role, system, user, **extra):
         self.extras.append((role, extra.get("prefix"), extra.get("cache_key")))
         return await super().generate_text(role, system, user, **extra)
+
+
+@pytest.fixture(autouse=True)
+def test_pool(monkeypatch):
+    install_test_pool(monkeypatch)
 
 
 def test_the_dramas_spoken_lines_pass_the_reviewer_in_place_and_a_cut_off_line_keeps_its_dash():

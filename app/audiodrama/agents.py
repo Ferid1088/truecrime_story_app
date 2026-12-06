@@ -36,7 +36,27 @@ def drama_prefix(language: str) -> str:
         block = prompt(voices)
     except PromptNotFound:
         block = prompt("audiodrama/voices_plain")
-    return prompt("audiodrama/drama_writer") + block + corrections_block(language)
+    return prompt("audiodrama/drama_writer") + block + punctuation_block() + tones_block() + corrections_block(language)
+
+
+def cast_pool(language: str) -> list[dict]:
+    """The voices a drama in this language may cast (besides the narrator), as the writer sees them."""
+    return [{"name": v.name, "id": v.id, "gender": v.gender, "age": v.age, "character": v.character}
+            for v in ai_config.audiodrama_settings().voices_by_language.get(language, [])]
+
+
+def punctuation_block() -> str:
+    """The punctuation rule of the config, as the writer reads it: the voice takes its rhythm from the marks."""
+    rules = ai_config.audiodrama_settings().punctuation
+    return prompt("audiodrama/punctuation").format(terminal=" ".join(rules.terminal), words=rules.max_words_without_comma)
+
+
+def tones_block() -> str:
+    """The tone words that make a voice act the emotion (config audiodrama.audio_tags): the writer writes one of them in the « » of a line where the emotion matters, and only there."""
+    cfg = ai_config.audiodrama_settings().audio_tags
+    if not cfg.enabled:
+        return ""
+    return prompt("audiodrama/acted_tones").format(share=f"{cfg.max_share:.0%}", rows="\n".join(f"- {rule.tag}: " + ", ".join(rule.words) for rule in cfg.tones))
 
 
 def with_new_cast(opening: str, new_text: str) -> tuple[str, str]:
