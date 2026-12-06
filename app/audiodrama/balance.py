@@ -40,6 +40,10 @@ def act_problems(script: Script, first_line: int, cfg, target_words: int) -> lis
     if share > cfg.narrator_share_max:
         problems.append(f"the narrator has {share:.0%} of the spoken words of this act; at most {cfg.narrator_share_max:.0%}: give the events to the people in them as scenes and keep only short bridges for the narrator")
     problems += role_problems(lines, script, cfg.max_role_share)
+    cutoffs = sum(1 for line in lines if line.unfinished)
+    if len(lines) >= cfg.cutoff_check_min_lines and cutoffs * 100 / len(lines) < cfg.min_cutoffs_per_100_lines:
+        problems.append(f"only {cutoffs} of {len(lines)} lines are cut off by the next voice; at least {cfg.min_cutoffs_per_100_lines:g} per 100 lines: in the tense moments (questioning, argument, panic) one person cuts the other off "
+                        "(the line ends with a dash and the next person starts mid-thought)")
     words = sum(len(line.text.split()) for line in lines)
     if words < cfg.min_act_words_share * target_words:
         problems.append(f"the act has {words} spoken words; it needs about {target_words} (at least {round(cfg.min_act_words_share * target_words)}): play more of the story as scenes")

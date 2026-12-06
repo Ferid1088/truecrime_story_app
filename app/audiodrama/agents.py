@@ -150,7 +150,37 @@ class DramaWriter(_Staged):
         if problems:
             raise DirectorError("the screenplay is not a drama: " + "; ".join(problems))
         text, _record = await self.native_review(script, language, text)
-        return text, script
+        text = self.character_forms(script, language, text)
+        text = self.with_disclaimer(text, script, language)
+        return text, parser.parse(text, language)
+
+    def character_forms(self, script: Script, language: str, text: str) -> str:
+        """The spoken forms of the config (Persian: "رو" for "را") in the lines of the characters; the narrator keeps his own."""
+        forms = self.cfg.character_forms.get(language, [])
+        for line in script.lines():
+            if script.characters[line.speaker].is_narrator:
+                continue
+            fixed = line.text
+            for form in forms:
+                fixed = re.sub(rf"(?<!\S){re.escape(form.from_)}(?!\S)", form.to, fixed)
+            if fixed != line.text:
+                text = text.replace(line.text, fixed, 1)
+                line.text = fixed
+        return text
+
+    def with_disclaimer(self, text: str, script: Script, language: str) -> str:
+        """The first spoken line of the drama is the narrator's disclaimer of the config for the language (an adaptation of a real case); the program puts it in, after the review, so no
+        writer or reviewer can change it."""
+        notice = self.cfg.disclaimer.get(language)
+        if notice is None:
+            raise DirectorError(f"config audiodrama.disclaimer has no sentence for {language!r}")
+        narrator = next((c.key for c in script.characters.values() if c.is_narrator), None)
+        if narrator is None:
+            raise DirectorError("the cast has no narrator")
+        lines = text.splitlines()
+        first = next(i for i, ln in enumerate(lines) if re.match(rf"^{re.escape(narrator)}\s*(?:«[^»]*»)?\s*$", ln) or any(ln.startswith(f"{r}  «") for r in script.characters))
+        block = [f"{narrator}  «{notice.tone}»", f"  {notice.text}", ""]
+        return "\n".join(lines[:first] + block + lines[first:])
 
 
 class InteractionDirector(_Staged):

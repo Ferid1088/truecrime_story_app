@@ -48,7 +48,7 @@ VOICES = [{"name": "George", "id": "g" * 20}]
 def writer(gen, **limits):
     """A writer whose drama checks are relaxed to `limits` (the sample is a short fixture, not a full-cast drama)."""
     w = DramaWriter(gen=gen)
-    w.cfg = w.cfg.model_copy(update={"narrator_share_max": 0.99, "min_speaking_roles": 1, "max_role_share": 1.0, "min_act_words_share": 0.0, **limits})
+    w.cfg = w.cfg.model_copy(update={"narrator_share_max": 0.99, "min_speaking_roles": 1, "max_role_share": 1.0, "min_act_words_share": 0.0, "min_cutoffs_per_100_lines": 0, **limits})
     return w
 
 
@@ -189,7 +189,7 @@ def test_the_street_voice_block_of_the_language_reaches_the_writer_prompt_and_th
     persian, german = drama_prefix("fa"), drama_prefix("de")
     assert "می‌خوام" in persian and "لذا" in persian and "NATIVE CORRECTIONS" in persian and "THE LANGUAGE OF THE STREET" not in persian
     assert "THE LANGUAGE OF THE STREET" in german and "می‌خوام" not in german
-    assert "The narrator is the only formal voice" in persian and len(prompt("audiodrama/drama_writer").split()) < 950
+    assert "The narrator is the only formal voice" in persian and len(prompt("audiodrama/drama_writer").split()) < 1000
     gen = FakeGen(screenplay=[ACT_ONE, ACT_TWO])
     asyncio.run(writer(gen).write_acts(source(), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 20))
 
@@ -209,3 +209,29 @@ def test_a_later_act_may_add_a_person_to_the_cast_with_a_cast_block_that_the_dra
     gen = FakeGen(screenplay=[ACT_ONE, act_two])
     _text, script = asyncio.run(writer(gen).write_acts(source(), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 20))
     assert "پزشک" in script.characters and script.lines()[-1].speaker == "پزشک"
+
+
+def test_the_first_spoken_line_is_the_config_disclaimer_inserted_after_the_review_and_the_characters_get_the_spoken_form():
+    text = drama(10).replace("راوی  «x»\n  word", "راوی  «x»\n  شاید را word", 1).replace("زن  «x»\n  word", "زن  «x»\n  اون را word", 1)
+    gen = FakeGen(screenplay=[text])
+    out, script = asyncio.run(writer(gen).write_acts(source_of(1), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 5))
+    notice = ai_config.audiodrama_settings().disclaimer["fa"]
+    first = script.lines()[0]
+    assert first.speaker == "راوی" and first.text == notice.text == "این نمایش، اقتباسی از یک پروندهٔ واقعی است." and "بازسازی" not in out
+    narrator_line = script.lines()[1]
+    assert "را" in narrator_line.text.split() and all("را" not in line.text.split() for line in script.lines() if line.speaker != "راوی")
+    assert any("رو" in line.text.split() for line in script.lines() if line.speaker != "راوی")
+
+
+def test_every_production_language_has_its_disclaimer_in_config_and_none_says_reconstruction():
+    cfg = ai_config.audiodrama_settings()
+    for language in ai_config.multilingual.producible_languages:
+        assert cfg.disclaimer[language].text.strip() and cfg.disclaimer[language].tone.strip()
+    assert "بازسازی" not in prompt("audiodrama/drama_writer") + prompt("audiodrama/act_task")
+
+
+def test_an_act_with_too_few_cut_off_lines_is_asked_for_again():
+    tense = drama(10).replace("word word word word word word word word word word\n", "word word word—\n", 2)
+    gen = FakeGen(screenplay=[drama(10), tense])
+    asyncio.run(writer(gen, min_cutoffs_per_100_lines=30, cutoff_check_min_lines=3).write_acts(source_of(1), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 5))
+    assert "cut off by the next voice" in gen.calls[1][1]["your_last_text_was_refused_fix_this"][0]

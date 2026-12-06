@@ -92,3 +92,11 @@ def test_too_many_special_turns_are_refused():
     lines = script().lines()[1:]
     plan = DramaPlan(interactions={line.id: Interaction(line.id, InteractionType.IMMEDIATE_REACTION, "r") for line in lines})
     assert any("too many" in p for p in InteractionPlanner().validate(script(), plan))
+
+
+def test_a_line_cut_off_by_a_dash_must_be_followed_by_a_voice_that_cuts_in():
+    from app.audiodrama.models import DramaPlan
+
+    script = ScriptParser().parse(FIXTURE.read_text(encoding="utf-8"))
+    problems = InteractionPlanner().validate(script, DramaPlan())
+    assert any("L004" in p and "cut off with a dash" in p for p in problems)

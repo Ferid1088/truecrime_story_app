@@ -65,6 +65,12 @@ class MixSettings(BaseModel):
     reverb_seconds: float = Field(default=0.35, gt=0)
     limiter_ceiling: float = Field(default=0.95, gt=0, le=1)
     export_stems: bool = False
+    # Silence between scenes: from `scene_gap_min_s` to `scene_gap_max_s` (the longer, the heavier the last line before it or the nearer a jump in time: a scene that opens with the narrator),
+    # and the extra gap after a line of `long_line_words` words or more (a heavy line is held for a beat).
+    scene_gap_min_s: float = Field(default=1.2, ge=0)
+    scene_gap_max_s: float = Field(default=2.5, ge=0)
+    long_line_words: int = Field(default=30, ge=1)
+    long_line_gap_extra_s: float = Field(default=0.5, ge=0)
 
 
 class Checks(BaseModel):
@@ -83,6 +89,17 @@ class Checks(BaseModel):
     max_seconds_per_word: float = Field(default=1.2, gt=0)          # a take slower than this stumbles or drags
     min_word_share: float = Field(default=0.8, gt=0, le=1)          # the share of the line's words the voice's alignment must find
     max_fix_rounds: int = Field(default=2, ge=0, le=5)
+    min_interruptions_per_100_lines: float = Field(default=5, ge=0)   # a drama with fewer planned interruptions per 100 lines is reported
+
+
+class Disclaimer(BaseModel):
+    tone: str
+    text: str
+
+
+class SpokenForm(BaseModel):
+    from_: str = Field(alias="from")
+    to: str
 
 
 class AudioDramaConfig(BaseModel):
@@ -124,6 +141,13 @@ class AudioDramaConfig(BaseModel):
     max_role_share: float = Field(gt=0, lt=1)
     min_act_words_share: float = Field(ge=0, le=1)
     act_retries: int = Field(ge=0, le=4)
+    # Cut-off lines (ending with a dash, the next voice cutting in) the writer must write: per 100 lines of an act with at least `cutoff_check_min_lines` lines.
+    min_cutoffs_per_100_lines: float = Field(ge=0)
+    cutoff_check_min_lines: int = Field(ge=1)
+    # The first narrator line of every drama (its tone and sentence per language): the program inserts it, the writer does not write it.
+    disclaimer: dict[str, Disclaimer]
+    # Spoken forms the program puts in the lines of the characters (not the narrator's) after the review, per language.
+    character_forms: dict[str, list[SpokenForm]] = {}
 
     @field_validator("default_profile")
     @classmethod

@@ -102,3 +102,23 @@ def test_a_mix_the_limiter_had_to_work_on_is_reported(tmp_path):
     timeline = TimelineBuilder(CFG).build(script, plan, takes, sounds)
     found = QualityChecker(mixer, CFG).check(script, plan, takes, timeline, MixReport(peak_before_limit=1.8, limited_share=0.2))
     assert any(f.kind == "clipping" and f.action == "none" for f in found)
+
+
+def test_a_drama_with_a_scene_that_runs_into_the_one_before_and_too_few_interruptions_is_reported(tmp_path):
+    from test_audiodrama_timeline import TWO_SCENES
+
+    script = ScriptParser().parse(TWO_SCENES)
+    plan = plan_from_dict(SAMPLE_PLAN)
+    production = DramaProduction(tmp_path, TakeStudio(tmp_path, FakeVoices()), SoundStudio(tmp_path, FakeSounds()))
+    production.cast(script, plan)
+    mixer = Mixer(CFG.mix, CFG.seed)
+    takes = asyncio.run(production.voice_all(script, {}))
+    sounds = asyncio.run(production.sound_all(plan, mixer))
+    timeline = TimelineBuilder(CFG).build(script, plan, takes, sounds)
+    master, report = mixer.render(timeline)
+    clean = QualityChecker(mixer, CFG).check(script, plan, takes, timeline, report)
+    assert not [f for f in clean if f.kind in ("no_scene_gap", "few_interruptions")]
+    timeline.scene_gaps["S2"] = 0.0
+    plan.interactions.clear()
+    found = QualityChecker(mixer, CFG).check(script, plan, takes, timeline, report)
+    assert {f.kind for f in found} >= {"no_scene_gap", "few_interruptions"}

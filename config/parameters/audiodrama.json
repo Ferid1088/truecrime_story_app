@@ -93,10 +93,11 @@
     "timings": {
       "normal_turn": {
         "mode": "gap",
-        "min_s": 0.1,
-        "max_s": 0.5,
+        "min_s": 0.3,
+        "max_s": 1.0,
         "entering": [
-          "response_latency"
+          "response_latency",
+          "silence_tolerance"
         ],
         "holding": [
           "!turn_taking_style"
@@ -330,7 +331,11 @@
       "reverb_max_wet": 0.25,
       "reverb_seconds": 0.35,
       "limiter_ceiling": 0.95,
-      "export_stems": false
+      "export_stems": false,
+      "scene_gap_min_s": 1.2,
+      "scene_gap_max_s": 2.5,
+      "long_line_words": 30,
+      "long_line_gap_extra_s": 0.5
     },
     "checks": {
       "max_planned_deviation_s": 0.12,
@@ -345,7 +350,8 @@
       "min_seconds_per_word": 0.12,
       "max_seconds_per_word": 1.2,
       "min_word_share": 0.8,
-      "max_fix_rounds": 2
+      "max_fix_rounds": 2,
+      "min_interruptions_per_100_lines": 5
     },
     "prompt_influence": 0.5,
     "director_retries": 1,
@@ -355,6 +361,54 @@
     "max_role_share": 0.45,
     "min_act_words_share": 0.6,
     "act_retries": 2,
-    "so_far_chars": 3000
+    "so_far_chars": 3000,
+    "disclaimer": {
+      "fa": {
+        "tone": "آرام",
+        "text": "این نمایش، اقتباسی از یک پروندهٔ واقعی است."
+      },
+      "en": {
+        "tone": "calm",
+        "text": "This play is an adaptation of a real case."
+      },
+      "de": {
+        "tone": "ruhig",
+        "text": "Dieses Hörspiel ist eine Adaption eines wahren Falls."
+      },
+      "ar": {
+        "tone": "هادئ",
+        "text": "هذه المسرحية مقتبسة من قضية حقيقية."
+      },
+      "es": {
+        "tone": "tranquilo",
+        "text": "Esta obra es una adaptación de un caso real."
+      },
+      "it": {
+        "tone": "calmo",
+        "text": "Questo dramma è un adattamento di un caso reale."
+      },
+      "fr": {
+        "tone": "calme",
+        "text": "Cette pièce est une adaptation d'une affaire réelle."
+      },
+      "pt": {
+        "tone": "calmo",
+        "text": "Esta peça é uma adaptação de um caso real."
+      },
+      "tr": {
+        "tone": "sakin",
+        "text": "Bu oyun, gerçek bir davadan uyarlanmıştır."
+      }
+    },
+    "character_forms": {
+      "fa": [
+        {
+          "from": "را",
+          "to": "رو"
+        }
+      ]
+    },
+    "min_cutoffs_per_100_lines": 6,
+    "cutoff_check_min_lines": 15
   }
 }

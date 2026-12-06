@@ -94,3 +94,51 @@ def test_the_total_covers_everything_and_a_cue_without_a_sound_is_an_error(tmp_p
     del plan.sounds["C002"]
     with pytest.raises(Exception, match="C002"):
         built(tmp_path, plan)
+
+
+TWO_SCENES = FIXTURE.read_text(encoding="utf-8").split("پایانِ بخش اول")[0] + """
+=====================================================================
+صحنه ۲ — بعد
+=====================================================================
+
+راوی  «آروم»
+  سه هفته بعد. یه خونه.
+
+اپراتور  «کوتاه»
+  بله؟
+"""
+
+
+def two_scene_world(tmp_path, plan=None):
+    script = ScriptParser().parse(TWO_SCENES)
+    plan = plan or sample_plan()
+    production = DramaProduction(tmp_path, TakeStudio(tmp_path, FakeVoices()), SoundStudio(tmp_path, FakeSounds()))
+    production.cast(script, plan)
+    takes = asyncio.run(production.voice_all(script, {}))
+    sounds = {c: SoundFile(str(tmp_path / f"{c}.wav"), 5.0) for c in plan.sounds}
+    return script, takes, TimelineBuilder(CFG).build(script, plan, takes, sounds)
+
+
+def test_a_new_scene_starts_after_the_silence_of_the_config_longest_before_a_jump_in_time(tmp_path):
+    script, takes, tl = two_scene_world(tmp_path)
+    last, first = tl.voice("L005"), tl.voice("L006")
+    gap = first.at + (takes["L006"].speech_start - first.offset) - (last.at + takes["L005"].speech_end - last.offset)
+    mix = CFG.mix
+    assert mix.scene_gap_min_s <= tl.scene_gaps["S2"] <= mix.scene_gap_max_s and tl.scene_gaps["S2"] > mix.scene_gap_min_s     # the scene opens with the narrator: a jump
+    assert gap >= tl.scene_gaps["S2"] - 1e-6 and any(abs(b - a - tl.scene_gaps["S2"]) < 1e-6 for a, b in tl.silences)
+
+
+def test_a_normal_turn_after_a_long_line_is_held_for_a_beat(tmp_path):
+    long_gap = CFG.mix.long_line_gap_extra_s
+    script, takes, tl = built(tmp_path, sample_plan())
+    base = next(p for p in tl.placements if p.line_id == "L003")
+    script.line("L002").text += " " + " ".join(["word"] * CFG.mix.long_line_words)
+    plan = sample_plan()
+    again = TimelineBuilder(CFG).build(script, plan, takes, {c: SoundFile(str(tmp_path / f"{c}.wav"), 5.0) for c in plan.sounds})
+    held = next(p for p in again.placements if p.line_id == "L003")
+    assert held.planned_s == pytest.approx(base.planned_s + long_gap) and long_gap > 0
+
+
+def test_the_gap_between_two_turns_is_a_natural_beat_and_not_a_few_hundredths_of_a_second():
+    turn = CFG.timings["normal_turn"]
+    assert turn.min_s >= 0.3 and turn.max_s >= 0.9 and "silence_tolerance" in turn.entering

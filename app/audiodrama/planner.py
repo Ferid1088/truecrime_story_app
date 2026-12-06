@@ -45,6 +45,12 @@ class InteractionPlanner:
                 problems.append(f"{line_id}: a backchannel needs the word it reacts to")
             if holder.speaker == lines[order[line_id]].speaker and interaction.type is not InteractionType.SELF_REPAIR and not lines[order[line_id]].continues:
                 problems.append(f"{line_id}: the same speaker as the line before it, so this is no change of turn")
+        for index, line in enumerate(lines[:-1]):
+            follower = lines[index + 1]
+            interaction = plan.interactions.get(follower.id)
+            if (line.unfinished and follower.speaker != line.speaker and self._follows_directly(script, line.id, follower.id)
+                    and (interaction is None or interaction.type is InteractionType.NORMAL_TURN)):
+                problems.append(f"{follower.id}: the line before it ({line.id}) is cut off with a dash, so the next voice must cut in (an interruption, a competitive overlap or a sentence completion), not wait")
         special = sum(1 for i in plan.interactions.values() if i.type is not InteractionType.NORMAL_TURN)
         turns = max(1, len(lines) - 1)
         if special / turns > self.cfg.checks.max_interaction_share:

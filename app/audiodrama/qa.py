@@ -26,6 +26,8 @@ class QualityChecker:
         found += self._overlaps(timeline, plan)
         found += self._silences(script, timeline)
         found += self._patterns(script, plan)
+        found += self._scene_gaps(script, timeline)
+        found += self._interruptions(script, plan)
         found += self._clipping(report)
         return found
 
@@ -114,6 +116,27 @@ class QualityChecker:
             if run > cfg.max_same_type_run:
                 found.append(Finding("repetitive", lines[index], f"{kind.value} {run} times in a row sounds mechanical", "none"))
         return found
+
+    def _scene_gaps(self, script: Script, timeline: Timeline) -> list[Finding]:
+        """Every scene after the first starts after the silence of the config; a scene without it runs into the one before."""
+        floor = self.cfg.mix.scene_gap_min_s
+        found = []
+        for scene in script.scenes[1:]:
+            first = next((i for i in scene.items if hasattr(i, "speaker")), None)
+            gap = timeline.scene_gaps.get(scene.id, 0.0)
+            if gap + 1e-6 < floor:
+                found.append(Finding("no_scene_gap", first.id if first else None, f"{scene.id} starts after {gap:.1f} s of silence; at least {floor:g} s between scenes", "none"))
+        return found
+
+    def _interruptions(self, script: Script, plan: DramaPlan) -> list[Finding]:
+        """A drama people talk in has people cutting each other off: fewer planned interruptions per 100 lines than the config asks for is reported."""
+        lines = len(script.lines())
+        kinds = {InteractionType.HARD_INTERRUPTION, InteractionType.SOFT_INTERRUPTION, InteractionType.COMPETITIVE_OVERLAP, InteractionType.FAILED_INTERRUPTION}
+        planned = sum(1 for i in plan.interactions.values() if i.type in kinds)
+        need = self.cfg.checks.min_interruptions_per_100_lines
+        if lines and planned * 100 / lines < need:
+            return [Finding("few_interruptions", None, f"{planned} planned interruptions in {lines} lines ({planned * 100 / lines:.1f} per 100); at least {need:g} per 100", "none")]
+        return []
 
     def _clipping(self, report: MixReport) -> list[Finding]:
         cfg = self.cfg.checks

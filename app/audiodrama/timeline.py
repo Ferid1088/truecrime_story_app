@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from app.audiodrama.models import Cue, DramaPlan, Interaction, Line, Script, Take
+from app.audiodrama.models import Cue, DramaPlan, Interaction, Line, Scene, Script, Take
 from app.audiodrama.planner import InteractionPlanner, PlanError
 from app.audiodrama.settings import AudioDramaConfig
 from app.audiodrama.vocab import InteractionType
@@ -70,7 +70,8 @@ class Timeline:
     clips: list[Clip] = field(default_factory=list)
     beds: list[Bed] = field(default_factory=list)
     placements: list[Placement] = field(default_factory=list)
-    silences: list[tuple[float, float]] = field(default_factory=list)       # pauses the script asked for
+    silences: list[tuple[float, float]] = field(default_factory=list)       # pauses the script asked for and the gaps between scenes
+    scene_gaps: dict[str, float] = field(default_factory=dict)              # scene id -> the silence put before it
     events: list[tuple[float, float]] = field(default_factory=list)         # sounds that hold the story
     total: float = 0.0
 
@@ -86,6 +87,15 @@ class TimelineBuilder:
         self.cfg = cfg or ai_config.audiodrama_settings()
         self.planner = InteractionPlanner(self.cfg)
 
+    def _scene_gap(self, last: Line, scene: Scene, script: Script) -> float:
+        """The silence before a scene: the longer, the heavier the last line before it, and longest before a jump in time (a scene that opens with the narrator)."""
+        mix = self.cfg.mix
+        first = next((i for i in scene.items if isinstance(i, Line)), None)
+        jump = first is not None and script.characters[first.speaker].is_narrator
+        heavy = len(last.text.split()) >= mix.long_line_words
+        weight = min(1.0, 0.5 * jump + 0.5 * heavy + 0.25)
+        return mix.scene_gap_min_s + weight * (mix.scene_gap_max_s - mix.scene_gap_min_s)
+
     def build(self, script: Script, plan: DramaPlan, takes: dict[str, Take], sounds: dict[str, SoundFile]) -> Timeline:
         mix = self.cfg.mix
         tl = Timeline()
@@ -96,7 +106,13 @@ class TimelineBuilder:
         open_beds: list[tuple[Cue, float, str]] = []              # cue, start, scene id
         scene_end: dict[str, float] = {}
 
-        for scene in script.scenes:
+        for scene_index, scene in enumerate(script.scenes):
+            if scene_index and prev is not None:
+                gap = self._scene_gap(prev[0], scene, script)
+                tl.silences.append((cursor, cursor + gap))
+                tl.scene_gaps[scene.id] = gap
+                cursor += gap
+                cue_since_line = True                 # a new scene never cuts in on the last line of the one before
             for item in scene.items:
                 if isinstance(item, Cue):
                     cue_time[item.id] = cursor
@@ -135,6 +151,8 @@ class TimelineBuilder:
                         mode = "gap"
                     else:
                         amount = self.planner.amount(interaction, character, holder_char, item)
+                        if timing.mode == "gap" and len(holder_line.text.split()) >= mix.long_line_words:
+                            amount += mix.long_line_gap_extra_s              # a long, heavy line is held for a beat
                         speech_at = self.planner.entry(interaction, timing, holder_origin, holder_take, amount)
                         mode = timing.mode
                         if cue_since_line:

@@ -36,7 +36,7 @@ async def main(args) -> int:
                 ("George", "JBFqnCBsd6RMkjVDRZzb"), ("Rachel", "21m00Tcm4TlvDq8ikWAM"), ("Charlie", "IKne3meq5aSn9XLyUdCD"),
                 ("Charlotte", "XB0fDUnXU5powFXDhCwa"), ("Clyde", "2EiwWnXFnvU5JabPnv8n"))]
             text, script = await DramaWriter(db, args.case).write_acts(source, args.language, narrator, voices, minutes)
-            row = save_drama(db, db.get(Case, args.case), source, text, script, args.language, {"minutes": minutes, "from_final_id": source.final_id, "dramatisation": True})
+            row = save_drama(db, db.get(Case, args.case), source, text, script, args.language, {"minutes": minutes, "from_final_id": source.final_id, "adaptation": True})
             print(f"saved as version {row.id} (kind drama, language {args.language}, from the English final {source.final_id} and plan {source.plan_id})")
         out.with_suffix(".screenplay.txt").write_text(text, encoding="utf-8")
     else:
