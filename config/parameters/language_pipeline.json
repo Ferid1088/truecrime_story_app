@@ -254,7 +254,8 @@
       "fa": {
         "blocking_gates": [
           "markers",
-          "length"
+          "length",
+          "reveal_names"
         ],
         "automatic_approval": true,
         "report_names": "none",
@@ -265,7 +266,8 @@
       "de": {
         "blocking_gates": [
           "markers",
-          "length"
+          "length",
+          "reveal_names"
         ],
         "automatic_approval": true,
         "report_names": "missing",
@@ -276,7 +278,8 @@
       "ar": {
         "blocking_gates": [
           "markers",
-          "length"
+          "length",
+          "reveal_names"
         ],
         "automatic_approval": true,
         "report_names": "none",
@@ -288,7 +291,8 @@
       "en": {
         "blocking_gates": [
           "markers",
-          "length"
+          "length",
+          "reveal_names"
         ],
         "report_names": "added_and_missing",
         "automatic_approval": true,
@@ -299,7 +303,8 @@
       "es": {
         "blocking_gates": [
           "markers",
-          "length"
+          "length",
+          "reveal_names"
         ],
         "automatic_approval": true,
         "report_names": "missing",
@@ -310,7 +315,8 @@
       "it": {
         "blocking_gates": [
           "markers",
-          "length"
+          "length",
+          "reveal_names"
         ],
         "automatic_approval": true,
         "report_names": "missing",
@@ -321,7 +327,8 @@
       "fr": {
         "blocking_gates": [
           "markers",
-          "length"
+          "length",
+          "reveal_names"
         ],
         "automatic_approval": true,
         "report_names": "missing",
@@ -332,7 +339,8 @@
       "pt": {
         "blocking_gates": [
           "markers",
-          "length"
+          "length",
+          "reveal_names"
         ],
         "automatic_approval": true,
         "report_names": "missing",
@@ -343,7 +351,8 @@
       "tr": {
         "blocking_gates": [
           "markers",
-          "length"
+          "length",
+          "reveal_names"
         ],
         "automatic_approval": true,
         "report_names": "missing",

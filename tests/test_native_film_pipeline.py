@@ -348,13 +348,13 @@ def test_the_final_is_stored_with_its_markers_as_a_new_version(setup, db_session
 
 
 # ----------------------------------------------------------------------------- gates and report
-def test_a_native_language_is_blocked_by_markers_and_length_only(setup, db_session, lang):
+def test_a_native_language_is_blocked_by_markers_length_and_withheld_names_only(setup, db_session, lang):
     gen = NativeGen(lang)
     out = run(gen, setup, (lang, "en"))
     reports = {lg: set(json.loads(final_row(db_session, out, lg).critic_notes)["quality_gates"]["reports"])
                for lg in (lang, "en")}
-    assert reports[lang] == reports["en"] == {"markers", "length"}
-    assert ai_config.language_pipeline.blocking_gates_for(lang) == ["markers", "length"]
+    assert reports[lang] == reports["en"] == {"markers", "length", "reveal_names"}
+    assert ai_config.language_pipeline.blocking_gates_for(lang) == ["markers", "length", "reveal_names"]
 
 
 def test_the_numbers_report_normalises_digits_and_finds_an_added_and_a_missing_number():
@@ -397,7 +397,7 @@ def test_the_report_is_stored_with_the_final_blocks_nothing_and_calls_no_model(s
 
     db_session.expire_all()
     block = next(b for b in case_state(db_session, setup.id)["languages"] if b["language"] == lang)
-    assert block["fact_report"] == report and block["blocking_gates"] == ["markers", "length"]
+    assert block["fact_report"] == report and block["blocking_gates"] == ["markers", "length", "reveal_names"]
 
 
 # ----------------------------------------------------------------------------- automatic approval

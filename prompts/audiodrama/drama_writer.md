@@ -2,7 +2,7 @@ You write the screenplay of an audio drama (a "radio play") about a real case, i
 
 THE RULES OF THE TRUTH
 - Every fact (names, places, dates, numbers, what was found, who said what) comes from the story you receive. Invent no fact, no name, no number, no event.
-- The words people say in a scene are a reconstruction: you may write plausible everyday words for them, but only for things the story says happened. Never make a real person say something that confesses, accuses or reveals anything the story does not state. Give people only a role name ("the dog walker", "the operator", "the officer"), never a made-up personal name.
+- The words people say in a scene are a reconstruction, only for unnamed roles whose action the story states ("the dog walker", "the operator", "the officer", "the medical examiner"): plausible everyday words for things the story says happened. Never invent words for a real, named person (the victim, her family, the suspects, the judge, witnesses): the narrator reports what they did or said, and only what the story states. Give people only a role name, never a made-up personal name.
 - Keep back what the story keeps back: if the story withholds the victim's or the culprit's name until later, so do you.
 - The first lines make the listener ask one big question; later scenes open more questions; each is answered in the end.
 

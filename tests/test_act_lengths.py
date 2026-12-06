@@ -193,7 +193,7 @@ def test_the_eight_writer_files_carry_one_act_length_text_per_stage_in_all_four_
 
 def test_the_blocking_gates_stay_markers_and_total_length_only():
     for language in LANGUAGES:
-        assert ai_config.language_pipeline.blocking_gates_for(language) == ["markers", "length"]
+        assert ai_config.language_pipeline.blocking_gates_for(language) == ["markers", "length", "reveal_names"]
 
 
 def test_the_final_stores_the_act_report_with_the_stage_row(setup, db_session):

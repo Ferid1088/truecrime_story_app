@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict
 from typing import Any
 
@@ -13,10 +14,10 @@ from app.agents.spoken_review import SpokenReviewer
 from app.audiodrama.models import Cue, DramaPlan, Interaction, Line, Script, SoundSpec
 from app.audiodrama.parser import ScriptError, ScriptParser
 from app.audiodrama.planner import InteractionPlanner
+from app.audiodrama.source import CaseSource
 from app.audiodrama.vocab import TRAITS, InteractionType
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt
-from app.db.models import StoryVersion
 from app.documentary.native import corrections_block
 from app.providers.generation import get_generation_provider
 from app.services.tracking import stamp_run, track_run
@@ -24,17 +25,6 @@ from app.services.tracking import stamp_run, track_run
 
 class DirectorError(RuntimeError):
     pass
-
-
-def case_story(db: Session, case_id: int, language: str) -> str:
-    """The told story of a case in a language: its newest spoken version."""
-    row = (db.query(StoryVersion)
-           .filter(StoryVersion.case_id == case_id, StoryVersion.kind == "spoken", StoryVersion.language == language,
-                   StoryVersion.status != "archived")
-           .order_by(StoryVersion.id.desc()).first())
-    if row is None:
-        raise DirectorError(f"case {case_id} has no spoken text in {language}")
-    return row.story_text
 
 
 class _Staged:
@@ -83,24 +73,41 @@ class DramaWriter(_Staged):
             record["changed"].append(line.id)
         return text, record
 
-    async def write(self, story: str, language: str, narrator_voice: dict, voices: list[dict], target_minutes: float) -> tuple[str, Script]:
-        """The screenplay text and its parse. A screenplay the program cannot read is asked for again once, with what was wrong."""
-        payload = {"language": language, "story": story, "target_minutes": target_minutes, "narrator_voice": narrator_voice,
-                   "voices": voices, "traits": list(TRAITS)}
+    async def write_acts(self, source: CaseSource, language: str, narrator_voice: dict, voices: list[dict], target_minutes: float) -> tuple[str, Script]:
+        """The screenplay of the whole case, act by act, as the story plan has it: each call writes one act from the English text of that act and
+        sees the end of what is written until now and the questions still open, so the riddle, the withheld names and the length follow the plan.
+        The cast is made in the first act. A screenplay the program cannot read is asked for again once, with what was wrong."""
         prefix = prompt("audiodrama/drama_writer") + corrections_block(language)
-        task = prompt("audiodrama/task_line")
-        key = f"audiodrama{self.case_id or ''}:write:{language}"
+        task = prompt("audiodrama/act_task")
+        wpm = self.cfg.spoken_words_per_minute
+        written: list[str] = []
+        open_questions: list[str] = []
+        scene_start = 1
         parser = ScriptParser(self.cfg)
-        for _ in range(2):
-            user = json.dumps(payload, ensure_ascii=False)
-            result = await self._run("Drama Writer", lambda user=user: run_agent("drama_writer", self.gen, user, system=task, prefix=prefix, cache_key=key), "drama_writer")
-            try:
-                script = parser.parse(result.text, language)
-                text, _record = await self.native_review(script, language, result.text)
-                return text, script
-            except ScriptError as e:
-                payload["your_last_screenplay_could_not_be_read"] = str(e)
-        raise DirectorError(f"the screenplay could not be read after two tries: {payload['your_last_screenplay_could_not_be_read']}")
+        for index, act in enumerate(source.acts):
+            words = round(target_minutes * wpm * source.share(act))
+            payload = {"language": language, "central_question": source.central_question, "last_answer": source.last_answer,
+                       "withheld_names": source.withheld_names, "act": act.plan, "act_source": act.text, "target_words": words,
+                       "first_act": index == 0, "scene_start": scene_start, "narrator_voice": narrator_voice, "voices": voices, "traits": list(TRAITS),
+                       "so_far": {"end_of_screenplay": "\n".join(written)[-self.cfg.so_far_chars:], "open_questions": open_questions}}
+            key = f"audiodrama{self.case_id or ''}:acts:{language}"
+            for attempt in range(2):
+                user = json.dumps(payload, ensure_ascii=False)
+                result = await self._run(f"Drama Writer {act.id}", lambda user=user: run_agent("drama_writer", self.gen, user, system=task, prefix=prefix, cache_key=key), "drama_writer")
+                try:
+                    parser.parse(("\n".join(written) + "\n" + result.text) if index else result.text, language)
+                    break
+                except ScriptError as e:
+                    payload["your_last_text_could_not_be_read"] = str(e)
+            else:
+                raise DirectorError(f"act {act.id} could not be read after two tries: {payload['your_last_text_could_not_be_read']}")
+            written.append(result.text)
+            scene_start += len(re.findall(r"(?m)^=+\s*$", result.text)) // 2
+            open_questions = [q for q in open_questions if q not in (act.plan.get("resolved_loops") or [])] + list(act.plan.get("open_loops") or [])
+        text = "\n\n".join(written)
+        script = parser.parse(text, language)
+        text, _record = await self.native_review(script, language, text)
+        return text, script
 
 
 class InteractionDirector(_Staged):

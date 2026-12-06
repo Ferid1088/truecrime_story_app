@@ -17,13 +17,14 @@ from app.language_pipeline.lengths import LengthRange
 from app.language_pipeline.materials import SharedMaterial
 from app.language_pipeline.originality import OriginalityGuard
 from app.language_pipeline.stages import StageOutput
+from app.language_pipeline.riddle import name_leaks
 from app.lifecycle.followups import opens_with_earlier_video
 from app.services.tracking import documentary_run_context
 from app.utils import language_quality
 
 GATE_STAGE = "language_gates"
 # Every gate, in the order they run. A language's blocking_gates (config) picks from these.
-ALL_GATES = ("markers", "length", "language_quality", "figures", "follow_up", "reveal_order", "originality")
+ALL_GATES = ("markers", "length", "language_quality", "figures", "follow_up", "reveal_names", "reveal_order", "originality")
 LATIN_SCRIPT = {"en", "de"}
 _URL = re.compile(r"https?://|www\.")
 _MARKDOWN = re.compile(r"^\s*#{1,6}\s|^\s*[-*_]{3,}\s*$", re.M)
@@ -75,6 +76,8 @@ class FinalGates:
             self._figures(result, material, text)
         if "follow_up" in wanted:
             self._follow_up(result, material, text, language)
+        if "reveal_names" in wanted:
+            self._reveal_names(result, material, text)
         with documentary_run_context(case_id=case.id, language=language,
                                      pipeline_stage=f"{stage}:{language}"):
             if "reveal_order" in wanted:
@@ -124,6 +127,15 @@ class FinalGates:
             result.fail("figures", "figures that no evidence item states (remove them or use the "
                         "evidence's own figure): " + ", ".join(b["figure"] for b in bad),
                         [f"{b['figure']}: ...{b['context']}..." for b in bad])
+
+    @staticmethod
+    def _reveal_names(result: GateResult, material: SharedMaterial, text: str) -> None:
+        """A person the plan keeps back (withheld_names) is not named before the act the plan names them in. Machine-checked on the plan's names as they are written in the plan, so it
+        reads a text in the plan's own alphabet; a plan without withheld names has nothing to check."""
+        leaks = name_leaks(material.plan, text)
+        result.reports["reveal_names"] = {"pass": not leaks, "leaks": leaks}
+        if leaks:
+            result.fail("reveal_names", "a name the plan keeps back is named too early (use the person's role until the plan's act): " + "; ".join(leaks), leaks)
 
     @staticmethod
     def _follow_up(result: GateResult, material: SharedMaterial, text: str, language: str) -> None:

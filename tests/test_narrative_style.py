@@ -133,3 +133,25 @@ def test_the_poirot_craft_is_in_the_plan_the_writers_the_inspector_and_the_spoke
     assert "Several questions at once" in prompt("agents/story/design_christie") and "Keep several questions alive" in prompt("documentary/spoken/christie_block")
     assert "withheld_names" in prompt("agents/story/design_christie") and "deterministic_findings" in prompt("language_pipeline/christie/inspector")
     assert "THE STORY HAS A RIDDLE" in writer_system_prompt("de", "christie") and "THE STORY HAS A RIDDLE" not in writer_system_prompt("de", "documentary")
+
+
+def test_the_story_director_limits_its_reasoning_so_that_the_plan_is_not_an_empty_completion():
+    """claude-sonnet-5-5 spent the whole 28000-token answer budget of the story director on reasoning twice in a row (case 448, 2026-12-06: 'APIMaster returned an
+    empty completion', 56000 output tokens paid, then the plan came from the cheaper fallback model). With the reasoning effort set the same plan is answered in 26000 tokens."""
+    settings = ai_config.generation_for("story_director")
+    assert settings.reasoning_effort in ("low", "medium") and settings.max_tokens >= 40000
+
+
+def test_a_withheld_name_that_stands_too_early_fails_the_reveal_names_gate():
+    from types import SimpleNamespace
+
+    from app.language_pipeline.gates import GateResult, FinalGates
+
+    plan = {"acts": [{"id": "act1"}, {"id": "act2"}, {"id": "act3"}],
+            "withheld_names": [{"name": "Gemma Watts", "role": "culprit", "reveal_act": "act3"}]}
+    material = SimpleNamespace(plan=plan)
+    early, fine = GateResult(), GateResult()
+    FinalGates._reveal_names(early, material, "[[ACT:act1]]\nA flat.\n\n[[ACT:act2]]\nWatts was already there.\n\n[[ACT:act3]]\nGemma Watts spoke.")
+    FinalGates._reveal_names(fine, material, "[[ACT:act1]]\nA flat.\n\n[[ACT:act2]]\nA woman was already there.\n\n[[ACT:act3]]\nGemma Watts spoke.")
+    assert early.failures and early.failures[0]["gate"] == "reveal_names" and "act2" in early.failures[0]["problem"]
+    assert fine.passed and fine.reports["reveal_names"]["pass"]

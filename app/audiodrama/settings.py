@@ -114,6 +114,9 @@ class AudioDramaConfig(BaseModel):
     checks: Checks = Field(default_factory=Checks)
     prompt_influence: float = Field(default=0.5, ge=0, le=1)
     director_retries: int = Field(default=1, ge=0, le=3)
+    # The words a minute of a drama (the writer's length for an act) and how much of the screenplay so far the writer sees for the next act.
+    spoken_words_per_minute: int = Field(ge=60, le=300)
+    so_far_chars: int = Field(ge=500)
 
     @field_validator("default_profile")
     @classmethod
