@@ -121,6 +121,14 @@ def resolve(line: Line, cfg: AudioDramaConfig, first_tag: str = "") -> list[Reso
     return out
 
 
+def level_offset_db(line: Line, cfg: AudioDramaConfig) -> float:
+    """The loudness a line's deliveries ask for (a whisper under a shout), as the mean of its speech segments weighted by their words: the take is normalised to the target loudness as a whole, this
+    puts its place back (the levels inside the line are already in the take)."""
+    parts = [p for p in resolve(line, cfg) if p.kind == "speech"]
+    words = sum(len(p.text.split()) for p in parts)
+    return sum(p.level_db * len(p.text.split()) for p in parts) / words if words else 0.0
+
+
 def config_fingerprint(cfg: AudioDramaConfig) -> str:
     """A hash of everything in the config that changes how a marked line sounds (a change of a delivery's numbers makes new takes, never silently the old ones)."""
     perf = cfg.performance

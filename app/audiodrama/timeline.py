@@ -6,6 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from app.audiodrama.models import Cue, DramaPlan, Interaction, Line, Scene, Script, Take
+from app.audiodrama.performance import level_offset_db
 from app.audiodrama.planner import InteractionPlanner, PlanError
 from app.audiodrama.settings import AudioDramaConfig
 from app.audiodrama.vocab import InteractionType
@@ -172,7 +173,7 @@ class TimelineBuilder:
                 origin = speech_at - take.speech_start
                 length = min(take.duration, take.speech_end + mix.tail_pad_s) - offset
                 clip = Clip(track=character.key, kind="voice", ref=item.id, path=take.path, at=origin + offset, offset=offset, length=length,
-                            pan=character.pan, perspective=item.perspective or character.perspective, space=scene.space or self.cfg.space.default_space, tag=item.tag)
+                            gain_db=level_offset_db(item, self.cfg), pan=character.pan, perspective=item.perspective or character.perspective, space=scene.space or self.cfg.space.default_space, tag=item.tag)
                 tl.clips.append(clip)
                 if prev is not None and interaction is not None:
                     tl.placements.append(Placement(

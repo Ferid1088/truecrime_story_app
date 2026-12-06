@@ -670,7 +670,7 @@
           "style": 0.2,
           "tag": "whisper",
           "gap_before_s": 0.25,
-          "level_db": 0.0,
+          "level_db": -4.0,
           "description": "whispered or half-whispered, not to be heard by others"
         },
         "joyful": {

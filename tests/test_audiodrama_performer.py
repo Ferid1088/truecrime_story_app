@@ -141,3 +141,21 @@ def test_the_checks_find_a_monotone_reading_unsure_people_without_fillers_and_on
     quiet = {f.kind for f in performance_findings(ScriptParser().parse(varied, "fa"), CFG)}
     assert "no_nonverbal_sounds" not in quiet and "unsure_without_filler" not in quiet
     assert performance_findings(ScriptParser().parse(TEXT, "fa"), CFG) == []        # a drama without performance markers is not judged by them
+
+
+def test_an_unsure_segment_without_a_filler_and_a_scene_of_one_perspective_are_refused_before_voicing():
+    d, s = director(FakeGen()), script()
+    lines = [dict(r) for r in GOOD["scenes"][0]["lines"]]
+    lines[1]["text"] = "<unsure>فکر می‌کنم مال آدمه. ساعت نُه بود."
+    assert any("must hesitate" in p for p in d.problems(s, {"scenes": [{"id": "S1", "space": "outdoors", "lines": lines}]}))
+    many = "".join("زن  «مردد»\n  سلام.\n" for _ in range(7))
+    flat = ScriptParser().parse(TEXT.split("Scene 1")[0] + "Scene 1 — x\n=====\n" + many, "fa")
+    rows = {line.id: {"id": line.id, "text": "<neutral>سلام.", "perspective": "close"} for line in flat.lines()}
+    assert any("different distances" in p for p in d._flat_scenes(flat, rows))
+
+
+def test_the_loudness_a_delivery_asks_for_goes_back_on_the_take_after_the_normalisation():
+    from app.audiodrama.performance import level_offset_db
+
+    whisper, shout = (ScriptParser().parse(TEXT.replace("فکر می‌کنم مال آدمه. ساعت نُه بود.", body), "fa").lines()[1] for body in ("<whisper>آهسته بگو.", "<shout>بلند بگو."))
+    assert level_offset_db(whisper, CFG) == CFG.performance.deliveries["whisper"].level_db and level_offset_db(shout, CFG) > level_offset_db(whisper, CFG) + 1.5

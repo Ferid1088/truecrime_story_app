@@ -87,7 +87,28 @@ class PerformanceDirector(Staged):
                     problems.append(f"{line.id}: the narrator's words must stay exactly: {line.text!r}")
                 continue
             problems += [f"{line.id}: {m}" for m in self._character_problems(line, plain, filler_words)]
+            if self._unsure_without_filler(new, plain, script.language):
+                problems.append(f"{line.id}: an <unsure> segment must hesitate in words: put a filler of the table in it")
+        problems += self._flat_scenes(script, rows)
         return problems
+
+    def _unsure_without_filler(self, marked: str, plain: str, language: str) -> bool:
+        if "<unsure" not in marked or not self.cfg.performance.fillers.get(language):
+            return False
+        _, segments = parse_markup(marked, self.cfg)
+        return not any(count_fillers(s.text, self.cfg, language) for s in segments if s.kind == "speech" and s.delivery == "unsure")
+
+    def _flat_scenes(self, script: Script, rows: dict[str, dict]) -> list[str]:
+        """A scene of several people whose voices all stand at one perspective sounds flat (the check of the finished drama, here before it is voiced)."""
+        out = []
+        for scene in script.scenes:
+            mine = [i for i in scene.items if isinstance(i, Line) and not script.characters[i.speaker].is_narrator and i.id in rows]
+            if len(mine) < 6:
+                continue
+            top, count = Counter(rows[i.id].get("perspective") for i in mine).most_common(1)[0]
+            if count / len(mine) > self.cfg.performance.checks.max_same_perspective_share:
+                out.append(f"scene {scene.id}: {count} of {len(mine)} voices stand at {top!r}; let the people stand at different distances")
+        return out
 
     def _character_problems(self, line: Line, plain: str, filler_words: set[str]) -> list[str]:
         old, new = words_of(line.text), words_of(plain)
