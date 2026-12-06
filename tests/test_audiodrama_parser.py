@@ -74,3 +74,10 @@ def test_word_times_ignore_marks_without_letters_and_keep_the_words_apart():
     ends = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]
     words = words_from_characters(chars, starts, ends)
     assert [(w.text, w.start, w.end) for w in words] == [("ab", 0.0, 0.2), ("cd", 0.5, 0.7)]
+
+
+def test_indented_words_after_a_blank_line_go_on_with_the_same_voice_until_a_cue_or_another_voice():
+    text = FIXTURE.read_text(encoding="utf-8").split("پایانِ بخش اول")[0].replace(
+        "راوی  «کوتاه»\n  از زیر ورقه یه استخون بیرون زده.", "راوی  «کوتاه»\n  از زیر ورقه یه استخون بیرون زده.\n\n  دومین بند همون حرف.")
+    lines = ScriptParser().parse(text).lines()
+    assert [l.speaker for l in lines][-2:] == ["راوی", "راوی"] and lines[-1].text == "دومین بند همون حرف."

@@ -11,20 +11,47 @@ from sqlalchemy.orm import Session
 
 from app.agents.runner import run_agent
 from app.agents.spoken_review import SpokenReviewer
+from app.audiodrama.balance import act_problems, drama_problems
 from app.audiodrama.models import Cue, DramaPlan, Interaction, Line, Script, SoundSpec
 from app.audiodrama.parser import ScriptError, ScriptParser
 from app.audiodrama.planner import InteractionPlanner
 from app.audiodrama.source import CaseSource
 from app.audiodrama.vocab import TRAITS, InteractionType
 from app.core.ai_config import ai_config
-from app.core.prompts import prompt
+from app.core.prompts import PromptNotFound, prompt
 from app.documentary.native import corrections_block
+from app.language_pipeline.riddle import name_leaks
 from app.providers.generation import get_generation_provider
 from app.services.tracking import stamp_run, track_run
 
 
 class DirectorError(RuntimeError):
     pass
+
+
+def drama_prefix(language: str) -> str:
+    """The stable start of every writer call: the rules, the language's street-voice block and the owner's corrections of that language."""
+    voices = f"audiodrama/voices_{language}"
+    try:
+        block = prompt(voices)
+    except PromptNotFound:
+        block = prompt("audiodrama/voices_plain")
+    return prompt("audiodrama/drama_writer") + block + corrections_block(language)
+
+
+def with_new_cast(opening: str, new_text: str) -> tuple[str, str]:
+    """A later act may bring a person the cast does not have yet: its text then starts with a "Cast" block (rows in the cast's format). Returns the opening text with those rows added to
+    its cast, and the act's scenes without the block."""
+    lines = new_text.splitlines()
+    first = next((i for i, ln in enumerate(lines) if re.match(r"^[=\-─]{4,}\s*$", ln.strip())), len(lines))
+    rows = [ln for ln in lines[:first] if ln.strip() and ln.strip().lower() != "cast"]
+    if not rows:
+        return opening, new_text
+    head = opening.splitlines()
+    cut = next(i for i, ln in enumerate(head) if re.match(r"^[=\-─]{4,}\s*$", ln.strip()))
+    known = {ln.split("  ")[0].strip() for ln in head[:cut]}
+    added = [r for r in rows if r.split("  ")[0].strip() not in known]
+    return "\n".join(head[:cut] + added + head[cut:]), "\n".join(lines[first:])
 
 
 class _Staged:
@@ -77,35 +104,51 @@ class DramaWriter(_Staged):
         """The screenplay of the whole case, act by act, as the story plan has it: each call writes one act from the English text of that act and
         sees the end of what is written until now and the questions still open, so the riddle, the withheld names and the length follow the plan.
         The cast is made in the first act. A screenplay the program cannot read is asked for again once, with what was wrong."""
-        prefix = prompt("audiodrama/drama_writer") + corrections_block(language)
+        prefix = drama_prefix(language)
         task = prompt("audiodrama/act_task")
         wpm = self.cfg.spoken_words_per_minute
         written: list[str] = []
         open_questions: list[str] = []
         scene_start = 1
         parser = ScriptParser(self.cfg)
+        outline = [{"id": a.id, "title": a.plan.get("title"), "purpose": a.plan.get("purpose")} for a in source.acts]
+        order = [{"id": a.id} for a in source.acts]
+        done_lines = 0
+        roles: list[str] = []
         for index, act in enumerate(source.acts):
             words = round(target_minutes * wpm * source.share(act))
             payload = {"language": language, "central_question": source.central_question, "last_answer": source.last_answer,
-                       "withheld_names": source.withheld_names, "act": act.plan, "act_source": act.text, "target_words": words,
-                       "first_act": index == 0, "scene_start": scene_start, "narrator_voice": narrator_voice, "voices": voices, "traits": list(TRAITS),
-                       "so_far": {"end_of_screenplay": "\n".join(written)[-self.cfg.so_far_chars:], "open_questions": open_questions}}
+                       "withheld_names": source.withheld_names, "narrator_share_max": self.cfg.narrator_share_max, "max_role_share": self.cfg.max_role_share, "story_outline": outline, "act": act.plan,
+                       "act_source": act.text, "target_words": words, "first_act": index == 0, "scene_start": scene_start, "narrator_voice": narrator_voice,
+                       "voices": voices, "traits": list(TRAITS), "so_far": {"end_of_screenplay": "\n".join(written)[-self.cfg.so_far_chars:], "open_questions": open_questions}}
             key = f"audiodrama{self.case_id or ''}:acts:{language}"
-            for _ in range(2):
+            for attempt in range(self.cfg.act_retries + 1):
                 user = json.dumps(payload, ensure_ascii=False)
                 result = await self._run(f"Drama Writer {act.id}", lambda user=user, key=key: run_agent("drama_writer", self.gen, user, system=task, prefix=prefix, cache_key=key), "drama_writer")
                 try:
-                    parser.parse(("\n".join(written) + "\n" + result.text) if index else result.text, language)
-                    break
+                    opening, scenes = with_new_cast(written[0], result.text) if index else ("", result.text)
+                    parsed = parser.parse("\n".join([opening, *written[1:], scenes]) if index else scenes, language)
+                    problems = act_problems(parsed, done_lines, self.cfg, words)
+                    problems += name_leaks({"acts": order, "withheld_names": source.withheld_names}, f"[[ACT:{act.id}]]\n{result.text}")
                 except ScriptError as e:
-                    payload["your_last_text_could_not_be_read"] = str(e)
+                    problems = [f"the text could not be read: {e}. A speaker must be written exactly as a role of the Cast, even after a name was revealed (the roles: {', '.join(roles) or 'the ones of this act'})"]
+                if not problems:
+                    break
+                payload["your_last_text_was_refused_fix_this"] = problems
             else:
-                raise DirectorError(f"act {act.id} could not be read after two tries: {payload['your_last_text_could_not_be_read']}")
-            written.append(result.text)
+                raise DirectorError(f"act {act.id} was refused after {self.cfg.act_retries + 1} tries: {'; '.join(problems)}")
+            if index:
+                written[0] = opening
+            written.append(scenes)
+            roles = list(parsed.characters)
+            done_lines = len(parsed.lines())
             scene_start += len(re.findall(r"(?m)^=+\s*$", result.text)) // 2
             open_questions = [q for q in open_questions if q not in (act.plan.get("resolved_loops") or [])] + list(act.plan.get("open_loops") or [])
         text = "\n\n".join(written)
         script = parser.parse(text, language)
+        problems = drama_problems(script, self.cfg)
+        if problems:
+            raise DirectorError("the screenplay is not a drama: " + "; ".join(problems))
         text, _record = await self.native_review(script, language, text)
         return text, script
 

@@ -117,6 +117,13 @@ class AudioDramaConfig(BaseModel):
     # The words a minute of a drama (the writer's length for an act) and how much of the screenplay so far the writer sees for the next act.
     spoken_words_per_minute: int = Field(ge=60, le=300)
     so_far_chars: int = Field(ge=500)
+    # A drama is not a narration: the narrator's share of the spoken words (checked for every act), the number of voices besides the narrator that must speak, and how often an act
+    # that fails a check is asked for again before the run stops.
+    narrator_share_max: float = Field(gt=0, lt=1)
+    min_speaking_roles: int = Field(ge=1)
+    max_role_share: float = Field(gt=0, lt=1)
+    min_act_words_share: float = Field(ge=0, le=1)
+    act_retries: int = Field(ge=0, le=4)
 
     @field_validator("default_profile")
     @classmethod

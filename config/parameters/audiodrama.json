@@ -350,6 +350,11 @@
     "prompt_influence": 0.5,
     "director_retries": 1,
     "spoken_words_per_minute": 150,
+    "narrator_share_max": 0.35,
+    "min_speaking_roles": 5,
+    "max_role_share": 0.45,
+    "min_act_words_share": 0.6,
+    "act_retries": 2,
     "so_far_chars": 3000
   }
 }

@@ -5,7 +5,7 @@ import asyncio
 import pytest
 from audiodrama_support import FIXTURE, SAMPLE_PLAN, FakeGen
 
-from app.audiodrama.agents import DirectorError, DramaWriter, InteractionDirector
+from app.audiodrama.agents import DirectorError, DramaWriter, InteractionDirector, drama_prefix
 from app.audiodrama.parser import ScriptParser
 from app.audiodrama.source import ActSource, CaseSource
 from app.core.ai_config import REQUIRED_ROLES, ai_config
@@ -30,6 +30,11 @@ ACT_TWO = """===================================================================
 """
 
 
+def source_of(acts):
+    full = source()
+    return CaseSource(case_id=0, plan_id=1, final_id=2, central_question="q", last_answer="a", withheld_names=full.withheld_names, acts=full.acts[:acts] if acts == 1 else full.acts)
+
+
 def source(**changes):
     acts = [ActSource(id="act1", plan={"id": "act1", "title": "Under the sheet", "open_loops": ["Whose remains?"], "resolved_loops": []}, text="English act one", words=300),
             ActSource(id="act2", plan={"id": "act2", "title": "The name", "open_loops": ["Who did it?"], "resolved_loops": ["Whose remains?"]}, text="English act two", words=100)]
@@ -40,9 +45,16 @@ def source(**changes):
 VOICES = [{"name": "George", "id": "g" * 20}]
 
 
+def writer(gen, **limits):
+    """A writer whose drama checks are relaxed to `limits` (the sample is a short fixture, not a full-cast drama)."""
+    w = DramaWriter(gen=gen)
+    w.cfg = w.cfg.model_copy(update={"narrator_share_max": 0.99, "min_speaking_roles": 1, "max_role_share": 1.0, "min_act_words_share": 0.0, **limits})
+    return w
+
+
 def test_the_screenplay_is_written_act_by_act_from_the_plan_and_each_act_sees_the_questions_still_open():
     gen = FakeGen(screenplay=[ACT_ONE, ACT_TWO])
-    text, script = asyncio.run(DramaWriter(gen=gen).write_acts(source(), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 20))
+    text, script = asyncio.run(writer(gen).write_acts(source(), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 20))
     first, second = gen.calls[0][1], gen.calls[1][1]
     assert first["first_act"] and not second["first_act"] and second["scene_start"] == 2
     assert first["act_source"] == "English act one" and second["act_source"] == "English act two" and first["withheld_names"][0]["name"] == "Sarah"
@@ -53,13 +65,13 @@ def test_the_screenplay_is_written_act_by_act_from_the_plan_and_each_act_sees_th
 
 def test_an_act_that_the_program_cannot_read_is_asked_for_again_once_with_the_reason():
     gen = FakeGen(screenplay=["nothing to read here", ACT_ONE, ACT_TWO])
-    asyncio.run(DramaWriter(gen=gen).write_acts(source(), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 20))
-    assert "your_last_text_could_not_be_read" not in gen.calls[0][1] and "your_last_text_could_not_be_read" in gen.calls[1][1]
+    asyncio.run(writer(gen).write_acts(source(), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 20))
+    assert "your_last_text_was_refused_fix_this" not in gen.calls[0][1] and "could not be read" in gen.calls[1][1]["your_last_text_was_refused_fix_this"][0]
 
 
 def test_an_act_that_stays_unreadable_is_an_error():
-    with pytest.raises(DirectorError, match="two tries"):
-        asyncio.run(DramaWriter(gen=FakeGen(screenplay="nope")).write_acts(source(), "fa", {}, [], 5))
+    with pytest.raises(DirectorError, match="was refused after 3 tries"):
+        asyncio.run(writer(FakeGen(screenplay="nope")).write_acts(source(), "fa", {}, [], 5))
 
 
 def script():
@@ -106,3 +118,94 @@ def test_the_drama_is_saved_as_a_version_of_the_case_under_the_english_final_it_
     row = save_drama(db_session, case, source(), "the screenplay", script, "fa", {"minutes": 20})
     assert row.kind == DRAMA and row.language == "fa" and row.status == "ready" and row.master_version_id == 2 and row.story_plan_id == 1
     assert row.story_text == "the screenplay" and '"minutes": 20' in row.critic_notes
+
+
+CAST = """Play
+Cast
+راوی  Bill pqHfZKP75CvOlQylNhV4 narrator
+زن  Rachel 21m00Tcm4TlvDq8ikWAM the woman
+اپراتور  Charlotte XB0fDUnXU5powFXDhCwa call-taker
+کارآگاه  George JBFqnCBsd6RMkjVDRZzb detective
+همسایه  Charlie IKne3meq5aSn9XLyUdCD neighbour
+پزشک  Clyde 2EiwWnXFnvU5JabPnv8n pathologist
+"""
+SCENE = """=====
+Scene 1 — x
+=====
+{lines}
+"""
+
+
+def speech(role, words):
+    return f"{role}  «x»\n  {' '.join(['word'] * words)}\n"
+
+
+def drama(narrator_words, roles=("زن", "اپراتور", "کارآگاه", "همسایه", "پزشک"), cast=True):
+    return (CAST if cast else "") + SCENE.format(lines=speech("راوی", narrator_words) + "".join(speech(r, 10) for r in roles))
+
+
+def test_an_act_with_too_much_narrator_is_asked_for_again_with_the_share_and_a_good_one_is_kept():
+    gen = FakeGen(screenplay=[drama(200), drama(10)])
+    text, script = asyncio.run(writer(gen, narrator_share_max=0.35, min_speaking_roles=5).write_acts(source_of(1), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 5))
+    assert "the narrator has" in gen.calls[1][1]["your_last_text_was_refused_fix_this"][0] and [r for r, _ in gen.calls].count("drama_writer") == 2
+    assert len({line.speaker for line in script.lines()}) == 6
+
+
+def test_a_drama_with_fewer_voices_than_the_minimum_is_refused_before_the_reviewer_is_called():
+    gen = FakeGen(screenplay=drama(10, roles=("زن", "اپراتور")))
+    with pytest.raises(DirectorError, match="only 2 voices speak besides the narrator; at least 5"):
+        asyncio.run(writer(gen, narrator_share_max=0.5, min_speaking_roles=5).write_acts(source_of(1), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 5))
+    assert all(role == "drama_writer" for role, _ in gen.calls)
+
+
+def test_a_withheld_name_in_an_act_before_its_reveal_is_refused():
+    leaking = drama(10).replace("word word", "Sarah word", 1)
+    gen = FakeGen(screenplay=[leaking, drama(10), drama(10, cast=False)])
+    asyncio.run(writer(gen).write_acts(source_of(2), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 5))
+    assert "Sarah" in gen.calls[1][1]["your_last_text_was_refused_fix_this"][0]
+
+
+def test_the_drama_limits_are_config_values():
+    cfg = ai_config.audiodrama_settings()
+    assert 0.2 <= cfg.narrator_share_max <= 0.4 and cfg.min_speaking_roles >= 5 and cfg.act_retries >= 1
+
+
+def test_the_writer_is_told_to_stage_scenes_with_several_voices_and_to_mark_the_dramatisation():
+    text = prompt("audiodrama/drama_writer")
+    assert "DRAMATISATION" in text and "narrator_share_max" in prompt("audiodrama/act_task") and "before her death" in text
+    assert "Facts stay true" in text and "Keep back what the story keeps back" in text and text.count("narrator only bridges") == 1
+
+
+def test_one_person_talking_most_of_an_act_and_an_act_far_below_its_length_are_refused():
+    one_voice = drama(10, roles=("کارآگاه",) * 5)
+    gen = FakeGen(screenplay=[one_voice, drama(10)])
+    asyncio.run(writer(gen, max_role_share=0.5).write_acts(source_of(1), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 5))
+    assert "کارآگاه has 83%" in gen.calls[1][1]["your_last_text_was_refused_fix_this"][0]
+    with pytest.raises(DirectorError, match="the act has 60 spoken words; it needs about 750"):
+        asyncio.run(writer(FakeGen(screenplay=drama(10)), min_act_words_share=0.5).write_acts(source_of(1), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 5))
+
+
+def test_the_street_voice_block_of_the_language_reaches_the_writer_prompt_and_the_narrator_is_the_only_formal_voice():
+    persian, german = drama_prefix("fa"), drama_prefix("de")
+    assert "می‌خوام" in persian and "لذا" in persian and "NATIVE CORRECTIONS" in persian and "THE LANGUAGE OF THE STREET" not in persian
+    assert "THE LANGUAGE OF THE STREET" in german and "می‌خوام" not in german
+    assert "The narrator is the only formal voice" in persian and len(prompt("audiodrama/drama_writer").split()) < 950
+    gen = FakeGen(screenplay=[ACT_ONE, ACT_TWO])
+    asyncio.run(writer(gen).write_acts(source(), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 20))
+
+
+def test_the_reviewer_is_told_to_flag_written_character_lines_and_a_formal_narrator():
+    from app.documentary.native import review_system_prompt
+
+    assert "sounds written, translated from English or formal" in review_system_prompt("fa") and "more than slightly formal" in review_system_prompt("fa")
+
+
+def test_a_later_act_may_add_a_person_to_the_cast_with_a_cast_block_that_the_drama_keeps_once():
+    from app.audiodrama.agents import with_new_cast
+
+    act_two = "Cast\nپزشک  Clyde 2EiwWnXFnvU5JabPnv8n pathologist\nزن  Rachel 21m00Tcm4TlvDq8ikWAM again\n" + ACT_TWO.replace("اپراتور  «آروم»", "پزشک  «آروم»")
+    opening, scenes = with_new_cast(ACT_ONE, act_two)
+    assert opening.count("پزشک  Clyde") == 1 and "Cast" not in scenes.splitlines()[0] and scenes.lstrip().startswith("=")
+    gen = FakeGen(screenplay=[ACT_ONE, act_two])
+    _text, script = asyncio.run(writer(gen).write_acts(source(), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 20))
+    assert "پزشک" in script.characters and script.lines()[-1].speaker == "پزشک"

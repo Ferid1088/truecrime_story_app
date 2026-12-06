@@ -43,10 +43,13 @@ class ScriptParser:
         speech: dict | None = None
         counter = {"line": 0, "cue": 0}
 
+        last: dict | None = None            # the speech that just ended: indented words after a blank line go on with the same voice
+
         def close_speech():
-            nonlocal speech
+            nonlocal speech, last
             if speech is None:
                 return
+            last = speech
             self._add_speech(scene, speech, counter)
             speech = None
 
@@ -55,6 +58,7 @@ class ScriptParser:
             match = _SCENE.match(stripped)
             if match and not raw.startswith(" "):
                 close_speech()
+                last = None
                 scene = Scene(id=f"S{len(scenes) + 1}", title=match["title"].strip())
                 scenes.append(scene)
                 continue
@@ -68,14 +72,19 @@ class ScriptParser:
             cue = _CUE.match(raw)
             if cue and not raw.startswith(" "):
                 close_speech()
+                last = None
                 self._add_cues(scene, cue["body"], counter)
                 continue
             if raw.startswith(" ") and speech is not None:
                 speech["parts"].append(stripped)
                 continue
+            if raw.startswith(" ") and last is not None and not (stripped.startswith("(") and stripped.endswith(")")):
+                speech = {"role": last["role"], "tone": last["tone"], "parts": [stripped]}
+                continue
             speaker = self._speaker(raw, characters)
             if speaker:
                 close_speech()
+                last = None
                 speech = {"role": speaker[0], "tone": speaker[1], "parts": []}
                 continue
             if stripped.startswith("(") and stripped.endswith(")"):

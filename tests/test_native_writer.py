@@ -274,7 +274,9 @@ def test_the_dramas_calls_share_their_prefix_and_carry_the_corrections(monkeypat
     gen = DramaGen(screenplay=["not a screenplay at all", FIXTURE.read_text(encoding="utf-8")])
     one = CaseSource(case_id=0, plan_id=1, final_id=2, central_question="q", last_answer="a", withheld_names=[],
                      acts=[ActSource(id="act1", plan={"id": "act1"}, text="English", words=100)])
-    asyncio.run(DramaWriter(gen=gen).write_acts(one, "fa", {"name": "Bill", "id": "p" * 20}, [{"name": "George", "id": "g" * 20}], 5))
+    drama = DramaWriter(gen=gen)
+    drama.cfg = drama.cfg.model_copy(update={"narrator_share_max": 1.0, "min_speaking_roles": 1, "max_role_share": 1.0, "min_act_words_share": 0.0})
+    asyncio.run(drama.write_acts(one, "fa", {"name": "Bill", "id": "p" * 20}, [{"name": "George", "id": "g" * 20}], 5))
     writes = [(p, k) for r, p, k in gen.extras if r == "drama_writer"]
     assert len(writes) == 2 and len({p for p, _ in writes}) == 1 and len({k for _, k in writes}) == 1
     assert "NATIVE CORRECTIONS" in writes[0][0] and "قدم می‌زنه" in writes[0][0] and writes[0][0].startswith("You write the screenplay")
