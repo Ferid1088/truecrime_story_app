@@ -14,9 +14,9 @@ from app.audiodrama.balance import cast_problems
 from app.audiodrama.edit import body_start, delete_line, edit_line, header_text, insert_speech
 from app.audiodrama.models import DramaPlan, Line, Script
 from app.audiodrama.parser import ScriptParser
+from app.audiodrama.performance import resolve
 from app.audiodrama.production import ApprovalRequired, DramaProduction, fingerprint
 from app.audiodrama.studio import TakeStudio
-from app.audiodrama.performance import resolve
 from app.core.ai_config import ai_config
 from app.db.models import StoryVersion, VoiceBlock, VoiceBlockTake, VoiceReview
 from app.documentary.block_review import service as S
