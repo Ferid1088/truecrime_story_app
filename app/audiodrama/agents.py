@@ -285,10 +285,13 @@ class InteractionDirector(Staged):
                 "cast": [{"role": c.key, "narrator": c.is_narrator, "description": c.description} for c in script.characters.values()],
                 "items": items}
 
-    async def direct(self, script: Script) -> DramaPlan:
-        """The plan of the script. A plan that does not pass the planner's checks is asked for again with the problems, `director_retries` times."""
+    async def direct(self, script: Script, sounds: bool = True) -> DramaPlan:
+        """The plan of the script. A plan that does not pass the planner's checks is asked for again with the problems, `director_retries` times. A drama made from scene cards has its sound in the
+        cards: with `sounds` False the director plans only who speaks over whom and the traits, and its cues and sounds are not used."""
         planner = InteractionPlanner(self.cfg)
         payload = self.view(script)
+        if not sounds:
+            payload["no_sounds"] = True
         prefix = prompt(ai_config.agents["interaction_director"].prompt)
         task = prompt("audiodrama/task_line")
         key = f"audiodrama{self.case_id or ''}:direct:{script.language}"
@@ -300,6 +303,8 @@ class InteractionDirector(Staged):
             data, _res = await self._run("Interaction Director", lambda user=user: run_agent(
                 "interaction_director", self.gen, user, system=task, prefix=prefix, cache_key=key), "interaction_director")
             data = data if isinstance(data, dict) else {}
+            if not sounds:
+                data = {**data, "cues": [], "sounds": []}
             self._add_cues(script, data.get("cues") or [])
             plan = self._plan(script, data)
             problems = self._missing_sounds(script, plan) + planner.validate(script, plan)

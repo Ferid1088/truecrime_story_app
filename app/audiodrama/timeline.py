@@ -9,6 +9,7 @@ from app.audiodrama.models import Cue, DramaPlan, Interaction, Line, Scene, Scri
 from app.audiodrama.performance import level_offset_db
 from app.audiodrama.planner import InteractionPlanner, PlanError
 from app.audiodrama.settings import AudioDramaConfig
+from app.audiodrama.transitions import SceneKit, TransitionPlanner
 from app.audiodrama.vocab import InteractionType
 from app.core.ai_config import ai_config
 
@@ -37,6 +38,10 @@ class Clip:
     # (from, to, dB) on the clock: this clip is turned down in that window, with ramps.
     ducks: list[tuple[float, float, float]] = field(default_factory=list)
     tag: str = ""                    # the line's audio tag: its tone offset in the loudness settings applies after the normalisation
+    # A clip that fades in from `fade_in_from` (a fraction of its level) over `fade_in_s` (a past scene that begins inside a running conversation) and out over `fade_out_s` at its end.
+    fade_in_s: float = 0.0
+    fade_in_from: float = 1.0
+    fade_out_s: float = 0.0
 
     @property
     def end(self) -> float:
@@ -52,6 +57,23 @@ class Bed:
     gain_db: float
     duck_db: float
     kind: str
+    fade_in_s: float | None = None        # None: the mix's bed fade
+    fade_out_s: float | None = None
+
+
+@dataclass
+class SceneMark:
+    """Where a scene stands on the clock and what its kit made of its first seconds (the checks and the report read it)."""
+
+    scene_id: str
+    start: float
+    first_voice: float
+    end: float
+    transition: str = ""
+    bed_start: float | None = None
+    spots: list[float] = field(default_factory=list)
+    walla: list[float] = field(default_factory=list)
+    music: list[tuple[str, float, float]] = field(default_factory=list)       # (motif or "sting", from, to)
 
 
 @dataclass
@@ -76,6 +98,7 @@ class Timeline:
     silences: list[tuple[float, float]] = field(default_factory=list)       # pauses the script asked for and the gaps between scenes
     scene_gaps: dict[str, float] = field(default_factory=dict)              # scene id -> the silence put before it
     events: list[tuple[float, float]] = field(default_factory=list)         # sounds that hold the story
+    marks: dict[str, SceneMark] = field(default_factory=dict)               # scene id -> its place and kit (only for a drama made from scene cards)
     total: float = 0.0
 
     def voices(self) -> list[Clip]:
@@ -103,9 +126,15 @@ class TimelineBuilder:
         weight = min(1.0, 0.5 * jump + 0.5 * heavy + 0.25)
         return mix.scene_gap_min_s + weight * (mix.scene_gap_max_s - mix.scene_gap_min_s)
 
-    def build(self, script: Script, plan: DramaPlan, takes: dict[str, Take], sounds: dict[str, SoundFile]) -> Timeline:
+    def build(self, script: Script, plan: DramaPlan, takes: dict[str, Take], sounds: dict[str, SoundFile], kits: dict[str, SceneKit] | None = None,
+              walla: dict[str, Take] | None = None) -> Timeline:
+        """The timeline of the drama. With `kits` (a drama made from scene cards: the transitions, beds, spots, music and background voices of each scene) the scenes are joined by their transitions and
+        staged by `SceneStager`; without, by the old gaps and cues."""
         mix = self.cfg.mix
+        transitions = TransitionPlanner(self.cfg)
         tl = Timeline()
+        first_voice: dict[str, float] = {}
+        last_clip: dict[str, Clip] = {}
         cursor = 0.0
         prev: tuple[Line, Take, float, Clip] | None = None        # the last line, its take, the clock time of its second 0, its clip
         cue_since_line = False
@@ -115,13 +144,19 @@ class TimelineBuilder:
         scene_start: dict[str, float] = {}
 
         for scene_index, scene in enumerate(script.scenes):
+            kit = kits[scene.id] if kits else None
             if scene_index and prev is not None:
-                gap = self._scene_gap(prev[0], scene, script)
+                gap = transitions.gap_after(kits[script.scenes[scene_index - 1].id], kit)[2] if kit else self._scene_gap(prev[0], scene, script)
                 tl.silences.append((cursor, cursor + gap))
                 tl.scene_gaps[scene.id] = gap
                 cursor += gap
                 cue_since_line = True                 # a new scene never cuts in on the last line of the one before
             scene_start[scene.id] = cursor
+            if kit:
+                lead = transitions.lead(kit, scene_index == 0)
+                tl.silences.append((cursor, cursor + lead))
+                cursor += lead
+                cue_since_line = True
             for item in scene.items:
                 if isinstance(item, Cue):
                     cue_time[item.id] = cursor
@@ -179,6 +214,15 @@ class TimelineBuilder:
                 clip = Clip(track=character.key, kind="voice", ref=item.id, path=take.path, at=origin + offset, offset=offset, length=length,
                             gain_db=level_offset_db(item, self.cfg), pan=character.pan, perspective=item.perspective or character.perspective, space=scene.space or self.cfg.space.default_space, tag=item.tag)
                 tl.clips.append(clip)
+                if kit and scene.id not in first_voice:
+                    first_voice[scene.id] = clip.at + (take.speech_start - offset)
+                    recipe = self.cfg.transitions["opening" if scene_index == 0 else kit.transition]
+                    if recipe.rise_s:
+                        clip.fade_in_s, clip.fade_in_from = recipe.rise_s, recipe.first_level
+                if kit and kit.time_layer == "past":
+                    clip.gain_db += self.cfg.time_layers.past.level_db
+                if kit:
+                    last_clip[scene.id] = clip
                 if prev is not None and interaction is not None:
                     tl.placements.append(Placement(
                         line_id=item.id, holder_id=prev[0].id, type=interaction.type, planned_s=amount,
@@ -188,6 +232,9 @@ class TimelineBuilder:
                 cue_since_line = False
             scene_end[scene.id] = cursor
         tl.total = max([cursor] + [c.end for c in tl.clips]) + mix.bed_fade_s
+        if kits:
+            SceneStager(self.cfg).stage(tl, script, kits, scene_start, first_voice, scene_end, last_clip, sounds, walla or {})
+            return tl
         for scene in script.scenes:
             space = scene.space or self.cfg.space.default_space
             room = sounds.get(f"room:{space}")
@@ -204,3 +251,101 @@ class TimelineBuilder:
             tl.beds.append(Bed(cue_id=cue.id, path=sounds[cue.id].path, start=start, end=max(end, start + 1.0), gain_db=self._sound_gain(spec),
                                duck_db=spec.duck_db, kind=cue.kind))
         return tl
+
+
+class SceneStager:
+    """The sound of every scene made from a card (`SceneKit`): the library bed under the whole scene from the start (it fades in over the transition's number of seconds before the first voice), the first spot in
+    the first seconds and the others later, the background voices at their offsets, the motif of a jump into the past, the sting of a return, the grief underscore after the death, the theme before the first scene
+    and after the last. The bed, the spots and the music are all positioned by the real times of the voices."""
+
+    def __init__(self, cfg: AudioDramaConfig):
+        self.cfg = cfg
+        self.level = lambda layer: cfg.sound.gain_db(layer, cfg.loudness.target_lufs)          # noqa: E731
+
+    def stage(self, tl: Timeline, script: Script, kits: dict[str, SceneKit], start: dict[str, float], first: dict[str, float], end: dict[str, float], last: dict[str, Clip],
+              sounds: dict[str, SoundFile], walla: dict[str, Take]) -> None:
+        cfg, entry = self.cfg, self.cfg.entry
+        scenes = script.scenes
+        for index, scene in enumerate(scenes):
+            kit = kits[scene.id]
+            recipe = cfg.transitions["opening" if index == 0 else kit.transition]
+            nxt = kits[scenes[index + 1].id] if index + 1 < len(scenes) else None
+            s, e = start[scene.id], end[scene.id]
+            tail, fade = (cfg.endings[kit.ending_type].tail_s, cfg.mix.bed_fade_s)
+            if nxt is not None:
+                after = cfg.transitions[nxt.transition]
+                tail, fade = tail + after.tail_s + after.fade_s, after.fade_s
+                if after.voice_fade and scene.id in last:
+                    last[scene.id].fade_out_s = min(after.fade_s, last[scene.id].length)
+            mark = SceneMark(scene_id=scene.id, start=s, first_voice=first.get(scene.id, s), end=e, transition=kit.transition)
+            tl.marks[scene.id] = mark
+            if kit.bridge:
+                continue
+            bed_end = e + tail
+            if index == 0:
+                self._theme(tl, mark, sounds, entry.theme_open, s, s + entry.theme_s)
+            self._bed(tl, kit, scene, mark, sounds, s, bed_end, recipe.bed_fade_in_s, fade)
+            self._spots(tl, kit, mark, sounds, s, e)
+            self._walla(tl, kit, scene, mark, walla, s)
+            self._music(tl, kit, mark, sounds, recipe, s, e, bed_end, fade)
+        final = kits[scenes[-1].id]
+        closing = sounds.get(f"motif:{entry.theme_close}")
+        if closing is not None and not final.bridge:
+            at = end[scenes[-1].id] + cfg.endings[final.ending_type].tail_s
+            tl.clips.append(Clip(track="music", kind="music", ref="theme_close", path=closing.path, at=at, offset=0.0, length=closing.duration, gain_db=self.level("music")))
+            tl.marks[scenes[-1].id].music.append(("theme_close", at, at + closing.duration))
+        tl.total = max([tl.total, *(b.end for b in tl.beds), *(c.end for c in tl.clips)]) + cfg.mix.bed_fade_s
+
+    def _bed(self, tl: Timeline, kit: SceneKit, scene: Scene, mark: SceneMark, sounds: dict[str, SoundFile], s: float, end: float, fade_in: float, fade_out: float) -> None:
+        bed = sounds.get(f"bed:{kit.location}")
+        if bed is None:
+            return
+        tl.beds.append(Bed(cue_id=f"bed:{scene.id}", path=bed.path, start=s, end=end, gain_db=self.level("bed"), duck_db=self.cfg.sound.duck.db, kind="bed", fade_in_s=fade_in, fade_out_s=fade_out))
+        mark.bed_start = s
+
+    def _spots(self, tl: Timeline, kit: SceneKit, mark: SceneMark, sounds: dict[str, SoundFile], s: float, e: float) -> None:
+        entry = self.cfg.entry
+        times = [s + entry.spot_at_s] + [s + f * (e - s) for f in entry.spot_fractions]
+        for number, (spot, at) in enumerate(zip(kit.spots, times, strict=False)):
+            file = sounds.get(f"spot:{kit.location}:{spot}")
+            if file is None:
+                continue
+            tl.clips.append(Clip(track="sfx", kind="sfx", ref=f"{mark.scene_id}:spot{number + 1}", path=file.path, at=at, offset=0.0, length=min(file.duration, self.cfg.sound.spot_seconds), gain_db=self.level("spot")))
+            mark.spots.append(at)
+
+    def _walla(self, tl: Timeline, kit: SceneKit, scene: Scene, mark: SceneMark, walla: dict[str, Take], s: float) -> None:
+        entry, mix = self.cfg.entry, self.cfg.mix
+        space = scene.space or self.cfg.space.default_space
+        for number, (line, at) in enumerate(zip(kit.walla, entry.walla_at_s, strict=False)):
+            take = walla.get(f"{scene.id}:w{number + 1}")
+            if take is None:
+                continue
+            offset = max(0.0, take.speech_start - mix.lead_pad_s)
+            tl.clips.append(Clip(track=line.role, kind="walla", ref=f"{scene.id}:w{number + 1}", path=take.path, at=s + at, offset=offset, length=min(take.duration, take.speech_end + mix.tail_pad_s) - offset,
+                                 gain_db=entry.walla_lu, pan=-0.6 if number % 2 else 0.6, perspective=line.perspective, space=space))
+            mark.walla.append(s + at)
+
+    def _music(self, tl: Timeline, kit: SceneKit, mark: SceneMark, sounds: dict[str, SoundFile], recipe, s: float, e: float, bed_end: float, fade: float) -> None:
+        entry = self.cfg.entry
+        underscore = (kit.motif or entry.past_motif_default) if recipe.motif_s else None
+        if recipe.motif_s and kit.transition == self.cfg.cards.to_past and underscore in self.cfg.music.motifs and f"motif:{underscore}" in sounds:
+            stop = min(e, s + recipe.motif_s)
+            tl.beds.append(Bed(cue_id=f"motif:{mark.scene_id}", path=sounds[f"motif:{underscore}"].path, start=s, end=stop, gain_db=self.level("music"), duck_db=self.cfg.sound.duck.db, kind="music",
+                               fade_in_s=recipe.motif_fade_in_s, fade_out_s=self.cfg.mix.bed_fade_s))
+            mark.music.append((underscore, s, stop))
+        if recipe.sting and "motif:sting" in sounds:
+            sting = sounds["motif:sting"]
+            tl.clips.append(Clip(track="music", kind="music", ref=f"{mark.scene_id}:sting", path=sting.path, at=s, offset=0.0, length=sting.duration, gain_db=self.level("music")))
+            mark.music.append(("sting", s, s + sting.duration))
+        grief = sounds.get(f"motif:{entry.grief_motif}")
+        if kit.grief_underscore and grief is not None:
+            tl.beds.append(Bed(cue_id=f"grief:{mark.scene_id}", path=grief.path, start=s, end=bed_end, gain_db=self.level("music"), duck_db=self.cfg.sound.duck.db, kind="music", fade_in_s=3.0, fade_out_s=fade))
+            mark.music.append((entry.grief_motif, s, bed_end))
+
+    def _theme(self, tl: Timeline, mark: SceneMark, sounds: dict[str, SoundFile], motif: str, start: float, stop: float) -> None:
+        theme = sounds.get(f"motif:{motif}")
+        if theme is None:
+            return
+        tl.beds.append(Bed(cue_id="theme_open", path=theme.path, start=start, end=min(stop, start + theme.duration), gain_db=self.level("music"), duck_db=self.cfg.entry.theme_duck_db, kind="music",
+                           fade_in_s=1.0, fade_out_s=self.cfg.mix.bed_fade_s))
+        mark.music.append((motif, start, stop))

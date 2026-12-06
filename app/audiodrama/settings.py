@@ -6,6 +6,17 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.audiodrama.card_settings import (
+    CardVocabulary,
+    Casting,
+    Court,
+    DramaLength,
+    NarratorLimits,
+    Redundancy,
+    SceneLimits,
+)
+from app.audiodrama.kit_settings import EndingSettings, EntrySettings, TransitionSettings
+from app.audiodrama.state_settings import DialogueSettings, StateSettings, TimeLayers
 from app.audiodrama.vocab import TRAITS, InteractionType
 
 LAYERS = ("bed", "spot", "music")
@@ -307,6 +318,42 @@ class Duck(BaseModel):
     release_s: float = Field(gt=0)
 
 
+class Calibration(BaseModel):
+    """The per-voice check of the audio tags: one neutral sentence per language is voiced plain and with each tag by each voice of a cast, and the pitch, level, pace and a recogniser's transcript are compared (a tag
+    word that the recogniser hears in the transcript is a leak: the voice spoke the tag)."""
+
+    sentences: dict[str, str]
+    tags: list[str]
+    leak_words: list[str]
+    f0_min_hz: float = Field(gt=0)
+    f0_max_hz: float = Field(gt=0)
+
+
+class Motif(BaseModel):
+    """A piece of the drama's music, made once for every case and language by the sound model and reused as it is (never regenerated per case): same descriptors in every prompt, only the instrument differs."""
+
+    prompt: str
+    seconds: float = Field(gt=0, le=22)
+    loop: bool = False
+    role: str            # what it is for: theme, underscore, sting
+
+
+class MusicSettings(BaseModel):
+    motifs: dict[str, Motif]
+    cues_per_5_min_min: float = Field(ge=0)
+    cues_per_5_min_max: float = Field(ge=0)
+
+
+class Location(BaseModel):
+    """A place the drama can be in, made audible once for every case and language: the acoustic `space` of the mix, a bed under the scene, the spots (sounds heard once) a scene may use by name and, where a crowd
+    belongs, a murmur under the background voices. All prompts are for the sound model, in English."""
+
+    space: str
+    bed_prompt: str
+    spots: dict[str, str]
+    murmur_prompt: str = ""
+
+
 class SoundSettings(BaseModel):
     """The sound the drama's beds, spots and music come from. Every file is brought to the loudness of its layer (`reference_lufs`, measured by EBU R128) before it is staged; the mix then places the layer
     at `levels_lu` under the voice (LU, relative to the voice's own target loudness), so the level never depends on what the sound model happened to make."""
@@ -317,6 +364,8 @@ class SoundSettings(BaseModel):
     levels_lu: dict[str, float]
     duck: Duck
     peak_ceiling_db: float = Field(le=0)         # a normalised file never peaks above this (dBFS)
+    locations: dict[str, Location] = {}
+    spot_seconds: float = Field(default=4.0, gt=0, le=22)
 
     @model_validator(mode="after")
     def _layers(self):
@@ -459,6 +508,22 @@ class AudioDramaConfig(BaseModel):
     space: SpaceSettings
     sound: SoundSettings
     matching: MatchingSettings
+    drama: DramaLength
+    scenes: SceneLimits
+    narrator_limits: NarratorLimits
+    redundancy: Redundancy
+    casting: Casting
+    court: Court
+    cards: CardVocabulary
+    music: MusicSettings
+    transitions: dict[str, TransitionSettings]
+    endings: dict[str, EndingSettings]
+    entry: EntrySettings
+    states: StateSettings
+    time_layers: TimeLayers
+    fillers_by_class: dict[str, float]
+    dialogue: DialogueSettings
+    calibration: Calibration
     loudness: LoudnessSettings
     narrator_style: NarratorStyle
     punctuation: PunctuationRules
@@ -492,6 +557,22 @@ class AudioDramaConfig(BaseModel):
         unknown = {p.perspective for p in self.positions} - set(self.space.perspectives)
         if unknown:
             raise ValueError(f"positions name perspectives that are not in space.perspectives: {sorted(unknown)}")
+        return self
+
+    @model_validator(mode="after")
+    def _kits(self):
+        if set(self.cards.transition_types) != set(self.transitions) or set(self.cards.ending_types) != set(self.endings):
+            raise ValueError("cards.transition_types / cards.ending_types and the keys of transitions / endings must be the same")
+        motifs = {self.entry.grief_motif, self.entry.past_motif_default, self.entry.theme_open, self.entry.theme_close}
+        if not motifs <= set(self.music.motifs):
+            raise ValueError(f"entry names motifs that are not in music.motifs: {sorted(motifs - set(self.music.motifs))}")
+        return self
+
+    @model_validator(mode="after")
+    def _locations(self):
+        unknown = {name: loc.space for name, loc in self.sound.locations.items() if loc.space not in self.space.spaces}
+        if unknown:
+            raise ValueError(f"sound.locations name spaces that are not in space.spaces: {unknown}")
         return self
 
     @model_validator(mode="after")

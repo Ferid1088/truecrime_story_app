@@ -811,6 +811,27 @@
       "output": "json",
       "description": "Decides who speaks over whom and why, each character's conversation traits and every sound of a screenplay.",
       "used_by": "app/audiodrama/agents.py"
+    },
+    "audiodrama_director": {
+      "role": "drama_writer",
+      "prompt": "audiodrama/director_agent",
+      "output": "json",
+      "description": "The Director of an audio drama: the cast plan and the scene cards (place, time, people, feelings, anchors, sound) from the story plan and the English final.",
+      "used_by": "app/audiodrama/director.py"
+    },
+    "audiodrama_plan_reviewer": {
+      "role": "interaction_director",
+      "prompt": "audiodrama/plan_review",
+      "output": "json",
+      "description": "Reads the scene cards with questions only (is the listener prepared, does a scene change for no reason, is a beat summarised that the listener has a right to hear, is a procedure invented) and verifies every anchor against the English final.",
+      "used_by": "app/audiodrama/plan_review.py"
+    },
+    "audiodrama_dialogue_writer": {
+      "role": "drama_writer",
+      "prompt": "audiodrama/dialogue_card",
+      "output": "text",
+      "description": "Writes the spoken scene of one scene card of an audio drama inside the card's place, people, feelings and anchors.",
+      "used_by": "app/audiodrama/dialogue.py"
     }
   }
 }

@@ -14,14 +14,27 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from app.audiodrama.agents import InteractionDirector
+from app.audiodrama.casting import Casting
+from app.audiodrama.library import LocationLibrary
 from app.audiodrama.matching import MatchResult, VoiceMatcher, matching_hash
 from app.audiodrama.mixer import Mixer, MixReport
-from app.audiodrama.models import DramaPlan, Finding, Interaction, Script, SoundSpec, Take
+from app.audiodrama.models import (
+    Character,
+    DramaPlan,
+    Finding,
+    Interaction,
+    Line,
+    Script,
+    SoundSpec,
+    Take,
+)
+from app.audiodrama.music import MotifLibrary
 from app.audiodrama.planner import InteractionPlanner, PlanError
 from app.audiodrama.qa import QualityChecker
 from app.audiodrama.store import load_plan, plan_to_dict, save_plan
 from app.audiodrama.studio import SoundStudio, TakeStudio
 from app.audiodrama.timeline import SoundFile, Timeline, TimelineBuilder
+from app.audiodrama.transitions import SceneKit
 from app.audiodrama.vocab import InteractionType
 from app.core.ai_config import ai_config
 
@@ -53,6 +66,7 @@ class RenderResult:
     paid_characters: int
     report: MixReport
     timeline: Timeline = field(repr=False, default_factory=Timeline)
+    matching: MatchResult | None = field(repr=False, default=None)
 
 
 class DramaProduction:
@@ -169,8 +183,32 @@ class DramaProduction:
             raise ApprovalRequired(f"there are no reviewed takes in {review_dir}: run the dry takes first and let the owner listen to them")
         return json.loads(manifest.read_text(encoding="utf-8"))
 
+    async def voice_walla(self, script: Script, kits: dict[str, SceneKit], casting: Casting) -> dict[str, Take]:
+        """The background voices of every scene's card as ordinary short takes by voices that have no speaking part in that scene (keyed `<scene>:w<n>`)."""
+        studio = self._voices or TakeStudio(self.work)
+        self._voices = studio
+        jobs, keys = [], []
+        for scene_id, kit in kits.items():
+            for number, line in enumerate(kit.walla[:len(self.cfg.entry.walla_at_s)], 1):
+                voice = casting.voices[line.role]
+                character = Character(key=line.role, voice_id=voice.id, voice_name=voice.name, gender=voice.gender, perspective=line.perspective)
+                jobs.append(studio.take(character, Line(id=f"{scene_id}:w{number}", speaker=line.role, text=line.text), script.language))
+                keys.append(f"{scene_id}:w{number}")
+        return dict(zip(keys, await asyncio.gather(*jobs), strict=True))
+
+    async def kit_sounds(self, kits: dict[str, SceneKit], mixer: Mixer) -> dict[str, SoundFile]:
+        """The library files the scene kits ask for: each used location's bed, murmur and spots, and every motif the config's entry and the cards use."""
+        studio = self._sounds or SoundStudio(self.work)
+        wanted: dict[str, set[str]] = {}
+        for kit in kits.values():
+            if not kit.bridge:
+                wanted.setdefault(kit.location, set()).update(kit.spots)
+        motifs = {kit.motif for kit in kits.values() if kit.motif} | {self.cfg.entry.theme_open, self.cfg.entry.theme_close, self.cfg.entry.grief_motif, self.cfg.entry.past_motif_default, "sting"}
+        paths = {**await LocationLibrary(studio, self.cfg).files(wanted), **await MotifLibrary(studio, self.cfg).files(motifs)}
+        return {cue: SoundFile(str(path), mixer.duration(str(path))) for cue, path in paths.items()}
+
     async def render(self, script: Script, out: Path, review_dir: Path | None, approved: bool, plan_file: Path | None = None,
-                     reviewed: dict | None = None) -> RenderResult:
+                     reviewed: dict | None = None, kits: dict[str, SceneKit] | None = None, casting: Casting | None = None) -> RenderResult:
         """`reviewed` is what the owner approved ({"attempts": line -> attempt, "takes": line -> fingerprint}): the app's review gives it; without it the manifest of `review_dir` does."""
         if not approved:
             raise ApprovalRequired("the dry takes are not approved by the owner: nothing is mixed")
@@ -182,15 +220,17 @@ class DramaProduction:
         changed = [lid for lid, take in takes.items() if self._fingerprint(take) != reviewed["takes"].get(lid)]
         if changed:
             raise ApprovalRequired(f"the takes of {changed} are not the ones the owner reviewed (the text or the voice changed): review them again")
-        matched = self.match(script, takes, reviewed)
+        walla = await self.voice_walla(script, kits, casting) if kits else {}
+        matched = self.match(script, {**takes, **walla}, reviewed)
         takes = matched.takes
-        sounds = await self.sound_all(plan, mixer, script)
+        walla = {k: takes[k] for k in walla}
+        sounds = await self.kit_sounds(kits, mixer) if kits else await self.sound_all(plan, mixer, script)
         builder, checker = TimelineBuilder(self.cfg), QualityChecker(mixer, self.cfg)
         fixed: list[Finding] = []
         for round_ in range(self.cfg.checks.max_fix_rounds + 1):
-            timeline = builder.build(script, plan, takes, sounds)
+            timeline = builder.build(script, plan, takes, sounds, kits, walla)
             master, report = mixer.render(timeline)
-            findings = checker.check(script, plan, takes, timeline, report, matched.report)
+            findings = checker.check(script, plan, takes, timeline, report, matched.report, kits)
             todo = [f for f in findings if f.action == "adjust" and f.line_id and all((f.kind, f.line_id) != (g.kind, g.line_id) for g in fixed)]
             if not todo or round_ == self.cfg.checks.max_fix_rounds:
                 break
@@ -207,7 +247,7 @@ class DramaProduction:
             "seconds": timeline.total, "plan": plan_to_dict(plan), "fixed": [vars(f) for f in fixed], "findings": [vars(f) for f in remaining],
             "placements": [{**vars(p), "type": p.type.value} for p in timeline.placements]}, ensure_ascii=False, indent=1), encoding="utf-8")
         return RenderResult(path=out, seconds=timeline.total, findings=remaining, fixed=fixed,
-                            paid_characters=(self._voices.paid_characters if self._voices else 0), report=report, timeline=timeline)
+                            paid_characters=(self._voices.paid_characters if self._voices else 0), report=report, timeline=timeline, matching=matched)
 
     def match(self, script: Script, takes: dict[str, Take], reviewed: dict, with_before: bool = False) -> MatchResult:
         """The takes through the voice matching chain. What the owner approved was approved with a matching (its hash is part of the approval, like the take files): a different matching asks for the review again."""

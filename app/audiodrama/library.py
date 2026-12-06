@@ -1,0 +1,42 @@
+"""The location library: every place the drama can be in is made audible once (a bed, the spots, a murmur where a crowd belongs) from the config's prompts, kept under a hash of the prompt and shared by
+all cases and languages. The Director picks locations and spots by name; nothing is generated per case."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from app.audiodrama.models import SoundSpec
+from app.audiodrama.settings import AudioDramaConfig
+from app.audiodrama.studio import SoundStudio
+
+
+class LocationLibrary:
+    def __init__(self, studio: SoundStudio, cfg: AudioDramaConfig):
+        self.studio, self.cfg = studio, cfg
+
+    def bed_spec(self, location: str) -> SoundSpec:
+        return SoundSpec(cue_id=f"bed:{location}", prompt=self.cfg.sound.locations[location].bed_prompt, seconds=self.cfg.sound.room_tone_seconds, role="bed", duck_db=self.cfg.sound.duck.db)
+
+    def spot_spec(self, location: str, spot: str) -> SoundSpec:
+        return SoundSpec(cue_id=f"spot:{location}:{spot}", prompt=self.cfg.sound.locations[location].spots[spot], seconds=self.cfg.sound.spot_seconds, role="event")
+
+    def murmur_spec(self, location: str) -> SoundSpec | None:
+        prompt = self.cfg.sound.locations[location].murmur_prompt
+        return SoundSpec(cue_id=f"murmur:{location}", prompt=prompt, seconds=self.cfg.sound.room_tone_seconds, role="bed") if prompt else None
+
+    def specs(self, wanted: dict[str, set[str]]) -> dict[str, SoundSpec]:
+        """The sounds of the wanted locations (`location -> spot names`): the bed, the spots and the murmur, keyed by their cue ids."""
+        out: dict[str, SoundSpec] = {}
+        for location, spots in wanted.items():
+            for spec in (self.bed_spec(location), self.murmur_spec(location), *(self.spot_spec(location, s) for s in sorted(spots))):
+                if spec is not None:
+                    out[spec.cue_id] = spec
+        return out
+
+    async def files(self, wanted: dict[str, set[str]]) -> dict[str, Path]:
+        """The normalised files of the wanted sounds (made at the first use, the same file at every later one)."""
+        specs = self.specs(wanted)
+        paths = {}
+        for cue_id, spec in specs.items():
+            paths[cue_id] = await self.studio.sound(spec)
+        return paths

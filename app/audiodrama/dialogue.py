@@ -1,0 +1,129 @@
+"""The dialogue of the drama, one scene card at a time. The writer (model role drama_writer) sees ONE card, the facts it stands on, what the listener has heard, and how the last scene ended; what it writes is read
+by the program (the screenplay format), checked against the card (`DialogueChecker`) and asked for again with the exact problems until it passes. The scenes are put together with the cast of the plan and the
+voices of the casting into the screenplay text the rest of the app reads."""
+
+from __future__ import annotations
+
+import json
+import re
+
+from app.agents.runner import run_agent
+from app.audiodrama.agents import DirectorError, Staged, punctuation_block
+from app.audiodrama.cards import CastPlan, SceneCard
+from app.audiodrama.casting import Casting
+from app.audiodrama.dialogue_qa import DialogueChecker
+from app.audiodrama.parser import ScriptError, ScriptParser
+from app.audiodrama.source import CaseSource
+from app.core.prompts import PromptNotFound, prompt
+from app.documentary.native import corrections_block
+
+
+class ScreenplayBuilder:
+    """The screenplay text of cards and their scene bodies: title, the cast table (role, voice, description with traits), then every scene with its heading and space."""
+
+    def __init__(self, cfg, language: str, cast: CastPlan, casting: Casting):
+        self.cfg, self.language, self.cast, self.casting = cfg, language, cast, casting
+        self.narrator = cfg.narrator_names[0]
+
+    def cast_table(self, cards: list[SceneCard]) -> str:
+        used = {r for c in cards for r in (*c.speaking, *(w.role for w in c.entry_walla))}
+        rows = [f"{self.narrator}  Bill {self.cfg.narrator_voice_id} narrator, a storyteller talking to a friend"]
+        for role in self.cast.roles:
+            voice = self.casting.voices.get(role.role)
+            if role.role in used and voice is not None:
+                traits = " ".join(f"{k}={v:g}" for k, v in role.traits.items())
+                rows.append(f"{role.role}  {voice.name} {voice.id} {role.gender}, {role.age_band}, {role.register} {traits}".rstrip())
+        return "Cast\n" + "\n".join(rows)
+
+    def bridge(self, card: SceneCard) -> str:
+        return f"{self.narrator}  «{self._tone()}»\n  {card.narrator_line.strip()}"
+
+    def _tone(self) -> str:
+        return self.cfg.disclaimer[self.language].tone
+
+    def disclaimer(self) -> str:
+        notice = self.cfg.disclaimer[self.language]
+        return f"{self.narrator}  «{notice.tone}»\n  {notice.text}\n"
+
+    def build(self, title: str, cards: list[SceneCard], bodies: list[str]) -> str:
+        scenes = []
+        for number, (card, body) in enumerate(zip(cards, bodies, strict=True), 1):
+            space = self.cfg.sound.locations[card.location].space if card.location else "none"
+            body = (self.disclaimer() + "\n" + body) if number == 1 else body
+            scenes.append(f"=====================================================================\nScene {number} — {card.title or card.id}\n=====================================================================\n(space: {space})\n{body.strip()}\n")
+        return f"{title}\n{self.cast_table(cards)}\n\n" + "\n".join(scenes)
+
+
+class DialogueWriter(Staged):
+    def payload(self, card: SceneCard, cast: CastPlan, source: CaseSource, heard: list[dict], previous: dict | None, language: str) -> dict:
+        roles = [r for r in card.speaking if r in cast.names()]
+        return {"language": language, "card": card.to_dict(),
+                "cast": [cast.role(r).__dict__ | {"introduction": cast.role(r).introduction.__dict__} for r in roles],
+                "facts": {a.id: [{"ref": ref, "sentence": self._fact(source, ref)} for ref in a.refs] for a in card.anchors},
+                "heard_before": heard, "previous_scene": previous}
+
+    @staticmethod
+    def _fact(source: CaseSource, ref: str) -> str:
+        try:
+            return source.sentence(ref)
+        except Exception:
+            return ""
+
+    async def write_card(self, card: SceneCard, cast: CastPlan, casting: Casting, source: CaseSource, heard: list[dict], previous: dict | None, language: str) -> str:
+        """The scene body (the speeches) of one card that passes the dialogue checks, or a `DirectorError` naming the card, the text and the hard findings after `dialogue.max_rounds` rounds."""
+        payload = self.payload(card, cast, source, heard, previous, language)
+        builder = ScreenplayBuilder(self.cfg, language, cast, casting)
+        checker = DialogueChecker(self.cfg, language)
+        key = f"audiodrama{self.case_id or ''}:dialogue:{language}"
+        problems: list[str] = []
+        text = ""
+        for _ in range(self.cfg.dialogue.max_rounds):
+            if problems:
+                payload = {**payload, "your_last_text_was_refused_fix_this": problems}
+            user = json.dumps(payload, ensure_ascii=False)
+            result = await self._run(f"Drama dialogue {card.id}", lambda user=user: run_agent("audiodrama_dialogue_writer", self.gen, user, system=prompt("audiodrama/dialogue_card"), prefix=self._prefix(language), cache_key=key), "drama_writer")
+            text = self._clean(result.text)
+            problems = self.problems(text, card, cast, casting, builder, checker)
+            if not problems:
+                return text
+        raise DirectorError(f"card {card.id}: the dialogue failed its checks {self.cfg.dialogue.max_rounds} times: {'; '.join(problems)}\n--- last text ---\n{text}")
+
+    @staticmethod
+    def _prefix(language: str) -> str:
+        """The stable start of every call: the language's voice rules, the punctuation rule and the owner's corrections of the language (not the act-level drama rules)."""
+        try:
+            voices = prompt(f"audiodrama/voices_{language}")
+        except PromptNotFound:
+            voices = prompt("audiodrama/voices_plain")
+        return voices + punctuation_block() + corrections_block(language)
+
+    @staticmethod
+    def _clean(text: str) -> str:
+        text = re.sub(r"^```\w*\n|\n```$", "", text.strip())
+        return text.strip()
+
+    def problems(self, body: str, card: SceneCard, cast: CastPlan, casting: Casting, builder: ScreenplayBuilder, checker: DialogueChecker) -> list[str]:
+        """What is wrong with a scene text: not readable, or any hard finding of the dialogue checks."""
+        try:
+            script = ScriptParser(self.cfg).parse(builder.build("x", [card], [body]), checker.language)
+        except ScriptError as e:
+            return [f"the text could not be read: {e}"]
+        return checker.scene(script.scenes[0], script, card, cast).hard
+
+    async def write_all(self, cards: list[SceneCard], cast: CastPlan, casting: Casting, source: CaseSource, language: str) -> list[str]:
+        """The bodies of all cards in order: a bridge card is the narrator's line; a played card is written with what the listener already heard and how the scene before it ended."""
+        builder = ScreenplayBuilder(self.cfg, language, cast, casting)
+        bodies: list[str] = []
+        heard: list[dict] = []
+        previous: dict | None = None
+        for card in cards:
+            if card.is_bridge:
+                body = builder.bridge(card)
+            else:
+                body = await self.write_card(card, cast, casting, source, heard, previous, language)
+                script = ScriptParser(self.cfg).parse(builder.build("x", [card], [body]), language)
+                lines = [i for i in script.lines() if not script.characters[i.speaker].is_narrator][-self.cfg.dialogue.context_lines:]
+                previous = {"id": card.id, "last_lines": [{"role": i.speaker, "text": i.text} for i in lines], "exit_states": {c.role: c.exit_state for c in card.characters}}
+            heard += [{"scene": card.id, "claim": a.claim} for a in card.anchors]
+            bodies.append(body)
+        return bodies

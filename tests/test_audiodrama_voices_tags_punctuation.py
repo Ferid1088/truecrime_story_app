@@ -108,7 +108,7 @@ def test_the_tone_maps_to_a_whitelisted_tag_the_strongest_emotions_first_and_nev
     tagged = {line.tone: line.tag for line in script.lines() if line.tag}
     limit = int(CFG.audio_tags.max_share * len(tones))
     assert limit == 3 and tagged == {"با بغض": "[crying]", "فریاد": "[shouting]", "عصبانی": "[angry]"}, "crying, shouting and anger outrank a whisper when only three lines may be acted"
-    assert set(CFG.audio_tags.tags.values()) == {"[whispers]", "[angry]", "[crying]", "[shouting]", "[slowly]"}
+    assert set(CFG.audio_tags.tags.values()) == {"[whispers]", "[angry]", "[crying]", "[shouting]", "[slowly]", "[quiet, heavy with grief]", "[sadly, voice trembling]"}
     assert all(line.text == "سلام، من اینجام." for line in script.lines()), "the words of a line never carry the tag"
 
 

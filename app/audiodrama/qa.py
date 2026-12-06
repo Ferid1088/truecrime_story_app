@@ -13,7 +13,9 @@ from app.audiodrama.mixer import Mixer, MixReport
 from app.audiodrama.models import DramaPlan, Finding, Script, Take
 from app.audiodrama.performance_qa import performance_findings
 from app.audiodrama.settings import AudioDramaConfig
+from app.audiodrama.staging_qa import StagingChecker
 from app.audiodrama.timeline import Timeline
+from app.audiodrama.transitions import SceneKit
 from app.audiodrama.vocab import InteractionType
 from app.core.ai_config import ai_config
 
@@ -23,7 +25,8 @@ class QualityChecker:
         self.cfg = cfg or ai_config.audiodrama_settings()
         self.mixer = mixer
 
-    def check(self, script: Script, plan: DramaPlan, takes: dict[str, Take], timeline: Timeline, report: MixReport, matching: MatchReport | None = None) -> list[Finding]:
+    def check(self, script: Script, plan: DramaPlan, takes: dict[str, Take], timeline: Timeline, report: MixReport, matching: MatchReport | None = None,
+              kits: dict[str, SceneKit] | None = None) -> list[Finding]:
         found: list[Finding] = []
         found += self.takes(script, takes)
         found += self._overlaps(timeline, plan)
@@ -38,6 +41,8 @@ class QualityChecker:
         found += performance_findings(script, self.cfg)
         if matching is not None:
             found += self.matching(script, matching)
+        if kits:
+            found += StagingChecker(self.cfg).check(timeline, kits)
         return found
 
     # -- the voices ----------------------------------------------------------------------------

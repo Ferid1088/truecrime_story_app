@@ -25,3 +25,4 @@ Give one entry for every ◈ and ♪ cue (not for pauses). prompt: the sound its
 
 CUES FOR A SCRIPT THAT HAS NONE
 When the script contains no cues (a plain list of speeches), add them yourself in "cues": sounds, music and pauses after the lines they belong to (after_line; leave it empty for the very beginning). Give each a cue_id of your own (D001, D002 ...). A sound or music cue carries the same fields as an entry of "sounds" (prompt, seconds, role, until, gain_db, duck_db, here inside the cue); a pause is kind "silence" with "seconds". Keep it sparse and meaningful: a quiet bed under the opening, a sound where the story says one, a pause before the hardest line. A line that comes in on the line before it (an interaction) must follow that line directly, so put no cue between two lines you list in "interactions".
+If the input has "no_sounds": true, the scenes have their own sound plan: return "cues": [] and "sounds": [] and plan only the interactions and the traits.

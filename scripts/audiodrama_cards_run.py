@@ -1,0 +1,137 @@
+"""The audio drama made from the Director's plan, stage by stage, for any case and language (the app's own code, no hand-written text): the first minutes of the plan's cards (`--minutes`) or all of them.
+
+    PYTHONPATH=. .venv/bin/python scripts/audiodrama_cards_run.py --case 448 --plan 19 --language fa --work data/audiodrama/test2 --minutes 5 --stage dialogue
+    ... --stage perform      (state-chain performance pass, interaction plan, a scratch drama version)
+    ... --stage voice        (the dry takes; paid)
+    ... --stage mix --out "OUT.mp3"      (matching, staging, mix, checks; the voices' review gate is the owner's, this marks a test)
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import sys
+from pathlib import Path
+
+from app.audiodrama.agents import DramaWriter, InteractionDirector
+from app.audiodrama.cards import first_cards
+from app.audiodrama.casting import CastingAllocator
+from app.audiodrama.dialogue import DialogueWriter, ScreenplayBuilder
+from app.audiodrama.dialogue_qa import DialogueChecker
+from app.audiodrama.director import load_plan
+from app.audiodrama.edit import replace_line
+from app.audiodrama.parser import ScriptParser
+from app.audiodrama.production import DramaProduction
+from app.audiodrama.report import DramaReport, save
+from app.audiodrama.source import case_source
+from app.audiodrama.state_performer import StatefulPerformer
+from app.audiodrama.store import save_plan
+from app.audiodrama.transitions import kits_from_cards
+from app.audiodrama.versions import save_drama
+from app.audiodrama.vocab import TRAITS
+from app.core.ai_config import ai_config
+from app.db.base import SessionLocal
+from app.db.models import Case
+
+
+def setup(args):
+    cfg = ai_config.audiodrama_settings()
+    work = Path(args.work)
+    cast, cards, _, _ = load_plan(work, cfg)
+    cards = first_cards(cards, args.minutes, cfg.drama.words_per_second)
+    casting = CastingAllocator(cfg).allocate(cast, cards, cfg.pool(args.language))
+    if casting.unresolved:
+        raise SystemExit(f"unresolved roles (the owner adds voices or the plan is reduced): {casting.unresolved}")
+    return cfg, work, cast, cards, casting
+
+
+async def dialogue(args) -> None:
+    cfg, work, cast, cards, casting = setup(args)
+    with SessionLocal() as db:
+        source = case_source(db, args.case, args.plan)
+        title = db.get(Case, args.case).canonical_title
+        bodies = await DialogueWriter(db, args.case).write_all(cards, cast, casting, source, args.language)
+    builder = ScreenplayBuilder(cfg, args.language, cast, casting)
+    text = builder.build(title, cards, bodies)
+    script = ScriptParser(cfg).parse(text, args.language)
+    with SessionLocal() as db:
+        writer = DramaWriter(db, args.case)
+        text, review = await writer.native_review(script, args.language, text)
+        disclaimer = cfg.disclaimer[args.language].text
+        if script.lines()[0].text != disclaimer:
+            text = replace_line(text, script, script.lines()[0].id, disclaimer)
+            script.lines()[0].text = disclaimer
+        text = writer.character_forms(script, args.language, text)
+        text, _ = writer.fix_pronunciation(script, args.language, text)
+    print(f"native review: {len(review['changed'])} lines changed, {len(review['kept_original'])} corrections refused by the guards, {len(review['flagged'])} flagged")
+    (work / "screenplay.txt").write_text(text, encoding="utf-8")
+    (work / "native_review.json").write_text(json.dumps(review, ensure_ascii=False, indent=1), encoding="utf-8")
+    script = ScriptParser(cfg).parse(text, args.language)
+    checker = DialogueChecker(cfg, args.language)
+    rows = []
+    for scene, card in zip(script.scenes, cards, strict=True):
+        spoken = [i for i in scene.items if hasattr(i, "speaker") and not script.characters[i.speaker].is_narrator]
+        narrator = [i for i in scene.items if hasattr(i, "speaker") and script.characters[i.speaker].is_narrator]
+        rows.append((card, spoken, narrator))
+        found = checker.scene(scene, script, card, cast) if not card.is_bridge else None
+        print(f"{card.id}: {sum(len(i.text.split()) for i in spoken)} words, hard {found.hard if found else '-'}, warn {found.warn if found else '-'}")
+    print("across the drama:", checker.drama(rows, source, cast) or "no finding")
+
+
+async def perform(args) -> None:
+    cfg, work, cast, cards, casting = setup(args)
+    text = (work / "screenplay.txt").read_text(encoding="utf-8")
+    parser = ScriptParser(cfg)
+    script = parser.parse(text, args.language)
+    profiles = {r.role: {k: v for k, v in r.traits.items() if k in TRAITS} for r in cast.roles}
+    with SessionLocal() as db:
+        performer = StatefulPerformer(cards, cast, db, args.case)
+        performed, record = await performer.perform(script, text, profiles)
+        (work / "performed.txt").write_text(performed, encoding="utf-8")
+        (work / "state_records.json").write_text(json.dumps(performer.record_dump(), ensure_ascii=False, indent=1), encoding="utf-8")
+        script = parser.parse(performed, args.language)
+        plan = await InteractionDirector(db, args.case).direct(script, sounds=False)
+        plan.profiles = {**{k: v for k, v in profiles.items()}, **plan.profiles}
+        save_plan(plan, work / "plan.json")
+        source = case_source(db, args.case, args.plan)
+        row = save_drama(db, db.get(Case, args.case), source, performed, script, args.language, {"scratch": True, "test": args.test_name, "cards": [c.id for c in cards]})
+        (work / "version.txt").write_text(str(row.id), encoding="utf-8")
+    print(f"performed; scratch drama version {row.id}; {len(performer.records)} state records")
+
+
+async def voice(args) -> None:
+    cfg, work, *_ = setup(args)
+    script = ScriptParser(cfg).parse((work / "performed.txt").read_text(encoding="utf-8"), args.language)
+    dry = await DramaProduction(Path(cfg.work_dir)).prepare(script, work / "review")
+    print(f"{len(dry.files)} dry takes in {dry.directory}; {dry.paid_characters} characters voiced")
+    for finding in dry.findings:
+        print(f"  {finding.kind} {finding.line_id}: {finding.message}")
+
+
+async def mix(args) -> None:
+    cfg, work, cast, cards, casting = setup(args)
+    script = ScriptParser(cfg).parse((work / "performed.txt").read_text(encoding="utf-8"), args.language)
+    out = Path(args.out)
+    result = await DramaProduction(Path(cfg.work_dir)).render(script, out, work / "review", approved=True, plan_file=work / "plan.json", kits=kits_from_cards(cards), casting=casting)
+    print(f"{result.path}: {result.seconds:.1f} s, fixed {len(result.fixed)}, open findings {len(result.findings)}")
+    for finding in result.findings:
+        print(f"  {finding.kind} {finding.line_id}: {finding.message}")
+    records = json.loads((work / "state_records.json").read_text(encoding="utf-8")) if (work / "state_records.json").exists() else []
+    report = DramaReport(cfg, args.language).build(result, script, cards, cast, records)
+    save(report, work / "measure.json")
+    print(DramaReport.markdown(report))
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--case", type=int, required=True)
+    p.add_argument("--plan", type=int)
+    p.add_argument("--language", default="fa")
+    p.add_argument("--work", required=True)
+    p.add_argument("--minutes", type=float)
+    p.add_argument("--stage", choices=["dialogue", "perform", "voice", "mix"], required=True)
+    p.add_argument("--out")
+    p.add_argument("--test-name", default="audio drama test")
+    arguments = p.parse_args()
+    sys.exit(asyncio.run({"dialogue": dialogue, "perform": perform, "voice": voice, "mix": mix}[arguments.stage](arguments)) or 0)

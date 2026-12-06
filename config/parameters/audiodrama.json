@@ -419,7 +419,9 @@
         "angry": "[angry]",
         "crying": "[crying]",
         "shouting": "[shouting]",
-        "slow": "[slowly]"
+        "slow": "[slowly]",
+        "grief_quiet": "[quiet, heavy with grief]",
+        "grief_trembling": "[sadly, voice trembling]"
       },
       "tones": [
         {
@@ -487,7 +489,9 @@
         "[crying]": -1.0,
         "[angry]": 1.0,
         "[shouting]": 2.0,
-        "[slowly]": 0.0
+        "[slowly]": 0.0,
+        "[quiet, heavy with grief]": 0.0,
+        "[sadly, voice trembling]": 0.0
       }
     },
     "narrator_style": {
@@ -713,12 +717,12 @@
           "description": "heavy, slow, voice failing"
         },
         "crying": {
-          "speed": 0.86,
+          "speed": 0.82,
           "stability": 0.25,
           "style": 0.4,
           "tag": "crying",
-          "gap_before_s": 0.4,
-          "level_db": -0.5,
+          "gap_before_s": 0.6,
+          "level_db": -3.0,
           "description": "voice breaking with tears"
         },
         "tired": {
@@ -765,6 +769,33 @@
           "gap_before_s": 0.05,
           "level_db": 2.0,
           "description": "calling or shouting"
+        },
+        "mourning_quiet": {
+          "speed": 0.9,
+          "stability": 0.3,
+          "style": 0.3,
+          "tag": "grief_quiet",
+          "gap_before_s": 0.5,
+          "level_db": -1.0,
+          "description": "grief carried quietly: slow, heavy, the voice held down"
+        },
+        "mourning_trembling": {
+          "speed": 0.85,
+          "stability": 0.25,
+          "style": 0.35,
+          "tag": "grief_trembling",
+          "gap_before_s": 0.5,
+          "level_db": -1.5,
+          "description": "grief near tears: slower, the voice trembling, a swallow before the line"
+        },
+        "angry_grief": {
+          "speed": 1.04,
+          "stability": 0.3,
+          "style": 0.45,
+          "tag": "angry",
+          "gap_before_s": 0.15,
+          "level_db": 1.0,
+          "description": "anger on top of grief: pressed but never fast"
         }
       },
       "nonverbal": {
@@ -1180,7 +1211,192 @@
         "attack_s": 0.4,
         "release_s": 0.8
       },
-      "peak_ceiling_db": -1.0
+      "peak_ceiling_db": -1.0,
+      "locations": {
+        "police_office": {
+          "space": "office",
+          "bed_prompt": "Busy police station office: ventilation hum, keyboards, a distant ringing phone, a printer, footsteps on a hard floor. No music, no intelligible speech.",
+          "spots": {
+            "phone_ring": "A desk telephone rings twice in an office. No music, no intelligible speech.",
+            "door_close": "A heavy office door closes. No music, no intelligible speech.",
+            "keyboard": "Quick typing on a computer keyboard. No music, no intelligible speech.",
+            "chair": "An office chair rolls and creaks. No music, no intelligible speech.",
+            "radio_squelch": "A police radio crackles with static, no words. No music, no intelligible speech.",
+            "paper": "Papers are shuffled and a folder is put on a desk. No music, no intelligible speech."
+          },
+          "murmur_prompt": "Low murmur of several people talking in a distant office, a phone ringing, like a police station. No music, no intelligible speech."
+        },
+        "outdoor_open": {
+          "space": "outdoors",
+          "bed_prompt": "Open field or park in the morning: light wind in grass, distant birds, faint far traffic. No music, no intelligible speech.",
+          "spots": {
+            "footsteps_grass": "Footsteps on wet grass. No music, no intelligible speech.",
+            "dog_pant": "A dog panting and pulling on a lead. No music, no intelligible speech.",
+            "wind_gust": "A gust of wind in trees. No music, no intelligible speech.",
+            "plastic_sheet": "A plastic tent sheet flapping in the wind. No music, no intelligible speech.",
+            "tape": "Police tape fluttering in the wind. No music, no intelligible speech."
+          },
+          "murmur_prompt": ""
+        },
+        "home_kitchen": {
+          "space": "kitchen",
+          "bed_prompt": "Family kitchen: soft refrigerator hum, a kettle ticking as it cools, a distant clock. No music, no intelligible speech.",
+          "spots": {
+            "kettle": "A kettle clicks off after boiling. No music, no intelligible speech.",
+            "cup_down": "A cup is put on a table. No music, no intelligible speech.",
+            "chair_scrape": "A kitchen chair scrapes on tiles. No music, no intelligible speech.",
+            "tap": "A kitchen tap runs and stops. No music, no intelligible speech.",
+            "cutlery": "Cutlery set down on a plate. No music, no intelligible speech."
+          },
+          "murmur_prompt": ""
+        },
+        "home_living": {
+          "space": "small_room",
+          "bed_prompt": "Quiet living room of a family home: a clock ticking, faint traffic outside the window. No music, no intelligible speech.",
+          "spots": {
+            "door_front": "A front door opens and closes in a house. No music, no intelligible speech.",
+            "sofa": "Someone sits down on a sofa. No music, no intelligible speech.",
+            "tv_off": "A television is switched off. No music, no intelligible speech.",
+            "floorboard": "A floorboard creaks. No music, no intelligible speech.",
+            "phone_buzz": "A mobile phone buzzes on a wooden table. No music, no intelligible speech."
+          },
+          "murmur_prompt": ""
+        },
+        "mortuary": {
+          "space": "corridor",
+          "bed_prompt": "Hospital mortuary or laboratory: cold ventilation hum, a refrigeration unit, faint echoing room. No music, no intelligible speech.",
+          "spots": {
+            "metal_tray": "A metal tray slides on rails. No music, no intelligible speech.",
+            "latex_gloves": "Latex gloves snap on. No music, no intelligible speech.",
+            "door_heavy": "A heavy swing door closes in a hospital corridor. No music, no intelligible speech.",
+            "footsteps_hard": "Footsteps on a hard tiled floor with echo. No music, no intelligible speech.",
+            "instrument": "A steel instrument is put down on a metal tray. No music, no intelligible speech."
+          },
+          "murmur_prompt": ""
+        },
+        "courtroom": {
+          "space": "courtroom",
+          "bed_prompt": "Large courtroom before a hearing: low shuffling, coughing, hushed distant talk, a big hall with echo. No music, no intelligible speech.",
+          "spots": {
+            "door_heavy": "A heavy wooden courtroom door opens and closes with an echo. No music, no intelligible speech.",
+            "bench_creak": "A wooden bench creaks as someone sits. No music, no intelligible speech.",
+            "papers": "Papers are shuffled on a desk. No music, no intelligible speech.",
+            "footsteps_hall": "Footsteps across a wooden courtroom floor. No music, no intelligible speech.",
+            "chairs_rise": "Many people stand up at once with creaking wood and rustling clothes. No music, no intelligible speech.",
+            "gavel": "A wooden gavel strikes three times on a bench in a large hall with echo. No music, no intelligible speech."
+          },
+          "murmur_prompt": "Murmur of many people in a large hall, shuffling, a cough, rising and then falling to a hush. No music, no intelligible speech."
+        },
+        "court_corridor": {
+          "space": "corridor",
+          "bed_prompt": "Courthouse corridor: echoing footsteps, distant doors and murmuring. No music, no intelligible speech.",
+          "spots": {
+            "door_heavy": "A heavy door opens and closes in an echoing corridor. No music, no intelligible speech.",
+            "heels": "Heels click along a marble corridor. No music, no intelligible speech.",
+            "crowd_pass": "A small crowd moves past, murmuring. No music, no intelligible speech.",
+            "phone_ring": "A mobile phone rings once and is silenced. No music, no intelligible speech.",
+            "bench": "Someone sits down on a wooden corridor bench. No music, no intelligible speech."
+          },
+          "murmur_prompt": "Low murmur of people waiting in a long echoing corridor. No music, no intelligible speech."
+        },
+        "street_day": {
+          "space": "street",
+          "bed_prompt": "Residential street by day: distant traffic, a bird, faint footsteps. No music, no intelligible speech.",
+          "spots": {
+            "car_pass": "A car passes slowly on a street. No music, no intelligible speech.",
+            "door_car": "A car door closes. No music, no intelligible speech.",
+            "footsteps_pavement": "Footsteps on a pavement. No music, no intelligible speech.",
+            "bicycle": "A bicycle passes with a ticking chain. No music, no intelligible speech.",
+            "siren_far": "A distant siren rises and fades. No music, no intelligible speech."
+          },
+          "murmur_prompt": ""
+        },
+        "street_night": {
+          "space": "street",
+          "bed_prompt": "Quiet street at night: distant traffic hum, a lone dog far away, wind. No music, no intelligible speech.",
+          "spots": {
+            "car_pass": "A car passes quickly on a wet night street. No music, no intelligible speech.",
+            "footsteps_night": "Slow footsteps on a night pavement. No music, no intelligible speech.",
+            "dog_far": "A dog barks far away. No music, no intelligible speech.",
+            "gate": "A metal garden gate clicks shut. No music, no intelligible speech.",
+            "keys": "Keys jingle and a lock turns. No music, no intelligible speech."
+          },
+          "murmur_prompt": ""
+        },
+        "car_interior": {
+          "space": "car",
+          "bed_prompt": "Interior of a moving car: low engine hum, tyres on the road, faint indicator ticking. No music, no intelligible speech.",
+          "spots": {
+            "indicator": "A car indicator ticks. No music, no intelligible speech.",
+            "seatbelt": "A seatbelt clicks. No music, no intelligible speech.",
+            "door_car": "A car door closes from the inside. No music, no intelligible speech.",
+            "engine_start": "A car engine starts and idles. No music, no intelligible speech.",
+            "wipers": "Windscreen wipers sweep once. No music, no intelligible speech."
+          },
+          "murmur_prompt": ""
+        },
+        "interview_room": {
+          "space": "cell",
+          "bed_prompt": "Small police interview room: air conditioning hum, a faint electronic recorder tone. No music, no intelligible speech.",
+          "spots": {
+            "recorder_beep": "A digital recorder beeps once. No music, no intelligible speech.",
+            "chair_scrape": "A chair scrapes on a hard floor. No music, no intelligible speech.",
+            "door_lock": "A heavy door with a lock closes. No music, no intelligible speech.",
+            "paper": "A folder of papers is put on a table. No music, no intelligible speech.",
+            "water": "Water poured into a plastic cup. No music, no intelligible speech."
+          },
+          "murmur_prompt": ""
+        },
+        "cell": {
+          "space": "cell",
+          "bed_prompt": "Police holding cell: heavy silence, faint distant echoes, a ventilation hum. No music, no intelligible speech.",
+          "spots": {
+            "door_lock": "A heavy cell door locks with a metal bolt. No music, no intelligible speech.",
+            "footsteps_hard": "Footsteps in a concrete corridor. No music, no intelligible speech.",
+            "keys": "A large bunch of keys rattles. No music, no intelligible speech.",
+            "bed_creak": "A metal bunk creaks. No music, no intelligible speech.",
+            "echo_shout": "A distant muffled shout in a concrete building. No music, no intelligible speech."
+          },
+          "murmur_prompt": ""
+        },
+        "hospital_corridor": {
+          "space": "corridor",
+          "bed_prompt": "Hospital corridor: quiet ventilation, distant trolleys, soft footsteps and a faint pager. No music, no intelligible speech.",
+          "spots": {
+            "trolley": "A hospital trolley rolls past. No music, no intelligible speech.",
+            "door_swing": "A hospital swing door closes. No music, no intelligible speech.",
+            "pager": "A hospital pager beeps twice. No music, no intelligible speech.",
+            "footsteps_soft": "Soft shoes on a linoleum floor. No music, no intelligible speech.",
+            "lift": "A lift bell dings. No music, no intelligible speech."
+          },
+          "murmur_prompt": "Quiet murmur of staff and patients far down a hospital corridor. No music, no intelligible speech."
+        },
+        "workplace": {
+          "space": "office",
+          "bed_prompt": "Quiet open-plan office: air conditioning, faint typing, a distant phone. No music, no intelligible speech.",
+          "spots": {
+            "phone_ring": "A desk telephone rings twice in an office. No music, no intelligible speech.",
+            "door_close": "An office door closes. No music, no intelligible speech.",
+            "keyboard": "Quick typing on a computer keyboard. No music, no intelligible speech.",
+            "printer": "A printer prints a page. No music, no intelligible speech.",
+            "chair": "An office chair rolls and creaks. No music, no intelligible speech."
+          },
+          "murmur_prompt": "Low murmur of colleagues talking in an open-plan office. No music, no intelligible speech."
+        },
+        "cafe_pub": {
+          "space": "small_room",
+          "bed_prompt": "Busy cafe or pub: murmur of people, clinking glasses and cups, a coffee machine, music far away. No music, no intelligible speech.",
+          "spots": {
+            "glass_clink": "Glasses clink on a bar. No music, no intelligible speech.",
+            "door_bell": "A shop door bell rings as the door opens. No music, no intelligible speech.",
+            "coffee_machine": "A coffee machine hisses and steams. No music, no intelligible speech.",
+            "chair_scrape": "A chair scrapes on a wooden floor. No music, no intelligible speech.",
+            "laugh_far": "A burst of laughter from another table. No music, no intelligible speech."
+          },
+          "murmur_prompt": "Warm murmur of a crowded cafe, cups and glasses clinking. No music, no intelligible speech."
+        }
+      },
+      "spot_seconds": 4.0
     },
     "matching": {
       "enabled": true,
@@ -1236,6 +1452,582 @@
         "max_zero_share": 0.01,
         "max_asr_loss_worsening": 0.01
       }
+    },
+    "drama": {
+      "target_minutes": 30.0,
+      "words_per_second": 1.8
+    },
+    "scenes": {
+      "min_s": 75,
+      "target_s": 120,
+      "max_s": 300,
+      "min_turns": 12,
+      "min_words": 150,
+      "max_words_non_court": 450,
+      "max_speaking_voices": 4,
+      "bridge_max_share": 0.1,
+      "bridge_max_s": 25,
+      "max_jump_per_s": 90,
+      "narrator_line_max_s": 12
+    },
+    "narrator_limits": {
+      "share_max": 0.15,
+      "act_share_max": 0.25,
+      "sentence_max_words": 15,
+      "date_line_max_words": 8,
+      "date_line_min_gap_days": 7
+    },
+    "redundancy": {
+      "enabled": true,
+      "callback_allowed": true,
+      "min_keywords": 3
+    },
+    "casting": {
+      "age_bands": [
+        "child",
+        "young",
+        "middle_aged",
+        "old"
+      ],
+      "max_age_distance": 1
+    },
+    "court": {
+      "gavel_allowed": true,
+      "movements": 3,
+      "required_functions": [
+        "usher",
+        "clerk",
+        "judge",
+        "prosecutor",
+        "defence"
+      ],
+      "min_sourced_anchors": 3,
+      "gavel_words": [
+        "gavel",
+        "hammer",
+        "mallet"
+      ],
+      "max_speaking_voices": 6
+    },
+    "cards": {
+      "ladder": {
+        "neutral": 0,
+        "uneasy": 1,
+        "worried": 2,
+        "afraid": 3,
+        "sad": 3,
+        "crying": 4
+      },
+      "grief_states": [
+        "sad",
+        "crying"
+      ],
+      "past_states": [
+        "neutral",
+        "uneasy",
+        "worried"
+      ],
+      "max_ladder_step": 1,
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "functions": [
+        "hook",
+        "establish",
+        "questioning",
+        "confrontation",
+        "evidence",
+        "reveal",
+        "court",
+        "bridge",
+        "family",
+        "discovery",
+        "closing"
+      ],
+      "kinds": [
+        "major",
+        "minor",
+        "walla"
+      ],
+      "grief_classes": [
+        "close_family",
+        "friend",
+        "professional",
+        "stranger",
+        "none"
+      ],
+      "name_statuses": [
+        "never",
+        "from_act",
+        "allowed"
+      ],
+      "intro_methods": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5"
+      ],
+      "ending_types": [
+        "button",
+        "fade_under",
+        "hand_off",
+        "cliff"
+      ],
+      "transition_types": [
+        "opening",
+        "same_time_new_place",
+        "to_past",
+        "to_present",
+        "act_end",
+        "none"
+      ],
+      "time_layers": [
+        "present",
+        "past"
+      ],
+      "phases": [
+        "before_death",
+        "after_death"
+      ],
+      "anchor_classes": [
+        "sourced",
+        "procedure",
+        "colour"
+      ],
+      "children": [
+        "child"
+      ],
+      "spots_per_card": 3,
+      "walla_lines_min": 2,
+      "walla_lines_max": 4,
+      "first_turns": 3,
+      "hand_off_max_per_act": 2,
+      "to_past": "to_past",
+      "to_present": "to_present",
+      "sentence_abbreviations": [
+        "Mr",
+        "Mrs",
+        "Ms",
+        "Dr",
+        "St",
+        "Jr",
+        "Sr",
+        "KC",
+        "QC",
+        "vs",
+        "a.m",
+        "p.m",
+        "No",
+        "Mt",
+        "Prof"
+      ],
+      "verify_batch_cards": 6,
+      "max_code_merges": 6
+    },
+    "music": {
+      "motifs": {
+        "theme_open": {
+          "prompt": "Opening theme for a crime audio drama, minor key, sparse, no drums, no vocals, intimate dry recording, low solo cello with sustained strings, 60 BPM, builds slowly and ends cleanly.",
+          "seconds": 20,
+          "loop": false,
+          "role": "theme"
+        },
+        "theme_close": {
+          "prompt": "Closing theme for a crime audio drama, minor key, sparse, no drums, no vocals, intimate dry recording, low solo cello with sustained strings, 60 BPM, resolves slowly and fades.",
+          "seconds": 12,
+          "loop": false,
+          "role": "theme"
+        },
+        "present": {
+          "prompt": "Slow underscore for a crime audio drama, minor key, sparse, no drums, no vocals, intimate dry recording, low solo cello, 60 BPM.",
+          "seconds": 22,
+          "loop": true,
+          "role": "underscore"
+        },
+        "past": {
+          "prompt": "Slow underscore for a crime audio drama, minor key, sparse, no drums, no vocals, intimate dry recording, fingerpicked acoustic guitar and soft piano, 80 BPM, warm.",
+          "seconds": 22,
+          "loop": true,
+          "role": "underscore"
+        },
+        "grief": {
+          "prompt": "Slow underscore for a crime audio drama, minor key, sparse, no drums, no vocals, intimate dry recording, sustained strings over a low pedal tone, 50 BPM.",
+          "seconds": 22,
+          "loop": true,
+          "role": "underscore"
+        },
+        "court": {
+          "prompt": "Slow underscore for a crime audio drama, minor key, sparse, no drums, no vocals, intimate dry recording, sparse timpani and low brass, 50 BPM.",
+          "seconds": 22,
+          "loop": true,
+          "role": "underscore"
+        },
+        "tension": {
+          "prompt": "Slow underscore for a crime audio drama, minor key, sparse, no drums, no vocals, intimate dry recording, low pulse and a rising synthesizer pad, 70 BPM.",
+          "seconds": 22,
+          "loop": true,
+          "role": "underscore"
+        },
+        "sting": {
+          "prompt": "Short sting for a crime audio drama, minor key, sparse, no drums, no vocals, intimate dry recording, a single low cello note, three seconds, decaying.",
+          "seconds": 3,
+          "loop": false,
+          "role": "sting"
+        }
+      },
+      "cues_per_5_min_min": 4,
+      "cues_per_5_min_max": 7
+    },
+    "states": {
+      "grief_floor": {
+        "close_family": 0.6,
+        "friend": 0.4,
+        "professional": 0.1,
+        "stranger": 0.0,
+        "none": 0.0
+      },
+      "card_values": {
+        "neutral": {
+          "T": 0.0,
+          "A": 0.2,
+          "V": 0.5
+        },
+        "uneasy": {
+          "T": 0.0,
+          "A": 0.4,
+          "V": 0.3
+        },
+        "worried": {
+          "T": 0.05,
+          "A": 0.5,
+          "V": 0.2
+        },
+        "afraid": {
+          "T": 0.1,
+          "A": 0.7,
+          "V": 0.1
+        },
+        "sad": {
+          "T": 0.2,
+          "A": 0.2,
+          "V": 0.1
+        },
+        "crying": {
+          "T": 0.7,
+          "A": 0.4,
+          "V": 0.0
+        }
+      },
+      "steps": {
+        "dG": 0.3,
+        "dA": 0.25,
+        "dV": 0.3,
+        "dT_up": 0.25,
+        "dT_up_triggered": 0.5,
+        "dT_down": 0.15,
+        "ramp_lines": 2,
+        "ramp_min_T": 0.1,
+        "cry_T": 0.6,
+        "residue_lines": 3,
+        "residue_min_T": 0.3,
+        "peak_T": 0.6,
+        "peak_A": 0.8,
+        "peak_min_gap_s": 40,
+        "flip_lines": 3
+      },
+      "forbidden_when_grief": {
+        "threshold": 0.4,
+        "markers": [
+          "joyful",
+          "laughing",
+          "pressed",
+          "laugh",
+          "chuckle"
+        ]
+      },
+      "flip_light": [
+        "neutral",
+        "joyful",
+        "laughing",
+        "sure"
+      ],
+      "tempo_step_warn": 0.12,
+      "tempo_step_fail": 0.2,
+      "tempo_sd_min": 0.05,
+      "grief_share_min": 0.9,
+      "grief_share_G": 0.5,
+      "classes": [
+        {
+          "name": "crying",
+          "when": {
+            "T_min": 0.6
+          },
+          "delivery": "crying"
+        },
+        {
+          "name": "grief_trembling",
+          "when": {
+            "G_min": 0.4,
+            "T_min": 0.3
+          },
+          "delivery": "mourning_trembling"
+        },
+        {
+          "name": "angry_grief",
+          "when": {
+            "G_min": 0.4,
+            "A_min": 0.6
+          },
+          "delivery": "angry_grief"
+        },
+        {
+          "name": "grief_quiet",
+          "when": {
+            "G_min": 0.4
+          },
+          "delivery": "mourning_quiet"
+        },
+        {
+          "name": "afraid",
+          "when": {
+            "A_min": 0.7
+          },
+          "delivery": "afraid"
+        },
+        {
+          "name": "light",
+          "when": {
+            "V_min": 0.4,
+            "G_max": 0.0,
+            "A_min": 0.3
+          },
+          "delivery": "joyful"
+        },
+        {
+          "name": "neutral",
+          "when": {},
+          "delivery": "neutral"
+        }
+      ]
+    },
+    "time_layers": {
+      "past": {
+        "tempo_delta": 0.04,
+        "level_db": 1.0,
+        "valence": 0.15,
+        "arousal": 0.15
+      },
+      "past_tempo_check_min_delta": 0.04
+    },
+    "fillers_by_class": {
+      "judge": 0.5,
+      "pathologist": 0.5,
+      "officer": 1.5,
+      "call_taker": 1.0,
+      "family": 5.0,
+      "witness": 10.0,
+      "child": 3.0
+    },
+    "dialogue": {
+      "max_rounds": 3,
+      "min_vocatives_words": 100,
+      "min_vocatives": 3,
+      "talkative_min_share": 0.5,
+      "talkative_turn_ratio": 3.0,
+      "talkative_min_cutoffs": 2,
+      "fillers_tolerance": 0.5,
+      "max_consecutive_filler_starts": 1,
+      "context_lines": 3,
+      "banned_words": {
+        "fa": [
+          "سپس",
+          "لذا",
+          "بنابراین",
+          "چنانچه",
+          "اینجانب",
+          "مبادا",
+          "همچنین",
+          "نمودن",
+          "گردید"
+        ]
+      },
+      "forbidden_procedure": {
+        "fa": [
+          "کیفرخواست",
+          "هیئت منصفه",
+          "دفاعیات"
+        ]
+      },
+      "title_forms": {
+        "fa": [
+          {
+            "function": "judge",
+            "male": [
+              "جناب قاضی"
+            ],
+            "female": [
+              "خانم قاضی",
+              "سرکار خانم قاضی"
+            ]
+          }
+        ]
+      },
+      "filler_starts": {
+        "fa": [
+          "ام..."
+        ]
+      }
+    },
+    "transitions": {
+      "opening": {
+        "tail_s": 0.0,
+        "fade_s": 0.0,
+        "silence_s": 0.0,
+        "bed_lead_s": 3.5,
+        "bed_fade_in_s": 3.0,
+        "first_level": 1.0,
+        "rise_s": 0.0,
+        "voice_fade": false,
+        "motif_s": 0.0,
+        "motif_fade_in_s": 0.0,
+        "sting": false,
+        "first_voice_delay_s": 0.0
+      },
+      "none": {
+        "tail_s": 0.0,
+        "fade_s": 1.5,
+        "silence_s": 0.8,
+        "bed_lead_s": 3.0,
+        "bed_fade_in_s": 3.0,
+        "first_level": 1.0,
+        "rise_s": 0.0,
+        "voice_fade": false,
+        "motif_s": 0.0,
+        "motif_fade_in_s": 0.0,
+        "sting": false,
+        "first_voice_delay_s": 0.0
+      },
+      "same_time_new_place": {
+        "tail_s": 1.5,
+        "fade_s": 2.0,
+        "silence_s": 0.8,
+        "bed_lead_s": 3.0,
+        "bed_fade_in_s": 3.0,
+        "first_level": 1.0,
+        "rise_s": 0.0,
+        "voice_fade": false,
+        "motif_s": 0.0,
+        "motif_fade_in_s": 0.0,
+        "sting": false,
+        "first_voice_delay_s": 0.0
+      },
+      "to_past": {
+        "tail_s": 0.0,
+        "fade_s": 2.0,
+        "silence_s": 0.6,
+        "bed_lead_s": 0.0,
+        "bed_fade_in_s": 2.5,
+        "first_level": 0.4,
+        "rise_s": 1.5,
+        "voice_fade": false,
+        "motif_s": 30.0,
+        "motif_fade_in_s": 2.5,
+        "sting": false,
+        "first_voice_delay_s": 0.0
+      },
+      "to_present": {
+        "tail_s": 0.0,
+        "fade_s": 3.0,
+        "silence_s": 1.2,
+        "bed_lead_s": 1.0,
+        "bed_fade_in_s": 2.5,
+        "first_level": 1.0,
+        "rise_s": 0.0,
+        "voice_fade": true,
+        "motif_s": 0.0,
+        "motif_fade_in_s": 0.0,
+        "sting": true,
+        "first_voice_delay_s": 0.5
+      },
+      "act_end": {
+        "tail_s": 3.0,
+        "fade_s": 3.0,
+        "silence_s": 1.5,
+        "bed_lead_s": 3.5,
+        "bed_fade_in_s": 3.0,
+        "first_level": 1.0,
+        "rise_s": 0.0,
+        "voice_fade": false,
+        "motif_s": 0.0,
+        "motif_fade_in_s": 0.0,
+        "sting": false,
+        "first_voice_delay_s": 0.0
+      }
+    },
+    "endings": {
+      "button": {
+        "tail_s": 0.8
+      },
+      "fade_under": {
+        "tail_s": 2.0
+      },
+      "hand_off": {
+        "tail_s": 0.0
+      },
+      "cliff": {
+        "tail_s": 3.0
+      }
+    },
+    "entry": {
+      "spot_at_s": 1.0,
+      "walla_at_s": [
+        0.8,
+        2.4,
+        4.0,
+        5.6
+      ],
+      "walla_lu": -14.0,
+      "spot_fractions": [
+        0.35,
+        0.7
+      ],
+      "grief_motif": "grief",
+      "past_motif_default": "past",
+      "theme_open": "theme_open",
+      "theme_close": "theme_close",
+      "theme_s": 18.0,
+      "theme_voice_delay_s": 8.0,
+      "theme_duck_db": 8.0,
+      "first_scene_s": 15.0
+    },
+    "calibration": {
+      "sentences": {
+        "fa": "من فردا صبح میام، فقط باید یه چیزی رو بهت بگم."
+      },
+      "tags": [
+        "grief_quiet",
+        "grief_trembling",
+        "crying",
+        "angry"
+      ],
+      "leak_words": [
+        "quiet",
+        "heavy",
+        "grief",
+        "sadly",
+        "voice",
+        "trembling",
+        "crying",
+        "angry",
+        "whisper",
+        "slowly",
+        "shouting"
+      ],
+      "f0_min_hz": 70,
+      "f0_max_hz": 400
     }
   }
 }

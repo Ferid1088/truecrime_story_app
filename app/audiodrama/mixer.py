@@ -30,6 +30,7 @@ class MixReport:
     digital_gaps: list[tuple[float, float]] = field(default_factory=list)       # (start s, end s) of stretches of digital zero longer than the checks allow
 
 
+VOICE_KINDS = ("voice", "walla")       # a background voice is a voice: normalised, in a space and a perspective; it never holds the speech intervals the beds duck under
 ROOM_TONE_BLOCK_S = 20.0           # the room tone is one block of this length, repeated
 
 
@@ -64,7 +65,7 @@ class Mixer:
 
     def normalisation_db(self, clip: Clip) -> float:
         """The gain that brings the take to the target loudness, without its true peak passing the ceiling (0 where nothing can be measured or no target is set)."""
-        if self.loudness is None or clip.kind != "voice":
+        if self.loudness is None or clip.kind not in VOICE_KINDS:
             return 0.0
         lufs, peak = self.measured(clip.path)
         if lufs is None:
@@ -74,7 +75,7 @@ class Mixer:
 
     def voice_gain_db(self, clip: Clip) -> float:
         """The normalisation, then the role's trim and the tone's offset (the acted line keeps its relative level), the whole under the true-peak ceiling."""
-        if self.loudness is None or clip.kind != "voice":
+        if self.loudness is None or clip.kind not in VOICE_KINDS:
             return 0.0
         gain = self.normalisation_db(clip) + self.loudness.role_trim_db.get(clip.track, 0.0) + self.loudness.tone_offsets_db.get(clip.tag, 0.0)
         peak = self.measured(clip.path)[1]
@@ -94,6 +95,12 @@ class Mixer:
             fade = min(len(out), int(self.mix.cut_fade_s * self.rate))
             if fade:
                 out[-fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+        if clip.fade_in_s and len(out):
+            ramp = min(len(out), int(clip.fade_in_s * self.rate))
+            out[:ramp] *= np.linspace(clip.fade_in_from, 1.0, ramp, dtype=np.float32)
+        if clip.fade_out_s and len(out):
+            ramp = min(len(out), int(clip.fade_out_s * self.rate))
+            out[-ramp:] *= np.linspace(1.0, 0.0, ramp, dtype=np.float32)
         out *= db(clip.gain_db + self.voice_gain_db(clip))
         if clip.ducks:
             gain = np.ones(len(out), dtype=np.float32)
@@ -113,12 +120,14 @@ class Mixer:
     # -- a bed ------------------------------------------------------------------------------------
     def bed_signal(self, bed: Bed, speech: list[tuple[float, float]]) -> np.ndarray:
         data = self._file(bed.path)
-        need = int((bed.end - bed.start) * self.rate) + int(self.mix.bed_fade_s * self.rate)
+        need = int((bed.end - bed.start + (self.mix.bed_fade_s if bed.fade_out_s is None else 0.0)) * self.rate)
         out = self._looped(data, need)
-        fade = min(len(out) // 2, int(self.mix.bed_fade_s * self.rate))
-        if fade:
-            out[:fade] *= np.linspace(0.0, 1.0, fade, dtype=np.float32)
-            out[-fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+        fade_in = min(len(out) // 2, int((self.mix.bed_fade_s if bed.fade_in_s is None else bed.fade_in_s) * self.rate))
+        fade_out = min(len(out) // 2, int((self.mix.bed_fade_s if bed.fade_out_s is None else bed.fade_out_s) * self.rate))
+        if fade_in:
+            out[:fade_in] *= np.linspace(0.0, 1.0, fade_in, dtype=np.float32)
+        if fade_out:
+            out[-fade_out:] *= np.linspace(1.0, 0.0, fade_out, dtype=np.float32)
         out *= db(bed.gain_db)
         if bed.duck_db > 0 and speech:
             out *= self.duck_envelope(speech, bed.start, len(out), bed.duck_db)
@@ -190,7 +199,7 @@ class Mixer:
 
         for clip in timeline.clips:
             if only_track is None or clip.track == only_track:
-                if clip.kind == "voice":
+                if clip.kind in VOICE_KINDS:
                     add(self.voice(clip), clip.at)
                 else:
                     put(self.signal(clip), clip.at, clip.pan)

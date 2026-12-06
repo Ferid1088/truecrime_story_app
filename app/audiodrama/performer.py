@@ -127,11 +127,21 @@ class PerformanceDirector(Staged):
             out.append("the line must end with a sentence mark")
         return out
 
+    # -- hooks of a performance that goes beyond the markers (the feeling chain of `StatefulPerformer`) --------------------
+    def extra_payload(self, script: Script) -> dict:
+        return {}
+
+    def extra_problems(self, script: Script, data: Any) -> list[str]:
+        return []
+
+    def finish(self, script: Script, rows: dict[str, dict]) -> None:
+        """Last changes to the model's rows before they are written into the text."""
+
     # -- the pass -------------------------------------------------------------------------------------
     async def perform(self, script: Script, text: str, profiles: dict[str, dict[str, float]]) -> tuple[str, dict]:
         """The screenplay text with every line performed and staged. Returns the text and a record (the model's own answer, the segment review)."""
         language = script.language
-        payload = self.payload(script, profiles)
+        payload = {**self.payload(script, profiles), **self.extra_payload(script)}
         key = f"audiodrama{self.case_id or ''}:perform:{language}"
         data: Any = {}
         problems: list[str] = []
@@ -141,13 +151,14 @@ class PerformanceDirector(Staged):
             user = json.dumps(payload, ensure_ascii=False)
             data, _res = await self._run("Drama performance pass", lambda user=user: run_agent(
                 "drama_writer", self.gen, user, system=prompt("audiodrama/performance_task"), prefix=self.prefix(language), cache_key=key, output="structured"), "drama_writer")
-            problems = self.problems(script, data)
+            problems = self.problems(script, data) + self.extra_problems(script, data)
             if not problems:
                 break
         else:
             raise DirectorError("the performance pass was refused after retries: " + "; ".join(problems[:8]))
         rows = {str(line["id"]): line for scene in data["scenes"] for line in scene["lines"]}
         review = await self._review(script, rows)
+        self.finish(script, rows)
         spaces = {scene["id"]: scene["space"] for scene in data["scenes"]}
         parser = ScriptParser(self.cfg)
         names = {v.id: v.name for pool in self.cfg.voices_by_language.values() for v in pool} | {self.cfg.narrator_voice_id: "Bill"}
