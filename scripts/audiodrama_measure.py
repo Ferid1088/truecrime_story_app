@@ -81,9 +81,12 @@ def space_report(script, timeline, mixer) -> dict:
         dry_c = spectral_centroid(mono, rate)
         head = stereo[:len(mono)].mean(axis=1)
         rms_dry, rms_head = float(np.sqrt(np.mean(mono ** 2))) + 1e-12, float(np.sqrt(np.mean(head ** 2))) + 1e-12
-        tail = stereo[len(mono) + int(0.15 * rate):len(mono) + int(0.45 * rate)]
+        tail = stereo[len(mono) + int(0.03 * rate):len(mono) + int(0.13 * rate)]
+        dry_only = mixer.rooms.process(mono, clip.perspective or mixer.rooms.s.default_perspective, "none", clip.pan)
+        wet_energy = max(float(np.sum(stereo ** 2)) - float(np.sum(dry_only ** 2)), 1e-18)
         row = {"perspective": clip.perspective, "space": clip.space, "centroid_hz": round(spectral_centroid(head, rate)), "centroid_change_hz": round(spectral_centroid(head, rate) - dry_c),
                "level_change_db": round(20 * np.log10(rms_head / rms_dry), 1),
+               "room_to_voice_db": round(10 * np.log10(wet_energy / float(np.sum(dry_only ** 2))), 1),
                "tail_db_under_voice": round(20 * np.log10(float(np.sqrt(np.mean(tail ** 2))) / rms_head + 1e-12), 1) if len(tail) else None}
         rows[clip.ref] = row
         by_scene[scene_of[clip.ref]].append(row)
