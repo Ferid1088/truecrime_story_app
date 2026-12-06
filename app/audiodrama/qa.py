@@ -8,6 +8,7 @@ import math
 import numpy as np
 
 from app.audiodrama.balance import narrator_problems
+from app.audiodrama.matching import MatchReport, spread
 from app.audiodrama.mixer import Mixer, MixReport
 from app.audiodrama.models import DramaPlan, Finding, Script, Take
 from app.audiodrama.performance_qa import performance_findings
@@ -22,7 +23,7 @@ class QualityChecker:
         self.cfg = cfg or ai_config.audiodrama_settings()
         self.mixer = mixer
 
-    def check(self, script: Script, plan: DramaPlan, takes: dict[str, Take], timeline: Timeline, report: MixReport) -> list[Finding]:
+    def check(self, script: Script, plan: DramaPlan, takes: dict[str, Take], timeline: Timeline, report: MixReport, matching: MatchReport | None = None) -> list[Finding]:
         found: list[Finding] = []
         found += self.takes(script, takes)
         found += self._overlaps(timeline, plan)
@@ -35,6 +36,8 @@ class QualityChecker:
         found += self._clipping(report)
         found += self._digital_silence(report)
         found += performance_findings(script, self.cfg)
+        if matching is not None:
+            found += self.matching(script, matching)
         return found
 
     # -- the voices ----------------------------------------------------------------------------
@@ -159,6 +162,29 @@ class QualityChecker:
                 found.append(Finding("take_loudness", clip.ref, f"{lufs:.1f} LUFS, {lufs - loud.target_lufs:+.1f} LU from the target {loud.target_lufs:g}: the mix gives it {gain:+.1f} dB", "none"))
             if abs(lufs + gain - loud.target_lufs) > loud.max_deviation_lu:
                 found.append(Finding("loudness_not_reached", clip.ref, f"{lufs + gain:.1f} LUFS after the gain: the true-peak ceiling {loud.true_peak_db:g} dBTP stops it short of {loud.target_lufs:g}", "none"))
+        return found
+
+    def matching(self, script: Script, report: MatchReport) -> list[Finding]:
+        """Do the voices of a scene share one space? Per scene, over its speaking voices (the narrator stands outside the scene): the spread of loudness, of the level of the pauses (with the shared room tone) and of
+        the band levels of the matched takes, against the limits of the config (a metric only where its stage is switched on), and no voice with more than a small share of exact digital zero."""
+        limits = self.cfg.matching.checks
+        narrators = {line.id for line in script.lines() if script.characters[line.speaker].is_narrator}
+        found = []
+        for scene in script.scenes:
+            lines = [item.id for item in scene.items if hasattr(item, "speaker") and item.id not in narrators]
+            sd = spread(report.after, report.voice_of, lines)
+            if sd is None:
+                continue
+            bands = [k for k in sd if k.startswith("band_")]               # from the lowest to the highest band (the reference band is 0 by construction)
+            stages = self.cfg.matching
+            wanted = {**({"loudness": limits.max_loudness_sd_lu} if stages.loudness.enabled else {}), **({"floor": limits.max_floor_sd_db} if stages.expander.enabled else {}),
+                      **({k: (limits.max_edge_band_sd_db if k in (bands[0], bands[-1]) else limits.max_band_sd_db) for k in bands} if stages.tone.enabled else {})}
+            for name, limit in wanted.items():
+                if sd[name] > limit:
+                    found.append(Finding("voices_not_one_space", lines[0], f"scene {scene.id}: the voices differ in {name} by sd {sd[name]:.1f} (limit {limit:g}) after the matching", "none"))
+        for line, metrics in report.after.items():
+            if line not in narrators and metrics.zero_share > limits.max_zero_share:
+                found.append(Finding("digital_zero_voice", line, f"{metrics.zero_share:.1%} of the take is exact digital zero (limit {limits.max_zero_share:.0%})", "none"))
         return found
 
     def _digital_silence(self, report: MixReport) -> list[Finding]:

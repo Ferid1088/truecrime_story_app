@@ -151,3 +151,18 @@ def test_the_routes_open_play_correct_send_tick_finish_and_reopen_and_the_case_f
     assert client.get(base).json()["status"] == "open", "any change reopens the review"
     assert client.post(f"{base}/finish").json()["approved"] is True and client.post(f"{base}/reopen").json()["approved"] is False
     assert json.loads(S.get_review(db, version, DR.DRAMA).assembled_takes_json)["attempts"]["L004"] == 0
+
+
+def test_an_approval_holds_the_matching_it_was_made_with_and_a_changed_matching_voids_it(drama, monkeypatch):
+    from app.audiodrama.matching import matching_hash
+
+    db, _, version, _, _, _ = drama
+    review = DR.open_review(db, version)
+    review.status = "approved"
+    DR.on_finish(db, review)
+    db.commit()
+    reviewed = DR.approved_takes(db, version)
+    assert reviewed["matching"] == matching_hash(ai_config.audiodrama_settings())
+    monkeypatch.setattr(ai_config.audiodrama_settings().matching.tone, "keep_character", 0.9)
+    with pytest.raises(ApprovalRequired, match="matching changed"):
+        DR.approved_takes(db, version)

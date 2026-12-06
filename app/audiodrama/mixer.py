@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from app.audiodrama import media
+from app.audiodrama.limiter import TruePeakLimiter, smooth
 from app.audiodrama.settings import (
     Checks,
     LoudnessSettings,
@@ -17,7 +18,7 @@ from app.audiodrama.settings import (
     SoundSettings,
     SpaceSettings,
 )
-from app.audiodrama.space import RoomSimulator
+from app.audiodrama.space import RoomSimulator, pink_block
 from app.audiodrama.timeline import Bed, Clip, Timeline
 from app.core.ai_config import ai_config
 
@@ -29,20 +30,11 @@ class MixReport:
     digital_gaps: list[tuple[float, float]] = field(default_factory=list)       # (start s, end s) of stretches of digital zero longer than the checks allow
 
 
-TRUE_PEAK_TAPS = 32
+ROOM_TONE_BLOCK_S = 20.0           # the room tone is one block of this length, repeated
 
 
 def db(value: float) -> float:
     return 10 ** (value / 20)
-
-
-def smooth(x: np.ndarray, width: int) -> np.ndarray:
-    """A moving average of `width` samples (a running sum, linear in the length)."""
-    if width <= 1:
-        return x
-    padded = np.concatenate([np.full(width // 2, x[0]), x, np.full(width - width // 2 - 1, x[-1])])
-    total = np.cumsum(np.concatenate([[0.0], padded]))
-    return ((total[width:] - total[:-width]) / width).astype(x.dtype)
 
 
 class Mixer:
@@ -52,6 +44,7 @@ class Mixer:
         self.sound = sound or ai_config.audiodrama_settings().sound
         self.checks = checks or ai_config.audiodrama_settings().checks
         self.seed = seed
+        self.limiter = TruePeakLimiter(mix.sample_rate, mix.true_peak_db)
         self.loudness = loudness          # None: the takes are mixed as they are
         self._measured: dict[str, tuple[float | None, float | None]] = {}
         self.rate = mix.sample_rate
@@ -236,53 +229,17 @@ class Mixer:
 
     def room_tone(self, size: int) -> np.ndarray:
         """The room tone that runs under the whole mix at `noise_floor_db` (dBFS RMS): pink noise from a seeded block that is repeated (the two channels are offset), so that a silence is always a room."""
-        block = 20 * self.rate
-        white = np.random.default_rng([self.seed, 77]).standard_normal(block)
-        spectrum = np.fft.rfft(white)
-        weight = np.arange(len(spectrum), dtype=np.float64)
-        weight[0] = 1.0
-        pink = np.fft.irfft(spectrum / np.sqrt(weight), block)
-        pink = (pink / np.sqrt(np.mean(pink ** 2)) * db(self.mix.noise_floor_db)).astype(np.float32)
+        block = pink_block(self.rate, ROOM_TONE_BLOCK_S, self.mix.noise_floor_db, self.seed * 1000 + 77)
         index = np.arange(size)
-        return np.stack([pink[index % block], pink[(index + block // 3) % block]], axis=1)
+        return np.stack([block[index % len(block)], block[(index + len(block) // 3) % len(block)]], axis=1)
 
     def true_peak(self, master: np.ndarray) -> np.ndarray:
-        """The peak of every sample frame as a listener's converter would reconstruct it: the sample peak, and where a sample is within 6 dB of the ceiling the peak of the signal between the samples
-        (4x oversampling by a windowed-sinc interpolator, ITU-R BS.1770 style)."""
-        peak = np.abs(master).max(axis=1)
-        ceiling = db(self.mix.true_peak_db)
-        near = np.nonzero(peak > ceiling * db(-6.0))[0]
-        if len(near) == 0:
-            return peak
-        half = TRUE_PEAK_TAPS // 2
-        offsets = np.arange(-half + 1, half + 1)
-        window = np.kaiser(TRUE_PEAK_TAPS, 6.0)
-        kernels = np.stack([np.sinc(offsets - phase) * window for phase in (0.25, 0.5, 0.75)])            # (3, taps): the points between the samples
-        padded = np.pad(master, ((half, half), (0, 0)))
-        out = peak.copy()
-        for start in range(0, len(near), 50_000):
-            idx = near[start:start + 50_000]
-            frames = np.lib.stride_tricks.sliding_window_view(padded, TRUE_PEAK_TAPS, axis=0)[idx + 1]      # (n, 2, taps), taps run from idx - half + 1
-            between = np.abs(np.einsum("ncs,ps->npc", frames, kernels)).max(axis=(1, 2))
-            out[idx] = np.maximum(out[idx], between)
-        return out
+        return self.limiter.true_peak(master)
 
     def _limit(self, master: np.ndarray) -> tuple[np.ndarray, MixReport]:
-        """A look-ahead limiter against the true-peak ceiling: the gain falls ahead of every hot sample and returns smoothly, so a peak never passes the ceiling and the signal is not clipped."""
-        ceiling = db(self.mix.true_peak_db)
-        peak = self.true_peak(master)
-        top = float(peak.max()) if len(peak) else 0.0
-        gaps = self.digital_gaps(master)
-        if top <= ceiling:
-            return master, MixReport(peak_before_limit=top, limited_share=0.0, digital_gaps=gaps)
-        width = max(2, int(0.005 * self.rate))
-        need = np.minimum(1.0, ceiling / np.maximum(peak, 1e-9)).astype(np.float32)
-        floor = need.copy()
-        for hot in np.nonzero(need < 1.0)[0]:
-            lo, hi = max(0, hot - width), min(len(peak), hot + width + 1)
-            np.minimum(floor[lo:hi], need[hot], out=floor[lo:hi])
-        gain = smooth(floor, width)
-        return master * gain[:, None], MixReport(peak_before_limit=top, limited_share=float((gain < 0.999).mean()), digital_gaps=gaps)
+        """The master under the true-peak ceiling (the limiter's look-ahead gain), with what the report needs."""
+        limited, top, share = self.limiter.limit(master)
+        return limited, MixReport(peak_before_limit=top, limited_share=share, digital_gaps=self.digital_gaps(master))
 
     def digital_gaps(self, master: np.ndarray) -> list[tuple[float, float]]:
         """The stretches where both channels are digital zero (below `digital_zero_db`) for longer than `max_digital_zero_s`: (start, end) in seconds."""

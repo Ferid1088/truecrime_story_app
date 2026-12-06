@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.audiodrama.balance import cast_problems
 from app.audiodrama.edit import body_start, delete_line, edit_line, header_text, insert_speech
+from app.audiodrama.matching import matching_hash
 from app.audiodrama.models import DramaPlan, Line, Script
 from app.audiodrama.parser import ScriptParser
 from app.audiodrama.performance import resolve
@@ -306,13 +307,16 @@ def on_finish(db: Session, review: VoiceReview) -> None:
         request = S.request_of(json.loads(take.request_json))
         attempts[line.id] = request.seed - cfg.seed
         takes[line.id] = fingerprint(voices.files_of(request, version.language or "fa")[0])
-    review.assembled_takes_json = json.dumps({"attempts": attempts, "takes": takes})
+    review.assembled_takes_json = json.dumps({"attempts": attempts, "takes": takes, "matching": matching_hash(cfg)})
     review.assembled_at = utc_now()
 
 
 def approved_takes(db: Session, version: StoryVersion) -> dict:
-    """What the owner approved ({"attempts", "takes"}) for DramaProduction.render, or ApprovalRequired while the review is not finished (any change of a line reopens it)."""
+    """What the owner approved ({"attempts", "takes", "matching"}) for DramaProduction.render, or ApprovalRequired while the review is not finished (any change of a line reopens it)."""
     review = S.get_review(db, version, DRAMA)
     if review is None or review.status != "approved":
         raise ApprovalRequired("the voices of this drama are not approved in the review (Farsi review > Audio drama voices): nothing is mixed")
-    return json.loads(review.assembled_takes_json)
+    approved = json.loads(review.assembled_takes_json)
+    if approved.get("matching") != matching_hash(ai_config.audiodrama_settings()):
+        raise ApprovalRequired("the voice matching changed after the owner approved the voices (or the approval is older than the matching): the voices must be reviewed again")
+    return approved

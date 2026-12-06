@@ -1181,6 +1181,61 @@
         "release_s": 0.8
       },
       "peak_ceiling_db": -1.0
+    },
+    "matching": {
+      "enabled": true,
+      "dereverb": {
+        "enabled": false,
+        "delay": 3,
+        "taps": 12,
+        "iterations": 3,
+        "fft": 1024,
+        "hop": 256,
+        "protect_fade_ms": 20
+      },
+      "expander": {
+        "enabled": true,
+        "envelope_ms": 10,
+        "peak_percentile": 95,
+        "threshold_db_under_peak": 30,
+        "slope": 2.0,
+        "max_depth_db": 50,
+        "smooth_ms": 50
+      },
+      "tone": {
+        "enabled": false,
+        "bands_hz": [
+          0,
+          150,
+          500,
+          1000,
+          3000,
+          6000,
+          10000,
+          20000
+        ],
+        "reference_band": 3,
+        "max_correction_db": 9,
+        "highpass_hz": 80,
+        "highpass_order": 4,
+        "keep_character": 0.3,
+        "keep_character_by_voice": {},
+        "narrator_keep_character": 0.6,
+        "profile_min_seconds": 1.5,
+        "fft": 2048
+      },
+      "loudness": {
+        "enabled": true
+      },
+      "checks": {
+        "max_loudness_sd_lu": 1.0,
+        "max_floor_sd_db": 4.0,
+        "max_band_sd_db": 2.0,
+        "max_edge_band_sd_db": 4.5,
+        "gap_below_peak_db": 35,
+        "max_zero_share": 0.01,
+        "max_asr_loss_worsening": 0.01
+      }
     }
   }
 }

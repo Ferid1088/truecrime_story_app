@@ -5,6 +5,7 @@ Prints one JSON report (also written to WORK/measure.json):
   pauses      the silences between segments inside a line and between the voices of a scene
   space       per line: spectral centroid, level and the reverb tail after the voice, as mixed from the listening point, against the same take with no space; the spread per scene
   loudness    LUFS of every take, the gain the mix gives it, and the integrated loudness of the mix
+  matching    the voice matching chain over the cached takes: per scene the spread over its voices (sd) of loudness, pause floor and band levels, before and after
   mix         (--render OUT.mp3) the drama mixed from the cached takes with the current mixer and written to OUT.mp3: master loudness and true peak (of the file and of the float master before the encoder),
               the digital-zero stretches, and the layers (voices, beds as mixed and with no duck, the beds' distance under the voices in LU)
   asr         (--asr) a speech recognizer's transcript of every take, with and without a generic hesitation prompt: which fillers and words it hears (a recognizer drops fillers: a filler it hears is proof,
@@ -26,6 +27,8 @@ import numpy as np
 
 from app.agents.runner import run_agent
 from app.audiodrama import media
+from app.audiodrama.matching import VoiceMatcher
+from app.audiodrama.matching import spread as scene_spread
 from app.audiodrama.mixer import Mixer
 from app.audiodrama.parser import ScriptParser
 from app.audiodrama.performance import count_fillers
@@ -111,6 +114,17 @@ def loudness_report(timeline, mixer, mix_path: str | None) -> dict:
     return out
 
 
+def matching_report(script, report, hash_: str, narrators: set[str]) -> dict:
+    """Do the voices of a scene share one space: per scene the spread (sd over the voices) of loudness, pause floor and the band levels, of the original takes and of the matched takes."""
+    per_scene = {}
+    for scene in script.scenes:
+        lines = [i.id for i in scene.items if hasattr(i, "speaker") and i.id not in narrators]
+        before, after = scene_spread(report.before, report.voice_of, lines), scene_spread(report.after, report.voice_of, lines)
+        if before and after:
+            per_scene[scene.id] = {"before": {k: round(v, 2) for k, v in before.items()}, "after": {k: round(v, 2) for k, v in after.items()}}
+    return {"matching_hash": hash_, "target_bands_db": [round(v, 1) for v in report.target], "corrections_db": {v: [round(x, 1) for x in c] for v, c in report.corrections.items()}, "per_scene": per_scene}
+
+
 def mix_report(timeline, mixer, out: Path) -> dict:
     master, report = mixer.render(timeline)
     mixer.export(master, out)
@@ -164,14 +178,19 @@ async def main(args) -> None:
     reviewed = json.loads((work / "review" / "manifest.json").read_text(encoding="utf-8"))
     takes = await production.voice_all(script, reviewed["attempts"])
     mixer = Mixer(cfg.mix, cfg.seed, cfg.loudness)
+    narrators = {line.id for line in script.lines() if script.characters[line.speaker].is_narrator}
+    matcher = VoiceMatcher(production.work, cfg)
+    matched = matcher.match(takes, narrators, measure=True, with_before=True)
+    originals, takes = takes, matched.takes
     sounds = await production.sound_all(plan, mixer, script)
     timeline = TimelineBuilder(cfg).build(script, plan, takes, sounds)
-    report = {"version": version_id, "seconds_of_mix": round(timeline.total, 1), "speed": speed_report(script, takes, cfg), "pauses": pause_report(script, takes, timeline),
+    report = {"version": version_id, "seconds_of_mix": round(timeline.total, 1), "speed": speed_report(script, originals, cfg), "pauses": pause_report(script, originals, timeline),
               "space": space_report(script, timeline, mixer), "loudness": loudness_report(timeline, mixer, args.mix)}
     if args.asr:
-        report["asr"] = await asr_report(script, takes, cfg)
+        report["asr"] = await asr_report(script, originals, cfg)
     if args.listener:
-        report["listener"] = await listener_report(script, takes, args.listener)
+        report["listener"] = await listener_report(script, originals, args.listener)
+    report["matching"] = matching_report(script, matched.report, matcher.hash, narrators)
     if args.render:
         report["mix"] = mix_report(timeline, mixer, Path(args.render))
     (work / "measure.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")

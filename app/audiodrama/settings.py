@@ -329,6 +329,87 @@ class SoundSettings(BaseModel):
         return voice_lufs + self.levels_lu[layer] - self.reference_lufs[layer]
 
 
+class Dereverb(BaseModel):
+    """Weighted prediction error (WPE) dereverberation of one channel: the late reverberation of a take is predicted from `taps` earlier frames, `delay` frames back, and taken away."""
+
+    enabled: bool
+    delay: int = Field(ge=1)
+    taps: int = Field(ge=1)
+    iterations: int = Field(ge=1)
+    fft: int = Field(ge=64)
+    hop: int = Field(ge=16)
+    protect_fade_ms: float = Field(ge=0)         # a sound from the sound model inside a take is given back unchanged, with this fade at its edges
+
+    @model_validator(mode="after")
+    def _frame(self):
+        if self.hop > self.fft or self.fft % self.hop:
+            raise ValueError("matching.dereverb: hop must divide fft")
+        return self
+
+
+class Expander(BaseModel):
+    """The take's own pause floor taken out: frames more than `threshold_db_under_peak` under the take's `peak_percentile` level are turned down (`slope`:1 below the threshold, at most `max_depth_db`),
+    the gain smoothed over `smooth_ms`."""
+
+    enabled: bool
+    envelope_ms: float = Field(gt=0)
+    peak_percentile: float = Field(gt=0, le=100)
+    threshold_db_under_peak: float = Field(gt=0)
+    slope: float = Field(gt=1)
+    max_depth_db: float = Field(gt=0)
+    smooth_ms: float = Field(ge=0)
+
+
+class Tone(BaseModel):
+    """The tonal balance of every voice pulled toward the cast's mean. Band levels (dB, relative to the `reference_band`) are measured once per voice over its takes; the correction per band is clamped to
+    +-`max_correction_db`, weighted by 1 - keep_character (a voice may keep more of its own character), and applied to every take of the voice as one smooth zero-phase curve, with a high-pass."""
+
+    enabled: bool
+    bands_hz: list[float]
+    reference_band: int = Field(ge=0)
+    max_correction_db: float = Field(ge=0)
+    highpass_hz: float = Field(gt=0)
+    highpass_order: int = Field(ge=1)
+    keep_character: float = Field(ge=0, le=1)
+    keep_character_by_voice: dict[str, float] = {}
+    narrator_keep_character: float = Field(ge=0, le=1)       # the narrator stays outside the scene: he is matched, but keeps more of himself and is not part of the cast's mean
+    profile_min_seconds: float = Field(gt=0)             # takes shorter than this do not count for a voice's band levels (they are corrected with the voice's curve all the same)
+    fft: int = Field(ge=256)
+
+    @model_validator(mode="after")
+    def _bands(self):
+        if len(self.bands_hz) < 3 or self.bands_hz != sorted(self.bands_hz) or self.bands_hz[0] != 0 or not 0 <= self.reference_band < len(self.bands_hz) - 1:
+            raise ValueError("matching.tone: bands_hz must rise from 0 and reference_band must name one of the bands")
+        if any(not 0 <= v <= 1 for v in self.keep_character_by_voice.values()):
+            raise ValueError("matching.tone.keep_character_by_voice: numbers outside 0..1")
+        return self
+
+
+class MatchStage(BaseModel):
+    enabled: bool
+
+
+class MatchChecks(BaseModel):
+    """What "the voices of a scene share one space" means in numbers (standard deviation over the voices of a scene, on the matched takes)."""
+
+    max_loudness_sd_lu: float = Field(gt=0)
+    max_floor_sd_db: float = Field(gt=0)             # the level of the pauses, under the take's peak, with the room tone every voice shares added
+    max_band_sd_db: float = Field(gt=0)
+    max_edge_band_sd_db: float = Field(gt=0)         # the lowest and the highest band are limited by the clamp and by what the source holds
+    gap_below_peak_db: float = Field(gt=0)           # a frame this far under the take's peak is a pause
+    max_zero_share: float = Field(ge=0, le=1)        # the share of a voice's frames that are exact digital zero, after the shared room tone is added
+    max_asr_loss_worsening: float = Field(ge=0, le=1)   # the speech recogniser may lose at most this share of words more after the matching than before (measured live)
+
+
+class MatchingSettings(BaseModel):
+    enabled: bool
+    dereverb: Dereverb
+    expander: Expander
+    tone: Tone
+    loudness: MatchStage
+    checks: MatchChecks
+
+
 class AudioDramaConfig(BaseModel):
     model_id: str = "eleven_v4"
     voice_settings: dict[str, float] = {"stability": 0.45, "similarity_boost": 0.8}
@@ -377,6 +458,7 @@ class AudioDramaConfig(BaseModel):
     performance: PerformanceSettings
     space: SpaceSettings
     sound: SoundSettings
+    matching: MatchingSettings
     loudness: LoudnessSettings
     narrator_style: NarratorStyle
     punctuation: PunctuationRules

@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from app.audiodrama.agents import InteractionDirector
+from app.audiodrama.matching import MatchResult, VoiceMatcher, matching_hash
 from app.audiodrama.mixer import Mixer, MixReport
 from app.audiodrama.models import DramaPlan, Finding, Interaction, Script, SoundSpec, Take
 from app.audiodrama.planner import InteractionPlanner, PlanError
@@ -152,7 +153,7 @@ class DramaProduction:
             rows.append(f"{number:03d} | {line.id} | {character.key} ({character.voice_name}) | {takes[line.id].speech_end - takes[line.id].speech_start:.1f} s | {line.text}")
         index = review_dir / "index.txt"
         index.write_text("\n".join(rows) + "\n", encoding="utf-8")
-        (review_dir / "manifest.json").write_text(json.dumps({"takes": manifest, "attempts": attempts}, indent=1), encoding="utf-8")
+        (review_dir / "manifest.json").write_text(json.dumps({"takes": manifest, "attempts": attempts, "matching": matching_hash(self.cfg)}, indent=1), encoding="utf-8")
         return DryTakes(directory=review_dir, files=files, index=index, paid_characters=self._voices.paid_characters if self._voices else 0,
                         findings=[f for f in checker.takes(script, takes)])
 
@@ -181,13 +182,15 @@ class DramaProduction:
         changed = [lid for lid, take in takes.items() if self._fingerprint(take) != reviewed["takes"].get(lid)]
         if changed:
             raise ApprovalRequired(f"the takes of {changed} are not the ones the owner reviewed (the text or the voice changed): review them again")
+        matched = self.match(script, takes, reviewed)
+        takes = matched.takes
         sounds = await self.sound_all(plan, mixer, script)
         builder, checker = TimelineBuilder(self.cfg), QualityChecker(mixer, self.cfg)
         fixed: list[Finding] = []
         for round_ in range(self.cfg.checks.max_fix_rounds + 1):
             timeline = builder.build(script, plan, takes, sounds)
             master, report = mixer.render(timeline)
-            findings = checker.check(script, plan, takes, timeline, report)
+            findings = checker.check(script, plan, takes, timeline, report, matched.report)
             todo = [f for f in findings if f.action == "adjust" and f.line_id and all((f.kind, f.line_id) != (g.kind, g.line_id) for g in fixed)]
             if not todo or round_ == self.cfg.checks.max_fix_rounds:
                 break
@@ -205,6 +208,14 @@ class DramaProduction:
             "placements": [{**vars(p), "type": p.type.value} for p in timeline.placements]}, ensure_ascii=False, indent=1), encoding="utf-8")
         return RenderResult(path=out, seconds=timeline.total, findings=remaining, fixed=fixed,
                             paid_characters=(self._voices.paid_characters if self._voices else 0), report=report, timeline=timeline)
+
+    def match(self, script: Script, takes: dict[str, Take], reviewed: dict, with_before: bool = False) -> MatchResult:
+        """The takes through the voice matching chain. What the owner approved was approved with a matching (its hash is part of the approval, like the take files): a different matching asks for the review again."""
+        matcher = VoiceMatcher(self.work, self.cfg)
+        if reviewed.get("matching") != matcher.hash:
+            raise ApprovalRequired("the voice matching is not the one the voices were reviewed with (or the approval is older than the matching): review the voices again")
+        narrators = {line.id for line in script.lines() if script.characters[line.speaker].is_narrator}
+        return matcher.match(takes, narrators, measure=True, with_before=with_before)
 
     @staticmethod
     def _repair(plan: DramaPlan, attempts: dict[str, int], finding: Finding) -> None:
