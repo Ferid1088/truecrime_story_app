@@ -103,7 +103,7 @@ def narrator_style(lines: list[Line], script: Script, cfg) -> dict:
     markers = cfg.narrator_style.bookish_markers.get(script.language, [])
     texts = [line.text for line in lines if script.characters[line.speaker].is_narrator]
     words = sum(len(t.split()) for t in texts)
-    hits = sum(t.count(m) for t in texts for m in markers)
+    hits = sum(len(re.findall(rf"(?<![\w‌]){re.escape(m.strip())}(?![\w‌])", t)) for t in texts for m in markers)
     sentences = [part for t in texts for part in re.split(r"[.؟?!…]+", t) if part.split()]
     return {"words": words, "markers": hits, "markers_per_100_words": round(hits * 100 / words, 2) if words else 0.0, "ra": sum(t.split().count("را") for t in texts),
             "average_sentence_words": round(words / len(sentences), 1) if sentences else 0.0}

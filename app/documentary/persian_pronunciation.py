@@ -22,7 +22,7 @@ def _ordinals() -> list[str]:
     return sorted(found, key=len, reverse=True)
 
 
-_DAY = r"(?:\d{1,2}|[۰-۹]{1,2}|" + "|".join(re.escape(w) for w in _ordinals()) + ")"
+_DAY = r"(?:\d{1,2}|[۰-۹]{1,2}|(?:(?:بیست|سی)‌?و?‌?)?(?:" + "|".join(re.escape(w) for w in _ordinals()) + "))"
 _OPENS_PART = r"(?:ماه|اوایل|اواسط|اواخر)"
 _YEAR = r"(?:\d{3,4}|[۰-۹]{3,4}|دو\s+هزار|هزار)"
 _AFTER_DAY_OR_OPENER = re.compile(rf"{_WORD}({_DAY}|{_OPENS_PART})(\s+)مه{_END}")
