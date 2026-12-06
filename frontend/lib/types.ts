@@ -3709,6 +3709,10 @@ export interface BlockReviewBlock {
   interrupted?: boolean;
   /** The audio tag that acts the line's tone (sent to the voice before the words; not one of them). */
   tag?: string;
+  tag_mode?: string;
+  voice_written?: string;
+  /** What the voice is sent: the tag and the words. */
+  sent_text?: string;
 }
 
 export interface BlockReviewMissing {
@@ -3717,7 +3721,25 @@ export interface BlockReviewMissing {
   can_open: boolean;
 }
 
+export interface DramaOptions {
+  roles: string[];
+  tags: string[];
+  voices: { name: string; id: string }[];
+}
+
+export interface DramaDeletedLine {
+  block_id: string;
+  role: string;
+  tone: string;
+  tag: string;
+  voice: string;
+  text: string;
+}
+
 export interface BlockReviewOverview {
+  /** An audio drama's review offers these to a line and lists the lines taken out of the script. */
+  options?: DramaOptions;
+  deleted?: DramaDeletedLine[];
   exists: true;
   kind?: "host" | "drama";
   version_id: number;

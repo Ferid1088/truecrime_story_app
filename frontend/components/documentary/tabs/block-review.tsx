@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/state";
 import { BlockCard } from "./block-card";
+import { DeletedLines } from "./drama-line-tools";
 import { reviewCalls, type ReviewKind } from "./block-calls";
 import { ReplaceInBlocks } from "./block-replace";
 
@@ -73,6 +74,10 @@ export function BlockReview({ versionId, kind = "narration" }: { versionId: numb
   function onEnded() {
     if (index !== null && index + 1 < blocks.length) play(index + 1);
     else { setIndex(null); setPaused(true); setTakePlaying(null); }
+  }
+
+  async function reload() {          // a drama's lines were changed, taken out, put back or added: the order and the ids come from the server
+    setReview((await calls.get(versionId)) as BlockReviewOverview);
   }
 
   const replace = (b: BlockReviewBlock) => {
@@ -193,10 +198,11 @@ export function BlockReview({ versionId, kind = "narration" }: { versionId: numb
       <ol className="space-y-2" aria-label="Blocks in story order">
         {blocks.map((b, i) => (
           <BlockCard key={b.block_id} versionId={versionId} kind={kind} language={review.language} block={b} current={index === i} playingTake={takePlaying}
-            onPlayBlock={() => play(i)} onPlayTake={(t) => playTake(t, b.block_id)} onChanged={replace}
+            onPlayBlock={() => play(i)} onPlayTake={(t) => playTake(t, b.block_id)} onChanged={replace} options={review.options} onReload={kind === "drama" ? () => void reload() : undefined}
             onRemoved={kind === "narration" ? async () => { setReview(await api.removeBlock(versionId, b.block_id)); setIndex(null); setPaused(true); } : undefined} />
         ))}
       </ol>
+      {kind === "drama" && <DeletedLines versionId={versionId} deleted={review.deleted ?? []} language={review.language} onRestored={() => void reload()} />}
     </div>
   );
 }

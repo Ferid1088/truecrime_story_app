@@ -174,3 +174,45 @@ test("the audio drama voices sit under Farsi review: lines with role, tone and c
   await expect(page.getByTestId("review-state")).toHaveText("approved");
   await expect(page.getByTestId("drama-reopen")).toBeVisible();
 });
+
+
+test("a drama line can be changed in every field, deleted, restored and followed by a new line, and the page shows what the voice is sent", async ({ page }) => {
+  const options = { roles: ["راوی", "مأمور"], tags: ["[whispers]", "[angry]"], voices: [{ name: "Paul", id: "a".repeat(20) }, { name: "Bill", id: "b".repeat(20) }] };
+  const take = (id: string) => ({ voice: { speed: null, stability: 0.45, post_speed: 1 }, take_no: 1, source: "original", active: true, duration_s: 2, cost_eur: 0, text: "", aliases: [], created_at: "2026-12-06T10:00:00Z",
+                                  audio_url: `/api/documentary/versions/9/drama-voice-review/blocks/${id}/takes/1/audio` });
+  let line: Record<string, unknown> = { block_id: "L008", position: 0, role: "مأمور", tone: "ترسیده", voice: "Paul", voice_written: "", narrator: false, interrupted: false, tag: "[whispers]", tag_mode: "", sent_text: "[whispers] فکر کنم مال آدمه.",
+    canonical_text: "فکر کنم مال آدمه.", voice_text: "فکر کنم مال آدمه.", draft_text: null, text: "فکر کنم مال آدمه.", edited: false, needs_sending: false, words: words("فکر کنم مال آدمه."), takes: [take("L008")] };
+  let deleted: { block_id: string; role: string; tone: string; tag: string; voice: string; text: string }[] = [];
+  let saved: Record<string, unknown> | null = null;
+  const state = () => ({ exists: true, kind: "drama", version_id: 9, language: "fa", status: "open", assembled_current: false, assembled_at: null, approved: false, corrected_blocks: 0, to_send: line.needs_sending ? 1 : 0,
+                         assembled_audio_url: null, blocks: deleted.length ? [] : [line], options, deleted });
+  await mockFarsiTab(page);
+  await page.route("**/api/cases/1/audio-drama*", (r: Route) => r.fulfill(ok({ version_id: 9, language: "fa", review_status: "open" })));
+  const base = "**/api/documentary/versions/9/drama-voice-review";
+  await page.route(base, (r: Route) => r.fulfill(ok(state())));
+  await page.route(`${base}/blocks/L008/line`, async (r: Route) => {
+    saved = JSON.parse(r.request().postData() ?? "{}");
+    line = { ...line, tone: "", tag: "", tag_mode: "none", sent_text: "فکر کنم مال آدمه.", needs_sending: true, edited: true };
+    await r.fulfill(ok({ ok: true }));
+  });
+  await page.route(`${base}/blocks/L008`, async (r: Route) => {
+    deleted = [{ block_id: "L008", role: "مأمور", tone: "", tag: "", voice: "", text: "فکر کنم مال آدمه." }];
+    await r.fulfill(ok({ ok: true }));
+  });
+  await page.route(`${base}/blocks/L008/restore`, async (r: Route) => { deleted = []; await r.fulfill(ok({ ok: true })); });
+  await page.goto("/documentary/1?tab=Farsi%20review");
+  await page.getByRole("button", { name: "Audio drama voices", exact: true }).click();
+  await expect(page.getByTestId("sent-L008")).toContainText("[whispers] فکر کنم");
+  await page.getByTestId("block-L008").getByRole("button", { name: "Edit line" }).click();
+  await page.getByLabel("Tone of the line").fill("");
+  await page.getByLabel("Tag of the line").selectOption("");
+  await page.getByRole("button", { name: "Save line" }).click();
+  await expect(page.getByTestId("sent-L008")).not.toContainText("[whispers]");
+  expect(saved).toMatchObject({ tone: "", tag: "", role: "مأمور", interrupted: false });
+  await expect(page.getByTestId("block-L008")).toContainText("not voiced yet");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByTestId("delete-L008").click();
+  await expect(page.getByTestId("deleted-lines")).toContainText("فکر کنم مال آدمه.");
+  await page.getByTestId("restore-L008").click();
+  await expect(page.getByTestId("block-L008")).toBeVisible();
+});

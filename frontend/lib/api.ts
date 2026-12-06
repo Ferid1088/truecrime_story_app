@@ -727,6 +727,14 @@ export const api = {
       `/api/documentary/versions/${versionId}/drama-voice-review/send-all`, { method: "POST", body: "{}", timeoutMs: 1_800_000 }),
   activateDramaTake: (versionId: number, blockId: string, takeNo: number) =>
     post<BlockReviewBlock>(`/api/documentary/versions/${versionId}/drama-voice-review/blocks/${encodeURIComponent(blockId)}/takes/${takeNo}/activate`),
+  editDramaLine: (versionId: number, blockId: string, body: { text?: string; tone?: string; tag?: string; role?: string; voice?: string; interrupted?: boolean }) =>
+    put<{ ok: boolean }>(`/api/documentary/versions/${versionId}/drama-voice-review/blocks/${encodeURIComponent(blockId)}/line`, body),
+  deleteDramaLine: (versionId: number, blockId: string) =>
+    request<{ ok: boolean }>(`/api/documentary/versions/${versionId}/drama-voice-review/blocks/${encodeURIComponent(blockId)}`, { method: "DELETE" }),
+  restoreDramaLine: (versionId: number, blockId: string) =>
+    post<{ ok: boolean }>(`/api/documentary/versions/${versionId}/drama-voice-review/blocks/${encodeURIComponent(blockId)}/restore`),
+  addDramaLine: (versionId: number, blockId: string, body: { role: string; text: string; tone?: string; tag?: string; voice?: string }) =>
+    post<{ ok: boolean; block_id: string }>(`/api/documentary/versions/${versionId}/drama-voice-review/blocks/${encodeURIComponent(blockId)}/after`, body),
   finishDramaReview: (versionId: number) => post<BlockReviewOverview>(`/api/documentary/versions/${versionId}/drama-voice-review/finish`),
   reopenDramaReview: (versionId: number) => post<BlockReviewOverview>(`/api/documentary/versions/${versionId}/drama-voice-review/reopen`),
   audioDrama: (caseId: number, language = "fa") => request<{ version_id: number; language: string; review_status: string | null }>(`/api/cases/${caseId}/audio-drama?language=${language}`),

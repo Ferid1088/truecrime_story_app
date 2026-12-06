@@ -3,13 +3,15 @@
 import { useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { isRtl, langLabel } from "@/lib/format";
-import type { BlockReviewBlock, BlockReviewTake } from "@/lib/types";
+import type { BlockReviewBlock, BlockReviewTake, DramaOptions } from "@/lib/types";
 import { reviewCalls, type ReviewKind } from "./block-calls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { api } from "@/lib/api";
+import { DramaAddLine, DramaLineEditor } from "./drama-line-tools";
 
 /** What the extra field of a word is called: it goes to the voice as an alias (ElevenLabs reads it instead of the word). */
 export function aliasLabel(language: string): string {
@@ -109,7 +111,7 @@ function Takes({ block, playing, onPlay, onTick }: { block: BlockReviewBlock; pl
   );
 }
 
-export function BlockCard({ versionId, kind, language, block, current, playingTake, onPlayBlock, onPlayTake, onChanged, onRemoved }: {
+export function BlockCard({ versionId, kind, language, block, current, playingTake, onPlayBlock, onPlayTake, onChanged, onRemoved, options, onReload }: {
   versionId: number;
   kind: ReviewKind;
   language: string;
@@ -120,8 +122,12 @@ export function BlockCard({ versionId, kind, language, block, current, playingTa
   onPlayTake: (t: BlockReviewTake) => void;
   onChanged: (b: BlockReviewBlock) => void;
   onRemoved?: () => Promise<void>;          // only the narration's review can take a block out
+  options?: DramaOptions;                    // a drama's line can be changed in every field, deleted and followed by a new line; the page then reads the review again
+  onReload?: () => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const drama = kind === "drama" && options !== undefined && onReload !== undefined;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -133,6 +139,18 @@ export function BlockCard({ versionId, kind, language, block, current, playingTa
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeLine() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.deleteDramaLine(versionId, block.block_id);
+      onReload?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
       setBusy(false);
     }
   }
@@ -165,14 +183,24 @@ export function BlockCard({ versionId, kind, language, block, current, playingTa
       </div>
       {block.draft_text !== null && block.needs_sending && <p className="mb-1 text-xs text-amber-700">Draft: this text is not voiced yet; the ticked take still has the earlier text.</p>}
       <Words block={block} language={language} />
-      {editing ? (
+      {drama && block.sent_text !== undefined && <p className="text-xs text-muted-foreground" data-testid={`sent-${block.block_id}`}>Sent to the voice: <span lang={language} dir={dirOf(language)} className="font-mono">{block.sent_text}</span></p>}
+      {drama && editing && options && onReload ? (
+        <DramaLineEditor versionId={versionId} block={block} options={options} language={language} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); onReload(); }} />
+      ) : editing ? (
         <Editor versionId={versionId} kind={kind} block={block} language={language} onCancel={() => setEditing(false)} onSaved={(b) => { setEditing(false); onChanged(b); }} />
       ) : (
         <div className="mt-2 flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onClick={() => setEditing(true)} disabled={busy}>Correct</Button>
+          <Button size="sm" variant="secondary" onClick={() => setEditing(true)} disabled={busy}>{drama ? "Edit line" : "Correct"}</Button>
           <Button size="sm" variant={block.needs_sending ? "default" : "secondary"} onClick={() => run(() => reviewCalls(kind).send(versionId, block.block_id, !block.needs_sending))} disabled={busy}>
             {busy ? "Voicing…" : block.needs_sending ? "Send to ElevenLabs" : "Voice again"}
           </Button>
+          {drama && (
+            <>
+              <Button size="sm" variant="secondary" onClick={() => setAdding(true)} disabled={busy} data-testid={`add-after-${block.block_id}`}>Add line after</Button>
+              <Button size="sm" variant="ghost" className="text-rose-700" disabled={busy} data-testid={`delete-${block.block_id}`}
+                onClick={() => { if (window.confirm(`Delete line ${block.position + 1} from the drama? You can put it back until you approve.`)) void removeLine(); }}>Delete line</Button>
+            </>
+          )}
           {onRemoved && (
             <Button size="sm" variant="ghost" className="text-rose-700" disabled={busy} data-testid={`remove-${block.block_id}`}
               onClick={() => { if (window.confirm(`Remove block ${block.position + 1} from the narration for good?`)) void remove(); }}>
@@ -181,6 +209,7 @@ export function BlockCard({ versionId, kind, language, block, current, playingTa
           )}
         </div>
       )}
+      {adding && drama && options && onReload && <div className="mt-2"><DramaAddLine versionId={versionId} blockId={block.block_id} options={options} language={language} onCancel={() => setAdding(false)} onAdded={() => { setAdding(false); onReload(); }} /></div>}
       {error && <p role="alert" className="mt-1 text-sm text-rose-700">{error}</p>}
       <div className="mt-2">
         <Takes block={block} playing={playingTake} onPlay={onPlayTake} onTick={(t) => run(() => reviewCalls(kind).activate(versionId, block.block_id, t.take_no))} />
