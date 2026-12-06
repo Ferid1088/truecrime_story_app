@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/state";
@@ -17,6 +18,7 @@ const VIEWS: { kind: ReviewKind | typeof SHORT_VOICES; label: string; empty: str
   { kind: "narration", label: "Long film voice", empty: "The voice review opens when the Persian version has a narration." },
   { kind: "host", label: "Host voice", empty: "The host voice review opens when the Persian version has a narration." },
   { kind: "opening", label: "Opening (hook)", empty: "The opening review opens when the Persian version has a narration." },
+  { kind: "drama", label: "Audio drama voices", empty: "The audio drama voices open when this case has a Persian audio drama with its dry takes." },
   { kind: SHORT_VOICES, label: "Short voices (before filming)", empty: "The Short voices open when the Persian version has a narration." },
   { kind: "clips", label: "Short clips", empty: "The clips review opens when the Persian version has a narration." },
 ];
@@ -26,6 +28,13 @@ export function FarsiReviewTab({ caseId, overview, refreshKey }: LanguageTabProp
   const versionId = overview.languages[LANGUAGE]?.version_id ?? null;
   const [view, setView] = useState<ReviewKind | typeof SHORT_VOICES>("narration");
   const current = VIEWS.find((v) => v.kind === view) ?? VIEWS[0];
+  const [dramaVersion, setDramaVersion] = useState<number | null>(null);          // the drama's review is of its own version (kind drama), not of the film's narration
+  useEffect(() => {
+    if (view !== "drama") return;
+    let live = true;
+    api.audioDrama(caseId, LANGUAGE).then((d) => live && setDramaVersion(d.version_id)).catch(() => live && setDramaVersion(null));
+    return () => { live = false; };
+  }, [view, caseId]);
 
   return (
     <Card>
@@ -42,6 +51,8 @@ export function FarsiReviewTab({ caseId, overview, refreshKey }: LanguageTabProp
         </div>
         {view === SHORT_VOICES ? (
           <ShortVoiceApproval caseId={caseId} language={LANGUAGE} refreshKey={refreshKey} />
+        ) : view === "drama" ? (
+          dramaVersion != null ? <BlockReview key={`drama-${dramaVersion}`} versionId={dramaVersion} kind="drama" /> : <EmptyState title="No Persian audio drama yet" description={current.empty} />
         ) : versionId != null ? (
           <BlockReview key={`${view}-${versionId}`} versionId={versionId} kind={view} />
         ) : (

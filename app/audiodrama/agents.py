@@ -122,7 +122,7 @@ class DramaWriter(_Staged):
                        "act_source": act.text, "target_words": words, "first_act": index == 0, "scene_start": scene_start, "narrator_voice": narrator_voice,
                        "voices": voices, "traits": list(TRAITS), "so_far": {"end_of_screenplay": "\n".join(written)[-self.cfg.so_far_chars:], "open_questions": open_questions}}
             key = f"audiodrama{self.case_id or ''}:acts:{language}"
-            for attempt in range(self.cfg.act_retries + 1):
+            for _ in range(self.cfg.act_retries + 1):
                 user = json.dumps(payload, ensure_ascii=False)
                 result = await self._run(f"Drama Writer {act.id}", lambda user=user, key=key: run_agent("drama_writer", self.gen, user, system=task, prefix=prefix, cache_key=key), "drama_writer")
                 try:

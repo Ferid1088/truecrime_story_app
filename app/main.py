@@ -114,6 +114,7 @@ from app.documentary.block_review.api import router as block_review_router  # no
 from app.documentary.block_review.host_api import router as host_voice_review_router  # noqa: E402
 from app.documentary.block_review.clip_api import router as clip_voice_review_router  # noqa: E402
 from app.documentary.block_review.opening_api import router as opening_voice_review_router  # noqa: E402
+from app.documentary.block_review.drama_api import router as drama_voice_review_router  # noqa: E402
 from app.covers.api import router as covers_router  # noqa: E402
 from app.covers.text_api import router as cover_texts_router  # noqa: E402
 from app.covers.persian_review_api import router as persian_review_router  # noqa: E402
@@ -167,6 +168,7 @@ for _router in (
     orchestrator_router,
     block_review_router,
     host_voice_review_router,
+    drama_voice_review_router,
     opening_voice_review_router,
     clip_voice_review_router,
     covers_router,

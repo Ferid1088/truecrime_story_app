@@ -29,15 +29,23 @@ class TakeStudio:
         self.provider = provider
         self.paid_characters = 0
 
-    def _request(self, character: Character, line: Line, attempt: int, language: str) -> VoiceRequest:
+    def request(self, character: Character, line: Line, attempt: int, language: str) -> VoiceRequest:
         # Plain text only: no audio tags, no delivery instructions (owner rule of 2026-12-05).
         return VoiceRequest(text=line.text, voice_id=character.voice_id, model_id=self.cfg.model_id, settings=dict(self.cfg.voice_settings),
                             seed=self.cfg.seed + attempt, language=language, language_code=language)
 
+    @staticmethod
+    def key_of(request: VoiceRequest, language: str) -> str:
+        """The name of a take's files: a hash of everything that went into it."""
+        return _digest(request.text, request.voice_id, request.model_id, request.settings, request.seed, language)
+
+    def files_of(self, request: VoiceRequest, language: str) -> tuple[Path, Path]:
+        key = self.key_of(request, language)
+        return self.dir / f"{key}.mp3", self.dir / f"{key}.json"
+
     async def take(self, character: Character, line: Line, language: str, attempt: int = 0) -> Take:
-        request = self._request(character, line, attempt, language)
-        key = _digest(request.text, request.voice_id, request.model_id, request.settings, request.seed, language)
-        audio, meta = self.dir / f"{key}.mp3", self.dir / f"{key}.json"
+        request = self.request(character, line, attempt, language)
+        audio, meta = self.files_of(request, language)
         if not (audio.exists() and meta.exists()):
             try:
                 result = await self.provider.synthesize(request)

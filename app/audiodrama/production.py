@@ -25,6 +25,11 @@ from app.audiodrama.vocab import InteractionType
 from app.core.ai_config import ai_config
 
 
+def fingerprint(path: str | Path) -> str:
+    """A take's file (named by a hash of its text, voice and settings) and its sound: what the owner heard."""
+    return f"{Path(path).name}:{hashlib.sha256(Path(path).read_bytes()).hexdigest()}"
+
+
 class ApprovalRequired(RuntimeError):
     """The mix was asked for without the owner's approval of the dry takes, or the takes are no longer the ones he reviewed."""
 
@@ -140,7 +145,7 @@ class DramaProduction:
     @staticmethod
     def _fingerprint(take: Take) -> str:
         """The take's file (named by a hash of its text, voice and settings) and its sound: what the owner heard."""
-        return f"{Path(take.path).name}:{hashlib.sha256(Path(take.path).read_bytes()).hexdigest()}"
+        return fingerprint(take.path)
 
     # -- step 2: the mix, only after the approval ------------------------------------------------------
     def _reviewed(self, review_dir: Path) -> dict:
@@ -149,10 +154,12 @@ class DramaProduction:
             raise ApprovalRequired(f"there are no reviewed takes in {review_dir}: run the dry takes first and let the owner listen to them")
         return json.loads(manifest.read_text(encoding="utf-8"))
 
-    async def render(self, script: Script, out: Path, review_dir: Path, approved: bool, plan_file: Path | None = None) -> RenderResult:
+    async def render(self, script: Script, out: Path, review_dir: Path | None, approved: bool, plan_file: Path | None = None,
+                     reviewed: dict | None = None) -> RenderResult:
+        """`reviewed` is what the owner approved ({"attempts": line -> attempt, "takes": line -> fingerprint}): the app's review gives it; without it the manifest of `review_dir` does."""
         if not approved:
             raise ApprovalRequired("the dry takes are not approved by the owner: nothing is mixed")
-        reviewed = self._reviewed(review_dir)
+        reviewed = reviewed if reviewed is not None else self._reviewed(review_dir)
         plan = await self.plan(script, plan_file)
         self.cast(script, plan)
         mixer = Mixer(self.cfg.mix, self.cfg.seed)

@@ -409,6 +409,9 @@
       ]
     },
     "min_cutoffs_per_100_lines": 6,
-    "cutoff_check_min_lines": 15
+    "cutoff_check_min_lines": 15,
+    "review_languages": [
+      "fa"
+    ]
   }
 }

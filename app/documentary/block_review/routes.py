@@ -27,6 +27,11 @@ def build_router(base: str, kind: str, adapter: ModuleType, parts, finishable: b
         """The local speed the blocks of this kind have, when it is not the language's own (the opening's is faster)."""
         return adapter.post_speed(version.language or "") if hasattr(adapter, "post_speed") else None
 
+    def view(db: Session, version: StoryVersion, block) -> dict:
+        """One block as the page shows it (a review of another kind may add what its blocks are: the drama's role, tone and cut-off mark)."""
+        extra = adapter.extras_for(db, version) if hasattr(adapter, "extras_for") else {}
+        return A.block_view(db, version, block, base, speed_of(version), extra.get(block.block_id))
+
     def _review(db: Session, version: StoryVersion) -> VoiceReview:
         review = adapter.current_review(db, version)
         if review is None:
@@ -38,7 +43,7 @@ def build_router(base: str, kind: str, adapter: ModuleType, parts, finishable: b
         finished = finishable and review.status == "approved"
         return {"exists": True, "kind": kind, "version_id": version.id, "language": review.language, "status": review.status if finishable else "open", "assembled_current": False,
                 "assembled_at": None, "approved": finished, "assembled_audio_url": None, "corrected_blocks": sum(1 for b in blocks if b.edited),
-                "to_send": sum(1 for b in blocks if S.needs_sending(db, b)), "blocks": [A.block_view(db, version, b, base, speed_of(version)) for b in blocks]}
+                "to_send": sum(1 for b in blocks if S.needs_sending(db, b)), "blocks": [view(db, version, b) for b in blocks]}
 
     def _reopen(db: Session, review: VoiceReview) -> None:
         """A finished review is open again as soon as anything in it changes."""
@@ -70,7 +75,7 @@ def build_router(base: str, kind: str, adapter: ModuleType, parts, finishable: b
         except ValueError as e:
             raise HTTPException(status_code=422, detail=str(e)) from e
         _reopen(db, review)
-        return A.block_view(db, version, block, base, speed_of(version))
+        return view(db, version, block)
 
     @router.post(f"{root}/blocks/{{block_id}}/send")
     async def send_block(version_id: int, block_id: str, body: A.SendIn | None = None, db: Session = Depends(get_db)):
@@ -81,7 +86,7 @@ def build_router(base: str, kind: str, adapter: ModuleType, parts, finishable: b
         except S.ReviewError as e:
             raise HTTPException(status_code=409, detail=str(e)) from e
         _reopen(db, review)
-        return A.block_view(db, version, S.block_of(db, review, block_id), base, speed_of(version))
+        return view(db, version, S.block_of(db, review, block_id))
 
     @router.post(f"{root}/replace")
     def replace_everywhere(version_id: int, body: A.ReplaceIn, db: Session = Depends(get_db)):
@@ -118,7 +123,7 @@ def build_router(base: str, kind: str, adapter: ModuleType, parts, finishable: b
         review = _review(db, version)
         _ = A._guard(lambda: S.activate(db, review, block_id, take_no))
         _reopen(db, review)
-        return A.block_view(db, version, S.block_of(db, review, block_id), base, speed_of(version))
+        return view(db, version, S.block_of(db, review, block_id))
 
     @router.get(f"{root}/blocks/{{block_id}}/takes/{{take_no}}/audio")
     def take_audio(version_id: int, block_id: str, take_no: int, db: Session = Depends(get_db)):
@@ -140,6 +145,8 @@ def build_router(base: str, kind: str, adapter: ModuleType, parts, finishable: b
             if waiting:
                 raise HTTPException(status_code=409, detail=f"{len(waiting)} corrected block(s) are not voiced yet ({', '.join(waiting[:4])}): send them first")
             review.status = "approved"
+            if hasattr(adapter, "on_finish"):
+                adapter.on_finish(db, review)
             db.commit()
             return overview(db, version, review)
 

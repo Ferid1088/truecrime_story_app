@@ -12,12 +12,19 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
-from app.db.models import HostScene, StoryVersion, VoiceBlock, VoiceBlockTake, VoiceBlockWord, VoiceReview
+from app.db.models import (
+    HostScene,
+    StoryVersion,
+    VoiceBlock,
+    VoiceBlockTake,
+    VoiceBlockWord,
+    VoiceReview,
+)
 from app.documentary import host_scenes as HS
-from app.documentary.host import latest_host_segments
 from app.documentary.block_review import service as S
-from app.documentary.words import VOWEL_MARKS
+from app.documentary.host import latest_host_segments
 from app.documentary.voice_render import VoiceRenderer
+from app.documentary.words import VOWEL_MARKS
 from app.providers.voice.base import VoiceRequest
 
 HOST = "host"

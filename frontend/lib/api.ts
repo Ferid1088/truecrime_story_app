@@ -713,6 +713,23 @@ export const api = {
     post<BlockReviewBlock>(`/api/documentary/versions/${versionId}/opening-voice-review/blocks/${encodeURIComponent(blockId)}/takes/${takeNo}/activate`),
   clipsReview: (versionId: number) => request<BlockReview>(`/api/documentary/versions/${versionId}/clip-voice-review`),
   openClipsReview: (versionId: number) => post<BlockReviewOverview>(`/api/documentary/versions/${versionId}/clip-voice-review/open`),
+  dramaReview: (versionId: number) => request<BlockReview>(`/api/documentary/versions/${versionId}/drama-voice-review`),
+  openDramaReview: (versionId: number) => post<BlockReviewOverview>(`/api/documentary/versions/${versionId}/drama-voice-review/open`),
+  editDramaBlock: (versionId: number, blockId: string, body: { text?: string; words: { n: number; surface?: string; finglish?: string }[] }) =>
+    put<BlockReviewBlock>(`/api/documentary/versions/${versionId}/drama-voice-review/blocks/${encodeURIComponent(blockId)}`, body),
+  sendDramaBlock: (versionId: number, blockId: string, again = false) =>
+    request<BlockReviewBlock>(`/api/documentary/versions/${versionId}/drama-voice-review/blocks/${encodeURIComponent(blockId)}/send`,
+      { method: "POST", body: JSON.stringify({ again }), timeoutMs: 600_000 }),
+  replaceInDramaBlocks: (versionId: number, body: { find: string; replace: string; apply: boolean }) =>
+    post<BlockReviewReplace>(`/api/documentary/versions/${versionId}/drama-voice-review/replace`, body),
+  sendAllDramaBlocks: (versionId: number) =>
+    request<BlockReviewOverview & { sent: string[]; failed: { block_id: string; error: string }[] }>(
+      `/api/documentary/versions/${versionId}/drama-voice-review/send-all`, { method: "POST", body: "{}", timeoutMs: 1_800_000 }),
+  activateDramaTake: (versionId: number, blockId: string, takeNo: number) =>
+    post<BlockReviewBlock>(`/api/documentary/versions/${versionId}/drama-voice-review/blocks/${encodeURIComponent(blockId)}/takes/${takeNo}/activate`),
+  finishDramaReview: (versionId: number) => post<BlockReviewOverview>(`/api/documentary/versions/${versionId}/drama-voice-review/finish`),
+  reopenDramaReview: (versionId: number) => post<BlockReviewOverview>(`/api/documentary/versions/${versionId}/drama-voice-review/reopen`),
+  audioDrama: (caseId: number, language = "fa") => request<{ version_id: number; language: string; review_status: string | null }>(`/api/cases/${caseId}/audio-drama?language=${language}`),
   finishHostReview: (versionId: number) => post<BlockReviewOverview>(`/api/documentary/versions/${versionId}/host-voice-review/finish`),
   reopenHostReview: (versionId: number) => post<BlockReviewOverview>(`/api/documentary/versions/${versionId}/host-voice-review/reopen`),
   finishOpeningReview: (versionId: number) => post<BlockReviewOverview>(`/api/documentary/versions/${versionId}/opening-voice-review/finish`),

@@ -141,6 +141,8 @@ class AudioDramaConfig(BaseModel):
     max_role_share: float = Field(gt=0, lt=1)
     min_act_words_share: float = Field(ge=0, le=1)
     act_retries: int = Field(ge=0, le=4)
+    # The languages whose drama voices the owner reviews in the app (Farsi review > Audio drama voices).
+    review_languages: list[str] = []
     # Cut-off lines (ending with a dash, the next voice cutting in) the writer must write: per 100 lines of an act with at least `cutoff_check_min_lines` lines.
     min_cutoffs_per_100_lines: float = Field(ge=0)
     cutoff_check_min_lines: int = Field(ge=1)

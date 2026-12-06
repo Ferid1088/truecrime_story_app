@@ -20,8 +20,8 @@ const apiBase = (url: string) => apiFileUrl(url);
 export function BlockReview({ versionId, kind = "narration" }: { versionId: number; kind?: ReviewKind }) {
   const calls = reviewCalls(kind);
   const host = kind !== "narration";          // the host's and the opening's reviews have nothing to assemble or approve
-  const what = kind === "opening" ? "opening" : kind === "clips" ? "clips" : "host voice";
-  const finishable = kind === "clips" || kind === "opening" || kind === "host";          // these reviews end with the owner's word: the clips' "I'm finished", the opening's and the host's "approved"
+  const what = kind === "opening" ? "opening" : kind === "clips" ? "clips" : kind === "drama" ? "drama voices" : "host voice";
+  const finishable = kind === "clips" || kind === "opening" || kind === "host" || kind === "drama";          // these reviews end with the owner's word: the clips' "I'm finished", the opening's and the host's "approved"
   const state = useApi(() => calls.get(versionId), [versionId, kind]);
   const [local, setReview] = useState<BlockReviewOverview | null>(null);          // what the person changed here; before that, what the server sent
   const review = local ?? (state.data?.exists ? state.data : null);
@@ -33,7 +33,10 @@ export function BlockReview({ versionId, kind = "narration" }: { versionId: numb
   const [takePlaying, setTakePlaying] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
 
-  const blocks = useMemo(() => review?.blocks ?? [], [review]);
+  const [role, setRole] = useState("");          // the drama's filter: one role only, or only the lines the next voice cuts off
+  const [cutOffOnly, setCutOffOnly] = useState(false);
+  const roles = useMemo(() => [...new Set((review?.blocks ?? []).map((b) => b.role).filter((r): r is string => !!r))], [review]);
+  const blocks = useMemo(() => (review?.blocks ?? []).filter((b) => (!role || b.role === role) && (!cutOffOnly || b.interrupted)), [review, role, cutOffOnly]);
   const activeUrl = (b: BlockReviewBlock) => b.takes.find((t) => t.active)?.audio_url;
 
   const play = useCallback((i: number) => {
@@ -130,17 +133,17 @@ export function BlockReview({ versionId, kind = "narration" }: { versionId: numb
           </Button>
           {finishable && (review.approved ? (
             <Button size="sm" variant="secondary" disabled={busy !== null} data-testid={`${kind}-reopen`}
-              onClick={() => act("reopen", () => (kind === "opening" ? api.reopenOpeningReview(versionId) : kind === "host" ? api.reopenHostReview(versionId) : api.reopenClipsReview(versionId)), () => (kind === "opening" ? "Reopened: the opening is in review again." : kind === "host" ? "Reopened: the host voice is in review again." : "Reopened: the clips are in review again."))}>
+              onClick={() => act("reopen", () => (kind === "opening" ? api.reopenOpeningReview(versionId) : kind === "host" ? api.reopenHostReview(versionId) : kind === "drama" ? api.reopenDramaReview(versionId) : api.reopenClipsReview(versionId)), () => (kind === "opening" ? "Reopened: the opening is in review again." : kind === "host" ? "Reopened: the host voice is in review again." : kind === "drama" ? "Reopened: the drama voices are in review again." : "Reopened: the clips are in review again."))}>
               {busy === "reopen" ? "Reopening…" : "Reopen the review"}
             </Button>
           ) : (
             <Button size="sm" disabled={busy !== null || review.to_send > 0} data-testid={`${kind}-finish`}
               title={review.to_send > 0 ? "Send the corrected blocks to ElevenLabs first" : undefined}
               onClick={() => {
-                if (!window.confirm(kind === "opening" ? "Do you approve the opening? Its voice and words are final from now on. Changing anything later reopens the review." : kind === "host" ? "Do you approve the host voice? Its words and voice are final from now on and the host videos are made from them. Changing anything later reopens the review." : "Are you finished with the clips? Their voices and words are final from now on, so the next steps may go on. Changing anything later reopens the review.")) return;
-                void act("finish", () => (kind === "opening" ? api.finishOpeningReview(versionId) : kind === "host" ? api.finishHostReview(versionId) : api.finishClipsReview(versionId)), () => (kind === "opening" ? "Approved. The opening's voice and words are final." : kind === "host" ? "Approved. The host voice and words are final." : "Finished. The clips' voices are final; the next steps may go on."));
+                if (!window.confirm(kind === "drama" ? "Do you approve the drama voices? The takes you ticked are final and the drama may be mixed from them. Changing anything later reopens the review." : kind === "opening" ? "Do you approve the opening? Its voice and words are final from now on. Changing anything later reopens the review." : kind === "host" ? "Do you approve the host voice? Its words and voice are final from now on and the host videos are made from them. Changing anything later reopens the review." : "Are you finished with the clips? Their voices and words are final from now on, so the next steps may go on. Changing anything later reopens the review.")) return;
+                void act("finish", () => (kind === "opening" ? api.finishOpeningReview(versionId) : kind === "host" ? api.finishHostReview(versionId) : kind === "drama" ? api.finishDramaReview(versionId) : api.finishClipsReview(versionId)), () => (kind === "opening" ? "Approved. The opening's voice and words are final." : kind === "host" ? "Approved. The host voice and words are final." : kind === "drama" ? "Approved. The drama voices are final; the drama may be mixed." : "Finished. The clips' voices are final; the next steps may go on."));
               }}>
-              {busy === "finish" ? "Saving…" : kind === "opening" ? "Approve the opening" : kind === "host" ? "Approve the host voice" : "I'm finished - continue"}
+              {busy === "finish" ? "Saving…" : kind === "opening" ? "Approve the opening" : kind === "host" ? "Approve the host voice" : kind === "drama" ? "Approve the drama voices" : "I'm finished - continue"}
             </Button>
           ))}
           {!host && (
@@ -170,9 +173,21 @@ export function BlockReview({ versionId, kind = "narration" }: { versionId: numb
         {note && <p role="status" className="text-sm text-emerald-700">{note}</p>}
         {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
         <p className="text-xs text-muted-foreground">
-          {kind === "clips" ? "A take you tick is that part's voice at once and its words are the clip's words. When you have listened to every clip, press \"I'm finished - continue\": the voices are then final. Approving the film's voice is done in Voice review only." : kind === "opening" ? "A take you tick is the opening's voice at once and the opening's audio is made again from it. When you have listened to both parts, press \"Approve the opening\". Approving the film's voice is done in Voice review only." : host ? "A take you tick is the host's voice at once and the avatar is made again from it. Approving the film's voice is done in Voice review only." : "No film is rendered before you approve the narration."}
+          {kind === "drama" ? "Every line of the drama is one block, in script order, with its own take: correct the words of a line and send only that line to ElevenLabs, or voice it again. A line marked \"cut off\" ends where the next voice comes in. The pauses between lines and scenes and the overlaps of the interruptions are added only when the drama is mixed. Approve the drama voices when you have listened to every line: the mix runs only on the takes you ticked." : kind === "clips" ? "A take you tick is that part's voice at once and its words are the clip's words. When you have listened to every clip, press \"I'm finished - continue\": the voices are then final. Approving the film's voice is done in Voice review only." : kind === "opening" ? "A take you tick is the opening's voice at once and the opening's audio is made again from it. When you have listened to both parts, press \"Approve the opening\". Approving the film's voice is done in Voice review only." : host ? "A take you tick is the host's voice at once and the avatar is made again from it. Approving the film's voice is done in Voice review only." : "No film is rendered before you approve the narration."}
         </p>
       </div>
+      {kind === "drama" && (
+        <div className="flex flex-wrap items-center gap-3 text-sm" data-testid="drama-filter">
+          <label className="flex items-center gap-2">Role
+            <select className="h-8 rounded-md border bg-background px-2" value={role} onChange={(e) => { setRole(e.target.value); setIndex(null); }} aria-label="Filter by role">
+              <option value="">all roles</option>
+              {roles.map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={cutOffOnly} onChange={(e) => { setCutOffOnly(e.target.checked); setIndex(null); }} /> only cut-off lines</label>
+          <span className="text-xs text-muted-foreground">{blocks.length} of {review.blocks.length} lines shown</span>
+        </div>
+      )}
       <ReplaceInBlocks versionId={versionId} kind={kind} language={review.language} onApplied={(r) => setReview(r)} />
       <audio ref={audio} preload="none" onEnded={onEnded} onPause={() => setPaused(true)} onPlay={() => setPaused(false)} aria-label="Block player" className="hidden" />
       <ol className="space-y-2" aria-label="Blocks in story order">

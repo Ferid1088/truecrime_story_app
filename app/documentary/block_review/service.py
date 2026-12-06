@@ -221,6 +221,10 @@ def adapter_of(kind: str):
         from app.documentary.block_review import clip_review
 
         return clip_review
+    if kind == "drama":
+        from app.documentary.block_review import drama_review
+
+        return drama_review
     return None
 
 
@@ -243,6 +247,8 @@ async def send_block(db: Session, review: VoiceReview, block_id: str, provider=N
     text = block.draft_text if block.draft_text is not None else block.voice_text
     rules = alias_rules(db, block, text)
     adapter = adapter_of(review.kind)
+    if review.kind == "drama":
+        return await adapter.send(db, review, block, takes, text, rules)
     host = adapter is not None
     renderer = VoiceRenderer(provider=provider or default_provider(), db=db, budget_case_id=review.case_id, budget_stage=f"tts:{review.kind + ':' if host else ''}{review.language}",
                              use_asr=False)

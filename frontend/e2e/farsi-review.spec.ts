@@ -138,3 +138,39 @@ test("the finish button is not offered for the host or the opening reviews", asy
   await expect(page.getByTestId("block-review")).toBeVisible();
   await expect(page.getByTestId("clips-finish")).toHaveCount(0);
 });
+
+test("the audio drama voices sit under Farsi review: lines with role, tone and cut-off mark, a role filter, and an approve button that is the gate of the mix", async ({ page }) => {
+  let approved = false;
+  const take = (id: string) => ({ voice: { speed: 1, stability: 0.45, post_speed: 1 }, take_no: 1, source: "original", active: true, duration_s: 2, cost_eur: 0, text: "", aliases: [], created_at: "2026-12-06T10:00:00Z",
+                                  audio_url: `/api/documentary/versions/9/drama-voice-review/blocks/${id}/takes/1/audio` });
+  const line = (id: string, position: number, role: string, tone: string, text: string, interrupted = false, narrator = false) => ({
+    block_id: id, position, role, tone, voice: narrator ? "Bill" : "George", narrator, interrupted, canonical_text: text, voice_text: text, draft_text: null, text, edited: false, needs_sending: false,
+    words: words(text), takes: [take(id)] });
+  const lines = [line("L001", 0, "راوی", "آرام", "این نمایش، اقتباسی از یک پروندهٔ واقعی است.", false, true), line("L002", 1, "مأمور", "تند", "همین‌جا بمون، دست نزن—", true), line("L003", 2, "اپراتور", "کوتاه", "آروم باش.")];
+  const state = () => ({ exists: true, kind: "drama", version_id: 9, language: "fa", status: approved ? "approved" : "open", assembled_current: false, assembled_at: null, approved,
+                         corrected_blocks: 0, to_send: 0, assembled_audio_url: null, blocks: lines });
+  await mockFarsiTab(page);
+  await page.route("**/api/cases/1/audio-drama*", (r: Route) => r.fulfill(ok({ version_id: 9, language: "fa", review_status: "open" })));
+  const base = "**/api/documentary/versions/9/drama-voice-review";
+  await page.route(base, (r: Route) => r.fulfill(ok(state())));
+  await page.route(`${base}/finish`, (r: Route) => { approved = true; return r.fulfill(ok(state())); });
+  await page.goto("/documentary/1?tab=Farsi%20review");
+  await page.getByRole("button", { name: "Audio drama voices", exact: true }).click();
+  await expect(page.getByTestId("block-review")).toContainText("3 blocks");
+  await expect(page.getByTestId("role-L002")).toContainText("مأمور");
+  await expect(page.getByTestId("cutoff-L002")).toHaveText("cut off");
+  await expect(page.getByTestId("cutoff-L001")).toHaveCount(0);
+  await page.getByLabel("Filter by role").selectOption("اپراتور");
+  await expect(page.getByTestId("drama-filter")).toContainText("1 of 3 lines shown");
+  await expect(page.getByTestId("block-L003")).toBeVisible();
+  await expect(page.getByTestId("block-L002")).toHaveCount(0);
+  await page.getByLabel("Filter by role").selectOption("");
+  await page.getByLabel("only cut-off lines").check().catch(async () => page.getByText("only cut-off lines").click());
+  await expect(page.getByTestId("drama-filter")).toContainText("1 of 3 lines shown");
+  const finish = page.getByTestId("drama-finish");
+  await expect(finish).toHaveText("Approve the drama voices");
+  page.once("dialog", (dialog) => dialog.accept());
+  await finish.click();
+  await expect(page.getByTestId("review-state")).toHaveText("approved");
+  await expect(page.getByTestId("drama-reopen")).toBeVisible();
+});

@@ -16,8 +16,8 @@ from app.db.models import StoryVersion, VoiceBlock, VoiceBlockTake, VoiceReview
 from app.documentary import voice_review as VRV
 from app.documentary.block_review import edits as E
 from app.documentary.block_review import service as S
-from app.documentary.words import tokenize
 from app.documentary.voice_render import VoiceRenderer
+from app.documentary.words import tokenize
 
 router = APIRouter()
 
@@ -81,11 +81,11 @@ def take_voice(version: StoryVersion, take: VoiceBlockTake, post_speed: float | 
             "post_speed": post_speed if post_speed is not None else ai_config.voice.post_speed.get(version.language or "fa", 1.0)}
 
 
-def block_view(db: Session, version: StoryVersion, block: VoiceBlock, route: str = "block-review", post_speed: float | None = None) -> dict:
+def block_view(db: Session, version: StoryVersion, block: VoiceBlock, route: str = "block-review", post_speed: float | None = None, extra: dict | None = None) -> dict:
     text = block.draft_text if block.draft_text is not None else block.voice_text
     marked = S.words_of(db, block)
     takes = S.takes_of(db, block)
-    return {"block_id": block.block_id, "position": block.position, "canonical_text": block.canonical_text, "voice_text": block.voice_text,
+    return {**(extra or {}), "block_id": block.block_id, "position": block.position, "canonical_text": block.canonical_text, "voice_text": block.voice_text,
             "draft_text": block.draft_text, "text": text, "edited": block.edited, "needs_sending": S.needs_sending(db, block),
             "words": [{"n": w.n, "surface": w.surface, "corrected": w.n in marked, "was": marked[w.n].was if w.n in marked else "",
                        "finglish": marked[w.n].finglish if w.n in marked else "", "pending": marked[w.n].pending if w.n in marked else False}

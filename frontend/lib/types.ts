@@ -3701,6 +3701,12 @@ export interface BlockReviewBlock {
   needs_sending: boolean;
   words: BlockReviewWord[];
   takes: BlockReviewTake[];
+  /** An audio drama's line: who speaks, in which tone, with which voice, and whether the next voice cuts it off. */
+  role?: string;
+  tone?: string;
+  voice?: string;
+  narrator?: boolean;
+  interrupted?: boolean;
 }
 
 export interface BlockReviewMissing {
@@ -3711,7 +3717,7 @@ export interface BlockReviewMissing {
 
 export interface BlockReviewOverview {
   exists: true;
-  kind?: "host";
+  kind?: "host" | "drama";
   version_id: number;
   language: string;
   status: "open" | "assembled" | "approved";
