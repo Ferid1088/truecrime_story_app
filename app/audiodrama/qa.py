@@ -10,6 +10,7 @@ import numpy as np
 from app.audiodrama.balance import narrator_problems
 from app.audiodrama.mixer import Mixer, MixReport
 from app.audiodrama.models import DramaPlan, Finding, Script, Take
+from app.audiodrama.performance_qa import performance_findings
 from app.audiodrama.settings import AudioDramaConfig
 from app.audiodrama.timeline import Timeline
 from app.audiodrama.vocab import InteractionType
@@ -32,6 +33,7 @@ class QualityChecker:
         found += self._loudness(timeline)
         found += [Finding("narrator_formal", None, m, "none") for m in narrator_problems(script.lines(), script, self.cfg)]
         found += self._clipping(report)
+        found += performance_findings(script, self.cfg)
         return found
 
     # -- the voices ----------------------------------------------------------------------------

@@ -73,7 +73,7 @@ def test_with_the_approval_the_mix_uses_exactly_the_reviewed_takes_and_makes_an_
     result = asyncio.run(p.render(script(), tmp_path / "out.mp3", tmp_path / "out.review", approved=True, plan_file=tmp_path / "out.plan.json"))
     assert len(voices.requests) == requests and p._voices.paid_characters == paid          # nothing was voiced again
     assert (tmp_path / "out.mp3").stat().st_size > 5000 and len(media.decode(tmp_path / "out.mp3", 44100)) / 44100 == pytest.approx(result.seconds, abs=0.6)
-    assert {s[0] for s in sounds.prompts} == {"a sparse slow piano, cold", "soft wind over grass"}
+    assert {s[0] for s in sounds.prompts} == {"a sparse slow piano, cold", "soft wind over grass", ai_config.audiodrama_settings().space.spaces["small_room"].bed_prompt}          # the plan's sounds and the room tone of the default space
     report = json.loads((tmp_path / "out.json").read_text())
     assert any(p_["type"] == "hard_interruption" for p_ in report["placements"]) and (tmp_path / "out.plan.json").exists()
 
@@ -109,5 +109,5 @@ def test_a_script_naming_only_the_voice_is_read_and_the_director_adds_the_cues_i
     p = production(tmp_path, voices=FakeVoices(), sounds=sounds, gen=FakeGen(plan=plan))
     asyncio.run(p.prepare(parsed, tmp_path / "r.review"))
     result = asyncio.run(p.render(parsed, tmp_path / "r.mp3", tmp_path / "r.review", approved=True, plan_file=tmp_path / "r.plan.json"))
-    assert [c.kind for c in parsed.cues()] == ["music", "silence"] and sounds.prompts == [("a quiet piano", 8.0, True)]
-    assert result.timeline.silences and result.timeline.beds[0].end == pytest.approx(result.timeline.total)
+    assert [c.kind for c in parsed.cues()] == ["music", "silence"] and ("a quiet piano", 8.0, True) in sounds.prompts
+    assert result.timeline.silences and [b for b in result.timeline.beds if b.kind != "room"][0].end == pytest.approx(result.timeline.total)

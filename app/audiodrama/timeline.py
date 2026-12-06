@@ -107,6 +107,7 @@ class TimelineBuilder:
         cue_time: dict[str, float] = {}
         open_beds: list[tuple[Cue, float, str]] = []              # cue, start, scene id
         scene_end: dict[str, float] = {}
+        scene_start: dict[str, float] = {}
 
         for scene_index, scene in enumerate(script.scenes):
             if scene_index and prev is not None:
@@ -115,6 +116,7 @@ class TimelineBuilder:
                 tl.scene_gaps[scene.id] = gap
                 cursor += gap
                 cue_since_line = True                 # a new scene never cuts in on the last line of the one before
+            scene_start[scene.id] = cursor
             for item in scene.items:
                 if isinstance(item, Cue):
                     cue_time[item.id] = cursor
@@ -181,6 +183,12 @@ class TimelineBuilder:
                 cue_since_line = False
             scene_end[scene.id] = cursor
         tl.total = max([cursor] + [c.end for c in tl.clips]) + mix.bed_fade_s
+        for scene in script.scenes:
+            space = scene.space or self.cfg.space.default_space
+            room = sounds.get(f"room:{space}")
+            if room is not None:
+                tl.beds.append(Bed(cue_id=f"room:{scene.id}", path=room.path, start=scene_start[scene.id], end=max(scene_end[scene.id], scene_start[scene.id] + 1.0),
+                                   gain_db=self.cfg.space.spaces[space].bed_gain_db, duck_db=self.cfg.space.bed_duck_db, kind="room"))
         for cue, start, scene_id in open_beds:
             spec = plan.sounds[cue.id]
             end = {"scene_end": scene_end[scene_id], "script_end": tl.total}.get(spec.until)

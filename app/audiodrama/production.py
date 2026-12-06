@@ -15,7 +15,7 @@ from pathlib import Path
 
 from app.audiodrama.agents import InteractionDirector
 from app.audiodrama.mixer import Mixer, MixReport
-from app.audiodrama.models import DramaPlan, Finding, Interaction, Script, Take
+from app.audiodrama.models import DramaPlan, Finding, Interaction, Script, SoundSpec, Take
 from app.audiodrama.planner import InteractionPlanner, PlanError
 from app.audiodrama.qa import QualityChecker
 from app.audiodrama.store import load_plan, plan_to_dict, save_plan
@@ -112,10 +112,18 @@ class DramaProduction:
                                        for line in lines])
         return {line.id: take for line, take in zip(lines, takes, strict=True)}
 
-    async def sound_all(self, plan: DramaPlan, mixer: Mixer) -> dict[str, SoundFile]:
+    def room_tones(self, script: Script) -> dict[str, SoundSpec]:
+        """The room tone of every space the drama's scenes are in (one bed per space, looped under its scenes): `room:<space>` -> what the sound model makes."""
+        spaces = {scene.space or self.cfg.space.default_space for scene in script.scenes}
+        return {f"room:{name}": SoundSpec(cue_id=f"room:{name}", prompt=self.cfg.space.spaces[name].bed_prompt, seconds=20.0, role="bed", gain_db=self.cfg.space.spaces[name].bed_gain_db,
+                                          duck_db=self.cfg.space.bed_duck_db)
+                for name in sorted(spaces) if self.cfg.space.spaces[name].bed_prompt}
+
+    async def sound_all(self, plan: DramaPlan, mixer: Mixer, script: Script | None = None) -> dict[str, SoundFile]:
         studio = self._sounds or SoundStudio(self.work)
-        paths = await asyncio.gather(*[studio.sound(spec) for spec in plan.sounds.values()])
-        return {cue_id: SoundFile(str(path), mixer.duration(str(path))) for cue_id, path in zip(plan.sounds, paths, strict=True)}
+        specs = {**plan.sounds, **(self.room_tones(script) if script is not None else {})}
+        paths = await asyncio.gather(*[studio.sound(spec) for spec in specs.values()])
+        return {cue_id: SoundFile(str(path), mixer.duration(str(path))) for cue_id, path in zip(specs, paths, strict=True)}
 
     # -- step 1: the dry takes for the owner's review ----------------------------------------------
     async def prepare(self, script: Script, review_dir: Path) -> DryTakes:
@@ -173,7 +181,7 @@ class DramaProduction:
         changed = [lid for lid, take in takes.items() if self._fingerprint(take) != reviewed["takes"].get(lid)]
         if changed:
             raise ApprovalRequired(f"the takes of {changed} are not the ones the owner reviewed (the text or the voice changed): review them again")
-        sounds = await self.sound_all(plan, mixer)
+        sounds = await self.sound_all(plan, mixer, script)
         builder, checker = TimelineBuilder(self.cfg), QualityChecker(mixer, self.cfg)
         fixed: list[Finding] = []
         for round_ in range(self.cfg.checks.max_fix_rounds + 1):

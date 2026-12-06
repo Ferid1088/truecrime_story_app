@@ -81,7 +81,7 @@ def with_new_cast(opening: str, new_text: str) -> tuple[str, str]:
     return "\n".join(head[:cut] + added + head[cut:]), "\n".join(lines[first:])
 
 
-class _Staged:
+class Staged:
     def __init__(self, db: Session | None = None, case_id: int | None = None, gen=None):
         self.db, self.case_id = db, case_id
         self.gen = gen or get_generation_provider()
@@ -97,7 +97,7 @@ class _Staged:
         return out
 
 
-class DramaWriter(_Staged):
+class DramaWriter(Staged):
     async def _json(self, db, case_id, label: str, role: str, system: str, payload: dict, prefix: str | None = None, cache_key: str | None = None):
         """One JSON agent for the reviewer (its way of calling a model, booked like the writer's own calls)."""
         user = json.dumps(payload, ensure_ascii=False)
@@ -272,7 +272,7 @@ class DramaWriter(_Staged):
         return "\n".join(lines[:first] + block + lines[first:])
 
 
-class InteractionDirector(_Staged):
+class InteractionDirector(Staged):
     @staticmethod
     def view(script: Script) -> dict:
         items = []

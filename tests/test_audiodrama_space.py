@@ -105,3 +105,25 @@ def test_the_same_scene_and_seed_always_sound_the_same():
     a = RoomSimulator(SPACE, RATE, seed=1).process(x, "door", "corridor", 0.2)
     b = RoomSimulator(SPACE, RATE, seed=1).process(x, "door", "corridor", 0.2)
     assert np.array_equal(a, b)
+
+
+def test_every_scene_gets_the_room_tone_of_its_own_space_under_it_turned_down_under_speech(tmp_path):
+    import asyncio
+
+    from audiodrama_support import FakeGen, FakeSounds, FakeVoices
+
+    from app.audiodrama.agents import InteractionDirector
+    from app.audiodrama.parser import ScriptParser
+    from app.audiodrama.production import DramaProduction
+    from app.audiodrama.studio import SoundStudio, TakeStudio
+
+    bill = ai_config.audiodrama_settings().narrator_voice_id
+    text = (f"x\nCast\nراوی  Bill {bill} narrator\n=====\nScene 1 — a\n=====\n(space: kitchen)\nراوی\n  یک دو.\n"
+            "=====\nScene 2 — b\n=====\nراوی\n  سه چهار.\n")
+    script, sounds = ScriptParser().parse(text, "fa"), FakeSounds()
+    p = DramaProduction(tmp_path, TakeStudio(tmp_path, FakeVoices()), SoundStudio(tmp_path, sounds), InteractionDirector(gen=FakeGen(plan={})))
+    asyncio.run(p.prepare(script, tmp_path / "r.review"))
+    result = asyncio.run(p.render(script, tmp_path / "r.mp3", tmp_path / "r.review", approved=True))
+    rooms = [b for b in result.timeline.beds if b.kind == "room"]
+    assert [b.cue_id for b in rooms] == ["room:S1", "room:S2"] and rooms[0].start < rooms[1].start and all(b.duck_db == SPACE.bed_duck_db for b in rooms)
+    assert {s[0] for s in sounds.prompts} == {SPACE.spaces["kitchen"].bed_prompt, SPACE.spaces["small_room"].bed_prompt}

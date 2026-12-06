@@ -127,3 +127,26 @@ def config_fingerprint(cfg: AudioDramaConfig) -> str:
     data = {"d": {k: v.model_dump() for k, v in perf.deliveries.items()}, "g": [perf.segment_gap_default_s, perf.segment_crossfade_s, perf.segment_lead_pad_s, perf.segment_tail_pad_s],
             "n": {k: v.model_dump() for k, v in perf.nonverbal.items()}, "t": cfg.audio_tags.tags}
     return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:10]
+
+
+_ELLIPSIS = re.compile(r"…")
+
+
+def filler_pattern(cfg: AudioDramaConfig, language: str) -> re.Pattern | None:
+    """The regular expression of a language's fillers (config performance.fillers), or None when the language has none yet."""
+    fillers = cfg.performance.fillers.get(language, [])
+    if not fillers:
+        return None
+    return re.compile("(?<![\\w\u200c])(?:" + "|".join(re.escape(_ELLIPSIS.sub("...", f.text)) for f in fillers) + ")")
+
+
+def count_fillers(text: str, cfg: AudioDramaConfig, language: str) -> int:
+    """How many fillers of the language's table stand in the words (the table's spelling, the ellipsis as «...» or «…»)."""
+    pattern = filler_pattern(cfg, language)
+    return len(pattern.findall(_ELLIPSIS.sub("...", text))) if pattern else 0
+
+
+def filler_target(profile: dict[str, float], cfg: AudioDramaConfig) -> float:
+    """The fillers per 100 words a character with this profile is expected to use over the whole piece."""
+    rate = cfg.performance.filler_rate
+    return rate.base_per_100_words + rate.per_hesitation * profile.get("hesitation_behavior", 0.5)
