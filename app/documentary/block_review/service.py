@@ -201,6 +201,10 @@ def remove_block(db: Session, review: VoiceReview, block_id: str) -> None:
 
 
 def needs_sending(db: Session, block: VoiceBlock) -> bool:
+    review = db.get(VoiceReview, block.review_id)
+    adapter = adapter_of(review.kind) if review is not None else None
+    if adapter is not None and hasattr(adapter, "line_needs_sending"):
+        return adapter.line_needs_sending(db, block)          # a drama line: what the voice would be sent against what the ticked take was made from
     return block.draft_text is not None and (block.draft_text != block.voice_text or any(w.pending and w.finglish for w in words_of(db, block).values()))
 
 
@@ -243,12 +247,12 @@ async def send_block(db: Session, review: VoiceReview, block_id: str, provider=N
     if not again and not needs_sending(db, block):
         raise ReviewError(f"block {block_id} has no correction to send")
     takes = takes_of(db, block)
+    adapter = adapter_of(review.kind)
+    if review.kind == "drama":
+        return await adapter.send(db, review, block, takes)
     base = json.loads(takes[0].request_json)
     text = block.draft_text if block.draft_text is not None else block.voice_text
     rules = alias_rules(db, block, text)
-    adapter = adapter_of(review.kind)
-    if review.kind == "drama":
-        return await adapter.send(db, review, block, takes, text, rules)
     host = adapter is not None
     renderer = VoiceRenderer(provider=provider or default_provider(), db=db, budget_case_id=review.case_id, budget_stage=f"tts:{review.kind + ':' if host else ''}{review.language}",
                              use_asr=False)

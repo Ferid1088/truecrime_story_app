@@ -34,6 +34,12 @@ class Line:
     tag: str = ""
     # The rows (0-based) of the screenplay text that hold the line's words, in order (a speech may be written over several rows); the text of a line is changed through them.
     rows: tuple[int, ...] = ()
+    # Where the line's speech stands in the text: the row of its header («role  «tone» [tag] {voice}») and the last row of the whole speech (its pauses included).
+    header_row: int = -1
+    speech_end: int = -1
+    # A voice written on the line's header ({Name}) instead of its role's voice; and whether the tag was written there ([whispers], or [none] for no tag) or comes from the tone.
+    voice_id: str = ""
+    tag_mode: str = ""          # "" (from the tone) | "set" | "none"
 
 
 @dataclass

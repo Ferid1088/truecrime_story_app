@@ -43,7 +43,8 @@ def build_router(base: str, kind: str, adapter: ModuleType, parts, finishable: b
         finished = finishable and review.status == "approved"
         return {"exists": True, "kind": kind, "version_id": version.id, "language": review.language, "status": review.status if finishable else "open", "assembled_current": False,
                 "assembled_at": None, "approved": finished, "assembled_audio_url": None, "corrected_blocks": sum(1 for b in blocks if b.edited),
-                "to_send": sum(1 for b in blocks if S.needs_sending(db, b)), "blocks": [view(db, version, b) for b in blocks]}
+                "to_send": sum(1 for b in blocks if S.needs_sending(db, b)), "blocks": [view(db, version, b) for b in blocks],
+                **(adapter.overview_extras(db, version, review) if hasattr(adapter, "overview_extras") else {})}
 
     def _reopen(db: Session, review: VoiceReview) -> None:
         """A finished review is open again as soon as anything in it changes."""

@@ -14,7 +14,7 @@ _DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890
 _CAST = re.compile(r"^(?P<role>\S.*?)\s{2,}(?P<voice>[A-Za-z][A-Za-z0-9_.-]*)\s+(?P<id>[A-Za-z0-9]{20})(?:\s+(?P<desc>.*))?$")
 _SCENE = re.compile(r"^(?:صحنه|scene|szene)\s*(?P<num>[\d۰-۹]+)\s*[—:-]?\s*(?P<title>.*)$", re.IGNORECASE)
 _CUE = re.compile(r"^(?P<num>[\d۰-۹]+)\.\s+(?P<body>\S.*)$")
-_SPEAKER = re.compile(r"^(?P<role>[^«:]+?)\s*:?\s*(?:«(?P<tone>[^»]*)»)?\s*$")
+_SPEAKER = re.compile(r"^(?P<role>[^«:\[{]+?)\s*:?\s*(?:«(?P<tone>[^»]*)»)?\s*(?:\[(?P<tag>[a-z ]+)\])?\s*(?:\{(?P<voice>[^}]+)\})?\s*$")
 _ROLE_LIST = re.compile(r"^(?P<role>[^():]+?)\s*\((?P<voice>[A-Za-z]\w*)\)\s*:\s*$")
 _RULE = re.compile(r"^[=\-─]{4,}\s*$")
 _MARK = {"♪": "music", "◈": "sfx", "⏸": "silence"}
@@ -81,13 +81,13 @@ class ScriptParser:
                 speech["rows"].append(row)
                 continue
             if raw.startswith(" ") and last is not None and not (stripped.startswith("(") and stripped.endswith(")")):
-                speech = {"role": last["role"], "tone": last["tone"], "parts": [stripped], "rows": [row]}
+                speech = {**{k: last[k] for k in ("role", "tone", "tag", "tag_mode", "voice_id", "header_row")}, "parts": [stripped], "rows": [row]}
                 continue
             speaker = self._speaker(raw, characters)
             if speaker:
                 close_speech()
                 last = None
-                speech = {"role": speaker[0], "tone": speaker[1], "parts": [], "rows": []}
+                speech = {**speaker, "parts": [], "rows": [], "header_row": row}
                 continue
             if stripped.startswith("(") and stripped.endswith(")"):
                 continue                      # a note to the reader of the script
@@ -152,12 +152,22 @@ class ScriptParser:
                 is_narrator=role.lower() in {n.lower() for n in self.cfg.narrator_names}, profile=traits)
         return characters
 
-    @staticmethod
-    def _speaker(raw: str, characters: dict[str, Character]) -> tuple[str, str] | None:
+    def _speaker(self, raw: str, characters: dict[str, Character]) -> dict | None:
+        """The header of a speech: the role, the tone, a tag written on it ([whispers]; [none] says no tag) and a voice written on it ({Name}: a voice of the ranked pool or the narrator's)."""
         row = _SPEAKER.match(raw.strip())
-        if row and not raw.startswith(" ") and row["role"].strip() in characters:
-            return row["role"].strip(), (row["tone"] or "").strip()
-        return None
+        if not row or raw.startswith(" ") or row["role"].strip() not in characters:
+            return None
+        tag = row["tag"]
+        if tag and tag != "none" and f"[{tag}]" not in self.cfg.audio_tags.tags.values():
+            raise ScriptError(f"the tag [{tag}] is not in the whitelist {sorted(self.cfg.audio_tags.tags.values())}")
+        voice_id = ""
+        if row["voice"]:
+            known = {v.name.lower(): v.id for v in self.cfg.voice_ranking} | {"bill": self.cfg.narrator_voice_id} | {c.voice_name.lower(): c.voice_id for c in characters.values() if c.voice_name}
+            voice_id = known.get(row["voice"].strip().lower(), "")
+            if not voice_id:
+                raise ScriptError(f"the voice {{{row['voice']}}} is not in the ranked pool")
+        return {"role": row["role"].strip(), "tone": (row["tone"] or "").strip(), "tag": "" if tag in (None, "none") else f"[{tag}]", "tag_mode": "" if tag is None else ("none" if tag == "none" else "set"),
+                "voice_id": voice_id}
 
     # -- speeches and cues ------------------------------------------------------
     def _add_speech(self, scene: Scene, speech: dict, counter: dict) -> None:
@@ -175,8 +185,8 @@ class ScriptParser:
                 return
             counter["line"] += 1
             scene.items.append(Line(
-                id=f"L{counter['line']:03d}", speaker=speech["role"], text=words, tone=speech["tone"],
-                unfinished=words.rstrip().endswith(("—", "–")), continues=not first, rows=rows))
+                id=f"L{counter['line']:03d}", speaker=speech["role"], text=words, tone=speech["tone"], tag=speech["tag"], tag_mode=speech["tag_mode"], voice_id=speech["voice_id"],
+                unfinished=words.rstrip().endswith(("—", "–")), continues=not first, rows=rows, header_row=speech["header_row"], speech_end=max(speech["rows"], default=speech["header_row"])))
             first = False
 
         for part, row in zip(speech["parts"], speech["rows"], strict=True):

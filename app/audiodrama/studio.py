@@ -32,7 +32,7 @@ class TakeStudio:
 
     def request(self, character: Character, line: Line, attempt: int, language: str) -> VoiceRequest:
         # The words of the line, with its audio tag in front when its tone is acted (drama only; the documentary's narration stays plain text, owner rule of 2026-12-05).
-        return VoiceRequest(text=spoken_text(line), voice_id=character.voice_id, model_id=self.cfg.model_id, settings=dict(self.cfg.voice_settings),
+        return VoiceRequest(text=spoken_text(line), voice_id=line.voice_id or character.voice_id, model_id=self.cfg.model_id, settings=dict(self.cfg.voice_settings),
                             seed=self.cfg.seed + attempt, language=language, language_code=language)
 
     @staticmethod
@@ -63,7 +63,7 @@ class TakeStudio:
             self.paid_characters += len(request.text)
         data = json.loads(meta.read_text(encoding="utf-8"))
         return Take(line_id=line.id, path=str(audio), words=[WordTime(*w) for w in data["words"]], duration=float(data["duration"]),
-                    voice_id=character.voice_id, attempt=attempt)
+                    voice_id=request.voice_id, attempt=attempt)
 
 
 class SoundStudio:

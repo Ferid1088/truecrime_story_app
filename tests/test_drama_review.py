@@ -52,7 +52,7 @@ def drama(db_session, tmp_path, monkeypatch):
     yield db_session, case, version, voices, paid, tmp_path
     review = S.get_review(db_session, version, DR.DRAMA)
     if review is not None:
-        for block in S.blocks_of(db_session, review):
+        for block in db_session.query(VoiceBlock).filter_by(review_id=review.id).all():          # the deleted lines too
             db_session.query(VoiceBlockTake).filter_by(block_pk=block.id).delete()
             db_session.query(VoiceBlockWord).filter_by(block_pk=block.id).delete()
         db_session.query(VoiceBlock).filter_by(review_id=review.id).delete()
@@ -85,7 +85,7 @@ def test_a_review_is_only_for_a_drama_version_in_a_review_language(drama, monkey
 def test_a_corrected_line_is_voiced_alone_ticked_and_its_words_stand_in_the_screenplay_at_the_right_line(drama):
     db, _, version, voices, paid, _ = drama
     review = DR.open_review(db, version)
-    S.save_edit(db, review, "L005", "تازه‌ترین حرف.", [])
+    DR.edit_fields(db, review, "L005", {"text": "تازه‌ترین حرف."})
     row = asyncio.run(S.send_block(db, review, "L005"))
     block = S.block_of(db, review, "L005")
     assert len(voices.requests) == paid + 1 and row.take_no == 2 and row.active and row.characters == len("تازه‌ترین حرف.") and row.cost_eur > 0
@@ -103,7 +103,7 @@ def test_a_line_whose_words_stand_twice_is_replaced_where_it_is_and_not_at_its_t
     twin = [x for x in DR.lines_of(db, version) if x.text == "فکر کنم مال آ—"]
     assert len(twin) == 2
     review = DR.open_review(db, version)
-    S.save_edit(db, review, twin[1].id, "فکر کنم مال یه—", [])
+    DR.edit_fields(db, review, twin[1].id, {"text": "فکر کنم مال یه—"})
     asyncio.run(S.send_block(db, review, twin[1].id))
     lines = DR.lines_of(db, version)
     assert lines[2].text == "فکر کنم مال آ—" and lines[-1].text == "فکر کنم مال یه—"
@@ -139,8 +139,9 @@ def test_the_routes_open_play_correct_send_tick_finish_and_reopen_and_the_case_f
     opened = client.post(f"{base}/open").json()
     assert opened["kind"] == "drama" and len(opened["blocks"]) == 5 and opened["blocks"][3]["role"] == "اپراتور" and opened["blocks"][2]["interrupted"] is True
     assert client.get(opened["blocks"][0]["takes"][0]["audio_url"]).status_code == 200
-    edited = client.put(f"{base}/blocks/L004", json={"text": "آروم باشید."}).json()
-    assert edited["needs_sending"] and edited["role"] == "اپراتور"
+    assert client.put(f"{base}/blocks/L004/line", json={"text": "آروم باشید."}).json() == {"ok": True}
+    edited = client.get(base).json()["blocks"][3]
+    assert edited["needs_sending"] and edited["role"] == "اپراتور" and edited["sent_text"] == "آروم باشید."
     assert client.post(f"{base}/finish").status_code == 409, "a corrected line that is not voiced stops the finish"
     sent = client.post(f"{base}/blocks/L004/send").json()
     assert [(t["take_no"], t["active"]) for t in sent["takes"]] == [(1, False), (2, True)] and len(voices.requests) == paid + 1
