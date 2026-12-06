@@ -11,7 +11,13 @@ from sqlalchemy.orm import Session
 
 from app.agents.runner import run_agent
 from app.agents.spoken_review import SpokenReviewer
-from app.audiodrama.balance import act_problems, drama_problems
+from app.audiodrama.balance import (
+    act_problems,
+    assign_voices,
+    drama_problems,
+    narrator_style,
+    recast_text,
+)
 from app.audiodrama.edit import replace_line
 from app.audiodrama.models import Cue, DramaPlan, Interaction, Line, Script, SoundSpec
 from app.audiodrama.parser import ScriptError, ScriptParser
@@ -41,10 +47,10 @@ def drama_prefix(language: str) -> str:
     return prompt("audiodrama/drama_writer") + block + punctuation_block() + tones_block() + corrections_block(language)
 
 
-def cast_pool(language: str) -> list[dict]:
-    """The voices a drama in this language may cast (besides the narrator), as the writer sees them."""
-    return [{"name": v.name, "id": v.id, "gender": v.gender, "age": v.age, "character": v.character}
-            for v in ai_config.audiodrama_settings().voices_by_language.get(language, [])]
+def cast_pool(_language: str = "") -> list[dict]:
+    """The ranked voices a drama may cast (besides the narrator), as the writer sees them: the same pool for every language."""
+    return [{"rank": v.rank, "name": v.name, "id": v.id, "gender": v.gender, "age": v.age, "character": v.character}
+            for v in ai_config.audiodrama_settings().voice_ranking]
 
 
 def punctuation_block() -> str:
@@ -175,6 +181,7 @@ class DramaWriter(_Staged):
         text = self.character_forms(script, language, text)
         text, _fixed = self.fix_pronunciation(script, language, text)
         text = self.with_disclaimer(text, script, language)
+        text = recast_text(text, script, assign_voices(script, self.cfg), self.cfg)
         return text, parser.parse(text, language)
 
     def fix_pronunciation(self, script: Script, language: str, text: str) -> tuple[str, int]:
@@ -216,6 +223,25 @@ class DramaWriter(_Staged):
             record["changed"].append(row["id"])
         text, review = await self.native_review(script, language, text, narrator_only=True)
         record["review"] = review
+        return text, record
+
+    async def revise(self, text: str, language: str, gender_of: dict[str, str] | None = None) -> tuple[str, dict]:
+        """A written drama brought up to the rules of today without a new draft: the narrator told like a friend (one rewrite pass and one review pass over his lines), the pronunciation rules by code,
+        the characters' spoken forms, and the cast by rank. `gender_of` gives the gender of a voice that is not in the ranking (the old cast). Returns the text and a record with the numbers before and after."""
+        parser = ScriptParser(self.cfg)
+        script = parser.parse(text, language)
+        record: dict[str, Any] = {"narrator_before": narrator_style(script.lines(), script, self.cfg)}
+        text, record["narrator_rewrite"] = await self.rewrite_narrator(script, text, language)
+        script = parser.parse(text, language)
+        text = self.character_forms(script, language, text)
+        script = parser.parse(text, language)
+        text, record["may_lines_changed"] = self.fix_pronunciation(script, language, text)
+        script = parser.parse(text, language)
+        given = assign_voices(script, self.cfg, gender_of)
+        text = recast_text(text, script, given, self.cfg)
+        script = parser.parse(text, language)
+        record["narrator_after"] = narrator_style(script.lines(), script, self.cfg)
+        record["cast"] = {role: next(v.name for v in self.cfg.voice_ranking if v.id == voice_id) for role, voice_id in given.items()}
         return text, record
 
     def character_forms(self, script: Script, language: str, text: str) -> str:

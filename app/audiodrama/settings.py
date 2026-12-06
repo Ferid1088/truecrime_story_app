@@ -102,15 +102,16 @@ class SpokenForm(BaseModel):
     to: str
 
 
-class CastVoice(BaseModel):
-    """A voice of a language's cast pool: its language label is the library's (a Persian drama casts only voices labelled Persian)."""
+class RankedVoice(BaseModel):
+    """A voice of the drama's cast, in the owner's order (config audiodrama.voice_ranking, best first): the same ranked pool serves every language. The most speaking roles get the best-ranked voices."""
 
+    rank: int = Field(ge=1)
     name: str
     id: str = Field(min_length=20, max_length=20)
     gender: str
     age: str
     character: str
-    label_source: str
+    notes: str
 
 
 class ToneTag(BaseModel):
@@ -202,8 +203,8 @@ class AudioDramaConfig(BaseModel):
     act_retries: int = Field(ge=0, le=4)
     # The languages whose drama voices the owner reviews in the app (Farsi review > Audio drama voices).
     review_languages: list[str] = []
-    # The cast pool per language (besides the narrator): only voices labelled for the drama's language; a language without a pool has no drama yet.
-    voices_by_language: dict[str, list[CastVoice]]
+    # The cast pool (besides the narrator): twenty voices in the owner's order, one pool for every language.
+    voice_ranking: list[RankedVoice]
     audio_tags: AudioTags
     loudness: LoudnessSettings
     narrator_style: NarratorStyle
@@ -216,6 +217,13 @@ class AudioDramaConfig(BaseModel):
     disclaimer: dict[str, Disclaimer]
     # Spoken forms the program puts in the lines of the characters (not the narrator's) after the review, per language.
     character_forms: dict[str, list[SpokenForm]] = {}
+
+    @field_validator("voice_ranking")
+    @classmethod
+    def _ranking(cls, value):
+        if len(value) != 20 or len({v.id for v in value}) != 20 or [v.rank for v in value] != list(range(1, 21)):
+            raise ValueError("audiodrama.voice_ranking must hold exactly 20 voices with unique ids, ranked 1 to 20 in order")
+        return value
 
     @field_validator("default_profile")
     @classmethod

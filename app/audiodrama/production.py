@@ -72,7 +72,7 @@ class DramaProduction:
         narrator_voice = self.narrator_voice_id or self.cfg.narrator_voice_id or (app_voice.voice_id if app_voice else None)
         speaking = [c for c in script.characters.values() if not c.is_narrator]
         names = {voice_id: name for name, voice_id in self.cfg.voices.items()}
-        names.update({v.id: v.name for pool in self.cfg.voices_by_language.values() for v in pool})
+        names.update({v.id: v.name for v in self.cfg.voice_ranking})
         for character in script.characters.values():
             if character.is_narrator and narrator_voice:
                 character.voice_id = narrator_voice

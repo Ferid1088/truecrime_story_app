@@ -297,3 +297,18 @@ def test_the_narrators_lines_are_rewritten_in_one_pass_keeping_numbers_and_the_o
     assert [row["id"] for row in sent] == [i.id for i in narrator if i.text != ai_config.audiodrama_settings().disclaimer["fa"].text]
     assert record["changed"] == [narrator[0].id] and "بیرون یه چیزی بود." in new_text and len(record["kept_original"]) == len(narrator) - 1
     assert [i.text for i in ScriptParser().parse(new_text, "fa").lines() if i.speaker not in {n.speaker for n in narrator}] == others
+
+
+def test_a_written_drama_is_revised_without_a_new_draft_narrator_month_spoken_forms_and_cast_by_rank():
+    class ReviseGen(FakeGen):
+        async def generate_structured(self, role, system, user, **extra):
+            if role != "drama_writer":
+                return await super().generate_structured(role, system, user, **extra)
+            rows = json.loads(user)["lines"]
+            data = {"lines": [{"id": r["id"], "text": r["text"].replace("دوم آوریل", "دوم مه") if "آوریل" in r["text"] else r["text"]} for r in rows]}
+            return data, GenerationResult(text=json.dumps(data), model="fake", provider="fake")
+
+    text = FIXTURE.read_text(encoding="utf-8").split("پایانِ بخش اول")[0]
+    out, record = asyncio.run(writer(ReviseGen(screenplay="")).revise(text, "fa", {"rexsZJO2OhnY5Ihuqj89": "male"}))
+    assert record["may_lines_changed"] >= 1 and "دوم مِی" in out and "دوم مه" not in out
+    assert set(record["cast"]) >= {"اپراتور"} and record["narrator_after"]["words"] > 0 and ScriptParser().parse(out, "fa")
