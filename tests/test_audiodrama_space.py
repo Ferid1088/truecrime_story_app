@@ -125,5 +125,5 @@ def test_every_scene_gets_the_room_tone_of_its_own_space_under_it_turned_down_un
     asyncio.run(p.prepare(script, tmp_path / "r.review"))
     result = asyncio.run(p.render(script, tmp_path / "r.mp3", tmp_path / "r.review", approved=True))
     rooms = [b for b in result.timeline.beds if b.kind == "room"]
-    assert [b.cue_id for b in rooms] == ["room:S1", "room:S2"] and rooms[0].start < rooms[1].start and all(b.duck_db == SPACE.bed_duck_db for b in rooms)
+    assert [b.cue_id for b in rooms] == ["room:S1", "room:S2"] and rooms[0].start < rooms[1].start and all(b.duck_db == ai_config.audiodrama_settings().sound.duck.db for b in rooms)
     assert {s[0] for s in sounds.prompts} == {SPACE.spaces["kitchen"].bed_prompt, SPACE.spaces["small_room"].bed_prompt}

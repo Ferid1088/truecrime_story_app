@@ -115,8 +115,8 @@ class DramaProduction:
     def room_tones(self, script: Script) -> dict[str, SoundSpec]:
         """The room tone of every space the drama's scenes are in (one bed per space, looped under its scenes): `room:<space>` -> what the sound model makes."""
         spaces = {scene.space or self.cfg.space.default_space for scene in script.scenes}
-        return {f"room:{name}": SoundSpec(cue_id=f"room:{name}", prompt=self.cfg.space.spaces[name].bed_prompt, seconds=20.0, role="bed", gain_db=self.cfg.space.spaces[name].bed_gain_db,
-                                          duck_db=self.cfg.space.bed_duck_db)
+        return {f"room:{name}": SoundSpec(cue_id=f"room:{name}", prompt=self.cfg.space.spaces[name].bed_prompt, seconds=self.cfg.sound.room_tone_seconds, role="bed",
+                                          duck_db=self.cfg.sound.duck.db)
                 for name in sorted(spaces) if self.cfg.space.spaces[name].bed_prompt}
 
     async def sound_all(self, plan: DramaPlan, mixer: Mixer, script: Script | None = None) -> dict[str, SoundFile]:

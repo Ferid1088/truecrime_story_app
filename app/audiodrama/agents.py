@@ -337,11 +337,13 @@ class InteractionDirector(Staged):
                 plan.interactions[row["line_id"]] = Interaction(
                     line_id=row["line_id"], type=InteractionType(row["type"]), reason=str(row.get("reason") or ""),
                     trigger_word=row.get("trigger_word"), trigger_text=row.get("trigger_text") or None)
+        kinds = {c.id: c.kind for c in script.cues()}
         for row in (data.get("sounds") or []) + [r for r in data.get("cues") or [] if r.get("kind") in ("sfx", "music")]:
             if row.get("cue_id") and row.get("prompt"):
                 plan.sounds[row["cue_id"]] = SoundSpec(
                     cue_id=row["cue_id"], prompt=str(row["prompt"]), seconds=min(22.0, max(0.5, float(row.get("seconds") or 4))),
                     role="bed" if row.get("role") == "bed" else "event", until=str(row.get("until") or "scene_end"),
-                    gain_db=float(row.get("gain_db", -12)), duck_db=float(row.get("duck_db", 0)))
+                    gain_db=float(row.get("gain_db", 0)), duck_db=float(row.get("duck_db", 0)),
+                    kind="music" if (row.get("kind") or kinds.get(row["cue_id"])) == "music" else "sfx")
         plan.profiles = {k: v for k, v in (data.get("profiles") or {}).items() if k in script.characters and isinstance(v, dict)}
         return plan

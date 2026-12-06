@@ -8,6 +8,8 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.audiodrama.vocab import TRAITS, InteractionType
 
+LAYERS = ("bed", "spot", "music")
+
 
 class Timing(BaseModel):
     """When the second voice comes in. `gap`: seconds of silence after the first voice; `overlap`: seconds both voices are heard together.
@@ -58,7 +60,9 @@ class MixSettings(BaseModel):
     event_block_max_s: float = Field(default=2.5, ge=0)
     # Seconds between two lines of the same speaker (a continued speech) when the script gives no pause.
     continue_gap_s: float = Field(default=0.15, ge=0)
-    limiter_ceiling: float = Field(default=0.95, gt=0, le=1)
+    # The master's true-peak ceiling (dBTP, 4x oversampled; the limiter works against it) and the level of the room tone that runs under the whole mix (dBFS RMS), so that a silence is a room and never digital zero.
+    true_peak_db: float = Field(default=-1.5, le=0)
+    noise_floor_db: float = Field(default=-55.0, le=-40)
     export_stems: bool = False
     # Silence between scenes: from `scene_gap_min_s` to `scene_gap_max_s` (the longer, the heavier the last line before it or the nearer a jump in time: a scene that opens with the narrator),
     # and the extra gap after a line of `long_line_words` words or more (a heavy line is held for a beat).
@@ -84,6 +88,8 @@ class Checks(BaseModel):
     max_seconds_per_word: float = Field(default=1.2, gt=0)          # a take slower than this stumbles or drags
     min_word_share: float = Field(default=0.8, gt=0, le=1)          # the share of the line's words the voice's alignment must find
     max_fix_rounds: int = Field(default=2, ge=0, le=5)
+    max_digital_zero_s: float = Field(default=0.2, gt=0)            # a stretch of the master that is digital zero for longer than this sounds like a dropout
+    digital_zero_db: float = Field(default=-90.0, le=-60)           # "digital zero" means below this level (dBFS)
     min_interruptions_per_100_lines: float = Field(default=5, ge=0)   # a drama with fewer planned interruptions per 100 lines is reported
 
 
@@ -249,7 +255,6 @@ class Space(BaseModel):
     damping_hz: float = Field(gt=0)
     reverb_db: float
     bed_prompt: str
-    bed_gain_db: float
 
 
 class Perspective(BaseModel):
@@ -280,8 +285,6 @@ class SpaceSettings(BaseModel):
     narrator_perspective: str
     sample_rate_ir: int = Field(ge=8000)
     ir_seconds_max: float = Field(gt=0)
-    bed_duck_db: float = Field(ge=0)
-    bed_default_gain_db: float
     spaces: dict[str, Space]
     perspectives: dict[str, Perspective]
     speed_of_sound_m_s: float = Field(gt=0)
@@ -294,6 +297,36 @@ class SpaceSettings(BaseModel):
         if self.default_perspective not in self.perspectives or self.narrator_perspective not in self.perspectives:
             raise ValueError("space.default_perspective / narrator_perspective are not perspectives")
         return self
+
+
+class Duck(BaseModel):
+    """A bed turned down by `db` under speech: it starts to fall `attack_s` before the voice and comes back over `release_s` after it."""
+
+    db: float = Field(ge=0)
+    attack_s: float = Field(gt=0)
+    release_s: float = Field(gt=0)
+
+
+class SoundSettings(BaseModel):
+    """The sound the drama's beds, spots and music come from. Every file is brought to the loudness of its layer (`reference_lufs`, measured by EBU R128) before it is staged; the mix then places the layer
+    at `levels_lu` under the voice (LU, relative to the voice's own target loudness), so the level never depends on what the sound model happened to make."""
+
+    model: str
+    room_tone_seconds: float = Field(gt=0, le=22)
+    reference_lufs: dict[str, float]
+    levels_lu: dict[str, float]
+    duck: Duck
+    peak_ceiling_db: float = Field(le=0)         # a normalised file never peaks above this (dBFS)
+
+    @model_validator(mode="after")
+    def _layers(self):
+        if set(self.reference_lufs) != set(LAYERS) or set(self.levels_lu) != set(LAYERS):
+            raise ValueError(f"sound.reference_lufs and sound.levels_lu need exactly the layers {list(LAYERS)}")
+        return self
+
+    def gain_db(self, layer: str, voice_lufs: float) -> float:
+        """The gain that puts a file normalised to its layer's reference at `levels_lu` under a voice of `voice_lufs`."""
+        return voice_lufs + self.levels_lu[layer] - self.reference_lufs[layer]
 
 
 class AudioDramaConfig(BaseModel):
@@ -343,6 +376,7 @@ class AudioDramaConfig(BaseModel):
     audio_tags: AudioTags
     performance: PerformanceSettings
     space: SpaceSettings
+    sound: SoundSettings
     loudness: LoudnessSettings
     narrator_style: NarratorStyle
     punctuation: PunctuationRules

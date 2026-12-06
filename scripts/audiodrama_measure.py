@@ -1,10 +1,12 @@
 """Measurements that stand in for listening (nobody on the machine can hear): of a drama version's dry takes and of how it is placed in space.
-    PYTHONPATH=. .venv/bin/python scripts/audiodrama_measure.py --work data/audiodrama/test1 [--asr] [--listener N] [--mix OUT.mp3]
+    PYTHONPATH=. .venv/bin/python scripts/audiodrama_measure.py --work data/audiodrama/test1 [--asr] [--listener N] [--mix OUT.mp3] [--render OUT.mp3]
 Prints one JSON report (also written to WORK/measure.json):
   speed       words per second per line, per role and per delivery (measured from the voice's own word times and the segment timing, not the plan's numbers)
   pauses      the silences between segments inside a line and between the voices of a scene
   space       per line: spectral centroid, level and the reverb tail after the voice, as mixed from the listening point, against the same take with no space; the spread per scene
   loudness    LUFS of every take, the gain the mix gives it, and the integrated loudness of the mix
+  mix         (--render OUT.mp3) the drama mixed from the cached takes with the current mixer and written to OUT.mp3: master loudness and true peak (of the file and of the float master before the encoder),
+              the digital-zero stretches, and the layers (voices, beds as mixed and with no duck, the beds' distance under the voices in LU)
   asr         (--asr) a speech recognizer's transcript of every take, with and without a generic hesitation prompt: which fillers and words it hears (a recognizer drops fillers: a filler it hears is proof,
               a filler it does not hear is no proof of absence)
   listener    (--listener N, NOT a gate) the app's audio-listening model describes the naturalness of N takes; its cost is reported
@@ -109,6 +111,16 @@ def loudness_report(timeline, mixer, mix_path: str | None) -> dict:
     return out
 
 
+def mix_report(timeline, mixer, out: Path) -> dict:
+    master, report = mixer.render(timeline)
+    mixer.export(master, out)
+    lufs, peak = media.measure_loudness(out)
+    float_lufs, float_peak = media.measure_samples(master, mixer.rate)
+    return {"file": str(out), "seconds": round(len(master) / mixer.rate, 1), "file_lufs": lufs, "file_true_peak_dbtp": peak, "master_lufs": float_lufs, "master_true_peak_dbtp": float_peak,
+            "peak_before_limit": round(report.peak_before_limit, 3), "limited_share": round(report.limited_share, 5), "digital_gaps": report.digital_gaps,
+            "layers": mixer.layer_levels(timeline)}
+
+
 async def asr_report(script, takes, cfg) -> dict:
     from app.documentary.asr import FasterWhisperASR
     from app.documentary.audio import pcm16k_float32
@@ -160,6 +172,8 @@ async def main(args) -> None:
         report["asr"] = await asr_report(script, takes, cfg)
     if args.listener:
         report["listener"] = await listener_report(script, takes, args.listener)
+    if args.render:
+        report["mix"] = mix_report(timeline, mixer, Path(args.render))
     (work / "measure.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({k: v for k, v in report.items() if k not in ("asr", "listener")} | {"speed": {k: v for k, v in report["speed"].items() if k != "per_line"}}, ensure_ascii=False, indent=1))
 
@@ -170,4 +184,5 @@ if __name__ == "__main__":
     parser.add_argument("--asr", action="store_true")
     parser.add_argument("--listener", type=int, default=0)
     parser.add_argument("--mix")
+    parser.add_argument("--render")
     asyncio.run(main(parser.parse_args()))

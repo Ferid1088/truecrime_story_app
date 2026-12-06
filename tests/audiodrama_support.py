@@ -62,7 +62,7 @@ class FakeSounds:
     def __init__(self):
         self.prompts = []
 
-    async def generate(self, prompt, seconds, loop, prompt_influence):
+    async def generate(self, prompt, seconds, loop, prompt_influence, model_id=None):
         self.prompts.append((prompt, seconds, loop))
         return wav_bytes(tone(seconds, 0.05, 90.0)), None
 

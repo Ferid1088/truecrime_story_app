@@ -4,8 +4,8 @@ Return JSON only:
 {
  "profiles": {"<role>": {"<trait>": 0.0-1.0, ...}},
  "interactions": [{"line_id": "L004", "type": "<type>", "reason": "<why: story, emotion or character>", "trigger_text": "<the words of the line before it after which this one comes in>"}],
- "cues": [{"after_line": "L003", "kind": "sfx|music|silence", "cue_id": "D001", "prompt": "<the sound, in English>", "seconds": 4, "role": "event|bed", "until": "scene_end|script_end|<cue id>", "gain_db": -12, "duck_db": 0}],
- "sounds": [{"cue_id": "C002", "prompt": "<what the sound is, in English, concrete>", "seconds": 5, "role": "event|bed", "until": "scene_end|script_end|<cue id>", "gain_db": -12, "duck_db": 0}]
+ "cues": [{"after_line": "L003", "kind": "sfx|music|silence", "cue_id": "D001", "prompt": "<the sound, in English>", "seconds": 4, "role": "event|bed", "until": "scene_end|script_end|<cue id>", "gain_db": 0, "duck_db": 0}],
+ "sounds": [{"cue_id": "C002", "prompt": "<what the sound is, in English, concrete>", "seconds": 5, "role": "event|bed", "until": "scene_end|script_end|<cue id>", "gain_db": 0, "duck_db": 0}]
 }
 
 PROFILES
@@ -21,7 +21,7 @@ An interaction says how a line comes in on the line before it (line_id is the li
 - A line cannot come in on the line before it when a cue stands between them.
 
 SOUNDS
-Give one entry for every ◈ and ♪ cue (not for pauses). prompt: the sound itself, in English, concrete, with no voices in it ("a slow low pulse, dark ambient tension, no melody"). seconds: 1 to 22. role: "event" is heard once where the cue stands; "bed" runs under the story until "until" (a cue that says the sound goes on to the end of the scene, music that runs under a part). Beds are quiet (gain_db about -18 to -12) and music beds duck under speech (duck_db 6 to 10); events sit at gain_db -10 to -6.
+Give one entry for every ◈ and ♪ cue (not for pauses). prompt: the sound itself, in English, concrete, with no voices in it ("a slow low pulse, dark ambient tension, no melody"). seconds: 1 to 22. role: "event" is heard once where the cue stands; "bed" runs under the story until "until" (a cue that says the sound goes on to the end of the scene, music that runs under a part). Every sound file is brought to the standard level of its kind by the program (a bed sits well under the voices, music under it, an event clearly audible): gain_db is only an offset from that standard, 0 unless a sound must be clearly softer or louder (-6 to +3). Music beds duck under speech (duck_db 6 to 10).
 
 CUES FOR A SCRIPT THAT HAS NONE
 When the script contains no cues (a plain list of speeches), add them yourself in "cues": sounds, music and pauses after the lines they belong to (after_line; leave it empty for the very beginning). Give each a cue_id of your own (D001, D002 ...). A sound or music cue carries the same fields as an entry of "sounds" (prompt, seconds, role, until, gain_db, duck_db, here inside the cue); a pause is kind "silence" with "seconds". Keep it sparse and meaningful: a quiet bed under the opening, a sound where the story says one, a pause before the hardest line. A line that comes in on the line before it (an interaction) must follow that line directly, so put no cue between two lines you list in "interactions".

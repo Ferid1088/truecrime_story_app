@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from app.audiodrama.models import Cue, DramaPlan, Interaction, Line, Scene, Script, Take
+from app.audiodrama.models import Cue, DramaPlan, Interaction, Line, Scene, Script, SoundSpec, Take
 from app.audiodrama.performance import level_offset_db
 from app.audiodrama.planner import InteractionPlanner, PlanError
 from app.audiodrama.settings import AudioDramaConfig
@@ -90,6 +90,10 @@ class TimelineBuilder:
         self.cfg = cfg or ai_config.audiodrama_settings()
         self.planner = InteractionPlanner(self.cfg)
 
+    def _sound_gain(self, spec: SoundSpec) -> float:
+        """The gain of a normalised sound: its layer's place under the voice, then the plan's offset."""
+        return self.cfg.sound.gain_db(spec.layer, self.cfg.loudness.target_lufs) + spec.gain_db
+
     def _scene_gap(self, last: Line, scene: Scene, script: Script) -> float:
         """The silence before a scene: the longer, the heavier the last line before it, and longest before a jump in time (a scene that opens with the narrator)."""
         mix = self.cfg.mix
@@ -135,7 +139,7 @@ class TimelineBuilder:
                         continue
                     length = min(file.duration, spec.seconds)
                     tl.clips.append(Clip(track=item.kind, kind=item.kind, ref=item.id, path=file.path, at=cursor, offset=0.0, length=length,
-                                         gain_db=spec.gain_db))
+                                         gain_db=self._sound_gain(spec)))
                     hold = min(length, mix.event_block_max_s)
                     tl.events.append((cursor, cursor + hold))
                     cursor += hold
@@ -189,7 +193,7 @@ class TimelineBuilder:
             room = sounds.get(f"room:{space}")
             if room is not None:
                 tl.beds.append(Bed(cue_id=f"room:{scene.id}", path=room.path, start=scene_start[scene.id], end=max(scene_end[scene.id], scene_start[scene.id] + 1.0),
-                                   gain_db=self.cfg.space.spaces[space].bed_gain_db, duck_db=self.cfg.space.bed_duck_db, kind="room"))
+                                   gain_db=self.cfg.sound.gain_db("bed", self.cfg.loudness.target_lufs), duck_db=self.cfg.sound.duck.db, kind="room"))
         for cue, start, scene_id in open_beds:
             spec = plan.sounds[cue.id]
             end = {"scene_end": scene_end[scene_id], "script_end": tl.total}.get(spec.until)
@@ -197,6 +201,6 @@ class TimelineBuilder:
                 if spec.until not in cue_time:
                     raise PlanError(f"{cue.id}: the bed ends at {spec.until!r}, which is no cue")
                 end = cue_time[spec.until]
-            tl.beds.append(Bed(cue_id=cue.id, path=sounds[cue.id].path, start=start, end=max(end, start + 1.0), gain_db=spec.gain_db,
+            tl.beds.append(Bed(cue_id=cue.id, path=sounds[cue.id].path, start=start, end=max(end, start + 1.0), gain_db=self._sound_gain(spec),
                                duck_db=spec.duck_db, kind=cue.kind))
         return tl

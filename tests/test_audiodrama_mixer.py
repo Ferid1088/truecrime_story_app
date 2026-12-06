@@ -70,7 +70,7 @@ def test_the_limiter_keeps_the_master_under_the_ceiling_and_leaves_quiet_mixes_a
     mixer = Mixer(MIX)
     loud = wav(tmp_path, "l.wav", tone(1.0, 0.9))
     master, report = mixer.render(Timeline(clips=[clip(loud, ref="a"), clip(loud, ref="b"), clip(loud, ref="c")], total=1.0))
-    assert np.abs(master).max() <= MIX.limiter_ceiling + 1e-3 and report.peak_before_limit > 1.0 and report.limited_share > 0.5
+    assert np.abs(master).max() <= 10 ** (MIX.true_peak_db / 20) + 1e-3 and report.peak_before_limit > 1.0 and report.limited_share > 0.5
     quiet, calm = mixer.render(Timeline(clips=[clip(wav(tmp_path, "q.wav", tone(1.0, 0.1)))], total=1.0))
     assert calm.limited_share == 0.0
 

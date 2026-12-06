@@ -1616,6 +1616,8 @@ class ElevenLabsConfig(BaseModel):
     output_format: str = "mp3_44100_128"
     request_timeout_s: float = Field(default=120.0, gt=0)
     max_retries: int = Field(default=2, ge=0, le=5)
+    # The sound model of a looping cue that names none (the documentary's music beds). The audio drama names its own (audiodrama.sound.model).
+    sound_loop_model: str = "eleven_text_to_sound_v2"
     # Models that reject previous_text / next_text (request stitching).
     no_context_models: list[str] = ["eleven_v4"]
     # Languages whose requests carry previous_text / next_text even for a model in no_context_models (the continuity of the intonation

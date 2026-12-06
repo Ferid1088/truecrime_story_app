@@ -188,15 +188,18 @@ class NonverbalLibrary:
     async def sound(self, name: str, gender: str) -> np.ndarray:
         spec = self.cfg.performance.nonverbal[name]
         prompt = spec.prompt[gender]
-        path = self.dir / f"{name}_{gender}_{_digest(prompt, spec.seconds, self.cfg.prompt_influence)[:10]}.mp3"
+        path = self.dir / f"{name}_{gender}_{_digest(prompt, spec.seconds, self.cfg.prompt_influence, self.cfg.sound.model)[:10]}.mp3"
         if not path.exists():
-            audio, _cost = await self.provider.generate(prompt, spec.seconds, False, self.cfg.prompt_influence)
+            audio, _cost = await self.provider.generate(prompt, spec.seconds, False, self.cfg.prompt_influence, self.cfg.sound.model)
             path.write_bytes(audio)
             self.paid_sounds += 1
         return media.decode(path, self.cfg.mix.sample_rate)
 
 
 class SoundStudio:
+    """Beds, spots and music of the drama. The sound model's file is kept as it came (`<hash>.mp3`, the hash of the prompt, length, loop, influence and model) and, beside it, the file brought to the
+    reference loudness of its layer (`<hash>_<layer>_<reference>.wav`); only that one is staged."""
+
     def __init__(self, work: Path, provider=None, cfg: AudioDramaConfig | None = None):
         self.cfg = cfg or ai_config.audiodrama_settings()
         self.dir = work / "sounds"
@@ -206,10 +209,18 @@ class SoundStudio:
             provider = ElevenLabsSoundProvider()
         self.provider = provider
 
+    def files_of(self, spec: SoundSpec) -> tuple[Path, Path]:
+        """(the model's own file, the normalised file) of a sound."""
+        sound = self.cfg.sound
+        key = _digest(spec.prompt, round(spec.seconds, 2), spec.role == "bed", self.cfg.prompt_influence, sound.model)
+        return self.dir / f"{key}.mp3", self.dir / f"{key}_{spec.layer}_{sound.reference_lufs[spec.layer]:g}.wav"
+
     async def sound(self, spec: SoundSpec) -> Path:
-        loop = spec.role == "bed"
-        path = self.dir / f"{_digest(spec.prompt, round(spec.seconds, 2), loop, self.cfg.prompt_influence)}.mp3"
-        if not path.exists():
-            audio, _cost = await self.provider.generate(spec.prompt, spec.seconds, loop, self.cfg.prompt_influence)
-            path.write_bytes(audio)
-        return path
+        raw, normalised = self.files_of(spec)
+        if not raw.exists():
+            audio, _cost = await self.provider.generate(spec.prompt, spec.seconds, spec.role == "bed", self.cfg.prompt_influence, self.cfg.sound.model)
+            raw.write_bytes(audio)
+        if not normalised.exists():
+            sound = self.cfg.sound
+            media.normalise(raw, normalised, sound.reference_lufs[spec.layer], sound.peak_ceiling_db, self.cfg.mix.sample_rate)
+        return normalised

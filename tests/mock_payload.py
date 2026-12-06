@@ -191,13 +191,14 @@ def asr_request_payload(audio: bytes, language: str, *, model: str,
 
 
 def music_request_payload(prompt: str, seconds: float, loop: bool,
-                          influence: float) -> dict[str, Any]:
+                          influence: float, model_id: str | None = None) -> dict[str, Any]:
     """The ElevenLabs sound-generation query/body after its builder runs."""
     body: dict[str, Any] = {"text": prompt, "duration_seconds": float(seconds),
                             "prompt_influence": float(influence)}
+    from app.core.ai_config import ai_config
     if loop:
         body["loop"] = True
-        body["model_id"] = "eleven_text_to_sound_v2"
-    from app.core.ai_config import ai_config
+    if model_id or loop:
+        body["model_id"] = model_id or ai_config.voice.elevenlabs.sound_loop_model
     return {"params": {"output_format": ai_config.voice.elevenlabs.output_format},
             "json": body}

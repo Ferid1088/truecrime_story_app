@@ -16,6 +16,7 @@
       "output_format": "mp3_44100_128",
       "request_timeout_s": 120,
       "max_retries": 2,
+      "sound_loop_model": "eleven_text_to_sound_v2",
       "no_context_models": [
         "eleven_v4"
       ],

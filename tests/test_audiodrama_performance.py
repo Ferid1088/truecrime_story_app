@@ -68,7 +68,7 @@ class LibrarySounds:
     def __init__(self):
         self.prompts = []
 
-    async def generate(self, prompt, seconds, loop, influence):
+    async def generate(self, prompt, seconds, loop, influence, model_id=None):
         self.prompts.append(prompt)
         return wav_bytes(tone(seconds, 0.2, 400.0)), None
 

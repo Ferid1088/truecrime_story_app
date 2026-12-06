@@ -217,7 +217,8 @@ class ElevenLabsSoundProvider:
             return r.status_code, r.content, dict(r.headers)
 
     async def generate(self, prompt: str, seconds: float, loop: bool,
-                       prompt_influence: float) -> tuple[bytes, int | None]:
+                       prompt_influence: float, model_id: str | None = None) -> tuple[bytes, int | None]:
+        """`model_id`: the sound model of the caller (the audio drama's `sound.model`); without one a loop uses the config's `sound_loop_model` and anything else the API's default."""
         if not self.is_configured():
             raise VoiceProviderError(
                 "missing_credentials", f"{self.cfg.secret_env} is not set (.env).")
@@ -225,7 +226,8 @@ class ElevenLabsSoundProvider:
                 "prompt_influence": float(prompt_influence)}
         if loop:
             body["loop"] = True
-            body["model_id"] = "eleven_text_to_sound_v2"
+        if model_id or loop:
+            body["model_id"] = model_id or self.cfg.sound_loop_model
         url = f"{self.cfg.base_url.rstrip('/')}/v1/sound-generation"
         last: VoiceProviderError | None = None
         for attempt in range(self.cfg.max_retries + 1):

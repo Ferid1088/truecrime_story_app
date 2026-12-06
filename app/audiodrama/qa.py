@@ -33,6 +33,7 @@ class QualityChecker:
         found += self._loudness(timeline)
         found += [Finding("narrator_formal", None, m, "none") for m in narrator_problems(script.lines(), script, self.cfg)]
         found += self._clipping(report)
+        found += self._digital_silence(report)
         found += performance_findings(script, self.cfg)
         return found
 
@@ -159,6 +160,10 @@ class QualityChecker:
             if abs(lufs + gain - loud.target_lufs) > loud.max_deviation_lu:
                 found.append(Finding("loudness_not_reached", clip.ref, f"{lufs + gain:.1f} LUFS after the gain: the true-peak ceiling {loud.true_peak_db:g} dBTP stops it short of {loud.target_lufs:g}", "none"))
         return found
+
+    def _digital_silence(self, report: MixReport) -> list[Finding]:
+        """A stretch of the master that is digital zero sounds like a dropout: silence in a drama is a room (the bed or the room tone under the mix)."""
+        return [Finding("digital_silence", None, f"{start:.2f}-{end:.2f} s of the master is digital zero ({end - start:.2f} s)", "none") for start, end in report.digital_gaps]
 
     def _clipping(self, report: MixReport) -> list[Finding]:
         cfg = self.cfg.checks

@@ -325,12 +325,13 @@
       "duck_ramp_s": 0.25,
       "event_block_max_s": 2.5,
       "continue_gap_s": 0.15,
-      "limiter_ceiling": 0.95,
       "export_stems": false,
       "scene_gap_min_s": 1.2,
       "scene_gap_max_s": 2.5,
       "long_line_words": 30,
-      "long_line_gap_extra_s": 0.5
+      "long_line_gap_extra_s": 0.5,
+      "true_peak_db": -1.5,
+      "noise_floor_db": -55.0
     },
     "checks": {
       "max_planned_deviation_s": 0.12,
@@ -346,7 +347,9 @@
       "max_seconds_per_word": 1.2,
       "min_word_share": 0.8,
       "max_fix_rounds": 2,
-      "min_interruptions_per_100_lines": 5
+      "min_interruptions_per_100_lines": 5,
+      "max_digital_zero_s": 0.2,
+      "digital_zero_db": -90.0
     },
     "prompt_influence": 0.5,
     "director_retries": 1,
@@ -928,8 +931,6 @@
       "narrator_perspective": "narration",
       "sample_rate_ir": 44100,
       "ir_seconds_max": 2.5,
-      "bed_duck_db": 4.0,
-      "bed_default_gain_db": -26.0,
       "spaces": {
         "small_room": {
           "rt60_s": 0.4,
@@ -937,8 +938,7 @@
           "early_gain_db": -14,
           "damping_hz": 6000,
           "reverb_db": -17,
-          "bed_prompt": "quiet small indoor room tone, faint air and a distant clock, no voices, no music",
-          "bed_gain_db": -28
+          "bed_prompt": "quiet small indoor room tone, faint air and a distant clock, no voices, no music"
         },
         "kitchen": {
           "rt60_s": 0.5,
@@ -946,8 +946,7 @@
           "early_gain_db": -12,
           "damping_hz": 7000,
           "reverb_db": -15,
-          "bed_prompt": "quiet kitchen room tone, faint refrigerator hum, no voices, no music",
-          "bed_gain_db": -27
+          "bed_prompt": "quiet kitchen room tone, faint refrigerator hum, no voices, no music"
         },
         "office": {
           "rt60_s": 0.45,
@@ -955,8 +954,7 @@
           "early_gain_db": -13,
           "damping_hz": 6500,
           "reverb_db": -16,
-          "bed_prompt": "quiet police office room tone, faint ventilation hum and distant phone, no voices, no music",
-          "bed_gain_db": -28
+          "bed_prompt": "quiet police office room tone, faint ventilation hum and distant phone, no voices, no music"
         },
         "outdoors": {
           "rt60_s": 0.12,
@@ -964,8 +962,7 @@
           "early_gain_db": -30,
           "damping_hz": 5000,
           "reverb_db": -29,
-          "bed_prompt": "quiet open field ambience, light wind in grass, distant birds, no voices, no music",
-          "bed_gain_db": -26
+          "bed_prompt": "quiet open field ambience, light wind in grass, distant birds, no voices, no music"
         },
         "street": {
           "rt60_s": 0.2,
@@ -973,8 +970,7 @@
           "early_gain_db": -18,
           "damping_hz": 5500,
           "reverb_db": -23,
-          "bed_prompt": "quiet suburban street ambience, distant traffic, no voices, no music",
-          "bed_gain_db": -27
+          "bed_prompt": "quiet suburban street ambience, distant traffic, no voices, no music"
         },
         "corridor": {
           "rt60_s": 1.3,
@@ -982,8 +978,7 @@
           "early_gain_db": -9,
           "damping_hz": 5000,
           "reverb_db": -11,
-          "bed_prompt": "empty institutional corridor room tone, faint hum, no voices, no music",
-          "bed_gain_db": -29
+          "bed_prompt": "empty institutional corridor room tone, faint hum, no voices, no music"
         },
         "courtroom": {
           "rt60_s": 1.6,
@@ -991,8 +986,7 @@
           "early_gain_db": -10,
           "damping_hz": 4500,
           "reverb_db": -10,
-          "bed_prompt": "large quiet courtroom room tone, distant shuffling, no voices, no music",
-          "bed_gain_db": -29
+          "bed_prompt": "large quiet courtroom room tone, distant shuffling, no voices, no music"
         },
         "cell": {
           "rt60_s": 1.0,
@@ -1000,8 +994,7 @@
           "early_gain_db": -8,
           "damping_hz": 8000,
           "reverb_db": -10,
-          "bed_prompt": "small hard concrete room tone, faint hum, no voices, no music",
-          "bed_gain_db": -29
+          "bed_prompt": "small hard concrete room tone, faint hum, no voices, no music"
         },
         "car": {
           "rt60_s": 0.1,
@@ -1009,8 +1002,7 @@
           "early_gain_db": -20,
           "damping_hz": 3500,
           "reverb_db": -25,
-          "bed_prompt": "interior of a parked car, faint engine idle, no voices, no music",
-          "bed_gain_db": -27
+          "bed_prompt": "interior of a parked car, faint engine idle, no voices, no music"
         },
         "none": {
           "rt60_s": 0.0,
@@ -1018,8 +1010,7 @@
           "early_gain_db": -90,
           "damping_hz": 20000,
           "reverb_db": -90,
-          "bed_prompt": "",
-          "bed_gain_db": -90
+          "bed_prompt": ""
         }
       },
       "perspectives": {
@@ -1170,6 +1161,26 @@
         "min_centroid_gap_hz": 200.0,
         "min_level_gap_db": 2.0
       }
+    },
+    "sound": {
+      "model": "eleven_text_to_sound_v3",
+      "room_tone_seconds": 20.0,
+      "reference_lufs": {
+        "bed": -35.0,
+        "spot": -28.0,
+        "music": -25.0
+      },
+      "levels_lu": {
+        "bed": -16.0,
+        "spot": -8.0,
+        "music": -12.0
+      },
+      "duck": {
+        "db": 3.0,
+        "attack_s": 0.4,
+        "release_s": 0.8
+      },
+      "peak_ceiling_db": -1.0
     }
   }
 }

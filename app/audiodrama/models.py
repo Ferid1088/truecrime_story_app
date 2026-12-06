@@ -138,8 +138,14 @@ class SoundSpec:
     seconds: float
     role: str = "event"               # "event" plays once where the cue stands, "bed" runs under the story
     until: str = "scene_end"          # a bed ends at "scene_end", "script_end" or the id of a cue
-    gain_db: float = -12.0
+    gain_db: float = 0.0              # an offset from the standard level of the sound's layer (the file itself is normalised), not an absolute level
     duck_db: float = 0.0              # a bed turned down by this much while someone speaks (0 = not at all)
+    kind: str = "sfx"                 # "sfx" or "music"
+
+    @property
+    def layer(self) -> str:
+        """Which loudness layer the sound belongs to: music, a bed under the story, or a spot (a sound heard once)."""
+        return "music" if self.kind == "music" else ("bed" if self.role == "bed" else "spot")
 
 
 @dataclass
