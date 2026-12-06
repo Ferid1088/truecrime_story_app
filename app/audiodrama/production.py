@@ -73,16 +73,21 @@ class DramaProduction:
         speaking = [c for c in script.characters.values() if not c.is_narrator]
         names = {voice_id: name for name, voice_id in self.cfg.voices.items()}
         names.update({v.id: v.name for v in self.cfg.pool(script.language)})
+        genders = {v.id: v.gender for v in self.cfg.pool(script.language)}
         for character in script.characters.values():
             if character.is_narrator and narrator_voice:
                 character.voice_id = narrator_voice
             character.voice_name = names.get(character.voice_id, character.voice_name)
+            character.gender = genders.get(character.voice_id, "male")
             character.profile = self.cfg.profile_of({**plan.profiles.get(character.key, {}), **character.profile})
+        for character in script.characters.values():
+            if character.is_narrator:
+                character.perspective = self.cfg.space.narrator_perspective
         for index, character in enumerate(speaking):
             place = plan.positions.get(character.key)
             slot = self.cfg.positions[index % len(self.cfg.positions)]
             character.pan = float(place["pan"]) if place and "pan" in place else slot.pan
-            character.distance = float(place["distance"]) if place and "distance" in place else slot.distance
+            character.perspective = str(place["perspective"]) if place and "perspective" in place else slot.perspective
 
     # -- the plan ---------------------------------------------------------------------------------
     async def plan(self, script: Script, plan_file: Path | None = None) -> DramaPlan:

@@ -3,14 +3,17 @@ a limiter at the end. Everything is numbers in memory (numpy); ffmpeg only reads
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
 from app.audiodrama import media
-from app.audiodrama.settings import LoudnessSettings, MixSettings
+from app.audiodrama.settings import LoudnessSettings, MixSettings, SpaceSettings
+from app.audiodrama.space import RoomSimulator
 from app.audiodrama.timeline import Bed, Clip, Timeline
+from app.core.ai_config import ai_config
 
 
 @dataclass
@@ -33,15 +36,13 @@ def smooth(x: np.ndarray, width: int) -> np.ndarray:
 
 
 class Mixer:
-    def __init__(self, mix: MixSettings, seed: int = 0, loudness: LoudnessSettings | None = None):
+    def __init__(self, mix: MixSettings, seed: int = 0, loudness: LoudnessSettings | None = None, space: SpaceSettings | None = None):
         self.mix = mix
         self.loudness = loudness          # None: the takes are mixed as they are
         self._measured: dict[str, tuple[float | None, float | None]] = {}
         self.rate = mix.sample_rate
         self._files: dict[str, np.ndarray] = {}
-        self._room = np.random.default_rng(seed).standard_normal(int(mix.reverb_seconds * self.rate)).astype(np.float32)
-        self._room *= np.exp(-np.linspace(0, 6, len(self._room), dtype=np.float32))
-        self._room /= np.abs(self._room).sum()
+        self.rooms = RoomSimulator(space or ai_config.audiodrama_settings().space, mix.sample_rate, seed)
 
     def _file(self, path: str) -> np.ndarray:
         if path not in self._files:
@@ -77,7 +78,7 @@ class Mixer:
 
     # -- one clip ---------------------------------------------------------------------------------
     def signal(self, clip: Clip) -> np.ndarray:
-        """The clip alone: mono, cut, ducked, in its room. It starts at clip.at."""
+        """The clip alone: mono, cut, ducked, at its level (a voice is put in its space by `voice`). It starts at clip.at."""
         data = self._file(clip.path)
         first = int(clip.offset * self.rate)
         length = clip.cut_after if clip.cut_after is not None else clip.length
@@ -94,22 +95,13 @@ class Mixer:
                 if b > a:
                     gain[a:b] = db(-drop)
             out *= smooth(gain, int(self.mix.duck_ramp_s * self.rate))
-        return self._in_room(out, clip.distance) if clip.kind == "voice" else out
+        return out
 
-    def _in_room(self, x: np.ndarray, distance: float) -> np.ndarray:
-        if distance <= 0 or len(x) == 0:
-            return x
-        x = x * db(-distance * self.mix.distance_gain_db)
-        dull = int(distance * self.mix.distance_dull_ms * self.rate / 1000)
-        if dull > 1:
-            x = smooth(x, dull)
-        wet = distance * self.mix.reverb_max_wet
-        if wet <= 0:
-            return x
-        size = len(x) + len(self._room) - 1
-        reverb = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(self._room, size), size).astype(np.float32)
-        padded = np.concatenate([x, np.zeros(size - len(x), dtype=np.float32)])
-        return (1 - wet) * padded + wet * reverb
+    def voice(self, clip: Clip) -> np.ndarray:
+        """A voice in its space and perspective, as stereo from the listening point (it starts at clip.at; the room's tail runs on after the voice)."""
+        settings = self.rooms.s
+        return self.rooms.process(self.signal(clip), clip.perspective or settings.default_perspective, clip.space or settings.default_space, clip.pan,
+                                  noise_seed=int(hashlib.sha256(clip.ref.encode()).hexdigest()[:8], 16))
 
     # -- a bed ------------------------------------------------------------------------------------
     def bed_signal(self, bed: Bed, speech: list[tuple[float, float]]) -> np.ndarray:
@@ -170,9 +162,18 @@ class Mixer:
             master[first:last, 0] += piece * np.cos(angle)
             master[first:last, 1] += piece * np.sin(angle)
 
+        def add(stereo: np.ndarray, at: float) -> None:
+            first = int(at * self.rate)
+            last = min(size, first + len(stereo))
+            if last > first:
+                master[first:last] += stereo[:last - first]
+
         for clip in timeline.clips:
             if only_track is None or clip.track == only_track:
-                put(self.signal(clip), clip.at, clip.pan)
+                if clip.kind == "voice":
+                    add(self.voice(clip), clip.at)
+                else:
+                    put(self.signal(clip), clip.at, clip.pan)
         if only_track is None:
             speech = self.speech_intervals(timeline)
             for bed in timeline.beds:

@@ -19,9 +19,10 @@ def replace_line(text: str, script: Script, line_id: str, new: str) -> str:
     return "\n".join(rows)
 
 
-def header_text(role: str, tone: str, tag_mode: str, tag: str, voice: str) -> str:
-    """The header row of a speech: «role  «tone» [tag] {voice}»; an empty tone, no tag written and the role's own voice leave their part out; «[none]» says no tag."""
-    return role + (f"  «{tone}»" if tone else "") + (f" {tag}" if tag_mode == "set" else " [none]" if tag_mode == "none" else "") + (f" {{{voice}}}" if voice else "")
+def header_text(role: str, tone: str, tag_mode: str, tag: str, voice: str, perspective: str = "") -> str:
+    """The header row of a speech: «role  «tone» [tag] {voice} @perspective»; an empty tone, no tag written, the role's own voice and the default perspective leave their part out; «[none]» says no tag."""
+    return (role + (f"  «{tone}»" if tone else "") + (f" {tag}" if tag_mode == "set" else " [none]" if tag_mode == "none" else "") + (f" {{{voice}}}" if voice else "")
+            + (f" @{perspective}" if perspective else ""))
 
 
 def _dash(words: str, interrupted: bool) -> str:
@@ -30,13 +31,13 @@ def _dash(words: str, interrupted: bool) -> str:
 
 
 def edit_line(text: str, script: Script, line_id: str, changes: dict, voice_names: dict[str, str]) -> str:
-    """The screenplay text with the changes of one line: `text`, `tone`, `tag` ("" none, "[whispers]" a tag), `role`, `voice` (a name of the ranked pool or the narrator's; "" the role's own) and
+    """The screenplay text with the changes of one line: `text`, `tone`, `tag` ("" none, "[whispers]" a tag), `role`, `perspective`, `voice` (a name of the ranked pool or the narrator's; "" the role's own) and
     `interrupted` (the line ends with the dash where the next voice cuts in). The words go into the line's rows; a changed header belongs to this line only: a speech with other parts
     before or after it (they are told after a pause) is cut at the line and the other parts keep the header they had. `voice_names` gives the name of a voice id."""
     lines = script.lines()
     line = next(i for i in lines if i.id == line_id)
     rows = text.splitlines()
-    words = _dash(changes.get("text", line.text), changes["interrupted"]) if "interrupted" in changes else changes.get("text", line.text).strip()
+    words = _dash(changes.get("text", line.performance_text), changes["interrupted"]) if "interrupted" in changes else changes.get("text", line.performance_text).strip()
     first = rows[line.rows[0]]
     rows[line.rows[0]] = first[:len(first) - len(first.lstrip())] + words
     for row in line.rows[1:]:
@@ -45,8 +46,8 @@ def edit_line(text: str, script: Script, line_id: str, changes: dict, voice_name
     if "tag" in changes:
         tag_mode, tag = ("none", "") if changes["tag"] in ("", None, "none") else ("set", changes["tag"])
     voice = changes["voice"] if "voice" in changes else voice_names.get(line.voice_id, "")
-    old = header_text(line.speaker, line.tone, line.tag_mode, line.tag if line.tag_mode == "set" else "", voice_names.get(line.voice_id, ""))
-    new = header_text(changes.get("role", line.speaker), changes.get("tone", line.tone), tag_mode, tag, voice)
+    old = header_text(line.speaker, line.tone, line.tag_mode, line.tag if line.tag_mode == "set" else "", voice_names.get(line.voice_id, ""), line.perspective)
+    new = header_text(changes.get("role", line.speaker), changes.get("tone", line.tone), tag_mode, tag, voice, changes.get("perspective", line.perspective))
     if new != old:
         speech = [i for i in lines if i.header_row == line.header_row]
         following = speech[speech.index(line) + 1] if speech.index(line) + 1 < len(speech) else None

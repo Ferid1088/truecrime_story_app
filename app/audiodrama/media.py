@@ -52,3 +52,14 @@ def measure_loudness(path: str | Path) -> tuple[float | None, float | None]:
     found = {k: v for k, v in _VALUE.findall(summary)}
     number = lambda key: None if key not in found or found[key] == "-inf" else float(found[key])      # noqa: E731
     return number("I"), number("Peak")
+
+
+def time_stretch(samples: np.ndarray, sample_rate: int, factor: float) -> np.ndarray:
+    """The samples played `factor` times as fast at the same pitch (ffmpeg atempo): 1.2 is a fifth faster, 0.8 a quarter slower."""
+    if abs(factor - 1.0) < 1e-3 or len(samples) == 0:
+        return samples
+    run = subprocess.run([_ffmpeg(), "-v", "error", "-f", "f32le", "-ac", "1", "-ar", str(sample_rate), "-i", "-", "-af", f"atempo={factor:.4f}", "-f", "f32le", "-ac", "1", "-ar", str(sample_rate), "-"],
+                         input=np.ascontiguousarray(samples, dtype=np.float32).tobytes(), capture_output=True, check=False)
+    if run.returncode != 0 or not run.stdout:
+        raise MediaError(f"ffmpeg could not stretch the audio: {run.stderr.decode('utf-8', 'replace')[:200]}")
+    return np.frombuffer(run.stdout, dtype=np.float32).copy()

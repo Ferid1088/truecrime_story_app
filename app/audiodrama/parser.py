@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from app.audiodrama.models import Character, Cue, Line, Scene, Script
+from app.audiodrama.performance import PerformanceError, has_markers, parse_markup
 from app.audiodrama.settings import AudioDramaConfig
 from app.audiodrama.tags import assign_tags
 from app.core.ai_config import ai_config
@@ -14,7 +15,8 @@ _DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890
 _CAST = re.compile(r"^(?P<role>\S.*?)\s{2,}(?P<voice>[A-Za-z][A-Za-z0-9_.-]*)\s+(?P<id>[A-Za-z0-9]{20})(?:\s+(?P<desc>.*))?$")
 _SCENE = re.compile(r"^(?:صحنه|scene|szene)\s*(?P<num>[\d۰-۹]+)\s*[—:-]?\s*(?P<title>.*)$", re.IGNORECASE)
 _CUE = re.compile(r"^(?P<num>[\d۰-۹]+)\.\s+(?P<body>\S.*)$")
-_SPEAKER = re.compile(r"^(?P<role>[^«:\[{]+?)\s*:?\s*(?:«(?P<tone>[^»]*)»)?\s*(?:\[(?P<tag>[a-z ]+)\])?\s*(?:\{(?P<voice>[^}]+)\})?\s*$")
+_SPEAKER = re.compile(r"^(?P<role>[^«:\[{@]+?)\s*:?\s*(?:«(?P<tone>[^»]*)»)?\s*(?:\[(?P<tag>[a-z ]+)\])?\s*(?:\{(?P<voice>[^}]+)\})?\s*(?:@(?P<perspective>[a-z_]+))?\s*$")
+_SPACE = re.compile(r"^\(\s*space\s*:\s*(?P<space>[a-z_]+)\s*\)$")
 _ROLE_LIST = re.compile(r"^(?P<role>[^():]+?)\s*\((?P<voice>[A-Za-z]\w*)\)\s*:\s*$")
 _RULE = re.compile(r"^[=\-─]{4,}\s*$")
 _MARK = {"♪": "music", "◈": "sfx", "⏸": "silence"}
@@ -70,6 +72,12 @@ class ScriptParser:
                 if not stripped:
                     close_speech()
                 continue
+            room = _SPACE.match(stripped)
+            if room and not raw.startswith(" "):
+                if room["space"] not in self.cfg.space.spaces:
+                    raise ScriptError(f"scene {scene.id}: the space {room['space']!r} is not in config audiodrama.space.spaces ({', '.join(self.cfg.space.spaces)})")
+                scene.space = room["space"]
+                continue
             cue = _CUE.match(raw)
             if cue and not raw.startswith(" "):
                 close_speech()
@@ -81,7 +89,7 @@ class ScriptParser:
                 speech["rows"].append(row)
                 continue
             if raw.startswith(" ") and last is not None and not (stripped.startswith("(") and stripped.endswith(")")):
-                speech = {**{k: last[k] for k in ("role", "tone", "tag", "tag_mode", "voice_id", "header_row")}, "parts": [stripped], "rows": [row]}
+                speech = {**{k: last[k] for k in ("role", "tone", "tag", "tag_mode", "voice_id", "perspective", "header_row")}, "parts": [stripped], "rows": [row]}
                 continue
             speaker = self._speaker(raw, characters, language)
             if speaker:
@@ -166,8 +174,11 @@ class ScriptParser:
             voice_id = known.get(row["voice"].strip().lower(), "")
             if not voice_id:
                 raise ScriptError(f"the voice {{{row['voice']}}} is not in the {language} voice pool")
+        perspective = row["perspective"] or ""
+        if perspective and perspective not in self.cfg.space.perspectives:
+            raise ScriptError(f"the perspective @{perspective} is not in config audiodrama.space.perspectives ({', '.join(self.cfg.space.perspectives)})")
         return {"role": row["role"].strip(), "tone": (row["tone"] or "").strip(), "tag": "" if tag in (None, "none") else f"[{tag}]", "tag_mode": "" if tag is None else ("none" if tag == "none" else "set"),
-                "voice_id": voice_id}
+                "voice_id": voice_id, "perspective": perspective}
 
     # -- speeches and cues ------------------------------------------------------
     def _add_speech(self, scene: Scene, speech: dict, counter: dict) -> None:
@@ -184,8 +195,14 @@ class ScriptParser:
             if not words:
                 return
             counter["line"] += 1
+            marked, segments = "", []
+            if has_markers(words):
+                try:
+                    marked, (words, segments) = words, parse_markup(words, self.cfg)
+                except PerformanceError as e:
+                    raise ScriptError(f"line {counter['line']:03d}: {e}") from e
             scene.items.append(Line(
-                id=f"L{counter['line']:03d}", speaker=speech["role"], text=words, tone=speech["tone"], tag=speech["tag"], tag_mode=speech["tag_mode"], voice_id=speech["voice_id"],
+                id=f"L{counter['line']:03d}", speaker=speech["role"], text=words, marked=marked, segments=segments, perspective=speech["perspective"], tone=speech["tone"], tag=speech["tag"], tag_mode=speech["tag_mode"], voice_id=speech["voice_id"],
                 unfinished=words.rstrip().endswith(("—", "–")), continues=not first, rows=rows, header_row=speech["header_row"], speech_end=max(speech["rows"], default=speech["header_row"])))
             first = False
 

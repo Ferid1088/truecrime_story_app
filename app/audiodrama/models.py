@@ -16,7 +16,21 @@ class Character:
     is_narrator: bool = False
     profile: dict[str, float] = field(default_factory=dict)
     pan: float = 0.0
-    distance: float = 0.0
+    perspective: str = ""               # where the role stands to the listening point (space.perspectives), when a line does not say
+    gender: str = "male"              # of the voice (the pool says): the nonverbal sounds of the person are made in that gender
+
+
+@dataclass
+class Segment:
+    """One stretch of a line with its own delivery (the tone changes inside a sentence), or a sound that is no word. A speech segment is voiced alone; its numbers are the delivery's from the config,
+    over-written by what the screenplay wrote on the marker."""
+
+    kind: str                          # "speech" | "sound"
+    text: str = ""                     # the words (speech)
+    delivery: str = ""                 # the delivery's name (speech) or the nonverbal sound's name (sound)
+    speed: float | None = None         # time-stretch factor; None = the delivery's
+    stability: float | None = None
+    style: float | None = None
 
 
 @dataclass
@@ -40,6 +54,16 @@ class Line:
     # A voice written on the line's header ({Name}) instead of its role's voice; and whether the tag was written there ([whispers], or [none] for no tag) or comes from the tone.
     voice_id: str = ""
     tag_mode: str = ""          # "" (from the tone) | "set" | "none"
+    # What the screenplay wrote with performance markers (<unsure>ام... فکر می‌کنم <sure>مال آدمه.): the words with their markers, and the segments they make. `text` holds only the spoken words
+    # (fillers included). A line without markers has no segments: it is voiced as one plain piece.
+    marked: str = ""
+    segments: list[Segment] = field(default_factory=list)
+    # Where the voice stands to the listening point (a name of config audiodrama.space.perspectives), written on the header as «@door»; "" = the default of the role.
+    perspective: str = ""
+
+    @property
+    def performance_text(self) -> str:
+        return self.marked or self.text
 
 
 @dataclass
@@ -55,6 +79,8 @@ class Scene:
     id: str
     title: str
     items: list[Line | Cue] = field(default_factory=list)
+    # The acoustic space of the scene (a name of config audiodrama.space.spaces), written under the heading as «(space: kitchen)»; "" = the default space.
+    space: str = ""
 
 
 @dataclass

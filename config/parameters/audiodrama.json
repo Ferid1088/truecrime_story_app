@@ -66,27 +66,27 @@
     "positions": [
       {
         "pan": -0.35,
-        "distance": 0.1
+        "perspective": "close"
       },
       {
         "pan": 0.35,
-        "distance": 0.1
+        "perspective": "close"
       },
       {
         "pan": -0.2,
-        "distance": 0.25
+        "perspective": "mid"
       },
       {
         "pan": 0.2,
-        "distance": 0.25
+        "perspective": "mid"
       },
       {
         "pan": 0.45,
-        "distance": 0.4
+        "perspective": "mid"
       },
       {
         "pan": -0.45,
-        "distance": 0.4
+        "perspective": "far"
       }
     ],
     "timings": {
@@ -325,10 +325,6 @@
       "duck_ramp_s": 0.25,
       "event_block_max_s": 2.5,
       "continue_gap_s": 0.15,
-      "distance_gain_db": 9.0,
-      "distance_dull_ms": 0.6,
-      "reverb_max_wet": 0.25,
-      "reverb_seconds": 0.35,
       "limiter_ceiling": 0.95,
       "export_stems": false,
       "scene_gap_min_s": 1.2,
@@ -617,6 +613,563 @@
       "fr": [],
       "pt": [],
       "tr": []
+    },
+    "performance": {
+      "speed_min": 0.75,
+      "speed_max": 1.25,
+      "stability_min": 0.0,
+      "stability_max": 1.0,
+      "style_min": 0.0,
+      "style_max": 1.0,
+      "segment_gap_default_s": 0.12,
+      "segment_crossfade_s": 0.015,
+      "segment_lead_pad_s": 0.04,
+      "segment_tail_pad_s": 0.06,
+      "max_segments_per_line": 5,
+      "default_delivery": "neutral",
+      "deliveries": {
+        "neutral": {
+          "speed": 1.0,
+          "stability": 0.45,
+          "style": 0.0,
+          "tag": "",
+          "gap_before_s": 0.12,
+          "level_db": 0.0,
+          "description": "plain, as the person would say it without any special state"
+        },
+        "unsure": {
+          "speed": 0.84,
+          "stability": 0.35,
+          "style": 0.2,
+          "tag": "",
+          "gap_before_s": 0.38,
+          "level_db": -1.0,
+          "description": "hesitant, searching for the words: slower, with fillers and trailing off"
+        },
+        "sure": {
+          "speed": 1.1,
+          "stability": 0.5,
+          "style": 0.1,
+          "tag": "",
+          "gap_before_s": 0.1,
+          "level_db": 0.5,
+          "description": "has found the answer: faster, clean, no fillers"
+        },
+        "afraid": {
+          "speed": 1.06,
+          "stability": 0.3,
+          "style": 0.4,
+          "tag": "",
+          "gap_before_s": 0.2,
+          "level_db": -1.0,
+          "description": "frightened: quick, shallow, breaking up"
+        },
+        "whisper": {
+          "speed": 0.92,
+          "stability": 0.4,
+          "style": 0.2,
+          "tag": "whisper",
+          "gap_before_s": 0.25,
+          "level_db": 0.0,
+          "description": "whispered or half-whispered, not to be heard by others"
+        },
+        "joyful": {
+          "speed": 1.12,
+          "stability": 0.35,
+          "style": 0.45,
+          "tag": "",
+          "gap_before_s": 0.1,
+          "level_db": 1.0,
+          "description": "light, quick, smiling"
+        },
+        "laughing": {
+          "speed": 1.02,
+          "stability": 0.3,
+          "style": 0.5,
+          "tag": "",
+          "gap_before_s": 0.1,
+          "level_db": 0.5,
+          "description": "talking while laughing: the words broken by laughter"
+        },
+        "angry": {
+          "speed": 1.12,
+          "stability": 0.3,
+          "style": 0.5,
+          "tag": "angry",
+          "gap_before_s": 0.08,
+          "level_db": 1.5,
+          "description": "pressed and sharp"
+        },
+        "grief": {
+          "speed": 0.8,
+          "stability": 0.3,
+          "style": 0.3,
+          "tag": "",
+          "gap_before_s": 0.5,
+          "level_db": -1.5,
+          "description": "heavy, slow, voice failing"
+        },
+        "crying": {
+          "speed": 0.86,
+          "stability": 0.25,
+          "style": 0.4,
+          "tag": "crying",
+          "gap_before_s": 0.4,
+          "level_db": -0.5,
+          "description": "voice breaking with tears"
+        },
+        "tired": {
+          "speed": 0.86,
+          "stability": 0.5,
+          "style": 0.0,
+          "tag": "",
+          "gap_before_s": 0.3,
+          "level_db": -1.5,
+          "description": "worn out, flat and slow"
+        },
+        "pressed": {
+          "speed": 1.2,
+          "stability": 0.35,
+          "style": 0.3,
+          "tag": "",
+          "gap_before_s": 0.06,
+          "level_db": 0.5,
+          "description": "hurried, under time pressure, words run into each other"
+        },
+        "deliberate": {
+          "speed": 0.9,
+          "stability": 0.55,
+          "style": 0.1,
+          "tag": "",
+          "gap_before_s": 0.3,
+          "level_db": 0.0,
+          "description": "careful, every word weighed"
+        },
+        "strained": {
+          "speed": 0.88,
+          "stability": 0.3,
+          "style": 0.3,
+          "tag": "",
+          "gap_before_s": 0.2,
+          "level_db": 0.0,
+          "description": "talking while straining, pulling or carrying something heavy: short bursts between breaths"
+        },
+        "shout": {
+          "speed": 1.08,
+          "stability": 0.3,
+          "style": 0.5,
+          "tag": "shouting",
+          "gap_before_s": 0.05,
+          "level_db": 2.0,
+          "description": "calling or shouting"
+        }
+      },
+      "nonverbal": {
+        "laugh": {
+          "prompt": {
+            "male": "A man laughs briefly and warmly, close microphone, dry studio recording, no words, no background",
+            "female": "A woman laughs briefly and warmly, close microphone, dry studio recording, no words, no background"
+          },
+          "seconds": 1.5,
+          "gain_db": -4.0,
+          "overlap_s": 0.25,
+          "trim_s": 1.1
+        },
+        "chuckle": {
+          "prompt": {
+            "male": "A man gives a short soft chuckle, close microphone, dry, no words, no background",
+            "female": "A woman gives a short soft chuckle, close microphone, dry, no words, no background"
+          },
+          "seconds": 1.5,
+          "gain_db": -4.0,
+          "overlap_s": 0.2,
+          "trim_s": 0.8
+        },
+        "sigh": {
+          "prompt": {
+            "male": "A man sighs deeply and tiredly, close microphone, dry, no words, no background",
+            "female": "A woman sighs softly, close microphone, dry, no words, no background"
+          },
+          "seconds": 1.5,
+          "gain_db": -5.0,
+          "overlap_s": 0.0,
+          "trim_s": 1.3
+        },
+        "breath_in": {
+          "prompt": {
+            "male": "A man breathes in quickly through the mouth, nervous, close microphone, dry, no words",
+            "female": "A woman breathes in quickly through the mouth, nervous, close microphone, dry, no words"
+          },
+          "seconds": 1.0,
+          "gain_db": -6.0,
+          "overlap_s": 0.05,
+          "trim_s": 0.6
+        },
+        "gasp": {
+          "prompt": {
+            "male": "A man gasps sharply in fright, short, close microphone, dry, no words",
+            "female": "A woman gasps sharply in fright, short, close microphone, dry, no words"
+          },
+          "seconds": 1.0,
+          "gain_db": -4.0,
+          "overlap_s": 0.0,
+          "trim_s": 0.6
+        },
+        "swallow": {
+          "prompt": {
+            "male": "A person swallows nervously, close microphone, very quiet, dry",
+            "female": "A person swallows nervously, close microphone, very quiet, dry"
+          },
+          "seconds": 1.0,
+          "gain_db": -6.0,
+          "overlap_s": 0.0,
+          "trim_s": 0.6
+        },
+        "grunt": {
+          "prompt": {
+            "male": "A man grunts with physical effort pulling something heavy, short, dry, no words, no background",
+            "female": "A woman grunts with physical effort pulling something heavy, short, dry, no words, no background"
+          },
+          "seconds": 1.0,
+          "gain_db": -4.0,
+          "overlap_s": 0.1,
+          "trim_s": 0.7
+        },
+        "sob": {
+          "prompt": {
+            "male": "A man sobs quietly, short, close microphone, dry, no words",
+            "female": "A woman sobs quietly, short, close microphone, dry, no words"
+          },
+          "seconds": 1.5,
+          "gain_db": -5.0,
+          "overlap_s": 0.0,
+          "trim_s": 1.1
+        },
+        "throat": {
+          "prompt": {
+            "male": "A man clears his throat once, close microphone, dry",
+            "female": "A woman clears her throat once, close microphone, dry"
+          },
+          "seconds": 1.0,
+          "gain_db": -5.0,
+          "overlap_s": 0.0,
+          "trim_s": 0.7
+        }
+      },
+      "fillers": {
+        "fa": [
+          {
+            "text": "ام...",
+            "kind": "thinking"
+          },
+          {
+            "text": "مم...",
+            "kind": "thinking"
+          },
+          {
+            "text": "اِ...",
+            "kind": "hesitation"
+          },
+          {
+            "text": "خب...",
+            "kind": "transition"
+          },
+          {
+            "text": "یعنی...",
+            "kind": "repair"
+          },
+          {
+            "text": "آخه...",
+            "kind": "transition"
+          },
+          {
+            "text": "ببین...",
+            "kind": "transition"
+          },
+          {
+            "text": "هان؟",
+            "kind": "reaction"
+          }
+        ],
+        "en": [],
+        "de": [],
+        "ar": [],
+        "es": [],
+        "it": [],
+        "fr": [],
+        "pt": [],
+        "tr": []
+      },
+      "filler_rate": {
+        "base_per_100_words": 2.0,
+        "per_hesitation": 8.0,
+        "unsure_bonus_per_100_words": 10.0,
+        "tolerance": 0.5
+      },
+      "checks": {
+        "min_speed_spread": 0.06,
+        "min_role_speed_difference": 0.03,
+        "max_same_perspective_share": 0.8,
+        "min_nonverbal_per_100_lines": 4.0,
+        "min_segment_lines_share": 0.15,
+        "unsure_tone_words": [
+          "مردد",
+          "نامطمئن",
+          "مکث‌دار",
+          "دودل",
+          "نمی‌دانم",
+          "شک"
+        ]
+      }
+    },
+    "space": {
+      "default_space": "small_room",
+      "default_perspective": "mid",
+      "narrator_perspective": "narration",
+      "sample_rate_ir": 44100,
+      "ir_seconds_max": 2.5,
+      "bed_duck_db": 4.0,
+      "bed_default_gain_db": -26.0,
+      "spaces": {
+        "small_room": {
+          "rt60_s": 0.4,
+          "early_ms": 22,
+          "early_gain_db": -14,
+          "damping_hz": 6000,
+          "reverb_db": -22,
+          "bed_prompt": "quiet small indoor room tone, faint air and a distant clock, no voices, no music",
+          "bed_gain_db": -28
+        },
+        "kitchen": {
+          "rt60_s": 0.5,
+          "early_ms": 18,
+          "early_gain_db": -12,
+          "damping_hz": 7000,
+          "reverb_db": -20,
+          "bed_prompt": "quiet kitchen room tone, faint refrigerator hum, no voices, no music",
+          "bed_gain_db": -27
+        },
+        "office": {
+          "rt60_s": 0.45,
+          "early_ms": 20,
+          "early_gain_db": -13,
+          "damping_hz": 6500,
+          "reverb_db": -21,
+          "bed_prompt": "quiet police office room tone, faint ventilation hum and distant phone, no voices, no music",
+          "bed_gain_db": -28
+        },
+        "outdoors": {
+          "rt60_s": 0.12,
+          "early_ms": 8,
+          "early_gain_db": -30,
+          "damping_hz": 5000,
+          "reverb_db": -34,
+          "bed_prompt": "quiet open field ambience, light wind in grass, distant birds, no voices, no music",
+          "bed_gain_db": -26
+        },
+        "street": {
+          "rt60_s": 0.2,
+          "early_ms": 30,
+          "early_gain_db": -18,
+          "damping_hz": 5500,
+          "reverb_db": -28,
+          "bed_prompt": "quiet suburban street ambience, distant traffic, no voices, no music",
+          "bed_gain_db": -27
+        },
+        "corridor": {
+          "rt60_s": 1.3,
+          "early_ms": 35,
+          "early_gain_db": -9,
+          "damping_hz": 5000,
+          "reverb_db": -16,
+          "bed_prompt": "empty institutional corridor room tone, faint hum, no voices, no music",
+          "bed_gain_db": -29
+        },
+        "courtroom": {
+          "rt60_s": 1.6,
+          "early_ms": 45,
+          "early_gain_db": -10,
+          "damping_hz": 4500,
+          "reverb_db": -15,
+          "bed_prompt": "large quiet courtroom room tone, distant shuffling, no voices, no music",
+          "bed_gain_db": -29
+        },
+        "cell": {
+          "rt60_s": 1.0,
+          "early_ms": 12,
+          "early_gain_db": -8,
+          "damping_hz": 8000,
+          "reverb_db": -15,
+          "bed_prompt": "small hard concrete room tone, faint hum, no voices, no music",
+          "bed_gain_db": -29
+        },
+        "car": {
+          "rt60_s": 0.1,
+          "early_ms": 5,
+          "early_gain_db": -20,
+          "damping_hz": 3500,
+          "reverb_db": -30,
+          "bed_prompt": "interior of a parked car, faint engine idle, no voices, no music",
+          "bed_gain_db": -27
+        },
+        "none": {
+          "rt60_s": 0.0,
+          "early_ms": 0,
+          "early_gain_db": -90,
+          "damping_hz": 20000,
+          "reverb_db": -90,
+          "bed_prompt": "",
+          "bed_gain_db": -90
+        }
+      },
+      "perspectives": {
+        "narration": {
+          "description": "the narrator outside the scene: close, dry, warm, no room",
+          "distance_m": 0.3,
+          "level_db": 0.0,
+          "highpass_hz": 60,
+          "lowpass_hz": 16000,
+          "proximity_db": 2.0,
+          "send": false,
+          "predelay": false
+        },
+        "intimate": {
+          "description": "a whisper or confidence an arm's length from the listener: very close, dry, bass up",
+          "distance_m": 0.15,
+          "level_db": 1.0,
+          "highpass_hz": 70,
+          "lowpass_hz": 16000,
+          "proximity_db": 4.0,
+          "send": true,
+          "send_scale_db": -12,
+          "predelay": true
+        },
+        "close": {
+          "description": "near the listening point, normal conversation distance",
+          "distance_m": 0.6,
+          "level_db": 0.0,
+          "highpass_hz": 70,
+          "lowpass_hz": 15000,
+          "proximity_db": 2.0,
+          "send": true,
+          "send_scale_db": -4,
+          "predelay": true
+        },
+        "mid": {
+          "description": "across the room",
+          "distance_m": 2.5,
+          "level_db": -2.5,
+          "highpass_hz": 90,
+          "lowpass_hz": 12000,
+          "proximity_db": 0.0,
+          "send": true,
+          "send_scale_db": 0,
+          "predelay": true
+        },
+        "far": {
+          "description": "the other end of the space",
+          "distance_m": 7.0,
+          "level_db": -6.0,
+          "highpass_hz": 130,
+          "lowpass_hz": 7000,
+          "proximity_db": -1.0,
+          "send": true,
+          "send_scale_db": 3,
+          "predelay": true
+        },
+        "very_far": {
+          "description": "calling from a long way off",
+          "distance_m": 16.0,
+          "level_db": -10.0,
+          "highpass_hz": 180,
+          "lowpass_hz": 4500,
+          "proximity_db": -2.0,
+          "send": true,
+          "send_scale_db": 5,
+          "predelay": true
+        },
+        "door": {
+          "description": "behind a closed door: dull, quieter, the room's reverb heard through the wood",
+          "distance_m": 2.0,
+          "level_db": -8.0,
+          "highpass_hz": 110,
+          "lowpass_hz": 1500,
+          "proximity_db": 0.0,
+          "send": true,
+          "send_scale_db": 2,
+          "predelay": true
+        },
+        "next_room": {
+          "description": "from the next room: muffled, thin, much reverb",
+          "distance_m": 4.0,
+          "level_db": -13.0,
+          "highpass_hz": 150,
+          "lowpass_hz": 900,
+          "proximity_db": 0.0,
+          "send": true,
+          "send_scale_db": 6,
+          "predelay": true
+        },
+        "blanket": {
+          "description": "from under a blanket: dark, close, no room",
+          "distance_m": 0.2,
+          "level_db": -8.0,
+          "highpass_hz": 80,
+          "lowpass_hz": 800,
+          "proximity_db": 0.0,
+          "send": false,
+          "predelay": false
+        },
+        "paper": {
+          "description": "through a sheet of paper or cloth over the mouth: tinny, muffled highs, no room",
+          "distance_m": 0.3,
+          "level_db": -5.0,
+          "highpass_hz": 300,
+          "lowpass_hz": 3200,
+          "proximity_db": 0.0,
+          "send": false,
+          "predelay": false
+        },
+        "phone": {
+          "description": "a telephone line: band-limited, dry, slightly compressed",
+          "distance_m": 0.1,
+          "level_db": -2.0,
+          "highpass_hz": 320,
+          "lowpass_hz": 3400,
+          "proximity_db": 0.0,
+          "send": false,
+          "predelay": false,
+          "drive": 0.25
+        },
+        "radio": {
+          "description": "a police radio or old radio: narrow band, rough",
+          "distance_m": 0.1,
+          "level_db": -3.0,
+          "highpass_hz": 450,
+          "lowpass_hz": 2900,
+          "proximity_db": 0.0,
+          "send": false,
+          "predelay": false,
+          "drive": 0.5,
+          "noise_db": -38
+        },
+        "window": {
+          "description": "outside, heard through a window",
+          "distance_m": 3.0,
+          "level_db": -7.0,
+          "highpass_hz": 120,
+          "lowpass_hz": 4000,
+          "proximity_db": 0.0,
+          "send": true,
+          "send_scale_db": 2,
+          "predelay": true
+        }
+      },
+      "speed_of_sound_m_s": 343.0,
+      "checks": {
+        "min_centroid_gap_hz": 200.0,
+        "min_level_gap_db": 2.0
+      }
     }
   }
 }

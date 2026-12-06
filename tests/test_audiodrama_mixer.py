@@ -43,23 +43,16 @@ def test_a_duck_turns_the_clip_down_inside_its_window_only_and_with_ramps(tmp_pa
     assert step < 0.01                                 # no jump: the ramp is smooth
 
 
-def test_distance_makes_a_voice_quieter_and_duller(tmp_path):
-    mixer = Mixer(MIX)
-    path = wav(tmp_path, "v.wav", tone(1.0, hz=3000))
-    near, far = mixer.signal(clip(path)), mixer.signal(clip(path, distance=1.0))
-    assert rms(far[:len(near)]) < rms(near) * 0.6
-
-
 def test_pan_places_a_voice_left_or_right_with_constant_power(tmp_path):
     mixer = Mixer(MIX)
-    path = wav(tmp_path, "v.wav", tone(1.0))
+    path = wav(tmp_path, "v.wav", tone(1.0, hz=1500))
     for pan, louder in ((-1.0, 0), (1.0, 1)):
-        tl = Timeline(clips=[clip(path, pan=pan)], total=1.0)
+        tl = Timeline(clips=[clip(path, pan=pan, perspective="narration")], total=1.0)
         master, _ = mixer.render(tl)
         assert rms(master[:, louder]) > 20 * rms(master[:, 1 - louder])
-    center, _ = mixer.render(Timeline(clips=[clip(path, pan=0.0)], total=1.0))
+    center, _ = mixer.render(Timeline(clips=[clip(path, pan=0.0, perspective="narration")], total=1.0))
     assert rms(center[:, 0]) == pytest.approx(rms(center[:, 1]), rel=1e-3)
-    assert float(np.sqrt(np.mean(center[:RATE, 0] ** 2 + center[:RATE, 1] ** 2))) == pytest.approx(rms(tone(1.0)), rel=0.02)
+    assert float(np.sqrt(np.mean(center[:RATE, 0] ** 2 + center[:RATE, 1] ** 2))) == pytest.approx(rms(tone(1.0, hz=1500)), rel=0.02)
 
 
 def test_a_bed_is_turned_down_under_speech_only_when_it_has_a_duck_and_loops_to_its_length(tmp_path):

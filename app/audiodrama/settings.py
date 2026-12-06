@@ -38,7 +38,7 @@ class Timing(BaseModel):
 
 class StagePosition(BaseModel):
     pan: float = Field(ge=-1, le=1)         # -1 left, 0 centre, 1 right
-    distance: float = Field(default=0.0, ge=0, le=1)
+    perspective: str = "mid"                # where the role stands to the listening point when a line does not say (a name of space.perspectives)
 
 
 class MixSettings(BaseModel):
@@ -58,11 +58,6 @@ class MixSettings(BaseModel):
     event_block_max_s: float = Field(default=2.5, ge=0)
     # Seconds between two lines of the same speaker (a continued speech) when the script gives no pause.
     continue_gap_s: float = Field(default=0.15, ge=0)
-    # Distance: gain drop (dB at distance 1), the moving-average window (ms at distance 1; a duller voice) and the share of room reverb.
-    distance_gain_db: float = Field(default=9.0, ge=0)
-    distance_dull_ms: float = Field(default=0.6, ge=0)
-    reverb_max_wet: float = Field(default=0.25, ge=0, le=1)
-    reverb_seconds: float = Field(default=0.35, gt=0)
     limiter_ceiling: float = Field(default=0.95, gt=0, le=1)
     export_stems: bool = False
     # Silence between scenes: from `scene_gap_min_s` to `scene_gap_max_s` (the longer, the heavier the last line before it or the nearer a jump in time: a scene that opens with the narrator),
@@ -162,6 +157,145 @@ class NarratorStyle(BaseModel):
     max_average_sentence_words: float = Field(gt=0)
 
 
+class Delivery(BaseModel):
+    """How a stretch of speech is acted (config audiodrama.performance.deliveries). `speed` is a factor applied to the voiced segment by time-stretching (measured: eleven_v4 ignores the speed
+    setting of the request), `stability` and `style` go to the voice with the segment, `tag` is a key of audio_tags.tags, `gap_before_s` the silence before the segment when it follows another one."""
+
+    speed: float = Field(gt=0)
+    stability: float = Field(ge=0, le=1)
+    style: float = Field(ge=0, le=1)
+    tag: str = ""
+    gap_before_s: float = Field(ge=0)
+    level_db: float = 0.0
+    description: str
+
+
+class NonverbalSound(BaseModel):
+    """A sound that is no word (laugh, sigh, breath, grunt ...), the same in every language: made by the sound model from a prompt per gender, kept and placed between or into the speech."""
+
+    prompt: dict[str, str]
+    seconds: float = Field(gt=0, le=22)
+    gain_db: float
+    overlap_s: float = Field(ge=0)         # how far the sound runs into the speech that follows it
+    trim_s: float = Field(gt=0)            # the sound is cut after this long (the generated clip has silence after the event)
+
+    @model_validator(mode="after")
+    def _genders(self):
+        if set(self.prompt) != {"male", "female"}:
+            raise ValueError("a nonverbal sound needs a prompt for male and for female")
+        return self
+
+
+class Filler(BaseModel):
+    text: str
+    kind: str
+
+
+class FillerRate(BaseModel):
+    """Fillers per 100 words a character is expected to use: base + per_hesitation x hesitation_behavior, and more in unsure speech; a line count within `tolerance` x the expectation is fine."""
+
+    base_per_100_words: float = Field(ge=0)
+    per_hesitation: float = Field(ge=0)
+    unsure_bonus_per_100_words: float = Field(ge=0)
+    tolerance: float = Field(gt=0)
+
+
+class PerformanceChecks(BaseModel):
+    min_speed_spread: float = Field(ge=0)               # the standard deviation of the speeds of all segments must be at least this (a monotone reading is a finding)
+    min_role_speed_difference: float = Field(ge=0)      # the fastest and the slowest speaking role differ at least this much in mean speed
+    max_same_perspective_share: float = Field(gt=0, le=1)
+    min_nonverbal_per_100_lines: float = Field(ge=0)
+    min_segment_lines_share: float = Field(ge=0, le=1)  # at least this share of the lines changes its delivery inside the sentence
+    unsure_tone_words: list[str]
+
+
+class PerformanceSettings(BaseModel):
+    speed_min: float = Field(gt=0)
+    speed_max: float = Field(gt=0)
+    stability_min: float = Field(ge=0, le=1)
+    stability_max: float = Field(ge=0, le=1)
+    style_min: float = Field(ge=0, le=1)
+    style_max: float = Field(ge=0, le=1)
+    segment_gap_default_s: float = Field(ge=0)
+    segment_crossfade_s: float = Field(ge=0)
+    segment_lead_pad_s: float = Field(ge=0)
+    segment_tail_pad_s: float = Field(ge=0)
+    max_segments_per_line: int = Field(ge=1)
+    default_delivery: str
+    deliveries: dict[str, Delivery]
+    nonverbal: dict[str, NonverbalSound]
+    fillers: dict[str, list[Filler]]
+    filler_rate: FillerRate
+    checks: PerformanceChecks
+
+    @model_validator(mode="after")
+    def _known(self):
+        if self.default_delivery not in self.deliveries:
+            raise ValueError("performance.default_delivery is not in deliveries")
+        if set(self.deliveries) & set(self.nonverbal):
+            raise ValueError("a name is both a delivery and a nonverbal sound")
+        for name, delivery in self.deliveries.items():
+            if not self.speed_min <= delivery.speed <= self.speed_max:
+                raise ValueError(f"delivery {name}: speed {delivery.speed} outside {self.speed_min}..{self.speed_max}")
+        return self
+
+
+class Space(BaseModel):
+    """An acoustic space: the reverb time, the early reflections, the damping of the highs and the reverb level (dB under the dry voice at 1 m), and the room tone."""
+
+    rt60_s: float = Field(ge=0)
+    early_ms: float = Field(ge=0)
+    early_gain_db: float
+    damping_hz: float = Field(gt=0)
+    reverb_db: float
+    bed_prompt: str
+    bed_gain_db: float
+
+
+class Perspective(BaseModel):
+    """Where a voice stands to the listening point and what is between: its distance (the pre-delay of the room reverb comes from it), the level, the filters (the highs go with distance and
+    occlusion), the proximity boost of the lows for a very close voice, whether the scene's room is heard on it (`send`, moved by `send_scale_db`), and for a phone or radio the drive and the noise."""
+
+    description: str
+    distance_m: float = Field(ge=0)
+    level_db: float
+    highpass_hz: float = Field(gt=0)
+    lowpass_hz: float = Field(gt=0)
+    proximity_db: float
+    send: bool
+    send_scale_db: float = 0.0
+    predelay: bool
+    drive: float = Field(default=0.0, ge=0, le=1)
+    noise_db: float | None = None
+
+
+class SpaceChecks(BaseModel):
+    min_centroid_gap_hz: float = Field(ge=0)
+    min_level_gap_db: float = Field(ge=0)
+
+
+class SpaceSettings(BaseModel):
+    default_space: str
+    default_perspective: str
+    narrator_perspective: str
+    sample_rate_ir: int = Field(ge=8000)
+    ir_seconds_max: float = Field(gt=0)
+    bed_duck_db: float = Field(ge=0)
+    bed_default_gain_db: float
+    spaces: dict[str, Space]
+    perspectives: dict[str, Perspective]
+    speed_of_sound_m_s: float = Field(gt=0)
+    checks: SpaceChecks
+
+    @model_validator(mode="after")
+    def _known(self):
+        if self.default_space not in self.spaces:
+            raise ValueError("space.default_space is not a space")
+        if self.default_perspective not in self.perspectives or self.narrator_perspective not in self.perspectives:
+            raise ValueError("space.default_perspective / narrator_perspective are not perspectives")
+        return self
+
+
 class AudioDramaConfig(BaseModel):
     model_id: str = "eleven_v4"
     voice_settings: dict[str, float] = {"stability": 0.45, "similarity_boost": 0.8}
@@ -207,6 +341,8 @@ class AudioDramaConfig(BaseModel):
     # when the language is done).
     voices_by_language: dict[str, list[CastVoice]]
     audio_tags: AudioTags
+    performance: PerformanceSettings
+    space: SpaceSettings
     loudness: LoudnessSettings
     narrator_style: NarratorStyle
     punctuation: PunctuationRules
@@ -234,6 +370,20 @@ class AudioDramaConfig(BaseModel):
         if unknown or any(not 0 <= v <= 1 for v in value.values()):
             raise ValueError(f"default_profile: unknown traits {sorted(unknown)} or numbers outside 0..1")
         return value
+
+    @model_validator(mode="after")
+    def _stage(self):
+        unknown = {p.perspective for p in self.positions} - set(self.space.perspectives)
+        if unknown:
+            raise ValueError(f"positions name perspectives that are not in space.perspectives: {sorted(unknown)}")
+        return self
+
+    @model_validator(mode="after")
+    def _delivery_tags(self):
+        unknown = {d.tag for d in self.performance.deliveries.values() if d.tag} - set(self.audio_tags.tags)
+        if unknown:
+            raise ValueError(f"performance.deliveries name tags that are not in audio_tags.tags: {sorted(unknown)}")
+        return self
 
     @model_validator(mode="after")
     def _all_types(self):
