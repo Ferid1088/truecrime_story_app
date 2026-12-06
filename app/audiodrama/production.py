@@ -117,7 +117,7 @@ class DramaProduction:
         """Voice every line (a take that lost words or has a wrong pace is voiced again, at most `max_fix_rounds` times) and write the files
         the owner listens to: `NNN_<line>_<voice>.mp3` per line, `index.txt` with the speaker and the words, and the manifest the mix checks."""
         self.cast(script, DramaPlan())
-        checker = QualityChecker(Mixer(self.cfg.mix, self.cfg.seed), self.cfg)
+        checker = QualityChecker(Mixer(self.cfg.mix, self.cfg.seed, self.cfg.loudness), self.cfg)
         attempts: dict[str, int] = {}
         for _ in range(self.cfg.checks.max_fix_rounds + 1):
             takes = await self.voice_all(script, attempts)
@@ -163,7 +163,7 @@ class DramaProduction:
         reviewed = reviewed if reviewed is not None else self._reviewed(review_dir)
         plan = await self.plan(script, plan_file)
         self.cast(script, plan)
-        mixer = Mixer(self.cfg.mix, self.cfg.seed)
+        mixer = Mixer(self.cfg.mix, self.cfg.seed, self.cfg.loudness)
         takes = await self.voice_all(script, reviewed["attempts"])
         changed = [lid for lid, take in takes.items() if self._fingerprint(take) != reviewed["takes"].get(lid)]
         if changed:

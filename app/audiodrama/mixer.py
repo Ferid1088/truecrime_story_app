@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from app.audiodrama import media
-from app.audiodrama.settings import MixSettings
+from app.audiodrama.settings import LoudnessSettings, MixSettings
 from app.audiodrama.timeline import Bed, Clip, Timeline
 
 
@@ -33,8 +33,10 @@ def smooth(x: np.ndarray, width: int) -> np.ndarray:
 
 
 class Mixer:
-    def __init__(self, mix: MixSettings, seed: int = 0):
+    def __init__(self, mix: MixSettings, seed: int = 0, loudness: LoudnessSettings | None = None):
         self.mix = mix
+        self.loudness = loudness          # None: the takes are mixed as they are
+        self._measured: dict[str, tuple[float | None, float | None]] = {}
         self.rate = mix.sample_rate
         self._files: dict[str, np.ndarray] = {}
         self._room = np.random.default_rng(seed).standard_normal(int(mix.reverb_seconds * self.rate)).astype(np.float32)
@@ -45,6 +47,30 @@ class Mixer:
         if path not in self._files:
             self._files[path] = media.decode(path, self.rate)
         return self._files[path]
+
+    def measured(self, path: str) -> tuple[float | None, float | None]:
+        """(LUFS, true peak dBTP) of a take's file, measured once."""
+        if path not in self._measured:
+            self._measured[path] = media.measure_loudness(path)
+        return self._measured[path]
+
+    def normalisation_db(self, clip: Clip) -> float:
+        """The gain that brings the take to the target loudness, without its true peak passing the ceiling (0 where nothing can be measured or no target is set)."""
+        if self.loudness is None or clip.kind != "voice":
+            return 0.0
+        lufs, peak = self.measured(clip.path)
+        if lufs is None:
+            return 0.0
+        gain = self.loudness.target_lufs - lufs
+        return min(gain, self.loudness.true_peak_db - peak) if peak is not None else gain
+
+    def voice_gain_db(self, clip: Clip) -> float:
+        """The normalisation, then the role's trim and the tone's offset (the acted line keeps its relative level), the whole under the true-peak ceiling."""
+        if self.loudness is None or clip.kind != "voice":
+            return 0.0
+        gain = self.normalisation_db(clip) + self.loudness.role_trim_db.get(clip.track, 0.0) + self.loudness.tone_offsets_db.get(clip.tag, 0.0)
+        peak = self.measured(clip.path)[1]
+        return min(gain, self.loudness.true_peak_db - peak) if peak is not None else gain
 
     def duration(self, path: str) -> float:
         return len(self._file(path)) / self.rate
@@ -60,7 +86,7 @@ class Mixer:
             fade = min(len(out), int(self.mix.cut_fade_s * self.rate))
             if fade:
                 out[-fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
-        out *= db(clip.gain_db)
+        out *= db(clip.gain_db + self.voice_gain_db(clip))
         if clip.ducks:
             gain = np.ones(len(out), dtype=np.float32)
             for start, end, drop in clip.ducks:

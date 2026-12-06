@@ -140,6 +140,17 @@ class PunctuationRules(BaseModel):
     max_lines_without_terminal: int = Field(ge=0)
 
 
+class LoudnessSettings(BaseModel):
+    """Every voice sits at one perceived level: each take gets the gain that brings its integrated loudness (LUFS, EBU R128) to `target_lufs`, never so much that its true peak passes
+    `true_peak_db`. A role may be trimmed (config), and an acted line keeps its intended place by a small offset per audio tag, applied after the normalisation."""
+
+    target_lufs: float = Field(le=0)
+    max_deviation_lu: float = Field(gt=0)             # a take further from the target than this is reported (before the gain, and after it when the peak ceiling stopped it)
+    true_peak_db: float = Field(le=0)
+    role_trim_db: dict[str, float] = {}
+    tone_offsets_db: dict[str, float] = {}
+
+
 class AudioDramaConfig(BaseModel):
     model_id: str = "eleven_v4"
     voice_settings: dict[str, float] = {"stability": 0.45, "similarity_boost": 0.8}
@@ -184,9 +195,11 @@ class AudioDramaConfig(BaseModel):
     # The cast pool per language (besides the narrator): only voices labelled for the drama's language; a language without a pool has no drama yet.
     voices_by_language: dict[str, list[CastVoice]]
     audio_tags: AudioTags
+    loudness: LoudnessSettings
     punctuation: PunctuationRules
     # Cut-off lines (ending with a dash, the next voice cutting in) the writer must write: per 100 lines of an act with at least `cutoff_check_min_lines` lines.
-    min_cutoffs_per_100_lines: float = Field(ge=0)
+    min_cutoffs_per_100_lines: float = Field(ge=0)          # the whole drama
+    min_cutoffs_per_act_per_100_lines: float = Field(ge=0)   # one act (a courtroom or a report act has fewer than a questioning)
     cutoff_check_min_lines: int = Field(ge=1)
     # The first narrator line of every drama (its tone and sentence per language): the program inserts it, the writer does not write it.
     disclaimer: dict[str, Disclaimer]

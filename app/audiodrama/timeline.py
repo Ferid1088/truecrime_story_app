@@ -34,6 +34,7 @@ class Clip:
     cut_after: float | None = None
     # (from, to, dB) on the clock: this clip is turned down in that window, with ramps.
     ducks: list[tuple[float, float, float]] = field(default_factory=list)
+    tag: str = ""                    # the line's audio tag: its tone offset in the loudness settings applies after the normalisation
 
     @property
     def end(self) -> float:
@@ -168,7 +169,7 @@ class TimelineBuilder:
                 origin = speech_at - take.speech_start
                 length = min(take.duration, take.speech_end + mix.tail_pad_s) - offset
                 clip = Clip(track=character.key, kind="voice", ref=item.id, path=take.path, at=origin + offset, offset=offset, length=length,
-                            pan=character.pan, distance=character.distance)
+                            pan=character.pan, distance=character.distance, tag=item.tag)
                 tl.clips.append(clip)
                 if prev is not None and interaction is not None:
                     tl.placements.append(Placement(

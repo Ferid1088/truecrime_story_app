@@ -53,7 +53,7 @@ VOICES = [{"name": "George", "id": "g" * 20}]
 def writer(gen, **limits):
     """A writer whose drama checks are relaxed to `limits` (the sample is a short fixture, not a full-cast drama)."""
     w = DramaWriter(gen=gen)
-    w.cfg = w.cfg.model_copy(update={"narrator_share_max": 0.99, "min_speaking_roles": 1, "max_role_share": 1.0, "min_act_words_share": 0.0, "min_cutoffs_per_100_lines": 0, **limits})
+    w.cfg = w.cfg.model_copy(update={"narrator_share_max": 0.99, "min_speaking_roles": 1, "max_role_share": 1.0, "min_act_words_share": 0.0, "min_cutoffs_per_100_lines": 0, "min_cutoffs_per_act_per_100_lines": 0, **limits})
     return w
 
 
@@ -238,5 +238,5 @@ def test_every_production_language_has_its_disclaimer_in_config_and_none_says_re
 def test_an_act_with_too_few_cut_off_lines_is_asked_for_again():
     tense = drama(10).replace("word word word word word word word word word word\n", "word word word—\n", 2)
     gen = FakeGen(screenplay=[drama(10), tense])
-    asyncio.run(writer(gen, min_cutoffs_per_100_lines=30, cutoff_check_min_lines=3).write_acts(source_of(1), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 5))
+    asyncio.run(writer(gen, min_cutoffs_per_act_per_100_lines=30, cutoff_check_min_lines=3).write_acts(source_of(1), "fa", {"name": "Bill", "id": "p" * 20}, VOICES, 5))
     assert "cut off by the next voice" in gen.calls[1][1]["your_last_text_was_refused_fix_this"][0]

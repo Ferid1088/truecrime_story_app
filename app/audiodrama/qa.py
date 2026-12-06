@@ -28,6 +28,7 @@ class QualityChecker:
         found += self._patterns(script, plan)
         found += self._scene_gaps(script, timeline)
         found += self._interruptions(script, plan)
+        found += self._loudness(timeline)
         found += self._clipping(report)
         return found
 
@@ -137,6 +138,23 @@ class QualityChecker:
         if lines and planned * 100 / lines < need:
             return [Finding("few_interruptions", None, f"{planned} planned interruptions in {lines} lines ({planned * 100 / lines:.1f} per 100); at least {need:g} per 100", "none")]
         return []
+
+    def _loudness(self, timeline: Timeline) -> list[Finding]:
+        """A take further from the target loudness than the config allows is reported with the gain the mix gives it; one the true-peak ceiling keeps from the target after the gain is reported too."""
+        loud = self.mixer.loudness
+        if loud is None:
+            return []
+        found = []
+        for clip in timeline.voices():
+            lufs, _ = self.mixer.measured(clip.path)
+            if lufs is None:
+                continue
+            gain = self.mixer.normalisation_db(clip)
+            if abs(lufs - loud.target_lufs) > loud.max_deviation_lu:
+                found.append(Finding("take_loudness", clip.ref, f"{lufs:.1f} LUFS, {lufs - loud.target_lufs:+.1f} LU from the target {loud.target_lufs:g}: the mix gives it {gain:+.1f} dB", "none"))
+            if abs(lufs + gain - loud.target_lufs) > loud.max_deviation_lu:
+                found.append(Finding("loudness_not_reached", clip.ref, f"{lufs + gain:.1f} LUFS after the gain: the true-peak ceiling {loud.true_peak_db:g} dBTP stops it short of {loud.target_lufs:g}", "none"))
+        return found
 
     def _clipping(self, report: MixReport) -> list[Finding]:
         cfg = self.cfg.checks

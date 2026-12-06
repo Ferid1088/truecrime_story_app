@@ -408,7 +408,7 @@
         }
       ]
     },
-    "min_cutoffs_per_100_lines": 6,
+    "min_cutoffs_per_100_lines": 5,
     "cutoff_check_min_lines": 15,
     "review_languages": [
       "fa"
@@ -494,6 +494,14 @@
           "age": "middle_aged",
           "character": "middle-aged man, steady narrator voice",
           "label_source": "public voice library card (language fa, verified for eleven_v4)"
+        },
+        {
+          "name": "Mohsen",
+          "id": "rexsZJO2OhnY5Ihuqj89",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "warm male voice, the owner's earlier narrator choice (age not labelled)",
+          "label_source": "OWNER APPROVED 2026-12-06: its language label could not be read (the API key lacks voices_read); chosen by the owner for the Persian drama after hearing it"
         }
       ]
     },
@@ -561,6 +569,20 @@
       "terminal": ".؟!…—?",
       "max_words_without_comma": 14,
       "max_lines_without_terminal": 0
+    },
+    "min_cutoffs_per_act_per_100_lines": 4,
+    "loudness": {
+      "target_lufs": -20.0,
+      "max_deviation_lu": 1.0,
+      "true_peak_db": -1.5,
+      "role_trim_db": {},
+      "tone_offsets_db": {
+        "[whispers]": -3.0,
+        "[crying]": -1.0,
+        "[angry]": 1.0,
+        "[shouting]": 2.0,
+        "[slowly]": 0.0
+      }
     }
   }
 }

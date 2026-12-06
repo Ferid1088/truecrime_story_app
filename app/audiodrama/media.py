@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -38,3 +39,16 @@ def encode_mp3(stereo: np.ndarray, path: str | Path, sample_rate: int, kbps: int
                          input=np.ascontiguousarray(stereo, dtype=np.float32).tobytes(), capture_output=True, check=False)
     if run.returncode != 0:
         raise MediaError(f"ffmpeg could not write {path}: {run.stderr.decode('utf-8', 'replace')[:200]}")
+
+
+_VALUE = re.compile(r"^\s*(I|Peak):\s+(-?[\d.]+|-inf)\s+(?:LUFS|dBFS)\s*$", re.M)
+
+
+def measure_loudness(path: str | Path) -> tuple[float | None, float | None]:
+    """(integrated loudness in LUFS, true peak in dBTP) of a file by EBU R128 (ffmpeg ebur128, silence gated out); None where the file is too short or silent to measure."""
+    run = subprocess.run([_ffmpeg(), "-nostats", "-v", "info", "-i", str(path), "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, check=False)
+    text = run.stderr.decode("utf-8", "replace")
+    summary = text[text.rfind("Summary:"):] if "Summary:" in text else ""
+    found = {k: v for k, v in _VALUE.findall(summary)}
+    number = lambda key: None if key not in found or found[key] == "-inf" else float(found[key])      # noqa: E731
+    return number("I"), number("Peak")

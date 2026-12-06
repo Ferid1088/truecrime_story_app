@@ -110,3 +110,10 @@ def test_a_drama_prefix_without_tags_has_no_acted_tone_block(monkeypatch):
 
     monkeypatch.setattr(CFG.audio_tags, "enabled", False)
     assert "ACTED TONES" not in drama_prefix("fa")
+
+
+def test_a_pool_voice_whose_label_cannot_be_read_is_in_the_pool_only_by_the_owners_approval_recorded_in_its_entry():
+    pool = {v.name: v for v in CFG.voices_by_language["fa"]}
+    assert pool["Mohsen"].id == "rexsZJO2OhnY5Ihuqj89" and "OWNER APPROVED" in pool["Mohsen"].label_source
+    unapproved = [v.name for v in pool.values() if "OWNER APPROVED" not in v.label_source and not any(k in v.label_source for k in ("voice library card", "directory"))]
+    assert unapproved == [], "every other pool voice has a library label as its source"
