@@ -1798,6 +1798,14 @@
           "delivery": "afraid"
         },
         {
+          "name": "professional_mask",
+          "when": {
+            "G_min": 0.05,
+            "G_max": 0.35
+          },
+          "delivery": "deliberate"
+        },
+        {
           "name": "light",
           "when": {
             "V_min": 0.4,
@@ -1832,7 +1840,7 @@
       "child": 3.0
     },
     "dialogue": {
-      "max_rounds": 3,
+      "max_rounds": 5,
       "min_vocatives_words": 100,
       "min_vocatives": 3,
       "talkative_min_share": 0.5,

@@ -12,6 +12,8 @@ from app.audiodrama.agents import DirectorError, Staged, punctuation_block
 from app.audiodrama.cards import CastPlan, SceneCard
 from app.audiodrama.casting import Casting
 from app.audiodrama.dialogue_qa import DialogueChecker
+from app.audiodrama.edit import replace_line
+from app.audiodrama.models import Script
 from app.audiodrama.parser import ScriptError, ScriptParser
 from app.audiodrama.source import CaseSource
 from app.core.prompts import PromptNotFound, prompt
@@ -79,7 +81,7 @@ class DialogueWriter(Staged):
         text = ""
         for _ in range(self.cfg.dialogue.max_rounds):
             if problems:
-                payload = {**payload, "your_last_text_was_refused_fix_this": problems}
+                payload = {**payload, "your_last_text_was_refused_fix_this": problems, "your_last_text": text}
             user = json.dumps(payload, ensure_ascii=False)
             result = await self._run(f"Drama dialogue {card.id}", lambda user=user: run_agent("audiodrama_dialogue_writer", self.gen, user, system=prompt("audiodrama/dialogue_card"), prefix=self._prefix(language), cache_key=key), "drama_writer")
             text = self._clean(result.text)
@@ -127,3 +129,35 @@ class DialogueWriter(Staged):
             heard += [{"scene": card.id, "claim": a.claim} for a in card.anchors]
             bodies.append(body)
         return bodies
+
+
+def revert_breaking_corrections(text: str, script: Script, original: dict[str, str], changed: list[str], cards: list[SceneCard], cast: CastPlan, checker: DialogueChecker) -> tuple[str, list[str]]:
+    """The native review corrects words; a correction that makes a scene fail a dialogue check it passed before (an introduction, a keyword of an anchor, the place word) is taken back, line by line of that
+    scene. Returns the text and the line ids taken back."""
+    reverted: list[str] = []
+    for scene, card in zip(script.scenes, cards, strict=True):
+        if card.is_bridge or not checker.scene(scene, script, card, cast).hard:
+            continue
+        for line in (i for i in scene.items if hasattr(i, "speaker") and i.id in changed):
+            text = replace_line(text, script, line.id, original[line.id])
+            line.text = original[line.id]
+            reverted.append(line.id)
+            if not checker.scene(scene, script, card, cast).hard:
+                break
+    return text, reverted
+
+
+class DialogueReviewer(Staged):
+    """The reviewer's questions about the finished dialogue (translated or out-of-register lines, jumping feelings, a trait told, a fact told twice, people not introduced). It returns findings with a corrected line
+    where it has one; it changes nothing: the dialogue checks are the gate, this is the second pair of eyes."""
+
+    async def review(self, script, cards: list[SceneCard], language: str) -> list[dict]:
+        scenes = []
+        for scene, card in zip(script.scenes, cards, strict=True):
+            scenes.append({"card": card.id, "function": card.function, "anchors": [{"id": a.id, "claim": a.claim} for a in card.anchors], "people": [{"role": c.role, "entry": c.entry_state, "peak": c.peak, "exit": c.exit_state} for c in card.characters],
+                           "trait_demo": card.trait_demo.__dict__ if card.trait_demo else None,
+                           "lines": [{"id": i.id, "role": i.speaker, "text": i.text} for i in scene.items if hasattr(i, "speaker")]})
+        user = json.dumps({"language": language, "scenes": scenes}, ensure_ascii=False)
+        data, _ = await self._run("Drama dialogue review", lambda: run_agent("audiodrama_dialogue_reviewer", self.gen, user, system=prompt("audiodrama/dialogue_review"),
+                                                                           cache_key=f"audiodrama{self.case_id or ''}:dialoguereview:{language}"), "interaction_director")
+        return list(data.get("findings") or []) if isinstance(data, dict) else []

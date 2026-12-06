@@ -343,16 +343,17 @@ def cards_from_list(rows: Any, cfg: AudioDramaConfig) -> list[SceneCard]:
 
 
 def first_cards(cards: list[SceneCard], minutes: float | None, words_per_second: float) -> list[SceneCard]:
-    """The cards from the start until their runtime reaches `minutes` (whole cards); all of them without."""
+    """The first whole cards whose runtime is nearest to `minutes` (all cards without)."""
     if not minutes:
         return cards
-    total, chosen = 0.0, []
-    for card in cards:
-        if total >= minutes * 60:
-            break
-        chosen.append(card)
+    target, total, best, best_gap = minutes * 60, 0.0, 1, float("inf")
+    for count, card in enumerate(cards, 1):
         total += card.seconds(words_per_second)
-    return chosen
+        if abs(total - target) < best_gap:
+            best, best_gap = count, abs(total - target)
+        if total > target:
+            break
+    return cards[:best]
 
 
 def merge_raw_cards(first: dict, second: dict) -> dict:

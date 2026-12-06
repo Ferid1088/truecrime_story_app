@@ -133,3 +133,10 @@ def test_a_withheld_name_in_the_drama_languages_spelling_is_found_across_the_dra
     leak = ScriptParser(CFG).parse(BUILDER.build("x", [first], [speech("officer", "then zedquill came.")]), "fa")
     spoken = [i for i in leak.lines() if i.speaker == "officer"]
     assert any("Zed Quill" in p for p in CHECKER.drama([(first, spoken, [])], good_source(), CAST))
+
+
+def test_a_terse_trait_demo_is_not_measured_as_a_talkative_one():
+    card = good_cards()[0]
+    card["trait_demo"] = {"role": "officer", "trait": "short answers", "description": "answers in a few words", "share_target": 0.3}
+    card = cards_from_list([card], CFG)[0]
+    assert not any("of the words" in p or "cuts the others off" in p for p in scene_of(GOOD, card).hard)

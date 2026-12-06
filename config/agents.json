@@ -832,6 +832,13 @@
       "output": "text",
       "description": "Writes the spoken scene of one scene card of an audio drama inside the card's place, people, feelings and anchors.",
       "used_by": "app/audiodrama/dialogue.py"
+    },
+    "audiodrama_dialogue_reviewer": {
+      "role": "interaction_director",
+      "prompt": "audiodrama/dialogue_review",
+      "output": "json",
+      "description": "Reads the finished dialogue of an audio drama against its cards: translated or out-of-register lines, feelings that jump, a trait told instead of shown, a fact told twice, people not introduced.",
+      "used_by": "app/audiodrama/dialogue.py"
     }
   }
 }

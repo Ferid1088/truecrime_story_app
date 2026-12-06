@@ -104,20 +104,20 @@ class DialogueChecker:
 
     def _talkative(self, card: SceneCard, spoken: list[Line]) -> list[str]:
         demo = card.trait_demo
-        if demo is None:
-            return []
+        if demo is None or demo.share_target < self.rules.talkative_min_share:
+            return []                      # only a talkative person (a share of the words the card asks for) can be measured; a terse or a hesitant trait is shown by the writer and judged by the reviewer
         words = lambda ls: sum(len(i.text.split()) for i in ls)      # noqa: E731
         mine = [i for i in spoken if i.speaker == demo.role]
         others = [i for i in spoken if i.speaker != demo.role]
         found = []
         share = words(mine) / max(1, words(spoken))
         if share < self.rules.talkative_min_share:
-            found.append(f"{demo.role} has {share:.0%} of the words, at least {self.rules.talkative_min_share:.0%} to show the trait: others get one sentence, this person ten")
+            found.append(f"{demo.role} has {share:.0%} of the words, at least {self.rules.talkative_min_share:.0%} to show the trait: rewrite so that this person talks in long turns (forty words and more, a story, a worry, a question after a question) and the others get one short sentence each; the facts the others must say are said in those short sentences or by this person's own talk")
         if mine and others and statistics.median(len(i.text.split()) for i in mine) < self.rules.talkative_turn_ratio * statistics.median(len(i.text.split()) for i in others):
             found.append(f"the median turn of {demo.role} is not {self.rules.talkative_turn_ratio:g} times the others'")
         cutoffs = sum(1 for a, b in zip(spoken, spoken[1:], strict=False) if a.speaker != demo.role and a.unfinished and b.speaker == demo.role)
         if cutoffs < self.rules.talkative_min_cutoffs:
-            found.append(f"{demo.role} cuts the others off {cutoffs} times, at least {self.rules.talkative_min_cutoffs}: the others try to speak and are overrun (their line ends with a dash)")
+            found.append(f"{demo.role} cuts the others off {cutoffs} times, at least {self.rules.talkative_min_cutoffs}: twice another person starts a sentence and is overrun: that line ENDS WITH A DASH (—) and the next line is {demo.role}'s")
         return found
 
     def _titles(self, card: SceneCard, cast: CastPlan, text: str) -> list[str]:

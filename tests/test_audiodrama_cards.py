@@ -40,3 +40,11 @@ def test_sentences_get_ids_and_a_source_finds_them():
     source = good_source()
     assert source.acts[0].sentences() == [("act1.s1", "The detective came."), ("act1.s2", "The mother wept.")]
     assert source.sentence("act2.s2") == "Zed Quill left."
+
+
+def test_the_first_cards_are_the_whole_cards_nearest_to_the_wanted_minutes():
+    from app.audiodrama.cards import first_cards
+    cards = cards_from_list(good_cards(), CFG)
+    wps = CFG.drama.words_per_second
+    each = cards[0].seconds(wps)
+    assert len(first_cards(cards, each / 60 * 2.1, wps)) == 2 and len(first_cards(cards, each / 60 * 0.4, wps)) == 1 and len(first_cards(cards, None, wps)) == 3

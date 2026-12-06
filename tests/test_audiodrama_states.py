@@ -108,6 +108,7 @@ def test_close_family_lines_after_the_death_must_carry_grief():
 def test_the_state_picks_the_delivery_and_a_past_scene_is_quicker():
     assert CHAIN.delivery_of(S(T=0.7)) == "crying" and CHAIN.delivery_of(S(T=0.35)) == "mourning_trembling"
     assert CHAIN.delivery_of(S(A=0.7)) == "angry_grief" and CHAIN.delivery_of(S()) == "mourning_quiet"
+    assert CHAIN.delivery_of(State(0.1, 0.0, 0.3, 0.0)) == "deliberate"                   # a professional after the death keeps a mask
     assert CHAIN.delivery_of(State(0.0, 0.0, 0.2, 0.5)) == "neutral" and CHAIN.delivery_of(State(0.0, 0.0, 0.4, 0.7)) == "joyful"
     assert CHAIN.speed_of(State(0, 0, 0.2, 0.5), "past") == pytest.approx(CHAIN.speed_of(State(0, 0, 0.2, 0.5), "present") + CFG.time_layers.past.tempo_delta)
     assert CFG.performance.deliveries["mourning_quiet"].tag == "grief_quiet" and "calm" not in CFG.performance.deliveries["mourning_quiet"].description

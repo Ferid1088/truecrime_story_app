@@ -43,7 +43,7 @@ def test_a_text_that_never_passes_is_an_error_with_the_card_the_text_and_the_fin
         write(FakeGen(screenplay=BAD))
     message = str(error.value)
     assert "act1-1" in message and "place words" in message and "hello, one two three" in message
-    assert CFG.dialogue.max_rounds == 3
+    assert CFG.dialogue.max_rounds == 5
 
 
 def test_a_text_the_program_cannot_read_is_refused_with_the_reason():
@@ -73,3 +73,30 @@ def test_all_cards_are_written_in_order_a_bridge_is_the_narrators_line_and_the_s
 def test_the_writers_prefix_holds_the_voice_rules_and_no_act_level_drama_rules():
     prefix = DialogueWriter._prefix("fa")
     assert "REGISTER BY PLACE, AGE AND RELATION" in prefix and "THE FORMAT" not in prefix
+
+
+def test_the_dialogue_reviewer_gets_each_scene_with_its_anchors_and_returns_findings():
+    from audiodrama_support import FakeGen as Gen
+
+    from app.audiodrama.dialogue import DialogueReviewer
+    bridge_less = [CARDS[0]]
+    script = ScriptParser(CFG).parse(ScreenplayBuilder(CFG, "fa", CAST, CASTING).build("x", bridge_less, [GOOD]), "fa")
+    gen = Gen(plan={"findings": [{"scene": "act1-1", "line": "L002", "question": "translated", "severity": "warn", "message": "stiff", "corrected": "x"}]})
+    found = asyncio.run(DialogueReviewer(gen=gen).review(script, bridge_less, "fa"))
+    payload = gen.calls[0][1]
+    assert found[0]["question"] == "translated" and payload["scenes"][0]["anchors"][0]["claim"] == "a fact" and payload["scenes"][0]["lines"][1]["role"] == "officer"
+
+
+def test_a_native_correction_that_breaks_a_dialogue_check_is_taken_back():
+    from app.audiodrama.dialogue import revert_breaking_corrections
+    from app.audiodrama.dialogue_qa import DialogueChecker
+    from app.audiodrama.edit import replace_line
+    builder = ScreenplayBuilder(CFG, "fa", CAST, CASTING)
+    text = builder.build("x", [CARDS[0]], [GOOD])
+    script = ScriptParser(CFG).parse(text, "fa")
+    original = {i.id: i.text for i in script.lines()}
+    broken = next(i for i in script.lines() if "desk" in i.text)
+    text = replace_line(text, script, broken.id, "welcome, one two three.")
+    broken.text = "welcome, one two three."
+    fixed, reverted = revert_breaking_corrections(text, script, original, [broken.id], [CARDS[0]], CAST, DialogueChecker(CFG, "fa"))
+    assert reverted == [broken.id] and "welcome to the desk" in fixed and broken.text == original[broken.id]

@@ -17,7 +17,12 @@ from pathlib import Path
 from app.audiodrama.agents import DramaWriter, InteractionDirector
 from app.audiodrama.cards import first_cards
 from app.audiodrama.casting import CastingAllocator
-from app.audiodrama.dialogue import DialogueWriter, ScreenplayBuilder
+from app.audiodrama.dialogue import (
+    DialogueReviewer,
+    DialogueWriter,
+    ScreenplayBuilder,
+    revert_breaking_corrections,
+)
 from app.audiodrama.dialogue_qa import DialogueChecker
 from app.audiodrama.director import load_plan
 from app.audiodrama.edit import replace_line
@@ -39,7 +44,7 @@ def setup(args):
     cfg = ai_config.audiodrama_settings()
     work = Path(args.work)
     cast, cards, _, _ = load_plan(work, cfg)
-    cards = first_cards(cards, args.minutes, cfg.drama.words_per_second)
+    cards = cards[:args.cards] if args.cards else first_cards(cards, args.minutes, cfg.drama.words_per_second)
     casting = CastingAllocator(cfg).allocate(cast, cards, cfg.pool(args.language))
     if casting.unresolved:
         raise SystemExit(f"unresolved roles (the owner adds voices or the plan is reduced): {casting.unresolved}")
@@ -57,17 +62,27 @@ async def dialogue(args) -> None:
     script = ScriptParser(cfg).parse(text, args.language)
     with SessionLocal() as db:
         writer = DramaWriter(db, args.case)
+        original = {i.id: i.text for i in script.lines()}
         text, review = await writer.native_review(script, args.language, text)
+        text, review["reverted"] = revert_breaking_corrections(text, script, original, review["changed"], cards, cast, DialogueChecker(cfg, args.language))
         disclaimer = cfg.disclaimer[args.language].text
         if script.lines()[0].text != disclaimer:
             text = replace_line(text, script, script.lines()[0].id, disclaimer)
             script.lines()[0].text = disclaimer
         text = writer.character_forms(script, args.language, text)
         text, _ = writer.fix_pronunciation(script, args.language, text)
-    print(f"native review: {len(review['changed'])} lines changed, {len(review['kept_original'])} corrections refused by the guards, {len(review['flagged'])} flagged")
+    print(f"native review: {len(review['changed'])} lines changed, {len(review['kept_original'])} corrections refused by the guards, {len(review['flagged'])} flagged, {len(review['reverted'])} corrections taken back because they broke a dialogue check")
     (work / "screenplay.txt").write_text(text, encoding="utf-8")
     (work / "native_review.json").write_text(json.dumps(review, ensure_ascii=False, indent=1), encoding="utf-8")
-    script = ScriptParser(cfg).parse(text, args.language)
+    await check(args)
+
+
+async def check(args) -> None:
+    """The dialogue checks of every scene, the checks across the drama and the reviewer's questions, on the screenplay text kept in the work folder."""
+    cfg, work, cast, cards, casting = setup(args)
+    with SessionLocal() as db:
+        source = case_source(db, args.case, args.plan)
+    script = ScriptParser(cfg).parse((work / "screenplay.txt").read_text(encoding="utf-8"), args.language)
     checker = DialogueChecker(cfg, args.language)
     rows = []
     for scene, card in zip(script.scenes, cards, strict=True):
@@ -77,6 +92,10 @@ async def dialogue(args) -> None:
         found = checker.scene(scene, script, card, cast) if not card.is_bridge else None
         print(f"{card.id}: {sum(len(i.text.split()) for i in spoken)} words, hard {found.hard if found else '-'}, warn {found.warn if found else '-'}")
     print("across the drama:", checker.drama(rows, source, cast) or "no finding")
+    with SessionLocal() as db:
+        reviewed = await DialogueReviewer(db, args.case).review(script, cards, args.language)
+    (work / "dialogue_review.json").write_text(json.dumps(reviewed, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"reviewer questions: {len(reviewed)} findings, {sum(1 for f in reviewed if f.get('severity') == 'hard')} hard")
 
 
 async def perform(args) -> None:
@@ -130,8 +149,9 @@ if __name__ == "__main__":
     p.add_argument("--language", default="fa")
     p.add_argument("--work", required=True)
     p.add_argument("--minutes", type=float)
-    p.add_argument("--stage", choices=["dialogue", "perform", "voice", "mix"], required=True)
+    p.add_argument("--cards", type=int)
+    p.add_argument("--stage", choices=["dialogue", "check", "perform", "voice", "mix"], required=True)
     p.add_argument("--out")
     p.add_argument("--test-name", default="audio drama test")
     arguments = p.parse_args()
-    sys.exit(asyncio.run({"dialogue": dialogue, "perform": perform, "voice": voice, "mix": mix}[arguments.stage](arguments)) or 0)
+    sys.exit(asyncio.run({"dialogue": dialogue, "check": check, "perform": perform, "voice": voice, "mix": mix}[arguments.stage](arguments)) or 0)
