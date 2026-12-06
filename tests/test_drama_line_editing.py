@@ -206,3 +206,12 @@ def test_the_routes_change_delete_restore_and_add_lines_and_the_overview_offers_
     assert client.post(f"{base}/finish").status_code == 409, "a line that has no take yet stops the finish"
     assert len(voices.requests) == paid, "nothing was voiced by editing"
     assert json.loads(client.get(base).text)["status"] == "open"
+
+
+def test_the_perspective_and_the_performance_markers_survive_the_other_edits():
+    text = "\n".join(rows_of(EDIT, {"perspective": "door", "text": "<unsure>ام... سلام. <sure speed=1.2>بیا."}, "L003"))
+    line = parse(text).lines()[2]
+    assert line.perspective == "door" and line.marked == "<unsure>ام... سلام. <sure speed=1.2>بیا." and line.text == "ام... سلام. بیا."
+    after = parse("\n".join(rows_of(text, {"tone": "تند", "interrupted": True}, "L003"))).lines()[2]
+    assert after.perspective == "door" and after.segments[1].speed == 1.2 and after.unfinished
+    assert parse("\n".join(rows_of(text, {"perspective": ""}, "L003"))).lines()[2].perspective == ""

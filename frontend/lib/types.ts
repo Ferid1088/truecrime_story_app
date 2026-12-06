@@ -3711,8 +3711,24 @@ export interface BlockReviewBlock {
   tag?: string;
   tag_mode?: string;
   voice_written?: string;
-  /** What the voice is sent: the tag and the words. */
+  /** What the voice is sent: the tag and the words (with the performance markers). */
   sent_text?: string;
+  /** The words with their performance markers, as the screenplay has them. */
+  marked?: string;
+  /** Where the voice stands to the listening point (empty: its role's own place) and the segments the voice gets. */
+  perspective?: string;
+  default_perspective?: string;
+  performance?: DramaSegment[];
+}
+
+export interface DramaSegment {
+  kind: "speech" | "sound";
+  delivery: string;
+  text: string;
+  speed: number;
+  stability: number;
+  style: number;
+  gap_before_s: number;
 }
 
 export interface BlockReviewMissing {
@@ -3725,6 +3741,9 @@ export interface DramaOptions {
   roles: string[];
   tags: string[];
   voices: { name: string; id: string }[];
+  perspectives?: { name: string; description: string }[];
+  deliveries?: Record<string, string>;
+  sounds?: string[];
 }
 
 export interface DramaDeletedLine {

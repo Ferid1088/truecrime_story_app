@@ -36,7 +36,8 @@ export function DramaLineEditor({ versionId, block, options, language, onSaved, 
   const [tone, setTone] = useState(block.tone ?? "");
   const [tag, setTag] = useState(block.tag ?? "");
   const [voice, setVoice] = useState(block.voice_written ?? "");
-  const [text, setText] = useState(block.text.replace(/[—–]+$/, ""));
+  const [perspective, setPerspective] = useState(block.perspective ?? "");
+  const [text, setText] = useState((block.marked ?? block.text).replace(/[—–]+$/, ""));
   const [cut, setCut] = useState(!!block.interrupted);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +46,7 @@ export function DramaLineEditor({ versionId, block, options, language, onSaved, 
     setBusy(true);
     setError(null);
     try {
-      await api.editDramaLine(versionId, block.block_id, { role, tone, tag, voice, text, interrupted: cut });
+      await api.editDramaLine(versionId, block.block_id, { role, tone, tag, voice, perspective, text, interrupted: cut });
       onSaved();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -72,8 +73,17 @@ export function DramaLineEditor({ versionId, block, options, language, onSaved, 
           <span className="mt-1 block"><Voices options={options} value={voice} onChange={setVoice} label="Voice of the line" /></span>
         </label>
       </div>
-      <label className="block text-xs text-muted-foreground">Words
+      {options.perspectives && (
+        <label className="block text-xs text-muted-foreground">Where the voice stands (perspective; empty = the role&apos;s own place{block.default_perspective ? `: ${block.default_perspective}` : ""})
+          <select className={`${fieldClass} mt-1 block w-full`} value={perspective} onChange={(e) => setPerspective(e.target.value)} aria-label="Perspective of the line" data-testid={`perspective-${block.block_id}`}>
+            <option value={NONE}>the role&apos;s own place</option>
+            {options.perspectives.map((p) => <option key={p.name} value={p.name}>{p.name} · {p.description}</option>)}
+          </select>
+        </label>
+      )}
+      <label className="block text-xs text-muted-foreground">Words with performance markers (&lt;unsure speed=0.8&gt;…&lt;sure&gt;…, sounds like &lt;sigh&gt;)
         <Textarea lang={language} dir={isRtl(language) ? "rtl" : "ltr"} rows={3} value={text} onChange={(e) => setText(e.target.value)} className="mt-1 text-base" aria-label="Words of the line" />
+        {options.deliveries && <span dir="ltr" className="mt-1 block">deliveries: {Object.keys(options.deliveries).join(", ")}{options.sounds ? ` · sounds: ${options.sounds.join(", ")}` : ""}</span>}
       </label>
       <label className="flex items-center gap-2 text-sm"><Checkbox checked={cut} onChange={(e) => setCut(e.target.checked)} aria-label="Cut off by the next voice" /> cut off: the next voice comes in (the line ends with a dash)</label>
       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}

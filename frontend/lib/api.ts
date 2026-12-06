@@ -727,7 +727,7 @@ export const api = {
       `/api/documentary/versions/${versionId}/drama-voice-review/send-all`, { method: "POST", body: "{}", timeoutMs: 1_800_000 }),
   activateDramaTake: (versionId: number, blockId: string, takeNo: number) =>
     post<BlockReviewBlock>(`/api/documentary/versions/${versionId}/drama-voice-review/blocks/${encodeURIComponent(blockId)}/takes/${takeNo}/activate`),
-  editDramaLine: (versionId: number, blockId: string, body: { text?: string; tone?: string; tag?: string; role?: string; voice?: string; interrupted?: boolean }) =>
+  editDramaLine: (versionId: number, blockId: string, body: { text?: string; tone?: string; tag?: string; role?: string; voice?: string; perspective?: string; interrupted?: boolean }) =>
     put<{ ok: boolean }>(`/api/documentary/versions/${versionId}/drama-voice-review/blocks/${encodeURIComponent(blockId)}/line`, body),
   deleteDramaLine: (versionId: number, blockId: string) =>
     request<{ ok: boolean }>(`/api/documentary/versions/${versionId}/drama-voice-review/blocks/${encodeURIComponent(blockId)}`, { method: "DELETE" }),

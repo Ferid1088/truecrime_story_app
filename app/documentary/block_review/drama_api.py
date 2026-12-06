@@ -36,6 +36,7 @@ class LineIn(BaseModel):
     tag: str | None = None
     role: str | None = None
     voice: str | None = None
+    perspective: str | None = None
     interrupted: bool | None = None
 
 
@@ -66,7 +67,7 @@ def _guard(call):
 
 @router.put(f"/api/documentary/versions/{{version_id}}/{BASE}/blocks/{{block_id}}/line")
 def edit_line(version_id: int, block_id: str, body: LineIn, db: Session = Depends(get_db)):
-    """Changes one line in the screenplay (role, tone, tag, voice, words, cut-off dash). The page reads the review again."""
+    """Changes one line in the screenplay (role, tone, tag, voice, perspective, words with their performance markers, cut-off dash). The page reads the review again."""
     _guard(lambda: DR.edit_fields(db, _review(db, version_id), block_id, body.model_dump(exclude_unset=True)))
     return {"ok": True}
 

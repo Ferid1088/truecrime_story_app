@@ -177,12 +177,18 @@ export function BlockCard({ versionId, kind, language, block, current, playingTa
         {block.role && <Badge variant={block.narrator ? "outline" : "info"} data-testid={`role-${block.block_id}`}>{block.role}{block.voice ? ` · ${block.voice}` : ""}</Badge>}
         {block.tone && <span className="italic">«{block.tone}»</span>}
         {block.tag && <Badge variant="accent" data-testid={`tag-${block.block_id}`}>{block.tag}</Badge>}
+        {drama && (block.perspective || block.default_perspective) && <Badge variant="outline" data-testid={`perspective-${block.block_id}`}>{block.perspective ? `@${block.perspective}` : `${block.default_perspective} (role)`}</Badge>}
         {block.interrupted && <Badge variant="warning" data-testid={`cutoff-${block.block_id}`}>cut off</Badge>}
         {block.edited && <Badge variant="outline" className="border-amber-400 text-amber-700">corrected</Badge>}
         {block.needs_sending && <Badge variant="warning">not voiced yet</Badge>}
       </div>
       {block.draft_text !== null && block.needs_sending && <p className="mb-1 text-xs text-amber-700">Draft: this text is not voiced yet; the ticked take still has the earlier text.</p>}
       <Words block={block} language={language} />
+      {drama && !!block.performance?.length && block.performance.some((p) => p.kind === "sound" || block.performance!.length > 1) && (
+        <p className="text-xs text-muted-foreground" dir="ltr" data-testid={`performance-${block.block_id}`}>
+          Performance: {block.performance.map((p) => p.kind === "sound" ? `[${p.delivery}]` : `${p.delivery} ×${p.speed.toFixed(2)} · stab ${p.stability}`).join(" → ")}
+        </p>
+      )}
       {drama && block.sent_text !== undefined && <p className="text-xs text-muted-foreground" data-testid={`sent-${block.block_id}`}>Sent to the voice: <span lang={language} dir={dirOf(language)} className="font-mono">{block.sent_text}</span></p>}
       {drama && editing && options && onReload ? (
         <DramaLineEditor versionId={versionId} block={block} options={options} language={language} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); onReload(); }} />

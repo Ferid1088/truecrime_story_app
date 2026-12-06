@@ -16,7 +16,7 @@ from app.audiodrama.models import DramaPlan, Line, Script
 from app.audiodrama.parser import ScriptParser
 from app.audiodrama.production import ApprovalRequired, DramaProduction, fingerprint
 from app.audiodrama.studio import TakeStudio
-from app.audiodrama.tags import spoken_text
+from app.audiodrama.performance import resolve
 from app.core.ai_config import ai_config
 from app.db.models import StoryVersion, VoiceBlock, VoiceBlockTake, VoiceReview
 from app.documentary.block_review import service as S
@@ -80,7 +80,7 @@ def open_review(db: Session, version: StoryVersion) -> VoiceReview:
         block = VoiceBlock(review_id=review.id, block_id=line.id, position=position, canonical_text=line.text, voice_text=line.text)
         db.add(block)
         db.flush()
-        db.add(VoiceBlockTake(block_pk=block.id, take_no=1, source="original", text_sent=line.text, request_json=json.dumps(S.record_of(request), ensure_ascii=False),
+        db.add(VoiceBlockTake(block_pk=block.id, take_no=1, source="original", text_sent=line.performance_text, request_json=json.dumps(S.record_of(request), ensure_ascii=False),
                               duration_s=duration, active=True))
     db.commit()
     return review
@@ -116,14 +116,25 @@ def extras_for(db: Session, version: StoryVersion) -> dict[str, dict]:
     rows = pairs(db, version, review) if review else [(None, line) for line in script.lines()]
     return {(block.block_id if block else line.id): {
         "role": line.speaker, "tone": line.tone, "voice": names.get(line.voice_id or script.characters[line.speaker].voice_id, ""), "voice_written": names.get(line.voice_id, ""),
-        "narrator": script.characters[line.speaker].is_narrator, "interrupted": line.unfinished, "tag": line.tag, "tag_mode": line.tag_mode, "sent_text": spoken_text(line)} for block, line in rows}
+        "narrator": script.characters[line.speaker].is_narrator, "interrupted": line.unfinished, "tag": line.tag, "tag_mode": line.tag_mode,
+        "sent_text": studio().request(script.characters[line.speaker], line, 0, version.language or "fa").text, "marked": line.performance_text, "perspective": line.perspective,
+        "default_perspective": script.characters[line.speaker].perspective, "performance": performance_of(line)} for block, line in rows}
+
+
+def performance_of(line: Line) -> list[dict]:
+    """The segments of a line as the voice gets them (delivery, speed, stability, style, gap before) and its sounds, for the page."""
+    cfg = ai_config.audiodrama_settings()
+    return [{"kind": p.kind, "delivery": p.name, "text": p.text, "speed": p.speed, "stability": p.stability, "style": p.style, "gap_before_s": p.gap_before_s}
+            for p in resolve(line, cfg, line.tag)]
 
 
 def overview_extras(db: Session, version: StoryVersion, review: VoiceReview) -> dict:
     """What the page needs to offer: the roles, the tags and the voices a line can be given, and the lines taken out of the script (they can be put back)."""
     cfg, script = ai_config.audiodrama_settings(), script_of(version)
     removed = db.query(VoiceBlock).filter_by(review_id=review.id, removed=True).order_by(VoiceBlock.position).all()
-    return {"options": {"roles": list(script.characters), "tags": list(cfg.audio_tags.tags.values()), "voices": [{"name": v.name, "id": v.id} for v in cfg.pool(version.language or "fa")] + [{"name": "Bill", "id": cfg.narrator_voice_id}]},
+    return {"options": {"roles": list(script.characters), "tags": list(cfg.audio_tags.tags.values()), "voices": [{"name": v.name, "id": v.id} for v in cfg.pool(version.language or "fa")] + [{"name": "Bill", "id": cfg.narrator_voice_id}],
+                        "perspectives": [{"name": k, "description": p.description} for k, p in cfg.space.perspectives.items()],
+                        "deliveries": {k: d.description for k, d in cfg.performance.deliveries.items()}, "sounds": list(cfg.performance.nonverbal)},
             "deleted": [{"block_id": b.block_id, **json.loads(b.draft_text or "{}")} for b in removed if b.draft_text]}
 
 
@@ -151,7 +162,7 @@ def _save(db: Session, review: VoiceReview, version: StoryVersion, text: str) ->
 
 
 def edit_fields(db: Session, review: VoiceReview, block_id: str, fields: dict) -> VoiceBlock:
-    """Changes one line in the screenplay (any of text, tone, tag, role, voice, interrupted). The line needs a new take only when the voice would be sent something else."""
+    """Changes one line in the screenplay (any of text (with its performance markers), tone, tag, role, voice, perspective, interrupted). The line needs a new take only when the voice would be sent something else."""
     block, line = line_of(db, review, block_id)
     version = db.get(StoryVersion, review.story_version_id)
     cfg = ai_config.audiodrama_settings()
@@ -160,6 +171,8 @@ def edit_fields(db: Session, review: VoiceReview, block_id: str, fields: dict) -
         raise S.ReviewError(f"the cast has no role {fields['role']!r}")
     if fields.get("tag") not in (None, "") and fields["tag"] not in cfg.audio_tags.tags.values():
         raise S.ReviewError(f"the tag {fields['tag']!r} is not in the whitelist")
+    if fields.get("perspective") not in (None, "") and fields["perspective"] not in cfg.space.perspectives:
+        raise S.ReviewError(f"the perspective {fields['perspective']!r} is not in config audiodrama.space.perspectives")
     if fields.get("voice") not in (None, "") and fields["voice"] not in names.values():
         raise S.ReviewError(f"the voice {fields['voice']!r} is not in the language's voice pool")
     changes = {k: v for k, v in fields.items() if v is not None}
@@ -178,7 +191,7 @@ def delete_block(db: Session, review: VoiceReview, block_id: str) -> None:
     if len(pairs(db, version, review)) <= 1:
         raise S.ReviewError("the last line of the drama cannot be deleted")
     names = voice_names()
-    state = {"role": line.speaker, "tone": line.tone, "tag": line.tag, "tag_mode": line.tag_mode, "voice": names.get(line.voice_id, ""), "text": line.text}
+    state = {"role": line.speaker, "tone": line.tone, "tag": line.tag, "tag_mode": line.tag_mode, "voice": names.get(line.voice_id, ""), "text": line.performance_text, "perspective": line.perspective}
     _save(db, review, version, delete_line(version.story_text, script_of(version), line.id))
     block.removed, block.draft_text = True, json.dumps(state, ensure_ascii=False)
     db.commit()
@@ -192,7 +205,7 @@ def _place_after(db: Session, version: StoryVersion, review: VoiceReview, block:
 
 
 def _add(db: Session, review: VoiceReview, version: StoryVersion, after_row: int, state: dict, block: VoiceBlock) -> None:
-    header = header_text(state["role"], state.get("tone", ""), state.get("tag_mode", "none" if not state.get("tag") else "set"), state.get("tag", ""), state.get("voice", ""))
+    header = header_text(state["role"], state.get("tone", ""), state.get("tag_mode", "none" if not state.get("tag") else "set"), state.get("tag", ""), state.get("voice", ""), state.get("perspective", ""))
     _save(db, review, version, insert_speech(version.story_text, after_row, header, state["text"]))
     block.voice_text = state["text"]
 
@@ -256,7 +269,7 @@ async def send(db: Session, review: VoiceReview, block: VoiceBlock, takes: list[
     price = float(load_pricing()["tts"][request.model_id]["eur_per_1m_characters"])
     for t in takes:
         t.active = False
-    row = VoiceBlockTake(block_pk=block.id, take_no=len(takes) + 1, source="correction", text_sent=line.text, request_json=json.dumps(S.record_of(request), ensure_ascii=False),
+    row = VoiceBlockTake(block_pk=block.id, take_no=len(takes) + 1, source="correction", text_sent=line.performance_text, request_json=json.dumps(S.record_of(request), ensure_ascii=False),
                          characters=characters, cost_eur=characters / 1_000_000 * price, duration_s=duration, active=True)
     db.add(row)
     block.voice_text, block.draft_text = line.text, None
