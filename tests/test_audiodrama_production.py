@@ -111,3 +111,26 @@ def test_a_script_naming_only_the_voice_is_read_and_the_director_adds_the_cues_i
     result = asyncio.run(p.render(parsed, tmp_path / "r.mp3", tmp_path / "r.review", approved=True, plan_file=tmp_path / "r.plan.json"))
     assert [c.kind for c in parsed.cues()] == ["music", "silence"] and ("a quiet piano", 8.0, True) in sounds.prompts
     assert result.timeline.silences and [b for b in result.timeline.beds if b.kind != "room"][0].end == pytest.approx(result.timeline.total)
+
+
+def test_a_line_that_stays_faulty_after_all_rounds_still_leaves_a_manifest_that_matches_its_takes(tmp_path, monkeypatch):
+    from app.audiodrama.models import Finding
+    from app.audiodrama.qa import QualityChecker
+    monkeypatch.setattr(QualityChecker, "takes", lambda self, s, takes: [Finding("pace", "L002", "always slow", "retake")])
+    p = production(tmp_path)
+    s = script()
+    asyncio.run(p.prepare(s, tmp_path / "out.review"))
+    manifest = json.loads((tmp_path / "out.review" / "manifest.json").read_text(encoding="utf-8"))
+    again = asyncio.run(p.voice_all(s, manifest["attempts"]))
+    assert {lid: p._fingerprint(t) for lid, t in again.items()} == manifest["takes"] and manifest["attempts"]["L002"] == ai_config.audiodrama_settings().checks.max_fix_rounds
+
+
+def test_a_grieving_voice_that_is_slow_by_design_is_not_a_pace_fault():
+    from app.audiodrama.mixer import Mixer
+    from app.audiodrama.models import Take, WordTime
+    from app.audiodrama.qa import QualityChecker
+    cfg = ai_config.audiodrama_settings()
+    script = ScriptParser(cfg).parse("x\nCast\nراوی  Bill pqHfZKP75CvOlQylNhV4 narrator\nپدر  Mard vJZ82xJdoy9JqX5RmoBD man\n=====\nScene 1 — x\n=====\nپدر  «x»\n  <mourning_trembling>دخترم… نه.\n", "fa")
+    take = Take(line_id="L001", path="x", words=[WordTime("دخترم", 0.1, 1.5), WordTime("نه", 1.6, 2.9)], duration=3.0, voice_id="v")
+    found = QualityChecker(Mixer(cfg.mix, cfg.seed, cfg.loudness), cfg).takes(script, {"L001": take})
+    assert not [f for f in found if f.kind == "pace"]

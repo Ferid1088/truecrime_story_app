@@ -147,10 +147,10 @@ class DramaProduction:
         self.cast(script, DramaPlan())
         checker = QualityChecker(Mixer(self.cfg.mix, self.cfg.seed, self.cfg.loudness), self.cfg)
         attempts: dict[str, int] = {}
-        for _ in range(self.cfg.checks.max_fix_rounds + 1):
+        for round_ in range(self.cfg.checks.max_fix_rounds + 1):
             takes = await self.voice_all(script, attempts)
             findings = [f for f in checker.takes(script, takes) if f.action == "retake"]
-            if not findings:
+            if not findings or round_ == self.cfg.checks.max_fix_rounds:
                 break
             for finding in findings:
                 self._repair(DramaPlan(), attempts, finding)

@@ -14,12 +14,18 @@ from app.audiodrama.mixer import Mixer
 from app.audiodrama.models import Script
 from app.audiodrama.production import RenderResult
 from app.audiodrama.settings import AudioDramaConfig
+from app.audiodrama.timeline import Timeline
 
 
 def verdict(value: float | None, low: float | None = None, high: float | None = None) -> str:
     if value is None:
         return "not measured"
     return "pass" if (low is None or value >= low) and (high is None or value <= high) else "fail"
+
+
+def _with_beds(timeline, kind: str):
+    """The timeline with only the beds of one kind (ambience or music), so that each layer is measured alone."""
+    return Timeline(clips=timeline.clips, beds=[b for b in timeline.beds if b.kind == kind], total=timeline.total)
 
 
 class DramaReport:
@@ -30,16 +36,18 @@ class DramaReport:
         mixer = Mixer(self.cfg.mix, self.cfg.seed, self.cfg.loudness)
         timeline = result.timeline
         lufs, peak = media.measure_loudness(str(result.path))
-        layers = mixer.layer_levels(timeline)
+        layers = mixer.layer_levels(_with_beds(timeline, "bed"))
+        music = mixer.layer_levels(_with_beds(timeline, "music"))
         rows = [self._metric("master loudness (LUFS)", lufs, f"{self.cfg.loudness.target_lufs - 1:g}..{self.cfg.loudness.target_lufs + 1:g}", verdict(lufs, self.cfg.loudness.target_lufs - 1, self.cfg.loudness.target_lufs + 1)),
                 self._metric("master true peak (dBTP, file)", peak, f"<= {self.cfg.mix.true_peak_db:g}", verdict(peak, None, self.cfg.mix.true_peak_db + 0.2)),
-                self._metric("beds under voices, ducked (LU)", layers["beds_lu_under_voices"], "-18..-12", verdict(layers["beds_lu_under_voices"], -18, -12)),
-                self._metric("beds under voices, unducked (LU)", layers["beds_unducked_lu_under_voices"], "-18..-12", verdict(layers["beds_unducked_lu_under_voices"], -18, -12)),
+                self._metric("ambience beds under voices, ducked (LU)", layers["beds_lu_under_voices"], "-21..-12 (bed -15..-18 plus the 3 dB duck)", verdict(layers["beds_lu_under_voices"], -21, -12)),
+                self._metric("ambience beds under voices, unducked (LU)", layers["beds_unducked_lu_under_voices"], "-18..-12", verdict(layers["beds_unducked_lu_under_voices"], -18, -12)),
+                self._metric("music underscores under voices, ducked (LU)", music["beds_lu_under_voices"], "-17..-10 (underscore -10..-14 plus the duck)", verdict(music["beds_lu_under_voices"], -17, -10)),
                 self._metric("digital-zero gaps over 0.2 s", len(result.report.digital_gaps), "0", verdict(len(result.report.digital_gaps), None, 0)),
                 self._metric("limited share of samples", result.report.limited_share, f"<= {self.cfg.checks.max_limited_share:g}", verdict(result.report.limited_share, None, self.cfg.checks.max_limited_share))]
         rows += self._words(script, cards, cast)
         rows += self._states(records)
-        return {"seconds": timeline.total, "metrics": rows, "scenes": self._scenes(timeline, cards), "layers": layers, "qa_findings": [f"{f.kind} {f.line_id or ''}: {f.message}" for f in result.findings],
+        return {"seconds": timeline.total, "metrics": rows, "scenes": self._scenes(timeline, cards), "layers": layers, "music_layers": music, "qa_findings": [f"{f.kind} {f.line_id or ''}: {f.message}" for f in result.findings],
                 "fixed": [f"{f.kind} {f.line_id or ''}" for f in result.fixed], "paid_characters": result.paid_characters, "not_judgeable": self.not_judgeable()}
 
     @staticmethod

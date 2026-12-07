@@ -11,6 +11,7 @@ from app.audiodrama.balance import narrator_problems
 from app.audiodrama.matching import MatchReport, spread
 from app.audiodrama.mixer import Mixer, MixReport
 from app.audiodrama.models import DramaPlan, Finding, Script, Take
+from app.audiodrama.performance import resolve
 from app.audiodrama.performance_qa import performance_findings
 from app.audiodrama.settings import AudioDramaConfig
 from app.audiodrama.staging_qa import StagingChecker
@@ -35,7 +36,8 @@ class QualityChecker:
         found += self._scene_gaps(script, timeline)
         found += self._interruptions(script, plan)
         found += self._loudness(timeline)
-        found += [Finding("narrator_formal", None, m, "none") for m in narrator_problems(script.lines(), script, self.cfg)]
+        notice = (self.cfg.disclaimer.get(script.language).text if self.cfg.disclaimer.get(script.language) else None)
+        found += [Finding("narrator_formal", None, m, "none") for m in narrator_problems([i for i in script.lines() if i.text != notice], script, self.cfg)]
         found += self._clipping(report)
         found += self._digital_silence(report)
         found += performance_findings(script, self.cfg)
@@ -57,9 +59,17 @@ class QualityChecker:
                 found.append(Finding("lost_words", line.id, f"the voice's alignment found {len(take.words)} of {expected} words", "retake"))
                 continue
             pace = (take.speech_end - take.speech_start) / max(1, len(take.words))
-            if not cfg.min_seconds_per_word <= pace <= cfg.max_seconds_per_word:
-                found.append(Finding("pace", line.id, f"{pace:.2f} s per word is outside {cfg.min_seconds_per_word}..{cfg.max_seconds_per_word}", "retake"))
+            high = self._slowest_allowed(line)
+            if not cfg.min_seconds_per_word <= pace <= high:
+                found.append(Finding("pace", line.id, f"{pace:.2f} s per word is outside {cfg.min_seconds_per_word}..{high:.2f}", "retake"))
         return found
+
+    def _slowest_allowed(self, line) -> float:
+        """The slowest pace a line may have: the config's limit stretched by the slowest delivery of the line (a grieving voice is slow by design) and by the silences its deliveries ask for before a segment."""
+        parts = [p for p in resolve(line, self.cfg) if p.kind == "speech"]
+        if not parts:
+            return self.cfg.checks.max_seconds_per_word
+        return self.cfg.checks.max_seconds_per_word / min(p.speed for p in parts) + sum(p.gap_before_s for p in parts) / max(1, len(line.text.split()))
 
     # -- overlaps --------------------------------------------------------------------------------
     def _level(self, timeline: Timeline, line_id: str, start: float, end: float) -> float:

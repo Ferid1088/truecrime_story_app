@@ -35,6 +35,11 @@ def performance_findings(script: Script, cfg: AudioDramaConfig) -> list[Finding]
     return found
 
 
+def grief_deliveries(cfg: AudioDramaConfig) -> set[str]:
+    """The deliveries the state chain gives to grief, tears and anger on top of grief (the classes of config states that ask for grief or tears)."""
+    return {c.delivery for c in cfg.states.classes if any(k in c.when for k in ("G_min", "T_min"))}
+
+
 def _fillers(script: Script, cfg: AudioDramaConfig) -> list[Finding]:
     """An unsure line without a filler, and a character whose fillers are far from what the traits ask for."""
     checks, rate, found = cfg.performance.checks, cfg.performance.filler_rate, []
@@ -42,7 +47,8 @@ def _fillers(script: Script, cfg: AudioDramaConfig) -> list[Finding]:
         return []
     for line in script.lines():
         unsure = any(s.kind == "speech" and s.delivery == "unsure" for s in line.segments) or any(w in line.tone for w in checks.unsure_tone_words)
-        if unsure and not script.characters[line.speaker].is_narrator and count_fillers(line.text, cfg, script.language) == 0:
+        grieving = bool(line.segments) and line.segments[0].delivery in grief_deliveries(cfg)       # a grieving person hesitates in broken sentences, not in fillers
+        if unsure and not grieving and not script.characters[line.speaker].is_narrator and count_fillers(line.text, cfg, script.language) == 0:
             found.append(Finding("unsure_without_filler", line.id, "an unsure person who never hesitates in words (no filler)", "none"))
     for role, character in script.characters.items():
         if character.is_narrator:

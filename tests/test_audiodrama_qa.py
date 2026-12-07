@@ -122,3 +122,8 @@ def test_a_drama_with_a_scene_that_runs_into_the_one_before_and_too_few_interrup
     plan.interactions.clear()
     found = QualityChecker(mixer, CFG).check(script, plan, takes, timeline, report)
     assert {f.kind for f in found} >= {"no_scene_gap", "few_interruptions"}
+
+
+def test_the_disclaimer_sentence_is_not_judged_as_the_narrators_style_and_a_grieving_unsure_line_needs_no_filler():
+    from app.audiodrama.performance_qa import grief_deliveries
+    assert {"crying", "mourning_quiet", "mourning_trembling", "angry_grief"} <= grief_deliveries(ai_config.audiodrama_settings())

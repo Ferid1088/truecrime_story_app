@@ -45,7 +45,7 @@ async def main(args) -> None:
     cfg = ai_config.audiodrama_settings()
     work = Path(args.work)
     cast, cards, _, _ = load_plan(work, cfg)
-    cards = first_cards(cards, args.minutes, cfg.drama.words_per_second)
+    cards = cards[:args.cards] if args.cards else first_cards(cards, args.minutes, cfg.drama.words_per_second)
     casting = CastingAllocator(cfg).allocate(cast, cards, cfg.pool(args.language))
     cal = cfg.calibration
     sentence = cal.sentences[args.language]
@@ -82,4 +82,5 @@ if __name__ == "__main__":
     p.add_argument("--work", required=True)
     p.add_argument("--language", default="fa")
     p.add_argument("--minutes", type=float)
+    p.add_argument("--cards", type=int)
     sys.exit(asyncio.run(main(p.parse_args())) or 0)
