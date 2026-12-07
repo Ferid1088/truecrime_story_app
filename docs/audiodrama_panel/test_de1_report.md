@@ -1,0 +1,21 @@
+# German test 1: first four scenes of case 448 through the app (2026-12-07)
+
+Files: `~/Desktop/Fall 448 - Hoerspiel 5 Minuten (Deutsch Test 1).mp3` (358 s = 6.0 min; four whole scenes: the find, under the sheet, the flashback in the kitchen, the parents with the Kommissarin) and `.txt`. Work folder `data/audiodrama/de1`, scratch drama version 1574 (versions 1561-1563 untouched). A test; nothing is approved for the owner.
+
+## What was added for German (generic)
+- Voice pool for German (`voices_by_language.de`, 13 ElevenLabs premade voices, narrator Bill). The key cannot list voices, so I chose premade voices the app already knew or that exist in every account, voiced a German sentence with each (eleven_v4, `language_code de`) and let the listener model judge them: 17 of 18 accepted as natural native German (George rejected as flat). Chosen and used: Hundehalter Brian, Polizist Daniel, Kommissarin Matilda, Tochter Alice, Mutter Lily, Vater Clyde, Passant Charlie; unused in this piece: Will, Eric, Chris, Jessica, Laura (young), no double casting. The "native German" judgement is the listener model's, not a person's; accent is NOT verified by an ear.
+- Titles instead of names: roles are job descriptions (Hundehalter, Polizist, Kommissarin); a polite word of address (Herr, Frau) now counts as a title said between people, so the "names or titles" check no longer demands invented names. The Poirot rule is unchanged.
+- Minimal German native layer (`native_speech_de.json`: 13 address rows incl. Sie/du, civilian to Herr Wachtmeister / Herr Kommissar, 10 situations, 20 calque patterns, dubbing rules; written from the developer's own knowledge, nothing checked by a native), a German voice-rules prompt (`voices_de.md`), banned bookish words, filler table (Ähm, Hm, Äh, Also, Na ja), number words.
+- Fixes found on the way: a talkative trait demo is now only one above the minimum share (a terse officer with share 0.5 was treated as talkative and failed the writer five times); a Persian comma that the models sometimes write in German text is replaced by a German comma; the jump-line word check ignores case.
+
+## Result
+- Plan passed with warnings (7 cards planned, 4 used). Dialogue written; the owner critic still had 19 hard findings after its rounds (voiced with `--allow-critic-open` because it did not converge). Performance: 74 state records, 3 variety findings left open.
+- Mix: master -20.5 LUFS (pass), true peak -1.7 dBTP (pass), beds/music pass, 10 library sounds heard (9 accepted, 1 rejected: a cup sound), 6 spots placed with a reason. Open: the report's hard finding L067, the translationese the owner gave as an example in Persian («Ich hab keine Antwort, die ich Ihnen verschweige», my calque pattern was too narrow when the writer wrote it and was widened afterwards); three lost-word alignments in the takes; one overlap priority finding.
+- Listener model on 77 takes: 67 pass. Flagged: L007, L008, L020, L035 (calm instead of afraid/tense), L009 (awkward pause), L012 (odd breath), L064 (two different speakers spliced in one line), L067 (stiff, read), L070 (the word "Ich" missing), L071 (start cut).
+- Read by me: the German is understandable and mostly spoken-style, but scene 3 (flashback) is again a family joke about taking turns to speak with no event, the narrator lines are «Früher, lange vor dem Fund.» and «Später, nach dem Fund.» (relative but not a span such as "three weeks"), and the Kommissarin's «Ich hab keine Antwort, die ich Ihnen verschweige.» is a translation of the Persian example.
+
+## Not proven
+Whether the voices sound like native German speakers, whether the German text sounds natural to a native ear, the effect sounds and the harp cue (same signature as the Persian test).
+
+## Costs
+Booked in the case 448 ledger since 19:25 (my German calls: plan, critic, dialogue, native review, performance, voice listener): about EUR 3.4. Not booked: 18 German voice samples (about 1,900 characters), the 77 German takes plus retakes (about 4,700 characters at EUR 71.5 per million, about EUR 0.45 calculated for both), listener calls on the samples (about EUR 0.1, not booked), 8 new library sounds (under EUR 0.4 calculated, not verified). Total about EUR 4.5 of the EUR 15.
