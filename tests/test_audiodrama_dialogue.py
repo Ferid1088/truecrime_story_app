@@ -1,6 +1,7 @@
 """The dialogue writer: one card at a time, checked against the card, asked again with the exact problems, assembled into the screenplay the app reads."""
 
 import asyncio
+import json
 
 import pytest
 from audiodrama_plan_support import CFG, POOL, good_source, parsed
@@ -27,7 +28,8 @@ def test_the_writer_is_an_agent_and_sees_one_card_its_facts_and_what_was_heard()
     gen = FakeGen(screenplay=GOOD)
     write(gen, heard=[{"scene": "s0", "claim": "old"}], previous={"id": "s0", "last_lines": [], "exit_states": {}})
     payload = gen.calls[0][1]
-    assert payload["card"]["id"] == "act1-1" and payload["facts"]["act1-1.a1"][0]["sentence"] == "The detective came."
+    assert payload["card"]["id"] == "act1-1" and payload["card"]["anchors"][0]["must_be_true"] == "a fact"
+    assert "The detective came." not in json.dumps(payload) and "keywords" not in payload["card"]["anchors"][0] and "facts" not in payload
     assert payload["heard_before"][0]["claim"] == "old" and [c["role"] for c in payload["cast"]] == ["detective", "officer"] and payload["cast"][0]["introduction"]["method"] == "M1"
 
 

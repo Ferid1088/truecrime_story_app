@@ -36,6 +36,7 @@ class StateRecord:
     intent: str = ""
     seconds: float = 0.0           # the line's length (from its words), for the one-peak-per-40-s rule
     markers: list[str] = field(default_factory=list)       # the delivery and sound markers the line's text uses
+    inner: list[str] = field(default_factory=list)         # the same without the first one (the program replaces the first marker by the state's delivery)
     grief_class: str = "none"
     in_: State = State()
 
@@ -95,6 +96,7 @@ class StateChain:
             for index, r in enumerate(rows):
                 hard += self._line(r, rows[:index], role)
             hard += self._flips(rows)
+            hard += self._variety(role, rows)
             tempo_hard, tempo_warn = self._tempo(rows)
             hard += tempo_hard
             warn += tempo_warn
@@ -111,9 +113,9 @@ class StateChain:
             found.append(f"{r.line} {role}: grief {r.out.G:g} is under the floor {floor:g} of a {r.grief_class} after the death: grief stays to the end")
         if abs(r.out.G - r.in_.G) > s.dG and not r.trigger:
             found.append(f"{r.line} {role}: grief moves by {abs(r.out.G - r.in_.G):.2f} in one line without a trigger")
-        if abs(r.out.A - r.in_.A) > s.dA:
+        if abs(r.out.A - r.in_.A) > s.dA + 1e-9:
             found.append(f"{r.line} {role}: arousal moves by {abs(r.out.A - r.in_.A):.2f} in one line, at most {s.dA:g}")
-        if abs(r.out.V - r.in_.V) > s.dV:
+        if abs(r.out.V - r.in_.V) > s.dV + 1e-9:
             found.append(f"{r.line} {role}: valence moves by {abs(r.out.V - r.in_.V):.2f} in one line, at most {s.dV:g}")
         up = r.out.T - r.in_.T
         if up > (s.dT_up_triggered if r.trigger else s.dT_up) + 1e-9:
@@ -136,13 +138,36 @@ class StateChain:
     def _flips(self, rows: list[StateRecord]) -> list[str]:
         """No grief or crying delivery followed by a light one within `flip_lines` lines of the same person."""
         s, found = self.rules.steps, []
-        heavy = {"crying", "grief_trembling", "grief_quiet", "angry_grief"}
+        heavy = set(self.rules.variety.heavy_classes)
         for i, r in enumerate(rows):
             if self.class_of(r.out) in heavy:
                 for later in rows[i + 1:i + 1 + s.flip_lines]:
                     if self.delivery_of(later.out) in self.rules.flip_light:
                         found.append(f"{later.line} {r.role}: a light delivery within {s.flip_lines} lines of grief ({r.line}): a feeling does not flip")
                         break
+        return found
+
+    def _variety(self, role: str, rows: list[StateRecord]) -> list[str]:
+        """Grief has an arc and more than one colour: no crying in the first lines of a scene (unless the person enters crying), no long run of one grief delivery, no same inner markers twice in a row,
+        and at least `arc_min_classes` deliveries in a scene of a grieving person with `arc_min_lines` lines or more."""
+        v, s, found = self.rules.variety, self.rules.steps, []
+        if not rows:
+            return found
+        if s.cry_T > rows[0].in_.T:
+            found += [f"{r.line} {role}: tears {r.out.T:.2f} in line {n} of the scene, at most {v.early_max_T:g} in the first {v.early_lines} lines: shock, denial, numbness or anger come before tears; tears come late" for n, r in enumerate(rows[:v.early_lines], 1) if v.early_max_T < r.out.T]
+        classes = [self.class_of(r.out) for r in rows]
+        run = 0
+        for n, (r, name) in enumerate(zip(rows, classes, strict=True)):
+            run = run + 1 if n and name == classes[n - 1] and name in v.heavy_classes else 1
+            if run == v.max_same_delivery_run + 1:
+                found.append(f"{r.line} {role}: the delivery {name} in more than {v.max_same_delivery_run} lines in a row: vary the colour (numbness, anger, a plain question, a small fond smile at a memory) while the grief stays underneath: change A, V and T by small steps")
+        for n in range(1, len(rows)):
+            a, b = rows[n - 1], rows[n]
+            if a.inner and a.inner == b.inner and classes[n] in v.heavy_classes:
+                found.append(f"{b.line} {role}: the same inner markers {a.inner} as the line before: do not repeat a tag combination in two lines in a row")
+        heavy = sum(1 for name in classes if name in v.heavy_classes)
+        if len(rows) >= v.arc_min_lines and heavy * 2 >= len(rows) and len(set(classes)) < v.arc_min_classes:
+            found.append(f"{rows[0].line} {role}: only {len(set(classes))} different deliveries in {len(rows)} lines, at least {v.arc_min_classes}: give the feeling an arc (shock or denial, anger, asking or bargaining, tears late)")
         return found
 
     def _tempo(self, rows: list[StateRecord]) -> tuple[list[str], list[str]]:

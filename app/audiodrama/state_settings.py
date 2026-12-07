@@ -48,7 +48,22 @@ class StateClass(BaseModel):
     delivery: str
 
 
+class Variety(BaseModel):
+    """A feeling has an arc and more than one colour (text quality v3): in a scene a person does not cry in the first `early_lines` lines (tears at most `early_max_T`) unless the card's entry state is crying; no more than
+    `max_same_delivery_run` lines in a row carry the same delivery; the same set of inner markers is not used in two lines in a row; a person with `arc_min_lines` lines or more in a scene shows at least
+    `arc_min_classes` different deliveries; the filler floor and the people it is not asked of (grief classes) are in `fillers`."""
+
+    early_lines: int = Field(ge=0)
+    early_max_T: float = Field(ge=0, le=1)
+    max_same_delivery_run: int = Field(ge=1)
+    arc_min_lines: int = Field(ge=1)
+    arc_min_classes: int = Field(ge=1)
+    heavy_classes: list[str]
+    no_filler_grief_classes: list[str]
+
+
 class StateSettings(BaseModel):
+    variety: Variety
     grief_floor: dict[str, float]
     card_values: dict[str, CardValue]
     steps: Steps
@@ -84,7 +99,48 @@ class TitleForm(BaseModel):
     female: list[str]
 
 
+class DateWords(BaseModel):
+    """The words that make a spoken line a recited date: a month name (people say this morning, last Tuesday, two days ago)."""
+
+    months: list[str]
+
+
+class CraftSettings(BaseModel):
+    """The craft rules of the spoken text (text quality v3): what a character may not say (a source, a recited date, a self-introduction), how long a turn may be, how many questions, how many address forms,
+    how much a phrase may repeat, the least cut-offs and fillers of a scene, and the plan's own limits (questioning, cast breadth). Word lists are per language; a language without a list is not checked by that rule."""
+
+    source_citing: dict[str, list[str]]
+    self_introduction: dict[str, list[str]]
+    date_recital: dict[str, DateWords]
+    generic_address: dict[str, list[str]]
+    number_words: dict[str, list[str]]
+    max_numbers_per_line: int = Field(ge=1)
+    transplant_ngram_words: int = Field(ge=3)
+    source_language: str
+    max_turn_words: int = Field(ge=10)
+    max_question_share: float = Field(gt=0, le=1)
+    max_qa_chain: int = Field(ge=1)
+    min_lines_for_share: int = Field(ge=1)
+    max_vocative_line_share: float = Field(gt=0, le=1)
+    vocative_min_lines: int = Field(ge=1)
+    repeat_ngram_words: int = Field(ge=2)
+    repeat_max_lines: int = Field(ge=1)
+    min_cutoffs_per_100_lines: float = Field(ge=0)
+    min_lines_for_rates: int = Field(ge=1)
+    filler_floor_share: float = Field(ge=0, le=1)
+    filler_min_words: int = Field(ge=1)
+    filler_min_class_rate: float = Field(ge=0)       # a role whose filler class (fillers_by_class) says fewer fillers per 100 words than this (judge, officer, call taker) is not asked for fillers
+    min_action_words: int = Field(ge=1)
+    max_questioning_word_share: float = Field(gt=0, le=1)
+    min_cast_roles: int = Field(ge=1)
+    max_self_introductions: int = Field(ge=0)
+    min_scene_voices_words: int = Field(ge=1)
+    min_scene_voices: int = Field(ge=1)
+    review_repair_rounds: int = Field(ge=0)
+
+
 class DialogueSettings(BaseModel):
+    craft: CraftSettings
     max_rounds: int = Field(ge=1)
     min_vocatives_words: int = Field(ge=1)
     min_vocatives: int = Field(ge=0)

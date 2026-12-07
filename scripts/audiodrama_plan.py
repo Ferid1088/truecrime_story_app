@@ -10,6 +10,7 @@ import asyncio
 import json
 import sys
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 
 from app.audiodrama.director import Director
@@ -42,6 +43,8 @@ async def main(args) -> None:
     work = Path(args.work)
     with SessionLocal() as db:
         source = case_source(db, args.case, args.plan)
+        if args.acts:
+            source = replace(source, acts=source.acts[:args.acts])
         result = await Director(db, args.case).plan(source, args.language, checkpoint=work)
     result.save(work)
     report(result, cfg)
@@ -55,4 +58,5 @@ if __name__ == "__main__":
     p.add_argument("--plan", type=int)
     p.add_argument("--language", default="fa")
     p.add_argument("--work", required=True)
+    p.add_argument("--acts", type=int, help="plan only the first N acts (a short test of the first minutes)")
     sys.exit(asyncio.run(main(p.parse_args())) or 0)

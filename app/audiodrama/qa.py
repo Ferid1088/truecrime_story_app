@@ -17,7 +17,7 @@ from app.audiodrama.settings import AudioDramaConfig
 from app.audiodrama.staging_qa import StagingChecker
 from app.audiodrama.timeline import Timeline
 from app.audiodrama.transitions import SceneKit
-from app.audiodrama.vocab import InteractionType
+from app.audiodrama.vocab import INTERRUPTIONS, InteractionType
 from app.core.ai_config import ai_config
 
 
@@ -155,8 +155,7 @@ class QualityChecker:
     def _interruptions(self, script: Script, plan: DramaPlan) -> list[Finding]:
         """A drama people talk in has people cutting each other off: fewer planned interruptions per 100 lines than the config asks for is reported."""
         lines = len(script.lines())
-        kinds = {InteractionType.HARD_INTERRUPTION, InteractionType.SOFT_INTERRUPTION, InteractionType.COMPETITIVE_OVERLAP, InteractionType.FAILED_INTERRUPTION}
-        planned = sum(1 for i in plan.interactions.values() if i.type in kinds)
+        planned = sum(1 for i in plan.interactions.values() if i.type in INTERRUPTIONS)
         need = self.cfg.checks.min_interruptions_per_100_lines
         if lines and planned * 100 / lines < need:
             return [Finding("few_interruptions", None, f"{planned} planned interruptions in {lines} lines ({planned * 100 / lines:.1f} per 100); at least {need:g} per 100", "none")]

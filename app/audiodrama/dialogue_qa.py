@@ -9,6 +9,7 @@ import statistics
 from dataclasses import dataclass
 
 from app.audiodrama.cards import CastPlan, SceneCard
+from app.audiodrama.dialogue_craft import CraftChecker
 from app.audiodrama.models import Line, Scene, Script
 from app.audiodrama.settings import AudioDramaConfig
 from app.audiodrama.source import CaseSource
@@ -28,6 +29,7 @@ class DialogueChecker:
     def __init__(self, cfg: AudioDramaConfig, language: str):
         self.cfg, self.language = cfg, language
         self.rules = cfg.dialogue
+        self.craft = CraftChecker(cfg, language)
 
     # -- one scene --------------------------------------------------------------------------------
     def scene(self, scene: Scene, script: Script, card: SceneCard, cast: CastPlan) -> DialogueFindings:
@@ -50,6 +52,9 @@ class DialogueChecker:
         stray = {i.speaker for i in spoken} - set(card.speaking)
         if stray:
             hard.append(f"speakers that are not in the card: {sorted(stray)}")
+        silent = [r for r in card.speaking if not any(i.speaker == r for i in spoken)]
+        if silent:
+            hard.append(f"people of the card who never speak: {silent}: every person of a scene has lines (a role with no line is cut from the card, not left silent)")
         if card.function == "court":
             hard += [f"{i.id}: the form {w!r} is a procedure of another country" for i in lines for w in self.rules.forbidden_procedure.get(self.language, []) if w in i.text]
         hard += self._place(card, spoken, narrator)
@@ -57,8 +62,9 @@ class DialogueChecker:
         hard += self._vocatives(card, cast, spoken, text)
         hard += self._talkative(card, spoken)
         hard += self._titles(card, cast, text)
-        hard += self._anchors(card, text)
+        warn += self._anchors(card, text)
         hard += self._filler_starts(spoken)
+        hard += self.craft.scene(card, cast, spoken)
         warn += self._length(card, lines)
         warn += self._fillers(card, cast, spoken)
         return DialogueFindings(hard, warn)
@@ -183,6 +189,7 @@ class DialogueChecker:
                             continue
                         if sum(1 for k in anchor.keywords if k in text) >= self.cfg.redundancy.min_keywords:
                             found.append(f"scene {card.id} says again what {card_i.id} played (anchor {anchor.id}: {anchor.claim}): a fact is told once")
+        found += self.craft.drama([(card, spoken) for card, spoken, _ in scenes])
         total = sum(len(i.text.split()) for _, s, n in scenes for i in (*s, *n))
         narrator_words = sum(len(i.text.split()) for _, _, n in scenes for i in n)
         if total and narrator_words / total > self.cfg.narrator_limits.share_max:

@@ -47,7 +47,7 @@ def test_the_cards_and_the_start_states_go_to_the_model_and_the_state_prompt_is_
 
 def test_a_good_chain_passes_and_the_state_chooses_the_first_delivery():
     p, s = performer(FakeGen()), script()
-    data = answer([out(), out(T=0.2), out(T=0.35)])
+    data = answer([out(), out(T=0.2), out(T=0.3)])
     assert p.extra_problems(s, data) == []
     rows = {line["id"]: line for scene in data["scenes"] for line in scene["lines"]}
     p.finish(s, rows)
@@ -76,7 +76,7 @@ def test_a_scene_of_the_past_is_quicker_by_the_config_delta():
 
 
 def test_the_whole_pass_retries_with_the_chain_problems_then_writes_the_text():
-    bad, good = answer([out(G=0.2), out(), out()]), answer([out(), out(T=0.2), out(T=0.35)])
+    bad, good = answer([out(G=0.2), out(), out()]), answer([out(), out(T=0.2), out(T=0.3)])
     gen = FakeGen(plan=[bad, good])
     s = script()
     text = BUILDER.build("x", [CARDS[1]], [BODY])
@@ -88,3 +88,15 @@ def test_a_pass_that_stays_refused_is_an_error():
     gen = FakeGen(plan=answer([out(G=0.2), out(), out()]))
     with pytest.raises(DirectorError, match="floor"):
         asyncio.run(performer(gen).perform(script(), BUILDER.build("x", [CARDS[1]], [BODY]), {}))
+
+
+def test_a_person_whose_traits_ask_for_fillers_and_has_none_is_sent_back_with_the_filler_problem():
+    long = "کلمه " * 60
+    body = f"officer  «x»\n  {long}.\n\ndetective  «x»\n  {long}.\n"
+    s = ScriptParser(CFG).parse(BUILDER.build("x", [CARDS[0]], [body]), "fa")
+    p = StatefulPerformer([CARDS[0]], CAST, gen=FakeGen())
+    p.profiles = {"officer": {"hesitation_behavior": 0.9}}
+    rows = {"L001": {"text": "<neutral>x"}, "L002": {"text": f"<neutral>{long}."}, "L003": {"text": f"<neutral>{long}."}}
+    assert any("officer: 0.0 fillers per 100 words" in m for m in p._filler_problems(s, rows))
+    rows["L002"]["text"] = "<neutral>ام... " + long + ". ام... یعنی... ام..."
+    assert not any("officer" in m for m in p._filler_problems(s, rows))

@@ -6,7 +6,9 @@ from app.audiodrama.states import State, StateChain, StateRecord
 from app.core.ai_config import ai_config
 
 CFG = ai_config.audiodrama_settings()
-CHAIN = StateChain(CFG)
+# These tests are about the step rules: the arc rules (`states.variety`, tested in test_audiodrama_craft.py) are put out of the way.
+LAX = CFG.states.variety.model_copy(update={"early_lines": 0, "max_same_delivery_run": 99, "arc_min_lines": 99})
+CHAIN = StateChain(CFG.model_copy(update={"states": CFG.states.model_copy(update={"variety": LAX})}))
 
 
 def rec(line, role, out, phase="after_death", cls="close_family", trigger="", markers=(), seconds=5.0, layer="present"):

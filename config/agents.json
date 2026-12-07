@@ -840,6 +840,13 @@
       "description": "Listens to one library sound of an audio drama (a bed, a spot or a murmur) and names what it hears; the sound is kept only if that is what was meant.",
       "used_by": "app/audiodrama/listener.py"
     },
+    "audiodrama_voice_listener": {
+      "role": "audiodrama_sound_listener",
+      "prompt": "audiodrama/voice_listener",
+      "output": "json",
+      "description": "Listens to one voiced line of an audio drama (a dry take) and says what it hears: the words, the feeling, whether it sounds like a person and whether it has a glitch.",
+      "used_by": "app/audiodrama/voice_listener.py"
+    },
     "audiodrama_spot_placer": {
       "role": "interaction_director",
       "prompt": "audiodrama/spot_placer",

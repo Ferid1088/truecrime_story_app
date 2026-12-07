@@ -77,7 +77,7 @@ def test_an_act_that_the_program_cannot_read_is_asked_for_again_once_with_the_re
 
 
 def test_an_act_that_stays_unreadable_is_an_error():
-    with pytest.raises(DirectorError, match="was refused after 3 tries"):
+    with pytest.raises(DirectorError, match=f"was refused after {ai_config.audiodrama_settings().act_retries + 1} tries"):
         asyncio.run(writer(FakeGen(screenplay="nope")).write_acts(source(), "fa", {}, [], 5))
 
 

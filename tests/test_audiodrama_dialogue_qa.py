@@ -97,9 +97,10 @@ def test_digits_and_a_speaker_outside_the_card_fail():
     assert any("not in the card" in p for p in scene_of(GOOD + speech("clerk", "hello.")).hard)
 
 
-def test_an_anchor_whose_keywords_are_not_spoken_fails():
+def test_an_anchor_whose_keywords_are_not_spoken_is_a_warning_never_a_required_wording():
     body = speech("officer", "detective, welcome to the desk.") + speech("detective", "officer, hello.")
-    assert any("is not played" in p for p in scene_of(body).hard)
+    found = scene_of(body)
+    assert any("is not played" in p for p in found.warn) and not any("is not played" in p for p in found.hard)
 
 
 def test_repeated_fact_across_scenes_fails():

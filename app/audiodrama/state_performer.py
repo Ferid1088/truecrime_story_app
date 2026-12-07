@@ -9,7 +9,7 @@ from typing import Any
 
 from app.audiodrama.cards import CastPlan, SceneCard
 from app.audiodrama.models import Line, Script
-from app.audiodrama.performance import markup_text, parse_markup
+from app.audiodrama.performance import count_fillers, filler_target, markup_text, parse_markup
 from app.audiodrama.performer import PerformanceDirector
 from app.audiodrama.states import State, StateChain, StateRecord
 from app.core.prompts import prompt
@@ -26,6 +26,11 @@ class StatefulPerformer(PerformanceDirector):
         self.cards, self.cast = cards, cast
         self.chain = StateChain(self.cfg)
         self.records: list[StateRecord] = []
+        self.profiles: dict[str, dict[str, float]] = {}
+
+    async def perform(self, script: Script, text: str, profiles: dict[str, dict[str, float]]) -> tuple[str, dict]:
+        self.profiles = profiles
+        return await super().perform(script, text, profiles)
 
     def prefix(self, language: str) -> str:
         return super().prefix(language) + "\n" + prompt("audiodrama/performance_state")
@@ -63,6 +68,7 @@ class StatefulPerformer(PerformanceDirector):
                     continue
                 records.append(StateRecord(line=line.id, role=line.speaker, phase=card.phase, layer=card.time_layer, out=out, trigger=str(state.get("trigger") or "").strip(),
                                            intent=str(state.get("intent") or ""), seconds=len(line.text.split()) / wps, markers=_MARKER_NAME.findall(str(row.get("text") or "")),
+                                           inner=_MARKER_NAME.findall(_FIRST_MARKER.sub("", str(row.get("text") or ""), count=1)),
                                            grief_class=self._grief_class(card, line.speaker)))
             self.chain.link(records, self._seeds(card))
             per_scene.append(records)
@@ -74,7 +80,26 @@ class StatefulPerformer(PerformanceDirector):
         for records in per_scene:
             hard, _warn = self.chain.problems(records)
             problems += hard
-        return problems
+        return problems + self._filler_problems(script, rows)
+
+    def _filler_problems(self, script: Script, rows: dict[str, dict]) -> list[str]:
+        """The fillers a person's traits ask for are in the words (at least `filler_floor_share` of the target over the whole piece); a person who grieves after the death is not asked (grief breaks sentences, it
+        does not say fillers). The repair is a new answer of the model, not an insertion by the program."""
+        craft, found = self.cfg.dialogue.craft, []
+        exempt = {c.role for card in self.cards if card.phase == "after_death" for c in card.characters if c.grief_class in self.cfg.states.variety.no_filler_grief_classes}
+        if not self.cfg.performance.fillers.get(script.language):
+            return found
+        for key, character in script.characters.items():
+            mine = [i for i in script.lines() if i.speaker == key]
+            words = sum(len(i.text.split()) for i in mine)
+            professional = key in self.cast.names() and self.cfg.fillers_by_class.get(self.cast.role(key).filler_class, craft.filler_min_class_rate) < craft.filler_min_class_rate
+            if character.is_narrator or key in exempt or professional or words < craft.filler_min_words:
+                continue
+            target = filler_target(self.cfg.profile_of(self.profiles.get(key, {}) | character.profile), self.cfg)
+            rate = sum(count_fillers(str(rows.get(i.id, {}).get("text") or ""), self.cfg, script.language) for i in mine) * 100 / words
+            if rate < target * craft.filler_floor_share:
+                found.append(f"{key}: {rate:.1f} fillers per 100 words, the traits ask for about {target:.1f}: at least {target * craft.filler_floor_share:.1f}; add the table's fillers, repeats and restarts where this person hesitates, searches for a word or is startled")
+        return found
 
     # -- the delivery that the state asks for ------------------------------------------------------------
     def finish(self, script: Script, rows: dict[str, dict]) -> None:

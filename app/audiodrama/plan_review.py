@@ -55,6 +55,7 @@ class PlanChecker:
         self._narrator(cards)
         self._redundancy(cards)
         self._casting(cast, cards)
+        self._craft(cast, cards)
         return self._found
 
     def hard(self, findings: list[PlanFinding]) -> list[PlanFinding]:
@@ -106,6 +107,11 @@ class PlanChecker:
             self._add(card.id, "scene_words", WARN, f"{card.words_target} words, over {scenes.max_words_non_court}")
         self._arrival(card)
         self._introductions(card, cast)
+        craft = self.cfg.dialogue.craft
+        if len(card.action.split()) < craft.min_action_words:
+            self._add(card.id, "action", HARD, f"a played scene needs its one concrete action (what people DO on stage: open, carry, look for, refuse, hand over: at least {craft.min_action_words} words) in \"action\": a scene that is only talk about events is an interview")
+        if card.words_target >= craft.min_scene_voices_words and len(roles) < craft.min_scene_voices:
+            self._add(card.id, "scene_voices", WARN, f"{len(roles)} speaking voices in a scene of {card.words_target} words: a real scene of this size has {craft.min_scene_voices} or more (colleagues among themselves, bystanders, a second witness) within the unique-voice limit")
         for person in card.characters:
             grief = person.grief_class in ("close_family", "friend")
             states = {person.entry_state, person.exit_state, person.peak}
@@ -201,8 +207,8 @@ class PlanChecker:
             if card.ending_type == "cliff" and not self._ends_act(cards, index):
                 self._add(card.id, "ending", HARD, "a cliff ending belongs only to the last scene of an act")
             nxt = next((c for c in cards[index + 1:] if not c.is_bridge), None)
-            if nxt and nxt.location == card.location and nxt.time_layer == card.time_layer and not nxt.time_gap and nxt.act == card.act and set(nxt.speaking) == set(card.speaking):
-                self._add(nxt.id, "merge", HARD, f"it follows {card.id} in the same place and time layer with the same people: merge the two cards into one (list the absorbed beats in \"merged\" and keep every anchor), or, if the story really moves, give it another place of the library and other people")
+            if nxt and nxt.location == card.location and nxt.time_layer == card.time_layer and not nxt.time_gap and set(nxt.speaking) == set(card.speaking):
+                self._add(nxt.id, "merge", HARD, f"it follows {card.id} in the same place and time layer with the same people and no time gap, in the same act or the next: it is one scene: merge the two cards into one (list the absorbed beats in \"merged\", keep every anchor, and play one action), or, if the story really moves, give it another place of the library and other people")
         for a, b in zip(played, played[1:], strict=False):
             if set(a.speaking) == set(b.speaking) and a.function == b.function and a.location != b.location and not b.time_gap and b.time_layer == a.time_layer and [c.exit_state for c in a.characters] == [c.entry_state for c in b.characters]:
                 self._add(b.id, "same_people_same_state", WARN, f"the same people in the same state as in {a.id}: does it need to be a new scene?")
@@ -307,6 +313,26 @@ class PlanChecker:
                 refs = {r for a in card.anchors for r in a.refs}
                 if refs and any(refs <= {r for a in n.anchors for r in a.refs} for n in near):
                     self._add(card.id, "narrator_repeats_scene", HARD, "the narrator's line repeats facts the neighbouring scene plays: no narrator re-telling of a played scene")
+
+    # -- craft: a cast that is used, dramatised scenes ----------------------------------------------------
+    def _craft(self, cast: CastPlan, cards: list[SceneCard]) -> None:
+        craft = self.cfg.dialogue.craft
+        speaking = {r for c in cards for r in c.speaking}
+        for role in cast.roles:
+            if role.kind != "walla" and role.role not in speaking:
+                self._add(role.role, "silent_role", HARD, "a cast role that no card lets speak: give it lines in a card or remove the role from the cast plan")
+        voices = [r for r in cast.roles if r.kind != "walla"]
+        room = len(self.cfg.pool(self.language))
+        if len(voices) < min(craft.min_cast_roles, room):
+            self._add("plan", "cast_thin", HARD, f"{len(voices)} speaking roles in the cast plan, at least {min(craft.min_cast_roles, room)}: a story has more people than its leads (colleagues, a second witness, a relative): add the supporting roles the acts need, one unique voice each")
+        selfish = [r.role for r in voices if r.introduction.method == "M2"]
+        if len(selfish) > craft.max_self_introductions:
+            self._add("plan", "self_introductions", HARD, f"{len(selfish)} roles introduce themselves ({selfish}), at most {craft.max_self_introductions}: others say the title or name (M1, M4, M5), or the situation shows the role; nobody introduces themselves like a form")
+        played = [c for c in cards if not c.is_bridge]
+        words = sum(c.words_target for c in played)
+        asking = sum(c.words_target for c in played if c.function == "questioning")
+        if words and asking / words > craft.max_questioning_word_share:
+            self._add("plan", "questioning_share", HARD, f"questioning scenes are {asking / words:.0%} of the played words, at most {craft.max_questioning_word_share:.0%}: events are dramatised in real time (the discovery, the call, the arrest are played by the people who were there), not told to an interviewer")
 
     # -- casting ------------------------------------------------------------------------------------
     def _casting(self, cast: CastPlan, cards: list[SceneCard]) -> None:

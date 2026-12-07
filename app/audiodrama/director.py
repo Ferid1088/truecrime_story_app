@@ -169,6 +169,8 @@ class Director(Staged):
                 if any(f.rule == "merge" for f in hard) and merged_by_code < self.cfg.cards.max_code_merges:
                     merged_by_code += self._merge_adjacent(hard, by_act, source)
                     continue
+                if self._drop_repeating_bridges(hard, by_act, source):
+                    continue
                 break
             cast_findings = [f for f in hard if f.card in cast.names() or f.rule in ("casting", "speaking_child", "narrator_role", "cast") or (f.rule == "court" and "lacks the functions" in f.message)]
             if cast_findings:
@@ -185,18 +187,36 @@ class Director(Staged):
         raise DirectorError("the plan still has hard findings after the fix rounds: " + "; ".join(str(f) for f in hard))
 
     def _merge_adjacent(self, hard: list[PlanFinding], by_act: dict, source: CaseSource) -> int:
-        """The Director did not merge two adjacent cards of the same place and people after the fix rounds: the program merges them (the tier B merge: `merge_raw_cards`), once per finding. Returns how many."""
+        """The Director did not merge two adjacent cards of one scene (same place, same people, continuous time) after the fix rounds: the program merges them (the tier B merge: `merge_raw_cards`) once per
+        finding, also across two acts (the later card is absorbed by the last card of the earlier act, whatever act it opens). Returns how many."""
         done = 0
         for finding in [f for f in hard if f.rule == "merge"]:
-            act = next(a.id for a in source.acts if any(c.id == finding.card for c in by_act[a.id][0]))
-            cards, raw = by_act[act]
-            index = next(i for i, c in enumerate(cards) if c.id == finding.card)
-            if index == 0:
+            order = [(a.id, i) for a in source.acts for i in range(len(by_act[a.id][0]))]
+            at = next((n for n, (a, i) in enumerate(order) if by_act[a][0][i].id == finding.card), None)
+            if not at:
                 continue
-            raw[index - 1:index + 1] = [merge_raw_cards(raw[index - 1], raw[index])]
-            by_act[act] = (cards_from_list(raw, self.cfg), raw)
+            (prev_act, prev_i), (act, index) = order[at - 1], order[at]
+            first, second = by_act[prev_act][1][prev_i], by_act[act][1][index]
+            merged = merge_raw_cards(first, second)
+            by_act[prev_act][1][prev_i] = merged
+            del by_act[act][1][index]
+            for a in {prev_act, act}:
+                by_act[a] = (cards_from_list(by_act[a][1], self.cfg), by_act[a][1])
             done += 1
         return done
+
+    def _drop_repeating_bridges(self, hard: list[PlanFinding], by_act: dict, source: CaseSource) -> int:
+        """A bridge card (the narrator's one sentence) that the Director still lets repeat a played scene after the fix rounds says nothing new: the program drops it. Returns how many were dropped."""
+        dropped = 0
+        for finding in [f for f in hard if f.rule in ("repeated_fact", "narrator_repeats_scene")]:
+            for act in source.acts:
+                cards, raw = by_act[act.id]
+                index = next((i for i, c in enumerate(cards) if c.id == finding.card and c.is_bridge), None)
+                if index is not None:
+                    del raw[index]
+                    by_act[act.id] = (cards_from_list(raw, self.cfg), raw)
+                    dropped += 1
+        return dropped
 
     @staticmethod
     def _act_of(finding: PlanFinding, by_act: dict, act_id: str) -> bool:

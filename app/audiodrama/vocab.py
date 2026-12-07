@@ -40,3 +40,7 @@ class InteractionType(StrEnum):
     SELF_REPAIR = "self_repair"
     ABANDONED_UTTERANCE = "abandoned_utterance"
     MEANINGFUL_SILENCE = "meaningful_silence"
+
+
+# The interactions in which a voice comes in over the one that still speaks (the planned interruptions that the checks count).
+INTERRUPTIONS = frozenset({InteractionType.HARD_INTERRUPTION, InteractionType.SOFT_INTERRUPTION, InteractionType.COMPETITIVE_OVERLAP, InteractionType.FAILED_INTERRUPTION})

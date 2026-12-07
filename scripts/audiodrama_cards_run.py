@@ -98,7 +98,7 @@ async def check(args) -> None:
         print(f"{card.id}: {sum(len(i.text.split()) for i in spoken)} words, hard {found.hard if found else '-'}, warn {found.warn if found else '-'}")
     print("across the drama:", checker.drama(rows, source, cast) or "no finding")
     with SessionLocal() as db:
-        reviewed = await DialogueReviewer(db, args.case).review(script, cards, args.language)
+        reviewed = await DialogueReviewer(db, args.case).review(script, cards, args.language, source)
     (work / "dialogue_review.json").write_text(json.dumps(reviewed, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"reviewer questions: {len(reviewed)} findings, {sum(1 for f in reviewed if f.get('severity') == 'hard')} hard")
 

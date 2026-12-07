@@ -4,10 +4,11 @@ the range of that kind (config), moved by the traits of the two characters and t
 from __future__ import annotations
 
 import hashlib
+import math
 
 from app.audiodrama.models import Character, DramaPlan, Interaction, Line, Script, Take
 from app.audiodrama.settings import AudioDramaConfig, Timing
-from app.audiodrama.vocab import InteractionType
+from app.audiodrama.vocab import INTERRUPTIONS, InteractionType
 from app.core.ai_config import ai_config
 
 
@@ -55,7 +56,18 @@ class InteractionPlanner:
         turns = max(1, len(lines) - 1)
         if special / turns > self.cfg.checks.max_interaction_share:
             problems.append(f"{special} of {turns} turns are special: too many (at most {self.cfg.checks.max_interaction_share:.0%})")
-        return problems
+        return problems + self._too_few_interruptions(script, plan)
+
+    def _too_few_interruptions(self, script: Script, plan: DramaPlan) -> list[str]:
+        """People talking cut each other off: the plan has at least `checks.min_interruptions_per_100_lines` per 100 lines of interruptions, as many as the script has cut-off lines (a line that ends with a dash, the next
+        voice another person's) to carry them."""
+        lines = script.lines()
+        cut = [b.id for a, b in zip(lines, lines[1:], strict=False) if a.unfinished and a.speaker != b.speaker and self._follows_directly(script, a.id, b.id)]
+        need = min(len(cut), math.ceil(self.cfg.checks.min_interruptions_per_100_lines * len(lines) / 100))
+        planned = sum(1 for i in plan.interactions.values() if i.type in INTERRUPTIONS)
+        if planned >= need:
+            return []
+        return [f"{planned} planned interruptions in {len(lines)} lines, at least {need}: the lines {cut[:6]} follow a cut-off line, make hard or soft interruptions, competitive overlaps or failed interruptions of them where the story presses"]
 
     @staticmethod
     def _follows_directly(script: Script, first: str, second: str) -> bool:

@@ -149,6 +149,7 @@ class SceneCard:
     narrator_line: str = ""
     merged: list[str] = field(default_factory=list)
     title: str = ""
+    action: str = ""
 
     @property
     def speaking(self) -> list[str]:
@@ -165,7 +166,7 @@ class SceneCard:
 
     def texts(self) -> list[str]:
         """Every string of the card that the listener could hear or that names a person (the withheld-name scan reads them all)."""
-        out = [self.title, self.place_anchor, self.recurring_sound, self.listening_point, self.narrator_line, self.date_said_aloud, self.want, self.obstacle, self.turning_point, self.state_change, self.since_last_scene,
+        out = [self.title, self.action, self.place_anchor, self.recurring_sound, self.listening_point, self.narrator_line, self.date_said_aloud, self.want, self.obstacle, self.turning_point, self.state_change, self.since_last_scene,
                self.motif, *self.spots, *self.place_words, *self.movements, *self.merged, *(w.text for w in self.entry_walla), *(w.role for w in self.entry_walla)]
         out += [a.claim for a in self.anchors] + [k for a in self.anchors for k in a.keywords]
         for c in self.characters:
@@ -318,10 +319,10 @@ def card_from_dict(data: Any, cfg: AudioDramaConfig) -> SceneCard:
         entry_walla_reason=r.get("entry_walla_reason", str, ""), place_anchor=place_text, place_words=place_words, trait_demo=demo, want=r.get("want", str, ""), obstacle=r.get("obstacle", str, ""),
         turning_point=r.get("turning_point", str, ""), state_change=r.get("state_change", str, ""), withhold=r.strings("withhold", []), since_last_scene=r.get("since_last_scene", str, ""),
         movements=r.strings("movements", []), time_gap=bool(r.get("time_gap", bool, False)), time_gap_days=int(r.get("time_gap_days", (int, float), 0)), date_said_aloud=r.get("date_said_aloud", str, ""),
-        narrator_line=r.get("narrator_line", str, ""), merged=r.strings("merged", []), title=r.get("title", str, ""))
+        narrator_line=r.get("narrator_line", str, ""), merged=r.strings("merged", []), title=r.get("title", str, ""), action=r.get("action", str, ""))
     r.unknown({"id", "act", "tier", "function", "location", "time_layer", "phase", "characters", "anchors", "words_target", "ending_type", "transition_in", "ambience", "entry_walla", "entry_walla_reason",
                "place_anchor", "listening_point", "trait_demo", "want", "obstacle", "turning_point", "state_change", "withhold", "since_last_scene", "movements", "time_gap", "time_gap_days",
-               "date_said_aloud", "narrator_line", "merged", "title"})
+               "date_said_aloud", "narrator_line", "merged", "title", "action"})
     if r.problems:
         raise CardError("; ".join(r.problems))
     return card
@@ -372,4 +373,5 @@ def merge_raw_cards(first: dict, second: dict) -> dict:
     out["withhold"] = sorted({*first.get("withhold", []), *second.get("withhold", [])})
     out["merged"] = [*first.get("merged", []), second.get("title") or second["id"], *second.get("merged", [])]
     out["trait_demo"] = first.get("trait_demo") or second.get("trait_demo")
+    out["action"] = " ".join(x for x in (first.get("action", ""), second.get("action", "")) if x)
     return out

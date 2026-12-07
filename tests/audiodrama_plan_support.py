@@ -36,7 +36,7 @@ def card(cid, act, location, layer, phase, people, ref, speaker, spots=("phone_r
     base = {"id": cid, "act": act, "tier": "A", "function": "establish", "title": "a scene", "location": location, "time_layer": layer, "phase": phase, "characters": people,
             "ambience": {"spots": list(spots), "recurring_sound": "a clock"}, "entry_walla": [{"role": "clerk", "text": "morning", "perspective": "far"}, {"role": "clerk", "text": "coffee", "perspective": "far"}],
             "place_anchor": {"text": "welcome to the desk", "words": ["desk"]}, "want": "to know", "obstacle": "silence", "turning_point": "the name", "state_change": "worry grows",
-            "ending_type": "button", "transition_in": {"type": "none", "motif": ""}, "words_target": 250, "since_last_scene": "an hour passed",
+            "ending_type": "button", "transition_in": {"type": "none", "motif": ""}, "words_target": 250, "since_last_scene": "an hour passed", "action": "the detective hands over the torn coat",
             "anchors": [{"id": f"{cid}.a1", "claim": "a fact", "cls": "sourced", "refs": [ref], "keywords": ["one", "two", "three"], "spoken_by": speaker}], "narrator_line": ""}
     base.update(extra)
     return base
@@ -47,7 +47,8 @@ def good_cast():
                       role("officer", "officer", "male", "young", "major", "act1-1", "detective", ["officer"]),
                       role("mother", "mother", "female", "middle_aged", "major", "act1-2", "father", ["mother"], grief="close_family"),
                       role("father", "father", "male", "old", "major", "act1-2", "mother", ["father"], grief="close_family"),
-                      role("clerk", "clerk", "male", "middle_aged", "walla", "act1-1", "detective", ["clerk"])],
+                      role("neighbour", "neighbour", "male", "middle_aged", "minor", "act2-1", "mother", ["neighbour"]),
+                      role("clerk", "clerk", "female", "middle_aged", "walla", "act1-1", "detective", ["clerk"])],
             "warnings": [], "withheld_forms": {"Zed Quill": ["zedquill"]}}
 
 
@@ -55,7 +56,7 @@ def good_cards():
     return [card("act1-1", "act1", "police_office", "present", "before_death", [person("detective", "neutral", "worried", "worried", True), person("officer", "neutral", "uneasy", "uneasy", True)], "act1.s1", "detective"),
             card("act1-2", "act1", "home_kitchen", "present", "after_death", [person("mother", "sad", "crying", "sad", True, "close_family"), person("father", "sad", "sad", "sad", True, "close_family")], "act1.s2", "mother",
                  spots=("kettle", "cup_down", "tap")),
-            card("act2-1", "act2", "home_living", "past", "before_death", [person("mother", "neutral", "uneasy", "uneasy"), person("father", "neutral", "neutral", "neutral")], "act2.s1", "mother",
+            card("act2-1", "act2", "home_living", "past", "before_death", [person("mother", "neutral", "uneasy", "uneasy"), person("father", "neutral", "neutral", "neutral"), person("neighbour", "neutral", "neutral", "neutral", True)], "act2.s1", "mother",
                  spots=("door_front", "sofa", "floorboard"), transition_in={"type": "to_past", "motif": "past"}, time_gap=True)]
 
 

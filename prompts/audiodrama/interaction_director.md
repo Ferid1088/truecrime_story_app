@@ -13,6 +13,7 @@ For every role (not the narrator) give the traits that matter, from the characte
 
 INTERACTIONS
 An interaction says how a line comes in on the line before it (line_id is the line that comes in). Lines you do not list are normal turns. Types: normal_turn, hard_interruption, soft_interruption, cooperative_overlap, competitive_overlap, backchannel, sentence_completion, failed_interruption, floor_reclaiming, immediate_reaction, delayed_reaction, nonverbal_reaction, shared_laughter, self_repair, abandoned_utterance, meaningful_silence.
+- A drama people talk in has people cutting each other off: every line that follows a cut-off line (ending with a dash) is an interruption, a competitive overlap or a sentence completion, so that at least five interruptions per 100 lines are planned wherever the script has cut-off lines; do not leave them as polite turns.
 - Every interaction needs a real reason from the story, the emotion or the characters. Add none at random and no pause for effect only. Most turns stay normal turns.
 - A line that ends with a dash is cut off: the next line, by another voice, must be an interruption, a competitive overlap or a sentence completion, never a normal turn.
 - hard_interruption, soft_interruption and sentence_completion need the line before to be unfinished (it ends with a dash): choose them only where the script has such a line, or give trigger_text.
