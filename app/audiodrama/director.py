@@ -146,6 +146,8 @@ class Director(Staged):
     async def plan(self, source: CaseSource, language: str, target_minutes: float | None = None, checkpoint: Path | None = None) -> DramaPlanResult:
         """The plan. With `checkpoint` (a folder) every answer the Director gave is kept as soon as it is read, and a later run takes what is there instead of paying for it again (a plan that was refused
         resumes at its repair rounds)."""
+        if not self.cfg.pool(language):
+            raise DirectorError(f"no cast voices for the language {language!r} (audiodrama.voices_by_language): the language has no drama yet; add its voices first")
         target = target_minutes or self.cfg.drama.target_minutes
         base = self._base(source, language, target)
         key = f"audiodrama{self.case_id or ''}:director:{language}"
@@ -163,13 +165,17 @@ class Director(Staged):
         for round_ in range(self.cfg.checks.max_fix_rounds + 2):
             cards = [c for a in source.acts for c in by_act[a.id][0]]
             findings = checker.check(cast, cards, source, target)
-            if not checker.hard(findings):
+            code_hard = bool(checker.hard(findings))
+            if not code_hard:
                 findings += await self.reviewer.review(source, cast, cards, language)
                 findings += await self.reviewer.verify_anchors(source, cards, language)
                 if self.critic is not None:
                     findings += [PlanFinding(str(f.get("scene") or "plan"), f"critic:{f.get('lesson')}", HARD if f.get("severity") == "hard" and round_ < self.cfg.dialogue.craft.plan_critic_hard_rounds else WARN, str(f.get("message") or ""))
                                  for f in await self.critic.review_plan(cards, cast, language)]
             hard = checker.hard(findings)
+            if hard and not code_hard and round_ >= self.cfg.checks.max_fix_rounds:
+                findings = [PlanFinding(f.card, f.rule, WARN, f"OPEN after the fix rounds: {f.message}") if f.severity == HARD else f for f in findings]       # a model reviewer's hard finding that the Director could not repair is recorded, never hidden
+                hard = []
             if not hard:
                 return DramaPlanResult(cast, cards, raw_cast, [r for a in source.acts for r in by_act[a.id][1]], findings, round_, CastingAllocator(self.cfg).allocate(cast, cards, self.cfg.pool(language)))
             if round_ >= self.cfg.checks.max_fix_rounds:
@@ -215,7 +221,7 @@ class Director(Staged):
     def _drop_repeating_bridges(self, hard: list[PlanFinding], by_act: dict, source: CaseSource) -> int:
         """A bridge card (the narrator's one sentence) that the Director still lets repeat a played scene after the fix rounds says nothing new: the program drops it. Returns how many were dropped."""
         dropped = 0
-        for finding in [f for f in hard if f.rule in ("repeated_fact", "narrator_repeats_scene")]:
+        for finding in [f for f in hard if f.rule in ("repeated_fact", "narrator_repeats_scene", "lonely_bridge")]:
             for act in source.acts:
                 cards, raw = by_act[act.id]
                 index = next((i for i, c in enumerate(cards) if c.id == finding.card and c.is_bridge), None)

@@ -159,6 +159,7 @@ def test_the_program_speaks_the_jump_line_before_the_first_voice_of_a_scene_that
 
 def test_a_police_role_introduced_by_a_civilian_with_the_form_natives_never_use_is_a_plan_finding_that_goes_to_the_cast_plan():
     from audiodrama_plan_support import card, person
+
     from app.audiodrama.cards import cards_from_list
     people = [person("keeper", "neutral", "neutral", "neutral", True), person("constable", "neutral", "neutral", "neutral", True), person("ferryman", "neutral", "neutral", "neutral", True)]
     cast = cast_of()
@@ -179,3 +180,20 @@ def test_the_critic_repairs_only_the_top_hard_findings_by_question_rank_each_rou
     rows = [{"severity": "hard", "question": q, "scene": "c"} for q in reversed(rank)] + [{"severity": "warn", "question": rank[0], "scene": "c"}]
     top = critic.top_hard(rows)
     assert len(top) == CFG.dialogue.craft.critic_max_per_round and [f["question"] for f in top] == rank[:len(top)]
+
+
+def test_the_jump_line_words_are_matched_without_regard_to_capital_letters_and_a_language_without_a_pool_is_refused():
+    from audiodrama_plan_support import card, person
+
+    from app.audiodrama.cards import cards_from_list
+    people = [person("keeper", "neutral", "neutral", "neutral", True), person("constable", "neutral", "neutral", "neutral", True), person("ferryman", "neutral", "neutral", "neutral", True)]
+    checker = PlanChecker(CFG, "de")
+    jump = card("j-1", "j", "police_office", "past", "before_death", people, "j.s1", "keeper", transition_in={"type": "to_past", "motif": "past"}, narrator_line="Zurück in der Nacht.")
+    checker._jump(cards_from_list([jump], CFG)[0])
+    assert [f for f in checker._found if f.rule == "time_jump_line"] == []
+    import asyncio
+
+    from app.audiodrama.agents import DirectorError
+    from app.audiodrama.director import Director
+    with pytest.raises(DirectorError, match="no cast voices"):
+        asyncio.run(Director().plan(None, "zz"))

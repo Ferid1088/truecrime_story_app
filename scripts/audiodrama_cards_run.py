@@ -131,6 +131,8 @@ async def perform(args) -> None:
         source = case_source(db, args.case, args.plan)
         row = save_drama(db, db.get(Case, args.case), source, performed, script, args.language, {"scratch": True, "test": args.test_name, "cards": [c.id for c in cards]})
         (work / "version.txt").write_text(str(row.id), encoding="utf-8")
+    (work / "open_performance_findings.json").write_text(json.dumps(performer.open_problems, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"open variety findings after the retries: {len(performer.open_problems)}")
     print(f"performed; scratch drama version {row.id}; {len(performer.records)} state records")
 
 

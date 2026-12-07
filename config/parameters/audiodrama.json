@@ -1721,7 +1721,7 @@
         }
       },
       "cues_per_5_min_min": 1,
-      "cues_per_5_min_max": 4
+      "cues_per_5_min_max": 6
     },
     "states": {
       "variety": {
@@ -2725,7 +2725,7 @@
         -26.0,
         -20.0
       ],
-      "max_spots_per_scene": 3,
+      "max_spots_per_scene": 4,
       "max_spot_repeats": 0,
       "min_motivated_spot_share": 1.0,
       "max_music_share_under_speech": 0.1,

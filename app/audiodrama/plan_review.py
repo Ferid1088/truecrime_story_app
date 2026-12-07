@@ -140,7 +140,7 @@ class PlanChecker:
         words = line.split()
         if not line or len(words) > craft.time_jump_max_words:
             self._add(card.id, "time_jump_line", HARD, f"a jump in time needs the narrator's line of relative time in narrator_line (1 to {craft.time_jump_max_words} words, e.g. 'three weeks earlier', 'back in the present'), got {len(words)} words")
-        elif craft.time_jump_words.get(self.language) and not any(w in line for w in craft.time_jump_words[self.language]):
+        elif craft.time_jump_words.get(self.language) and not any(w.lower() in line.lower() for w in craft.time_jump_words[self.language]):
             self._add(card.id, "time_jump_line", HARD, f"the jump line {line!r} holds none of the relative-time words {craft.time_jump_words.get(self.language)}: say how long before or after, in the story's own span")
         for problem in CraftChecker(self.cfg, self.language).bridge_plain(line, False):
             self._add(card.id, "time_jump_line", HARD, problem)
