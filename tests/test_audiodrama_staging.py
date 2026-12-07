@@ -20,7 +20,7 @@ from app.audiodrama.production import DramaProduction
 from app.audiodrama.staging_qa import StagingChecker
 from app.audiodrama.studio import SoundStudio, TakeStudio
 from app.audiodrama.timeline import TimelineBuilder
-from app.audiodrama.transitions import TransitionPlanner, kits_from_cards
+from app.audiodrama.transitions import SpotCue, TransitionPlanner, kits_from_cards
 
 CAST, _ = parsed()
 
@@ -43,6 +43,10 @@ def staged(tmp_path, cards=None):
     casting = CastingAllocator(CFG).allocate(CAST, cards, POOL)
     script = ScriptParser(CFG).parse(ScreenplayBuilder(CFG, "fa", CAST, casting).build("x", cards, [body(c) for c in cards]), "fa")
     kits = kits_from_cards(cards)
+    for scene in script.scenes:
+        kit = kits[scene.id]
+        if not kit.bridge:
+            kit.spots = [SpotCue(kit.suggested[0], next(i.id for i in scene.items if "five" in getattr(i, "text", "")), "after", "five")]
     production = DramaProduction(tmp_path, TakeStudio(tmp_path, FakeVoices()), SoundStudio(tmp_path, FakeSounds()))
     production.cast(script, DramaPlan())
     takes = asyncio.run(production.voice_all(script, {}))
@@ -53,23 +57,22 @@ def staged(tmp_path, cards=None):
     return script, kits, tl, mixer, casting
 
 
-def test_each_scene_has_its_bed_before_the_first_voice_a_spot_and_background_voices_in_the_first_15_seconds(tmp_path):
+def test_each_scene_has_its_bed_before_the_first_voice_and_background_voices_in_the_first_15_seconds_and_a_spot_only_where_a_line_gave_it(tmp_path):
     _, kits, tl, _, _ = staged(tmp_path)
     assert StagingChecker(CFG).check(tl, kits) == [] or {f.kind for f in StagingChecker(CFG).check(tl, kits)} == {"music_count"}
     for scene_id, kit in kits.items():
         mark = tl.marks[scene_id]
         assert mark.bed_start == mark.start and mark.first_voice - mark.bed_start >= CFG.transitions[kit.transition if scene_id != "S1" else "opening"].bed_lead_s - 0.01
-        assert mark.spots[0] - mark.start == pytest.approx(CFG.entry.spot_at_s) and len(mark.walla) == 2 and len(mark.spots) == 3
+        assert len(mark.walla) == 2 and len(mark.spots) == 1 and mark.spots[0].line_id == kit.spots[0].line_id
 
 
-def test_a_scene_without_its_bed_spot_or_background_voice_fails_the_staging_check(tmp_path):
+def test_a_scene_without_its_bed_or_background_voice_fails_the_staging_check(tmp_path):
     cards = four_cards()
     script, kits, tl, mixer, _ = staged(tmp_path, cards)
     tl.marks["S2"].bed_start = None
-    tl.marks["S2"].spots.clear()
     tl.marks["S2"].walla.clear()
     kinds = {f.kind for f in StagingChecker(CFG).check(tl, kits)}
-    assert {"kit_bed", "kit_spot", "kit_walla"} <= kinds
+    assert {"kit_bed", "kit_walla"} <= kinds
 
 
 def test_a_change_of_the_time_layer_without_its_transition_fails(tmp_path):
@@ -111,11 +114,10 @@ def test_to_present_fades_the_past_voice_leaves_a_room_tone_silence_and_plays_th
     assert report.digital_gaps == []                                         # silence is room tone, never digital zero
 
 
-def test_the_past_scene_is_a_little_louder_and_the_grief_underscore_runs_under_the_scenes_after_the_death(tmp_path):
+def test_the_past_scene_is_a_little_louder(tmp_path):
     _, _, tl, _, _ = staged(tmp_path)
     past = [c for c in tl.voices() if tl.marks["S3"].start <= c.at < tl.marks["S3"].end]
     assert all(c.gain_db >= CFG.time_layers.past.level_db - 1e-9 for c in past)
-    assert any(name == CFG.entry.grief_motif for name, _, _ in tl.marks["S2"].music) and not any(name == CFG.entry.grief_motif for name, _, _ in tl.marks["S1"].music)
 
 
 def test_a_background_voice_is_not_in_the_scenes_speaking_cast_and_never_ducks_the_beds(tmp_path):
@@ -137,7 +139,9 @@ def test_the_library_returns_the_identical_file_twice_and_generates_nothing_the_
     first = asyncio.run(library.files({"courtroom": {"door_heavy", "gavel"}}))
     calls = len(sounds.prompts)
     second = asyncio.run(library.files({"courtroom": {"door_heavy", "gavel"}}))
-    assert first == second and len(sounds.prompts) == calls and set(first) == {"bed:courtroom", "murmur:courtroom", "spot:courtroom:door_heavy", "spot:courtroom:gavel"}
+    assert first == second and len(sounds.prompts) == calls and set(first) == {"bed:courtroom", "spot:courtroom:door_heavy", "spot:courtroom:gavel"}
+    with_crowd = asyncio.run(library.files({"courtroom": {"gavel"}}, {"courtroom"}))
+    assert set(with_crowd) == {"bed:courtroom", "murmur:courtroom", "spot:courtroom:gavel"}
     m1, m2 = asyncio.run(motifs.files({"past", "sting"})), asyncio.run(motifs.files({"past", "sting"}))
-    assert m1 == m2 and len(sounds.prompts) == calls + 2
+    assert m1 == m2 and len(sounds.prompts) == calls + 3
     assert any(p[2] for p in sounds.prompts if "guitar" in p[0])                       # a looping underscore is made as a loop

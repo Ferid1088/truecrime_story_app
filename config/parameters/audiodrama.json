@@ -1202,9 +1202,9 @@
         "music": -25.0
       },
       "levels_lu": {
-        "bed": -16.0,
-        "spot": -8.0,
-        "music": -12.0
+        "bed": -22.5,
+        "spot": -14.0,
+        "music": -22.0
       },
       "duck": {
         "db": 3.0,
@@ -1215,7 +1215,7 @@
       "locations": {
         "police_office": {
           "space": "office",
-          "bed_prompt": "Busy police station office: ventilation hum, keyboards, a distant ringing phone, a printer, footsteps on a hard floor. No music, no intelligible speech.",
+          "bed_prompt": "Quiet room tone of an office: soft ventilation and air-conditioning hum. Steady and even, no distinct or recurring sounds, no voices, no music.",
           "spots": {
             "phone_ring": "A desk telephone rings twice in an office. No music, no intelligible speech.",
             "door_close": "A heavy office door closes. No music, no intelligible speech.",
@@ -1228,7 +1228,7 @@
         },
         "outdoor_open": {
           "space": "outdoors",
-          "bed_prompt": "Open field or park in the morning: light wind in grass, distant birds, faint far traffic. No music, no intelligible speech.",
+          "bed_prompt": "Open field in the morning: a very light breeze over grass, a faint far-away bird now and then. Steady and even, no distinct or recurring sounds, no voices, no music.",
           "spots": {
             "footsteps_grass": "Footsteps on wet grass. No music, no intelligible speech.",
             "dog_pant": "A dog panting and pulling on a lead. No music, no intelligible speech.",
@@ -1240,7 +1240,7 @@
         },
         "home_kitchen": {
           "space": "kitchen",
-          "bed_prompt": "Family kitchen: soft refrigerator hum, a kettle ticking as it cools, a distant clock. No music, no intelligible speech.",
+          "bed_prompt": "Quiet family kitchen: a soft refrigerator hum. Steady and even, no distinct or recurring sounds, no voices, no music.",
           "spots": {
             "kettle": "A kettle clicks off after boiling. No music, no intelligible speech.",
             "cup_down": "A cup is put on a table. No music, no intelligible speech.",
@@ -1252,7 +1252,7 @@
         },
         "home_living": {
           "space": "small_room",
-          "bed_prompt": "Quiet living room of a family home: a clock ticking, faint traffic outside the window. No music, no intelligible speech.",
+          "bed_prompt": "Quiet living room: faint, distant room tone with a soft hum. Steady and even, no distinct or recurring sounds, no voices, no music.",
           "spots": {
             "door_front": "A front door opens and closes in a house. No music, no intelligible speech.",
             "sofa": "Someone sits down on a sofa. No music, no intelligible speech.",
@@ -1264,7 +1264,7 @@
         },
         "mortuary": {
           "space": "corridor",
-          "bed_prompt": "Hospital mortuary or laboratory: cold ventilation hum, a refrigeration unit, faint echoing room. No music, no intelligible speech.",
+          "bed_prompt": "Cold hospital laboratory: low ventilation hum and a refrigeration unit. Steady and even, no distinct or recurring sounds, no voices, no music.",
           "spots": {
             "metal_tray": "A metal tray slides on rails. No music, no intelligible speech.",
             "latex_gloves": "Latex gloves snap on. No music, no intelligible speech.",
@@ -1276,7 +1276,7 @@
         },
         "courtroom": {
           "space": "courtroom",
-          "bed_prompt": "Large courtroom before a hearing: low shuffling, coughing, hushed distant talk, a big hall with echo. No music, no intelligible speech.",
+          "bed_prompt": "Large empty hall with echo: a low, soft room tone. Steady and even, no distinct or recurring sounds, no voices, no music.",
           "spots": {
             "door_heavy": "A heavy wooden courtroom door opens and closes with an echo. No music, no intelligible speech.",
             "bench_creak": "A wooden bench creaks as someone sits. No music, no intelligible speech.",
@@ -1289,7 +1289,7 @@
         },
         "court_corridor": {
           "space": "corridor",
-          "bed_prompt": "Courthouse corridor: echoing footsteps, distant doors and murmuring. No music, no intelligible speech.",
+          "bed_prompt": "Courthouse corridor: a low, soft room tone with a slight echo. Steady and even, no distinct or recurring sounds, no voices, no music.",
           "spots": {
             "door_heavy": "A heavy door opens and closes in an echoing corridor. No music, no intelligible speech.",
             "heels": "Heels click along a marble corridor. No music, no intelligible speech.",
@@ -1301,7 +1301,7 @@
         },
         "street_day": {
           "space": "street",
-          "bed_prompt": "Residential street by day: distant traffic, a bird, faint footsteps. No music, no intelligible speech.",
+          "bed_prompt": "Residential street by day: faint, distant traffic hum. Steady and even, no distinct or recurring sounds, no voices, no music.",
           "spots": {
             "car_pass": "A car passes slowly on a street. No music, no intelligible speech.",
             "door_car": "A car door closes. No music, no intelligible speech.",
@@ -1313,7 +1313,7 @@
         },
         "street_night": {
           "space": "street",
-          "bed_prompt": "Quiet street at night: distant traffic hum, a lone dog far away, wind. No music, no intelligible speech.",
+          "bed_prompt": "Quiet street at night: faint distant traffic hum and a light wind. Steady and even, no distinct or recurring sounds, no voices, no music.",
           "spots": {
             "car_pass": "A car passes quickly on a wet night street. No music, no intelligible speech.",
             "footsteps_night": "Slow footsteps on a night pavement. No music, no intelligible speech.",
@@ -1325,7 +1325,7 @@
         },
         "car_interior": {
           "space": "car",
-          "bed_prompt": "Interior of a moving car: low engine hum, tyres on the road, faint indicator ticking. No music, no intelligible speech.",
+          "bed_prompt": "Interior of a moving car: a low, smooth engine hum. Steady and even, no distinct or recurring sounds, no voices, no music.",
           "spots": {
             "indicator": "A car indicator ticks. No music, no intelligible speech.",
             "seatbelt": "A seatbelt clicks. No music, no intelligible speech.",
@@ -1337,7 +1337,7 @@
         },
         "interview_room": {
           "space": "cell",
-          "bed_prompt": "Small police interview room: air conditioning hum, a faint electronic recorder tone. No music, no intelligible speech.",
+          "bed_prompt": "Small interview room: a soft air-conditioning hum. Steady and even, no distinct or recurring sounds, no voices, no music.",
           "spots": {
             "recorder_beep": "A digital recorder beeps once. No music, no intelligible speech.",
             "chair_scrape": "A chair scrapes on a hard floor. No music, no intelligible speech.",
@@ -1349,7 +1349,7 @@
         },
         "cell": {
           "space": "cell",
-          "bed_prompt": "Police holding cell: heavy silence, faint distant echoes, a ventilation hum. No music, no intelligible speech.",
+          "bed_prompt": "Holding cell: a quiet ventilation hum and a faint echo. Steady and even, no distinct or recurring sounds, no voices, no music.",
           "spots": {
             "door_lock": "A heavy cell door locks with a metal bolt. No music, no intelligible speech.",
             "footsteps_hard": "Footsteps in a concrete corridor. No music, no intelligible speech.",
@@ -1361,7 +1361,7 @@
         },
         "hospital_corridor": {
           "space": "corridor",
-          "bed_prompt": "Hospital corridor: quiet ventilation, distant trolleys, soft footsteps and a faint pager. No music, no intelligible speech.",
+          "bed_prompt": "Hospital corridor: a quiet ventilation hum. Steady and even, no distinct or recurring sounds, no voices, no music.",
           "spots": {
             "trolley": "A hospital trolley rolls past. No music, no intelligible speech.",
             "door_swing": "A hospital swing door closes. No music, no intelligible speech.",
@@ -1373,7 +1373,7 @@
         },
         "workplace": {
           "space": "office",
-          "bed_prompt": "Quiet open-plan office: air conditioning, faint typing, a distant phone. No music, no intelligible speech.",
+          "bed_prompt": "Quiet open-plan office: soft air-conditioning hum. Steady and even, no distinct or recurring sounds, no voices, no music.",
           "spots": {
             "phone_ring": "A desk telephone rings twice in an office. No music, no intelligible speech.",
             "door_close": "An office door closes. No music, no intelligible speech.",
@@ -1385,7 +1385,7 @@
         },
         "cafe_pub": {
           "space": "small_room",
-          "bed_prompt": "Busy cafe or pub: murmur of people, clinking glasses and cups, a coffee machine, music far away. No music, no intelligible speech.",
+          "bed_prompt": "Cafe: a low, soft room tone and a faint coffee machine hum. Steady and even, no distinct or recurring sounds, no voices, no music.",
           "spots": {
             "glass_clink": "Glasses clink on a bar. No music, no intelligible speech.",
             "door_bell": "A shop door bell rings as the door opens. No music, no intelligible speech.",
@@ -1396,7 +1396,11 @@
           "murmur_prompt": "Warm murmur of a crowded cafe, cups and glasses clinking. No music, no intelligible speech."
         }
       },
-      "spot_seconds": 4.0
+      "spot_seconds": 4.0,
+      "listener": {
+        "agent": "audiodrama_sound_listener",
+        "max_attempts": 2
+      }
     },
     "matching": {
       "enabled": true,
@@ -1678,8 +1682,8 @@
           "role": "sting"
         }
       },
-      "cues_per_5_min_min": 4,
-      "cues_per_5_min_max": 7
+      "cues_per_5_min_min": 1,
+      "cues_per_5_min_max": 4
     },
     "states": {
       "grief_floor": {
@@ -1993,7 +1997,6 @@
       }
     },
     "entry": {
-      "spot_at_s": 1.0,
       "walla_at_s": [
         0.8,
         2.4,
@@ -2001,10 +2004,6 @@
         5.6
       ],
       "walla_lu": -14.0,
-      "spot_fractions": [
-        0.35,
-        0.7
-      ],
       "grief_motif": "grief",
       "past_motif_default": "past",
       "theme_open": "theme_open",
@@ -2043,17 +2042,46 @@
     "report": {
       "loudness_tolerance_lu": 1.0,
       "ambience_ducked_lu": [
-        -21.0,
-        -12.0
+        -27.0,
+        -23.0
       ],
       "ambience_unducked_lu": [
-        -18.0,
-        -12.0
+        -26.0,
+        -20.0
       ],
-      "music_ducked_lu": [
-        -17.0,
-        -10.0
-      ]
+      "max_spots_per_scene": 3,
+      "max_spot_repeats": 0,
+      "min_motivated_spot_share": 1.0,
+      "max_music_share_under_speech": 0.1,
+      "music_under_speech_max_lu": -20.0
+    },
+    "staging": {
+      "spots": {
+        "max_per_scene": 3,
+        "max_per_name_per_scene": 1,
+        "repeat_in_next_scene_of_place": false,
+        "before_s": 1.2,
+        "fade_out_s": 0.4,
+        "whens": [
+          "before",
+          "during",
+          "after"
+        ],
+        "min_quote_chars": 2
+      },
+      "music": {
+        "cue_lu": -16.0,
+        "under_speech_lu": -22.0,
+        "closing_s": 6.0,
+        "closing_fade_in_s": 1.0,
+        "peaks": 1,
+        "peak_min": 1.4,
+        "peak_lead_s": 3.0,
+        "peak_tail_s": 2.0,
+        "peak_max_s": 22.0,
+        "peak_fade_s": 2.5
+      },
+      "murmur_offset_db": -8.0
     }
   }
 }

@@ -16,6 +16,7 @@ from pathlib import Path
 from app.audiodrama.agents import InteractionDirector
 from app.audiodrama.casting import Casting
 from app.audiodrama.library import LocationLibrary
+from app.audiodrama.listener import Heard, SoundListener, VerifiedSounds
 from app.audiodrama.matching import MatchResult, VoiceMatcher, matching_hash
 from app.audiodrama.mixer import Mixer, MixReport
 from app.audiodrama.models import (
@@ -67,15 +68,18 @@ class RenderResult:
     report: MixReport
     timeline: Timeline = field(repr=False, default_factory=Timeline)
     matching: MatchResult | None = field(repr=False, default=None)
+    sound_checks: list[Heard] = field(default_factory=list)       # what the listener heard of every library sound it was asked about
 
 
 class DramaProduction:
     def __init__(self, work: Path | None = None, voices: TakeStudio | None = None, sounds: SoundStudio | None = None,
-                 director: InteractionDirector | None = None, narrator_voice_id: str | None = None):
+                 director: InteractionDirector | None = None, narrator_voice_id: str | None = None, listener: SoundListener | None = None):
         self.cfg = ai_config.audiodrama_settings()
         self.work = work or Path(self.cfg.work_dir)
         self.work.mkdir(parents=True, exist_ok=True)
         self._voices, self._sounds, self._director = voices, sounds, director
+        self.listener = listener                 # None: the library's sounds are not heard (a test with fake sounds)
+        self.sound_checks: list[Heard] = []
         self.narrator_voice_id = narrator_voice_id
         self.planner = InteractionPlanner(self.cfg)
 
@@ -197,14 +201,19 @@ class DramaProduction:
         return dict(zip(keys, await asyncio.gather(*jobs), strict=True))
 
     async def kit_sounds(self, kits: dict[str, SceneKit], mixer: Mixer) -> dict[str, SoundFile]:
-        """The library files the scene kits ask for: each used location's bed, murmur and spots, and every motif the config's entry and the cards use."""
-        studio = self._sounds or SoundStudio(self.work)
+        """The library files the scene kits ask for: each used location's bed, the murmur where a scene has people about, only the spots a line gave a reason for, and every motif the config's entry and the cards
+        use. Each bed, spot and murmur is heard by the listener (when there is one) and left out if every attempt was rejected."""
+        studio = VerifiedSounds(self._sounds or SoundStudio(self.work), self.listener)
         wanted: dict[str, set[str]] = {}
+        crowds: set[str] = set()
         for kit in kits.values():
             if not kit.bridge:
-                wanted.setdefault(kit.location, set()).update(kit.spots)
+                wanted.setdefault(kit.location, set()).update(cue.spot for cue in kit.spots)
+                if kit.people_present:
+                    crowds.add(kit.location)
         motifs = {kit.motif for kit in kits.values() if kit.motif} | {self.cfg.entry.theme_open, self.cfg.entry.theme_close, self.cfg.entry.grief_motif, self.cfg.entry.past_motif_default, "sting"}
-        paths = {**await LocationLibrary(studio, self.cfg).files(wanted), **await MotifLibrary(studio, self.cfg).files(motifs)}
+        paths = {**await LocationLibrary(studio, self.cfg).files(wanted, crowds), **await MotifLibrary(studio, self.cfg).files(motifs)}
+        self.sound_checks = studio.checks
         return {cue: SoundFile(str(path), mixer.duration(str(path))) for cue, path in paths.items()}
 
     async def render(self, script: Script, out: Path, review_dir: Path | None, approved: bool, plan_file: Path | None = None,
@@ -247,7 +256,7 @@ class DramaProduction:
             "seconds": timeline.total, "plan": plan_to_dict(plan), "fixed": [vars(f) for f in fixed], "findings": [vars(f) for f in remaining],
             "placements": [{**vars(p), "type": p.type.value} for p in timeline.placements]}, ensure_ascii=False, indent=1), encoding="utf-8")
         return RenderResult(path=out, seconds=timeline.total, findings=remaining, fixed=fixed,
-                            paid_characters=(self._voices.paid_characters if self._voices else 0), report=report, timeline=timeline, matching=matched)
+                            paid_characters=(self._voices.paid_characters if self._voices else 0), report=report, timeline=timeline, matching=matched, sound_checks=self.sound_checks)
 
     def match(self, script: Script, takes: dict[str, Take], reviewed: dict, with_before: bool = False) -> MatchResult:
         """The takes through the voice matching chain. What the owner approved was approved with a matching (its hash is part of the approval, like the take files): a different matching asks for the review again."""

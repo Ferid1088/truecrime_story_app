@@ -132,8 +132,8 @@ class PlanChecker:
             self._add(card.id, "ambience", HARD, f"the location {card.location!r} is not in the library {list(self.cfg.sound.locations)}")
         else:
             spots = self.cfg.cards.spots_per_card
-            if len(card.spots) != spots or any(s not in lib.spots for s in card.spots):
-                self._add(card.id, "ambience", HARD, f"{spots} spots of the library for {card.location} ({list(lib.spots)}) are needed, got {card.spots}")
+            if len(card.spots) > spots or any(s not in lib.spots for s in card.spots):
+                self._add(card.id, "ambience", HARD, f"at most {spots} spots of the library for {card.location} ({list(lib.spots)}), got {card.spots}")
         if not card.place_anchor.strip() or not card.place_words:
             self._add(card.id, "place_anchor", HARD, "the card has no place anchor (the line that names the place or the job in the first turns) with its place words")
         walla, c = card.entry_walla, self.cfg.cards

@@ -5,15 +5,17 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from dataclasses import asdict
 from pathlib import Path
 
 from app.audiodrama import media
 from app.audiodrama.cards import CastPlan, SceneCard
 from app.audiodrama.dialogue_qa import DialogueChecker
 from app.audiodrama.mixer import Mixer
-from app.audiodrama.models import Script
+from app.audiodrama.models import Line, Script
 from app.audiodrama.production import RenderResult
 from app.audiodrama.settings import AudioDramaConfig
+from app.audiodrama.spots import plain
 from app.audiodrama.timeline import Timeline
 
 
@@ -38,16 +40,19 @@ class DramaReport:
         lufs, peak = media.measure_loudness(str(result.path))
         layers = mixer.layer_levels(_with_beds(timeline, "bed"))
         music = mixer.layer_levels(_with_beds(timeline, "music"))
+        music_lufs = mixer.beds_lufs_while_speaking(_with_beds(timeline, "music"))
+        music_under = None if music_lufs is None or layers["voices_lufs"] is None else music_lufs - layers["voices_lufs"]
         rows = [self._metric("master loudness (LUFS)", lufs, f"{self.cfg.loudness.target_lufs - self.cfg.report.loudness_tolerance_lu:g}..{self.cfg.loudness.target_lufs + self.cfg.report.loudness_tolerance_lu:g}", verdict(lufs, self.cfg.loudness.target_lufs - self.cfg.report.loudness_tolerance_lu, self.cfg.loudness.target_lufs + self.cfg.report.loudness_tolerance_lu)),
                 self._metric("master true peak (dBTP, file)", peak, f"<= {self.cfg.mix.true_peak_db:g}", verdict(peak, None, self.cfg.mix.true_peak_db + 0.2)),
-                self._metric("ambience beds under voices, ducked (LU)", layers["beds_lu_under_voices"], self._range(self.cfg.report.ambience_ducked_lu, " (bed -15..-18 plus the 3 dB duck)"), verdict(layers["beds_lu_under_voices"], *self.cfg.report.ambience_ducked_lu)),
+                self._metric("ambience beds under voices, ducked (LU)", layers["beds_lu_under_voices"], self._range(self.cfg.report.ambience_ducked_lu, " (the bed level plus the duck)"), verdict(layers["beds_lu_under_voices"], *self.cfg.report.ambience_ducked_lu)),
                 self._metric("ambience beds under voices, unducked (LU)", layers["beds_unducked_lu_under_voices"], self._range(self.cfg.report.ambience_unducked_lu), verdict(layers["beds_unducked_lu_under_voices"], *self.cfg.report.ambience_unducked_lu)),
-                self._metric("music underscores under voices, ducked (LU)", music["beds_lu_under_voices"], self._range(self.cfg.report.music_ducked_lu, " (underscore -10..-14 plus the duck)"), verdict(music["beds_lu_under_voices"], *self.cfg.report.music_ducked_lu)),
+                self._metric("music under speech (LU under the voices, ducked, only while someone speaks)", music_under, f"<= {self.cfg.report.music_under_speech_max_lu:g}", verdict(music_under, None, self.cfg.report.music_under_speech_max_lu)),
                 self._metric("digital-zero gaps over 0.2 s", len(result.report.digital_gaps), "0", verdict(len(result.report.digital_gaps), None, 0)),
                 self._metric("limited share of samples", result.report.limited_share, f"<= {self.cfg.checks.max_limited_share:g}", verdict(result.report.limited_share, None, self.cfg.checks.max_limited_share))]
+        rows += self._staging(result, script, cards)
         rows += self._words(script, cards, cast)
         rows += self._states(records)
-        return {"seconds": timeline.total, "metrics": rows, "scenes": self._scenes(timeline, cards), "layers": layers, "music_layers": music, "qa_findings": [f"{f.kind} {f.line_id or ''}: {f.message}" for f in result.findings],
+        return {"seconds": timeline.total, "metrics": rows, "scenes": self._scenes(timeline, cards), "layers": layers, "music_layers": music, "sound_list": self.sound_list(timeline, script, cards), "sound_checks": [asdict(h) for h in result.sound_checks], "qa_findings": [f"{f.kind} {f.line_id or ''}: {f.message}" for f in result.findings],
                 "fixed": [f"{f.kind} {f.line_id or ''}" for f in result.fixed], "paid_characters": result.paid_characters, "not_judgeable": self.not_judgeable()}
 
     @staticmethod
@@ -64,7 +69,53 @@ class DramaReport:
             mark = timeline.marks[f"S{index}"]
             out.append({"scene": f"S{index}", "card": card.id, "tier": card.tier, "function": card.function, "location": card.location, "time_layer": card.time_layer, "transition": mark.transition,
                         "start_s": round(mark.start, 1), "voices_s": round(mark.end - mark.first_voice, 1), "first_voice_after_s": round(mark.first_voice - mark.start, 1), "spots": len(mark.spots), "walla": len(mark.walla),
-                        "music": [m[0] for m in mark.music]})
+                        "murmur": mark.murmur, "music": [m[0] for m in mark.music]})
+        return out
+
+    def _staging(self, result: RenderResult, script: Script, cards: list[SceneCard]) -> list[dict]:
+        """Spot count per scene, repeats, the share of spots that a line (or the card's movements) gives a reason for and that stand at that line, the share of speech that has music beneath, and what the
+        listener heard of the library's sounds."""
+        timeline, rules, report = result.timeline, self.cfg.staging.spots, self.cfg.report
+        lines = {i.id: i.text for scene in script.scenes for i in scene.items if isinstance(i, Line)}
+        marks = [(f"S{index}", card, timeline.marks[f"S{index}"]) for index, card in enumerate(cards, 1) if not card.is_bridge]
+        counts = {scene_id: len(mark.spots) for scene_id, _, mark in marks}
+        repeats, motivated, total = 0, 0, 0
+        for number, (_, card, mark) in enumerate(marks):
+            names = [m.spot for m in mark.spots]
+            repeats += len(names) - len(set(names))
+            if number and marks[number - 1][1].location == card.location:
+                repeats += len({m.spot for m in mark.spots if m.source != "card"} & {m.spot for m in marks[number - 1][2].spots})
+            for m in mark.spots:
+                total += 1
+                voice = timeline.voice(m.line_id)
+                reasoned = plain(m.quote) in plain(lines[m.line_id]) if m.source == "line" else any(plain(m.quote) in plain(x) for x in card.movements)
+                at_line = voice.at - rules.before_s - 0.1 <= m.at <= voice.end + 0.1
+                motivated += bool(reasoned and at_line and len(plain(m.quote)) >= rules.min_quote_chars)
+        speech = Mixer.speech_intervals(timeline)
+        music = sorted((b.start, b.end) for b in timeline.beds if b.kind == "music")
+        under = sum(max(0.0, min(b, e) - max(a, s)) for a, b in speech for s, e in music)
+        talk = sum(b - a for a, b in speech)
+        share = under / talk if talk else 0.0
+        heard = result.sound_checks
+        rejected = [h for h in heard if not h.accepted]
+        most = max(counts.values(), default=0)
+        value = motivated / total if total else None
+        return [self._metric("spots per scene (most)", most, f"<= {report.max_spots_per_scene}", verdict(most, None, report.max_spots_per_scene), "per scene: " + ", ".join(f"{k} {v}" for k, v in counts.items())),
+                self._metric("spot repeats (in a scene, or in the next scene of the same place)", repeats, f"<= {report.max_spot_repeats}", verdict(repeats, None, report.max_spot_repeats)),
+                self._metric("spots with a reason in their line, placed at that line (share)", value, f">= {report.min_motivated_spot_share:g}", verdict(value, report.min_motivated_spot_share, None), f"{motivated} of {total}"),
+                self._metric("music under speech (share of the speech with music beneath)", share, f"<= {report.max_music_share_under_speech:g}", verdict(share, None, report.max_music_share_under_speech)),
+                self._metric("library sounds heard by the listener", len(heard), "", "info" if heard else "not measured", f"{len(heard) - len(rejected)} accepted, {len(rejected)} rejected: " + "; ".join(f"{h.cue_id} v{h.variant} ({h.why})" for h in rejected))]
+
+    @staticmethod
+    def sound_list(timeline, script: Script, cards: list[SceneCard]) -> list[dict]:
+        """For each scene what is heard besides the voices and why: the bed, the murmur (people about), each spot with its line and quote, the music."""
+        lines = {i.id: i.text for scene in script.scenes for i in scene.items if isinstance(i, Line)}
+        out = []
+        for index, card in enumerate(cards, 1):
+            mark = timeline.marks[f"S{index}"]
+            out.append({"scene": f"S{index}", "location": card.location, "bed": mark.bed_start is not None, "murmur": mark.murmur, "background_lines": len(mark.walla),
+                        "spots": [{"spot": m.spot, "line": m.line_id, "when": m.when, "at_s": round(m.at, 1), "quote": m.quote, "line_text": lines[m.line_id]} for m in mark.spots],
+                        "music": [{"motif": n, "from_s": round(a, 1), "to_s": round(b, 1)} for n, a, b in mark.music]})
         return out
 
     def _words(self, script: Script, cards: list[SceneCard], cast: CastPlan) -> list[dict]:

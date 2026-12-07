@@ -122,11 +122,12 @@ def scene(tmp_path):
     return mixer, Timeline(clips=[clip], beds=[Bed("room:a", str(bed), 0.0, 6.0, SOUND.gain_db("bed", CFG.loudness.target_lufs), SOUND.duck.db, "room")], total=6.0)
 
 
-def test_a_beds_layer_alone_sits_fifteen_to_eighteen_lu_under_the_voice_layer(tmp_path):
+def test_a_beds_layer_alone_sits_in_the_configured_range_under_the_voice_layer_and_ducked_in_the_quiet_range(tmp_path):
     mixer, timeline = scene(tmp_path)
     layers = mixer.layer_levels(timeline)
-    assert -18.0 <= layers["beds_unducked_lu_under_voices"] <= -15.0, layers
+    assert CFG.report.ambience_unducked_lu[0] <= layers["beds_unducked_lu_under_voices"] <= CFG.report.ambience_unducked_lu[1], layers
     assert layers["beds_lu_under_voices"] < layers["beds_unducked_lu_under_voices"]
+    assert CFG.report.ambience_ducked_lu[0] <= SOUND.levels_lu["bed"] - SOUND.duck.db <= CFG.report.ambience_ducked_lu[1]       # the owner's wish: a bed about -26..-24 LU under the voice
 
 
 def test_the_duck_has_the_configured_depth_attack_and_release():

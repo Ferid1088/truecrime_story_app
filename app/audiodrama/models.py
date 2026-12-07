@@ -141,6 +141,7 @@ class SoundSpec:
     gain_db: float = 0.0              # an offset from the standard level of the sound's layer (the file itself is normalised), not an absolute level
     duck_db: float = 0.0              # a bed turned down by this much while someone speaks (0 = not at all)
     kind: str = "sfx"                 # "sfx" or "music"
+    variant: int = 0                  # a sound the listener rejected is made again as the next variant (a new file for the same prompt)
 
     @property
     def layer(self) -> str:

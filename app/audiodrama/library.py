@@ -5,13 +5,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from app.audiodrama.listener import VerifiedSounds
 from app.audiodrama.models import SoundSpec
 from app.audiodrama.settings import AudioDramaConfig
 from app.audiodrama.studio import SoundStudio
 
 
 class LocationLibrary:
-    def __init__(self, studio: SoundStudio, cfg: AudioDramaConfig):
+    def __init__(self, studio: SoundStudio | VerifiedSounds, cfg: AudioDramaConfig):
         self.studio, self.cfg = studio, cfg
 
     def bed_spec(self, location: str) -> SoundSpec:
@@ -24,19 +25,20 @@ class LocationLibrary:
         prompt = self.cfg.sound.locations[location].murmur_prompt
         return SoundSpec(cue_id=f"murmur:{location}", prompt=prompt, seconds=self.cfg.sound.room_tone_seconds, role="bed") if prompt else None
 
-    def specs(self, wanted: dict[str, set[str]]) -> dict[str, SoundSpec]:
-        """The sounds of the wanted locations (`location -> spot names`): the bed, the spots and the murmur, keyed by their cue ids."""
+    def specs(self, wanted: dict[str, set[str]], crowds: set[str] = frozenset()) -> dict[str, SoundSpec]:
+        """The sounds of the wanted locations (`location -> spot names`): the bed and the spots, and the murmur of the locations in `crowds` (where people are present), keyed by their cue ids."""
         out: dict[str, SoundSpec] = {}
         for location, spots in wanted.items():
-            for spec in (self.bed_spec(location), self.murmur_spec(location), *(self.spot_spec(location, s) for s in sorted(spots))):
+            for spec in (self.bed_spec(location), self.murmur_spec(location) if location in crowds else None, *(self.spot_spec(location, s) for s in sorted(spots))):
                 if spec is not None:
                     out[spec.cue_id] = spec
         return out
 
-    async def files(self, wanted: dict[str, set[str]]) -> dict[str, Path]:
-        """The normalised files of the wanted sounds (made at the first use, the same file at every later one)."""
-        specs = self.specs(wanted)
+    async def files(self, wanted: dict[str, set[str]], crowds: set[str] = frozenset()) -> dict[str, Path]:
+        """The normalised files of the wanted sounds (made at the first use, the same file at every later one). A sound the studio gives back as None (the listener rejected every attempt) is left out."""
         paths = {}
-        for cue_id, spec in specs.items():
-            paths[cue_id] = await self.studio.sound(spec)
+        for cue_id, spec in self.specs(wanted, crowds).items():
+            path = await self.studio.sound(spec)
+            if path is not None:
+                paths[cue_id] = path
         return paths

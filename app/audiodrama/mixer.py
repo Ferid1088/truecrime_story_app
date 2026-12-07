@@ -236,6 +236,20 @@ class Mixer:
         under = lambda bed: None if bed is None or voice_lufs is None else bed - voice_lufs      # noqa: E731
         return {"voices_lufs": voice_lufs, "beds_lufs": ducked, "beds_unducked_lufs": plain, "beds_lu_under_voices": under(ducked), "beds_unducked_lu_under_voices": under(plain)}
 
+    def beds_lufs_while_speaking(self, timeline: Timeline) -> float | None:
+        """The loudness (LUFS) of the timeline's beds as mixed (ducked) counting only the moments someone speaks: what lies under the voices, not what plays in the pauses. Measurement only."""
+        speech = self.speech_intervals(timeline)
+        size = int(timeline.total * self.rate) + 1
+        layer, window = np.zeros(size, dtype=np.float32), np.zeros(size, dtype=np.float32)
+        for bed in timeline.beds:
+            piece = self.bed_signal(bed, speech)
+            first = int(bed.start * self.rate)
+            last = min(size, first + len(piece))
+            layer[first:last] += piece[:last - first]
+        for start, end in speech:
+            window[int(start * self.rate):int(end * self.rate)] = 1.0
+        return media.measure_samples(layer * window, self.rate)[0]
+
     def room_tone(self, size: int) -> np.ndarray:
         """The room tone that runs under the whole mix at `noise_floor_db` (dBFS RMS): pink noise from a seeded block that is repeated (the two channels are offset), so that a silence is always a room."""
         block = pink_block(self.rate, ROOM_TONE_BLOCK_S, self.mix.noise_floor_db, self.seed * 1000 + 77)

@@ -62,6 +62,19 @@ class Bed:
 
 
 @dataclass
+class SpotMark:
+    """A spot on the clock with the reason it was placed for: its line, when against the line, the words that give the reason."""
+
+    spot: str
+    line_id: str
+    when: str
+    quote: str
+    source: str
+    at: float
+    length: float
+
+
+@dataclass
 class SceneMark:
     """Where a scene stands on the clock and what its kit made of its first seconds (the checks and the report read it)."""
 
@@ -71,7 +84,8 @@ class SceneMark:
     end: float
     transition: str = ""
     bed_start: float | None = None
-    spots: list[float] = field(default_factory=list)
+    spots: list[SpotMark] = field(default_factory=list)
+    murmur: bool = False
     walla: list[float] = field(default_factory=list)
     music: list[tuple[str, float, float]] = field(default_factory=list)       # (motif or "sting", from, to)
 
@@ -254,13 +268,15 @@ class TimelineBuilder:
 
 
 class SceneStager:
-    """The sound of every scene made from a card (`SceneKit`): the library bed under the whole scene from the start (it fades in over the transition's number of seconds before the first voice), the first spot in
-    the first seconds and the others later, the background voices at their offsets, the motif of a jump into the past, the sting of a return, the grief underscore after the death, the theme before the first scene
-    and after the last. The bed, the spots and the music are all positioned by the real times of the voices."""
+    """The sound of every scene made from a card (`SceneKit`): the one library bed under the whole scene from the start (it fades in over the transition's number of seconds before the first voice), a murmur
+    under it only where the card has people about, each spot at the line that gives it its reason, the background voices at their offsets, and music only at the places the config allows: the theme before the
+    first scene and after the last, the motif of a jump into the past, the sting of a return, a swell after an act and one emotional peak. All are positioned by the real times of the voices."""
 
     def __init__(self, cfg: AudioDramaConfig):
         self.cfg = cfg
-        self.level = lambda layer: cfg.sound.gain_db(layer, cfg.loudness.target_lufs)          # noqa: E731
+        self.level = lambda layer, lu=None: cfg.sound.gain_db(layer, cfg.loudness.target_lufs, lu)          # noqa: E731
+        self.cue = cfg.staging.music.cue_lu
+        self.under = cfg.staging.music.under_speech_lu
 
     def stage(self, tl: Timeline, script: Script, kits: dict[str, SceneKit], start: dict[str, float], first: dict[str, float], end: dict[str, float], last: dict[str, Clip],
               sounds: dict[str, SoundFile], walla: dict[str, Take]) -> None:
@@ -285,14 +301,14 @@ class SceneStager:
             if index == 0:
                 self._theme(tl, mark, sounds, entry.theme_open, s, s + entry.theme_s)
             self._bed(tl, kit, scene, mark, sounds, s, bed_end, recipe.bed_fade_in_s, fade)
-            self._spots(tl, kit, mark, sounds, s, e)
+            self._spots(tl, kit, mark, sounds, s)
             self._walla(tl, kit, scene, mark, walla, s)
-            self._music(tl, kit, mark, sounds, recipe, s, e, bed_end, fade)
+            self._music(tl, kit, mark, sounds, recipe, s, e, nxt is not None)
         final = kits[scenes[-1].id]
         closing = sounds.get(f"motif:{entry.theme_close}")
         if closing is not None and not final.bridge:
             at = end[scenes[-1].id] + cfg.endings[final.ending_type].tail_s
-            tl.clips.append(Clip(track="music", kind="music", ref="theme_close", path=closing.path, at=at, offset=0.0, length=closing.duration, gain_db=self.level("music")))
+            tl.clips.append(Clip(track="music", kind="music", ref="theme_close", path=closing.path, at=at, offset=0.0, length=closing.duration, gain_db=self.level("music", self.cue)))
             tl.marks[scenes[-1].id].music.append(("theme_close", at, at + closing.duration))
         tl.total = max([tl.total, *(b.end for b in tl.beds), *(c.end for c in tl.clips)]) + cfg.mix.bed_fade_s
 
@@ -302,16 +318,26 @@ class SceneStager:
             return
         tl.beds.append(Bed(cue_id=f"bed:{scene.id}", path=bed.path, start=s, end=end, gain_db=self.level("bed"), duck_db=self.cfg.sound.duck.db, kind="bed", fade_in_s=fade_in, fade_out_s=fade_out))
         mark.bed_start = s
+        murmur = sounds.get(f"murmur:{kit.location}")
+        if kit.people_present and murmur is not None:
+            tl.beds.append(Bed(cue_id=f"murmur:{scene.id}", path=murmur.path, start=s, end=end, gain_db=self.level("bed") + self.cfg.staging.murmur_offset_db, duck_db=self.cfg.sound.duck.db, kind="bed",
+                               fade_in_s=fade_in, fade_out_s=fade_out))
+            mark.murmur = True
 
-    def _spots(self, tl: Timeline, kit: SceneKit, mark: SceneMark, sounds: dict[str, SoundFile], s: float, e: float) -> None:
-        entry = self.cfg.entry
-        times = [s + entry.spot_at_s] + [s + f * (e - s) for f in entry.spot_fractions]
-        for number, (spot, at) in enumerate(zip(kit.spots, times, strict=False)):
-            file = sounds.get(f"spot:{kit.location}:{spot}")
+    def _spots(self, tl: Timeline, kit: SceneKit, mark: SceneMark, sounds: dict[str, SoundFile], s: float) -> None:
+        """Each spot of the kit at the line it belongs to: `before` ends as the line's first word begins (it starts `before_s` ahead), `during` starts with it, `after` starts when the line ends."""
+        rules = self.cfg.staging.spots
+        for number, cue in enumerate(kit.spots, 1):
+            file = sounds.get(f"spot:{kit.location}:{cue.spot}")
             if file is None:
                 continue
-            tl.clips.append(Clip(track="sfx", kind="sfx", ref=f"{mark.scene_id}:spot{number + 1}", path=file.path, at=at, offset=0.0, length=min(file.duration, self.cfg.sound.spot_seconds), gain_db=self.level("spot")))
-            mark.spots.append(at)
+            line = tl.voice(cue.line_id)
+            speech_at = line.at + self.cfg.mix.lead_pad_s
+            length = min(file.duration, self.cfg.sound.spot_seconds)
+            at = {"before": speech_at - min(length, rules.before_s), "during": speech_at, "after": line.end}[cue.when]
+            at = max(s, at)
+            tl.clips.append(Clip(track="sfx", kind="sfx", ref=f"{mark.scene_id}:spot{number}", path=file.path, at=at, offset=0.0, length=length, gain_db=self.level("spot"), fade_out_s=min(rules.fade_out_s, length)))
+            mark.spots.append(SpotMark(cue.spot, cue.line_id, cue.when, cue.quote, cue.source, at, length))
 
     def _walla(self, tl: Timeline, kit: SceneKit, scene: Scene, mark: SceneMark, walla: dict[str, Take], s: float) -> None:
         entry, mix = self.cfg.entry, self.cfg.mix
@@ -325,27 +351,38 @@ class SceneStager:
                                  gain_db=entry.walla_lu, pan=-0.6 if number % 2 else 0.6, perspective=line.perspective, space=space))
             mark.walla.append(s + at)
 
-    def _music(self, tl: Timeline, kit: SceneKit, mark: SceneMark, sounds: dict[str, SoundFile], recipe, s: float, e: float, bed_end: float, fade: float) -> None:
-        entry = self.cfg.entry
+    def _music(self, tl: Timeline, kit: SceneKit, mark: SceneMark, sounds: dict[str, SoundFile], recipe, s: float, e: float, more: bool) -> None:
+        """The music of a scene, only where it is allowed: the motif of a jump into the past (under the first seconds), the sting of a return, a swell in the gap after an act's last scene, and the one emotional peak."""
+        entry, staging = self.cfg.entry, self.cfg.staging.music
         underscore = (kit.motif or entry.past_motif_default) if recipe.motif_s else None
         if recipe.motif_s and kit.transition == self.cfg.cards.to_past and underscore in self.cfg.music.motifs and f"motif:{underscore}" in sounds:
             stop = min(e, s + recipe.motif_s)
-            tl.beds.append(Bed(cue_id=f"motif:{mark.scene_id}", path=sounds[f"motif:{underscore}"].path, start=s, end=stop, gain_db=self.level("music"), duck_db=self.cfg.sound.duck.db, kind="music",
+            tl.beds.append(Bed(cue_id=f"motif:{mark.scene_id}", path=sounds[f"motif:{underscore}"].path, start=s, end=stop, gain_db=self.level("music", self.under), duck_db=self.cfg.sound.duck.db, kind="music",
                                fade_in_s=recipe.motif_fade_in_s, fade_out_s=self.cfg.mix.bed_fade_s))
             mark.music.append((underscore, s, stop))
         if recipe.sting and "motif:sting" in sounds:
             sting = sounds["motif:sting"]
-            tl.clips.append(Clip(track="music", kind="music", ref=f"{mark.scene_id}:sting", path=sting.path, at=s, offset=0.0, length=sting.duration, gain_db=self.level("music")))
+            tl.clips.append(Clip(track="music", kind="music", ref=f"{mark.scene_id}:sting", path=sting.path, at=s, offset=0.0, length=sting.duration, gain_db=self.level("music", self.cue)))
             mark.music.append(("sting", s, s + sting.duration))
-        grief = sounds.get(f"motif:{entry.grief_motif}")
-        if kit.grief_underscore and grief is not None:
-            tl.beds.append(Bed(cue_id=f"grief:{mark.scene_id}", path=grief.path, start=s, end=bed_end, gain_db=self.level("music"), duck_db=self.cfg.sound.duck.db, kind="music", fade_in_s=3.0, fade_out_s=fade))
-            mark.music.append((entry.grief_motif, s, bed_end))
+        motif = sounds.get(f"motif:{entry.grief_motif}")
+        if motif is None:
+            return
+        if kit.act_end and more and staging.closing_s:
+            tl.beds.append(Bed(cue_id=f"closing:{mark.scene_id}", path=motif.path, start=e, end=e + staging.closing_s, gain_db=self.level("music", self.cue), duck_db=self.cfg.sound.duck.db, kind="music",
+                               fade_in_s=staging.closing_fade_in_s, fade_out_s=self.cfg.mix.bed_fade_s))
+            mark.music.append((entry.grief_motif, e, e + staging.closing_s))
+        if kit.peak_line:
+            line = tl.voice(kit.peak_line)
+            start = max(s, line.at - staging.peak_lead_s)
+            stop = min(line.end + staging.peak_tail_s, start + staging.peak_max_s)
+            tl.beds.append(Bed(cue_id=f"peak:{mark.scene_id}", path=motif.path, start=start, end=stop, gain_db=self.level("music", self.under), duck_db=self.cfg.sound.duck.db, kind="music",
+                               fade_in_s=staging.peak_fade_s, fade_out_s=staging.peak_fade_s))
+            mark.music.append((entry.grief_motif, start, stop))
 
     def _theme(self, tl: Timeline, mark: SceneMark, sounds: dict[str, SoundFile], motif: str, start: float, stop: float) -> None:
         theme = sounds.get(f"motif:{motif}")
         if theme is None:
             return
-        tl.beds.append(Bed(cue_id="theme_open", path=theme.path, start=start, end=min(stop, start + theme.duration), gain_db=self.level("music"), duck_db=self.cfg.entry.theme_duck_db, kind="music",
+        tl.beds.append(Bed(cue_id="theme_open", path=theme.path, start=start, end=min(stop, start + theme.duration), gain_db=self.level("music", self.cue), duck_db=self.cfg.entry.theme_duck_db, kind="music",
                            fade_in_s=1.0, fade_out_s=self.cfg.mix.bed_fade_s))
         mark.music.append((motif, start, stop))

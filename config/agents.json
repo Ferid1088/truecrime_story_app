@@ -833,6 +833,20 @@
       "description": "Writes the spoken scene of one scene card of an audio drama inside the card's place, people, feelings and anchors.",
       "used_by": "app/audiodrama/dialogue.py"
     },
+    "audiodrama_sound_listener": {
+      "role": "audiodrama_sound_listener",
+      "prompt": "audiodrama/sound_listener",
+      "output": "json",
+      "description": "Listens to one library sound of an audio drama (a bed, a spot or a murmur) and names what it hears; the sound is kept only if that is what was meant.",
+      "used_by": "app/audiodrama/listener.py"
+    },
+    "audiodrama_spot_placer": {
+      "role": "interaction_director",
+      "prompt": "audiodrama/spot_placer",
+      "output": "json",
+      "description": "Reads the finished scenes of an audio drama and says which line of which scene gives a spot sound (a door, a chair, a phone) its reason; a spot with no reason in a line or the card is not placed.",
+      "used_by": "app/audiodrama/spots.py"
+    },
     "audiodrama_dialogue_reviewer": {
       "role": "interaction_director",
       "prompt": "audiodrama/dialogue_review",

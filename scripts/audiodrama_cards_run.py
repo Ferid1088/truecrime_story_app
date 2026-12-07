@@ -3,7 +3,7 @@
     PYTHONPATH=. .venv/bin/python scripts/audiodrama_cards_run.py --case 448 --plan 19 --language fa --work data/audiodrama/test2 --minutes 5 --stage dialogue
     ... --stage perform      (state-chain performance pass, interaction plan, a scratch drama version)
     ... --stage voice        (the dry takes; paid)
-    ... --stage mix --out "OUT.mp3"      (matching, staging, mix, checks; the voices' review gate is the owner's, this marks a test)
+    ... --stage mix --out "OUT.mp3"      (spot placement, matching, staging, mix, checks; the voices' review gate is the owner's, this marks a test)
 """
 
 from __future__ import annotations
@@ -26,13 +26,15 @@ from app.audiodrama.dialogue import (
 from app.audiodrama.dialogue_qa import DialogueChecker
 from app.audiodrama.director import load_plan
 from app.audiodrama.edit import replace_line
+from app.audiodrama.listener import SoundListener
 from app.audiodrama.parser import ScriptParser
 from app.audiodrama.production import DramaProduction
 from app.audiodrama.report import DramaReport, save
 from app.audiodrama.source import case_source
+from app.audiodrama.spots import SpotPlanner
 from app.audiodrama.state_performer import StatefulPerformer
 from app.audiodrama.store import save_plan
-from app.audiodrama.transitions import kits_from_cards
+from app.audiodrama.transitions import assign_peak, kits_from_cards
 from app.audiodrama.versions import save_drama
 from app.audiodrama.vocab import TRAITS
 from app.core.ai_config import ai_config
@@ -56,7 +58,10 @@ async def dialogue(args) -> None:
     with SessionLocal() as db:
         source = case_source(db, args.case, args.plan)
         title = db.get(Case, args.case).canonical_title
-        bodies = await DialogueWriter(db, args.case).write_all(cards, cast, casting, source, args.language)
+        writer = DialogueWriter(db, args.case)
+        bodies = await writer.write_all(cards, cast, casting, source, args.language)
+        bodies, left = await writer.repair_reviewed(cards, bodies, cast, casting, source, args.language)
+    print(f"reviewer after the repair rounds: {len(left)} findings, {sum(1 for f in left if f.get('severity') == 'hard')} hard")
     builder = ScreenplayBuilder(cfg, args.language, cast, casting)
     text = builder.build(title, cards, bodies)
     script = ScriptParser(cfg).parse(text, args.language)
@@ -132,13 +137,19 @@ async def mix(args) -> None:
     cfg, work, cast, cards, casting = setup(args)
     script = ScriptParser(cfg).parse((work / "performed.txt").read_text(encoding="utf-8"), args.language)
     out = Path(args.out)
-    result = await DramaProduction(Path(cfg.work_dir)).render(script, out, work / "review", approved=True, plan_file=work / "plan.json", kits=kits_from_cards(cards), casting=casting)
+    records = json.loads((work / "state_records.json").read_text(encoding="utf-8")) if (work / "state_records.json").exists() else []
+    kits = kits_from_cards(cards)
+    with SessionLocal() as db:
+        rejected = await SpotPlanner(db, args.case).plan(kits, script, work / "spots.json")
+        peak = assign_peak(kits, script, records, cfg)
+        print(f"spots placed: {sum(len(k.spots) for k in kits.values())}, proposals rejected by the rules: {len(rejected)}; emotional peak at line {peak or 'none'}")
+        production = DramaProduction(Path(cfg.work_dir), listener=SoundListener(db, args.case))
+        result = await production.render(script, out, work / "review", approved=True, plan_file=work / "plan.json", kits=kits, casting=casting)
     print(f"{result.path}: {result.seconds:.1f} s, fixed {len(result.fixed)}, open findings {len(result.findings)}")
     for finding in result.findings:
         print(f"  {finding.kind} {finding.line_id}: {finding.message}")
-    records = json.loads((work / "state_records.json").read_text(encoding="utf-8")) if (work / "state_records.json").exists() else []
     report = DramaReport(cfg, args.language).build(result, script, cards, cast, records)
-    save(report, work / "measure.json")
+    save(report, work / args.report)
     print(DramaReport.markdown(report))
 
 
@@ -152,6 +163,7 @@ if __name__ == "__main__":
     p.add_argument("--cards", type=int)
     p.add_argument("--stage", choices=["dialogue", "check", "perform", "voice", "mix"], required=True)
     p.add_argument("--out")
+    p.add_argument("--report", default="measure.json")
     p.add_argument("--test-name", default="audio drama test")
     arguments = p.parse_args()
     sys.exit(asyncio.run({"dialogue": dialogue, "check": check, "perform": perform, "voice": voice, "mix": mix}[arguments.stage](arguments)) or 0)

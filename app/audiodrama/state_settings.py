@@ -109,4 +109,8 @@ class ReportSettings(BaseModel):
     loudness_tolerance_lu: float = Field(gt=0)
     ambience_ducked_lu: tuple[float, float]
     ambience_unducked_lu: tuple[float, float]
-    music_ducked_lu: tuple[float, float]
+    music_under_speech_max_lu: float = Field(le=0)
+    max_spots_per_scene: int = Field(ge=0)
+    max_spot_repeats: int = Field(ge=0)
+    min_motivated_spot_share: float = Field(ge=0, le=1)
+    max_music_share_under_speech: float = Field(ge=0, le=1)

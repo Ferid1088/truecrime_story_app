@@ -15,7 +15,12 @@ from app.audiodrama.card_settings import (
     Redundancy,
     SceneLimits,
 )
-from app.audiodrama.kit_settings import EndingSettings, EntrySettings, TransitionSettings
+from app.audiodrama.kit_settings import (
+    EndingSettings,
+    EntrySettings,
+    StagingSettings,
+    TransitionSettings,
+)
 from app.audiodrama.state_settings import (
     DialogueSettings,
     ReportSettings,
@@ -359,6 +364,14 @@ class Location(BaseModel):
     murmur_prompt: str = ""
 
 
+class ListenerSettings(BaseModel):
+    """The listener model's check of a library sound: it names what it hears and the sound is kept only if that is what was meant (a spot: one identifiable sound; a bed: an even ambience with no distinct
+    event; a murmur: no intelligible words), with no speech-like babble and no music. A rejected sound is made again up to `max_attempts` times in all, then dropped."""
+
+    agent: str
+    max_attempts: int = Field(ge=1)
+
+
 class SoundSettings(BaseModel):
     """The sound the drama's beds, spots and music come from. Every file is brought to the loudness of its layer (`reference_lufs`, measured by EBU R128) before it is staged; the mix then places the layer
     at `levels_lu` under the voice (LU, relative to the voice's own target loudness), so the level never depends on what the sound model happened to make."""
@@ -371,6 +384,7 @@ class SoundSettings(BaseModel):
     peak_ceiling_db: float = Field(le=0)         # a normalised file never peaks above this (dBFS)
     locations: dict[str, Location] = {}
     spot_seconds: float = Field(default=4.0, gt=0, le=22)
+    listener: ListenerSettings
 
     @model_validator(mode="after")
     def _layers(self):
@@ -378,9 +392,9 @@ class SoundSettings(BaseModel):
             raise ValueError(f"sound.reference_lufs and sound.levels_lu need exactly the layers {list(LAYERS)}")
         return self
 
-    def gain_db(self, layer: str, voice_lufs: float) -> float:
-        """The gain that puts a file normalised to its layer's reference at `levels_lu` under a voice of `voice_lufs`."""
-        return voice_lufs + self.levels_lu[layer] - self.reference_lufs[layer]
+    def gain_db(self, layer: str, voice_lufs: float, level_lu: float | None = None) -> float:
+        """The gain that puts a file normalised to its layer's reference at `levels_lu` (or `level_lu`) under a voice of `voice_lufs`."""
+        return voice_lufs + (self.levels_lu[layer] if level_lu is None else level_lu) - self.reference_lufs[layer]
 
 
 class Dereverb(BaseModel):
@@ -524,6 +538,7 @@ class AudioDramaConfig(BaseModel):
     transitions: dict[str, TransitionSettings]
     endings: dict[str, EndingSettings]
     entry: EntrySettings
+    staging: StagingSettings
     states: StateSettings
     time_layers: TimeLayers
     fillers_by_class: dict[str, float]

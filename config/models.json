@@ -140,6 +140,7 @@
         "detective_card_maker": "writer",
         "detective_card_inspector": "writer",
         "semantic_audio_reviewer": "audio_listener",
+        "audiodrama_sound_listener": "audio_listener",
         "publishing_orthography_fixer": "premium",
         "publishing_proofreader": "premium",
         "creative_pack": "sol",
@@ -540,6 +541,10 @@
     "semantic_audio_reviewer": {
       "temperature": 0.0,
       "max_tokens": 6000
+    },
+    "audiodrama_sound_listener": {
+      "temperature": 0.0,
+      "max_tokens": 3000
     },
     "publishing_orthography_fixer": {
       "temperature": 0.0,

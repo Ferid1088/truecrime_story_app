@@ -164,6 +164,8 @@ REQUIRED_ROLES = {
     "name_forms_reader",
     # After a Persian block is voiced (and after its avatar video is made): listens to the audio and judges it against the source text.
     "semantic_audio_reviewer",
+    # The audio drama's library: listens to a made sound and names it, so that a sound is kept only if it is what was meant (no babble, no unclear noise).
+    "audiodrama_sound_listener",
     # When in the story a picture or clip may first be shown: the earliest beat that has told what it shows.
     "mvp_timing_classifier",
     "mvp_scene_director",

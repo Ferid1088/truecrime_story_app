@@ -212,7 +212,8 @@ class SoundStudio:
     def files_of(self, spec: SoundSpec) -> tuple[Path, Path]:
         """(the model's own file, the normalised file) of a sound."""
         sound = self.cfg.sound
-        key = _digest(spec.prompt, round(spec.seconds, 2), spec.role == "bed", self.cfg.prompt_influence, sound.model)
+        parts = (spec.prompt, round(spec.seconds, 2), spec.role == "bed", self.cfg.prompt_influence, sound.model)
+        key = _digest(*parts, spec.variant) if spec.variant else _digest(*parts)
         return self.dir / f"{key}.mp3", self.dir / f"{key}_{spec.layer}_{sound.reference_lufs[spec.layer]:g}.wav"
 
     async def sound(self, spec: SoundSpec) -> Path:

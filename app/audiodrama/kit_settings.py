@@ -32,13 +32,11 @@ class EndingSettings(BaseModel):
 
 
 class EntrySettings(BaseModel):
-    """The first seconds of a scene: a first spot, the background voices at these offsets from the scene start (at most as many lines as the card has), their level in LU under the voice, the later spots at
-    these fractions of the scene, the grief underscore under every present scene after the death, and the theme before the first scene."""
+    """The first seconds of a scene: the background voices at these offsets from the scene start (at most as many lines as the card has), their level in LU under the voice, the motif of the emotional
+    peak and of an act's closing, and the theme before the first scene."""
 
-    spot_at_s: float = Field(ge=0)
     walla_at_s: list[float]
     walla_lu: float = Field(le=0)
-    spot_fractions: list[float]
     grief_motif: str
     past_motif_default: str
     theme_open: str
@@ -46,4 +44,40 @@ class EntrySettings(BaseModel):
     theme_s: float = Field(gt=0)
     theme_voice_delay_s: float = Field(ge=0)
     theme_duck_db: float = Field(ge=0)
-    first_scene_s: float = Field(gt=0)             # the first 15 s of a scene hold its bed, a background line and the spot
+    first_scene_s: float = Field(gt=0)             # the first 15 s of a scene hold its bed and a background line
+
+
+class SpotRules(BaseModel):
+    """When a spot (a sound heard once) may be in a scene: only where a line or the card gives it a reason, at most `max_per_scene` in a scene, each name at most `max_per_name_per_scene` times, and the same
+    name never again in the next scene of the same place unless the card's own movements name it. `before_s`: a spot placed before its line starts this long before the line; `fade_out_s` ends it."""
+
+    max_per_scene: int = Field(ge=0)
+    max_per_name_per_scene: int = Field(ge=1)
+    repeat_in_next_scene_of_place: bool
+    before_s: float = Field(ge=0)
+    fade_out_s: float = Field(ge=0)
+    whens: list[str]
+    min_quote_chars: int = Field(ge=1)
+
+
+class MusicStaging(BaseModel):
+    """Where music is allowed: the theme before the first scene and after the last (the entry settings), the motif at a time jump, a short swell in the gap after an act's last scene (`closing_s`), and one
+    emotional peak per drama: the line with the highest tears-plus-grief of the state chain (tears plus grief, 0..2, at least `peak_min`), the motif coming in `peak_lead_s` before it and going `peak_tail_s` after it.
+    `cue_lu` is the level of a cue in a silence, `under_speech_lu` of the music under speech (both LU under the voice)."""
+
+    cue_lu: float = Field(le=0)
+    under_speech_lu: float = Field(le=0)
+    closing_s: float = Field(ge=0)
+    closing_fade_in_s: float = Field(ge=0)
+    peaks: int = Field(ge=0)
+    peak_min: float = Field(ge=0)
+    peak_lead_s: float = Field(ge=0)
+    peak_tail_s: float = Field(ge=0)
+    peak_max_s: float = Field(gt=0)
+    peak_fade_s: float = Field(gt=0)
+
+
+class StagingSettings(BaseModel):
+    spots: SpotRules
+    music: MusicStaging
+    murmur_offset_db: float = Field(le=0)           # a murmur under a scene with people in it lies this far under the scene's bed

@@ -1,5 +1,6 @@
-"""Checks of a drama made from scene cards that the numbers of the timeline can answer: every played scene has its bed under it before the first voice, a spot and a background voice in its first 15 seconds,
-a time-layer change has the transition that marks it, and the music has the count of cues the config asks for. Measurement of loudness is the report's, not these checks'."""
+"""Checks of a drama made from scene cards that the numbers of the timeline can answer: every played scene has its bed under it before the first voice and a background voice in its first 15 seconds, no scene
+has more spots than the config allows or one spot twice (or again in the next scene of the same place), a time-layer change has the transition that marks it, and the music has the count of cues the config asks
+for. Measurement of loudness is the report's, not these checks'."""
 
 from __future__ import annotations
 
@@ -26,8 +27,7 @@ class StagingChecker:
                 found.append(Finding("kit_bed", None, f"{scene_id} ({kit.card_id}): no bed under the scene", "none"))
             elif mark.first_voice - mark.bed_start < recipe.bed_lead_s - 0.01:
                 found.append(Finding("kit_bed", None, f"{scene_id}: the bed starts {mark.first_voice - mark.bed_start:.1f} s before the first voice, the transition {kit.transition} asks {recipe.bed_lead_s:g}", "none"))
-            if not mark.spots or mark.spots[0] > window:
-                found.append(Finding("kit_spot", None, f"{scene_id}: no spot in the first {self.cfg.entry.first_scene_s:g} s", "none"))
+            found += self.spots(scene_id, kit, mark, previous)
             if (kit.walla or not kit.walla_reason) and not any(t <= window for t in mark.walla):
                 found.append(Finding("kit_walla", None, f"{scene_id}: no background voice in the first {self.cfg.entry.first_scene_s:g} s (and no reason)", "none"))
             if previous is not None and previous.time_layer != kit.time_layer:
@@ -36,6 +36,19 @@ class StagingChecker:
                     found.append(Finding("transition_type", None, f"{scene_id}: a change of the time layer with the transition {kit.transition!r}, not {want!r}", "none"))
             previous = kit
         found += self._music(timeline)
+        return found
+
+    def spots(self, scene_id: str, kit: SceneKit, mark, previous: SceneKit | None) -> list[Finding]:
+        names = [m.spot for m in mark.spots]
+        found = []
+        if len(names) > self.cfg.staging.spots.max_per_scene:
+            found.append(Finding("kit_spot", None, f"{scene_id}: {len(names)} spots, at most {self.cfg.staging.spots.max_per_scene}", "none"))
+        if len(set(names)) < len(names):
+            found.append(Finding("kit_spot", None, f"{scene_id}: a spot twice in the scene: {sorted(n for n in set(names) if names.count(n) > 1)}", "none"))
+        if previous is not None and previous.location == kit.location:
+            again = sorted({m.spot for m in mark.spots if m.source != "card"} & {c.spot for c in previous.spots})
+            if again:
+                found.append(Finding("kit_spot", None, f"{scene_id}: spots {again} again after the scene of the same place before it", "none"))
         return found
 
     def _music(self, timeline: Timeline) -> list[Finding]:
