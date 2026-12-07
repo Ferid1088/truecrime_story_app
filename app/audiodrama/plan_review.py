@@ -314,7 +314,7 @@ class PlanChecker:
             if card.is_bridge:
                 continue
             for anchor in card.anchors:
-                if anchor.spoken_by not in card.speaking:
+                if anchor.spoken_by not in card.speaking and not (self.mode and anchor.spoken_by.lower() in {n.lower() for n in self.cfg.narrator_names}):
                     self._add(card.id, "anchor_speaker", HARD, f"anchor {anchor.id} is spoken by {anchor.spoken_by!r}, who is not a speaking person of the scene (the narrator may not play it)")
         words = {c.id: (len(c.narrator_line.split()) if c.is_bridge else c.words_target) for c in cards}
         total = sum(words.values())
