@@ -242,6 +242,7 @@ class PerformanceChecks(BaseModel):
     min_nonverbal_per_100_lines: float = Field(ge=0)
     min_segment_lines_share: float = Field(ge=0, le=1)  # at least this share of the lines changes its delivery inside the sentence
     unsure_tone_words: list[str]
+    colour_markers: list[str]                          # parts of the variety findings (distances, delivery runs, repeated tag sets, few deliveries) that, still open after the model's retries, are recorded and not fatal
     grief_share_no_filler: float = Field(ge=0, le=1)     # a role whose lines are mostly (more than this share) in a grief delivery is not asked for fillers
 
 

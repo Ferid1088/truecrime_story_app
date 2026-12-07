@@ -147,6 +147,7 @@ class CraftSettings(BaseModel):
     max_questioning_word_share: float = Field(gt=0, le=1)
     min_cast_roles: int = Field(ge=1)
     max_self_introductions: int = Field(ge=0)
+    min_cast_roles_hard: int = Field(ge=1)               # below this many speaking roles the cast plan is refused; between it and `min_cast_roles` it is a warning (a story slice or a small-cast story)
     min_scene_voices_words: int = Field(ge=1)
     min_scene_voices: int = Field(ge=1)
     review_repair_rounds: int = Field(ge=0)

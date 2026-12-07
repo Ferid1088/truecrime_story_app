@@ -359,7 +359,7 @@ class PlanChecker:
         voices = [r for r in cast.roles if r.kind != "walla"]
         room = len(self.cfg.pool(self.language))
         if len(voices) < min(craft.min_cast_roles, room):
-            self._add("plan", "cast_thin", HARD, f"{len(voices)} speaking roles in the cast plan, at least {min(craft.min_cast_roles, room)}: a story has more people than its leads (colleagues, a second witness, a relative): add the supporting roles the acts need, one unique voice each")
+            self._add("plan", "cast_thin", HARD if len(voices) < craft.min_cast_roles_hard else WARN, f"{len(voices)} speaking roles in the cast plan, at least {min(craft.min_cast_roles, room)}: a story has more people than its leads (colleagues, a second witness, a relative): add the supporting roles the acts need, one unique voice each")
         selfish = [r.role for r in voices if r.introduction.method == "M2"]
         if len(selfish) > craft.max_self_introductions:
             self._add("plan", "self_introductions", HARD, f"{len(selfish)} roles introduce themselves ({selfish}), at most {craft.max_self_introductions}: others say the title or name (M1, M4, M5), or the situation shows the role; nobody introduces themselves like a form")

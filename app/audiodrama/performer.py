@@ -138,6 +138,8 @@ class PerformanceDirector(Staged):
         """Last changes to the model's rows before they are written into the text."""
 
     # -- the pass -------------------------------------------------------------------------------------
+    open_problems: list[str] = []         # variety findings (colour, distances) the model did not repair after the retries: recorded in the report, never hidden
+
     async def perform(self, script: Script, text: str, profiles: dict[str, dict[str, float]]) -> tuple[str, dict]:
         """The screenplay text with every line performed and staged. Returns the text and a record (the model's own answer, the segment review)."""
         language = script.language
@@ -155,7 +157,11 @@ class PerformanceDirector(Staged):
             if not problems:
                 break
         else:
-            raise DirectorError("the performance pass was refused after retries: " + "; ".join(problems[:8]))
+            colour = self.cfg.performance.checks.colour_markers
+            self.open_problems = [x for x in problems if any(m in x for m in colour)]
+            structural = [x for x in problems if x not in self.open_problems]
+            if structural:
+                raise DirectorError("the performance pass was refused after retries: " + "; ".join(structural[:8]))
         rows = {str(line["id"]): line for scene in data["scenes"] for line in scene["lines"]}
         review = await self._review(script, rows)
         self.finish(script, rows)

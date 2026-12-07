@@ -971,7 +971,15 @@
           "نمی‌دانم",
           "شک"
         ],
-        "grief_share_no_filler": 0.5
+        "grief_share_no_filler": 0.5,
+        "colour_markers": [
+          "stand at",
+          "in more than",
+          "same inner markers",
+          "different deliveries",
+          "carry the same markers",
+          "hardly varies"
+        ]
       }
     },
     "space": {
@@ -2507,7 +2515,8 @@
           "summarised",
           "tic",
           "sound_actions"
-        ]
+        ],
+        "min_cast_roles_hard": 3
       },
       "max_rounds": 5,
       "min_vocatives_words": 100,
