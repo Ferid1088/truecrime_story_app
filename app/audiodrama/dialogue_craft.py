@@ -102,7 +102,7 @@ class CraftChecker:
     # -- turns, questions, address -----------------------------------------------------------------------
     def turns(self, card: SceneCard, spoken: list[Line]) -> list[str]:
         """No long monologue turn, except for the talkative person the card shows by a trait."""
-        talkative = card.trait_demo.role if card.trait_demo is not None and card.trait_demo.share_target >= self.cfg.dialogue.talkative_min_share else None
+        talkative = card.trait_demo.role if card.trait_demo is not None and card.trait_demo.share_target > self.cfg.dialogue.talkative_min_share else None
         return [f"{i.id}: a turn of {len(i.text.split())} words, at most {self.rules.max_turn_words}: people speak in short turns; split it with the other person's reaction or an action, or cut it" for i in spoken
                 if i.speaker != talkative and len(i.text.split()) > self.rules.max_turn_words]
 

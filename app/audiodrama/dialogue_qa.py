@@ -112,7 +112,7 @@ class DialogueChecker:
 
     def _talkative(self, card: SceneCard, spoken: list[Line]) -> list[str]:
         demo = card.trait_demo
-        if demo is None or demo.share_target < self.rules.talkative_min_share:
+        if demo is None or demo.share_target <= self.rules.talkative_min_share:
             return []                      # only a talkative person (a share of the words the card asks for) can be measured; a terse or a hesitant trait is shown by the writer and judged by the reviewer
         words = lambda ls: sum(len(i.text.split()) for i in ls)      # noqa: E731
         mine = [i for i in spoken if i.speaker == demo.role]
