@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import asyncio
 import argparse
+import asyncio
 import json
 import sys
 
 from app.db.base import SessionLocal
 from app.db.models import EpistemicContractSet
 from app.longform.compression import SemanticAttributionClassifier
-
 
 ROUNDS = [
     [

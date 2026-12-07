@@ -8,7 +8,6 @@ from pathlib import Path
 from app.db.base import SessionLocal
 from app.db.models import VisualAsset
 
-
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "reports" / "shortform"
 JSON_PATH = OUT_DIR / "case6_visual_asset_review.json"

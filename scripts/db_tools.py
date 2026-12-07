@@ -81,7 +81,7 @@ def fingerprint(path: Path) -> dict:
         con.close()
     return {
         "format": FORMAT_VERSION,
-        "created_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "created_utc": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
         "source_name": path.name,
         "integrity_check": integrity,
         "foreign_key_violations": fk_violations,
@@ -227,7 +227,7 @@ def cmd_backup(args) -> int:
     if dest_arg.suffix == ".db":  # an explicit file name
         dest = dest_arg
     else:
-        stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d-%H%M%S")
+        stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%d-%H%M%S")
         dest = dest_arg / f"{src.stem}-{stamp}.db"
     if dest.exists():
         raise SystemExit(f"refusing to overwrite an existing backup: {dest}")

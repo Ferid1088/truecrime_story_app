@@ -26,13 +26,18 @@ class DialogueFindings:
 
 
 class DialogueChecker:
-    def __init__(self, cfg: AudioDramaConfig, language: str):
-        self.cfg, self.language = cfg, language
+    def __init__(self, cfg: AudioDramaConfig, language: str, mode: str = ""):
+        self.cfg, self.language, self.mode = cfg, language, mode
         self.rules = cfg.dialogue
         self.craft = CraftChecker(cfg, language)
 
     # -- one scene --------------------------------------------------------------------------------
     def scene(self, scene: Scene, script: Script, card: SceneCard, cast: CastPlan) -> DialogueFindings:
+        if self.mode:
+            from app.audiodrama.perspective import (
+                PerspectiveChecker,  # the story mode's inspector replaces the dialogue rules (a narrator who hands over to first-person turns)
+            )
+            return DialogueFindings(PerspectiveChecker(self.cfg, self.language).scene(scene, script, card, cast), [])
         lines = [i for i in scene.items if isinstance(i, Line)]
         spoken = [i for i in lines if not script.characters[i.speaker].is_narrator]
         narrator = [i for i in lines if script.characters[i.speaker].is_narrator]
@@ -181,6 +186,8 @@ class DialogueChecker:
     def drama(self, scenes: list[tuple[SceneCard, list[Line], list[Line]]], source: CaseSource, cast: CastPlan) -> list[str]:
         """Across scenes: no anchor's keywords played again in a later scene (or by the narrator) unless declared a callback, the narrator's share, the withheld names. `scenes` holds (card, spoken, narrator)."""
         found: list[str] = []
+        if self.mode:
+            return self.craft.drama([(card, spoken) for card, spoken, _ in scenes])
         if self.cfg.redundancy.enabled:
             for j, (card, spoken, narrator) in enumerate(scenes):
                 text = " ".join(i.text for i in (*spoken, *narrator))

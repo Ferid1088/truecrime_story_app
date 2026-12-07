@@ -14,8 +14,8 @@ import argparse
 import itertools
 import json
 import shutil
-from datetime import datetime, timezone
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -31,6 +31,7 @@ from app.db.models import (
     VisualAsset,
 )
 from app.longform.service import spoiler_horizon
+from app.shortform.assets import UNSELECTABLE_VERIFICATION_STATUSES, require_verified_case_assets
 from app.shortform.director import (
     ShortFormDirectorAgent,
     extract_beats,
@@ -40,8 +41,6 @@ from app.shortform.director import (
 from app.shortform.export import build_export_package
 from app.shortform.operations import repetition_check
 from app.shortform.selection import evaluate_candidate
-from app.shortform.assets import require_verified_case_assets, UNSELECTABLE_VERIFICATION_STATUSES
-
 
 CASE_ID = 6
 PILOT_TAG = "live_pilot_case6_v1"
@@ -385,8 +384,8 @@ def main() -> None:
     # current package set where they can be mistaken for current output.
     if args.output.exists():
         shutil.rmtree(args.output)
-    pilot_generated_at = datetime.now(timezone.utc).isoformat()
-    pilot_run_id = f"{PILOT_TAG}-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+    pilot_generated_at = datetime.now(UTC).isoformat()
+    pilot_run_id = f"{PILOT_TAG}-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
     with SessionLocal() as db:
         blueprint = db.query(EditorialBlueprint).filter_by(case_id=CASE_ID, status="valid").one()
         graph = db.query(RevealGraph).filter_by(case_id=CASE_ID, status="validated").one()

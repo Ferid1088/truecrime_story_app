@@ -505,6 +505,116 @@
       },
       "bad": "A constant from one case in the code.",
       "good": "Generic rules only."
+    },
+    {
+      "id": "L47",
+      "source": "Multiperspective spec",
+      "rule": "A speaker change must justify itself: the narrator says routine, background and chronology; a character speaks only for a discovery, a personal experience, a turn, a contradiction or a human consequence.",
+      "check": {
+        "kind": "critic",
+        "ref": "needless_switch"
+      },
+      "bad": "A witness appears only to say he arrived at nine.",
+      "good": "The narrator gives the time; the witness tells the moment he saw it."
+    },
+    {
+      "id": "L48",
+      "source": "Multiperspective spec",
+      "rule": "Characters are first-person narrators, not a dialogue: no long reconstructed conversation, no question and answer between them.",
+      "check": {
+        "kind": "critic",
+        "ref": "artificial_conversation"
+      },
+      "bad": "Officer: 'Did you see it?' Witness: 'Yes.'",
+      "good": "The officer tells what he saw; later the witness tells what she saw."
+    },
+    {
+      "id": "L49",
+      "source": "Multiperspective spec",
+      "rule": "A first-person turn is short; the narrator takes over (no long monologue).",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.perspective:PerspectiveChecker._turns"
+      },
+      "bad": "A 200-word speech by a relative.",
+      "good": "Four sentences, then the narrator."
+    },
+    {
+      "id": "L50",
+      "source": "Multiperspective spec",
+      "rule": "The narrator is the backbone: at least a third of the words, at most three quarters of a card that hands over.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.perspective:PerspectiveChecker._balance"
+      },
+      "bad": "A card of only character speech.",
+      "good": "The narrator frames, the characters add."
+    },
+    {
+      "id": "L51",
+      "source": "Multiperspective spec",
+      "rule": "Do not alternate narrator and character mechanically.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.perspective:PerspectiveChecker._pattern"
+      },
+      "bad": "N-C-N-C-N-C through a whole card.",
+      "good": "A stretch of narrator, two voices answering each other's view, a bridge."
+    },
+    {
+      "id": "L52",
+      "source": "Multiperspective spec",
+      "rule": "The listener with closed eyes always knows who speaks: the narrator names the role or name before a first turn; no name before every sentence.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.perspective:PerspectiveChecker._identified"
+      },
+      "bad": "A new voice starts without introduction.",
+      "good": "'The officer who arrived first remembers it this way:' then he speaks."
+    },
+    {
+      "id": "L53",
+      "source": "Multiperspective spec",
+      "rule": "Few voices: a minor person gets a voice only if the perspective materially improves the story.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.perspective:PerspectiveChecker._balance"
+      },
+      "bad": "Five voices in a short segment.",
+      "good": "Three at most, each justified."
+    },
+    {
+      "id": "L54",
+      "source": "Multiperspective spec",
+      "rule": "Characters say only what the sources support and could have known at that point; no invented quote, thought or unsupported emotion; no premature revelation.",
+      "check": {
+        "kind": "critic",
+        "ref": "unsupported_knowledge"
+      },
+      "bad": "The mother knows the cause of death before the result.",
+      "good": "She tells what she knew that day."
+    },
+    {
+      "id": "L55",
+      "source": "Multiperspective spec",
+      "rule": "A performed reconstruction must not pass for an authentic recording; a disclosure line says parts are reconstructed and performed.",
+      "check": {
+        "kind": "critic",
+        "ref": "misleading_audio"
+      },
+      "bad": "A performed call presented as the real call.",
+      "good": "The opening line says it is based on a real case with performed parts."
+    },
+    {
+      "id": "L56",
+      "source": "Multiperspective spec",
+      "rule": "Over- or under-use of the narrator and over-theatrical acting are findings; officers and examiners stay professional.",
+      "check": {
+        "kind": "critic",
+        "ref": "over_theatrical"
+      },
+      "bad": "An officer crying on cue.",
+      "good": "Controlled, professional, a human crack at the shock."
     }
   ]
 }

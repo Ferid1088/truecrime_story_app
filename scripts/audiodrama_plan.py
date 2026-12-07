@@ -46,7 +46,11 @@ async def main(args) -> None:
         source = case_source(db, args.case, args.plan)
         if args.acts:
             source = replace(source, acts=source.acts[:args.acts])
-        result = await Director(db, args.case, critic=OwnerProxyCritic(db, args.case)).plan(source, args.language, checkpoint=work)
+        critic = OwnerProxyCritic(db, args.case)
+        critic.mode = args.mode
+        director = Director(db, args.case, critic=critic)
+        director.mode = args.mode
+        result = await director.plan(source, args.language, checkpoint=work)
     result.save(work)
     report(result, cfg)
     (work / "plan_review.json").write_text(json.dumps([str(f) for f in result.findings], ensure_ascii=False, indent=1), encoding="utf-8")
@@ -58,6 +62,7 @@ if __name__ == "__main__":
     p.add_argument("--case", type=int, required=True)
     p.add_argument("--plan", type=int)
     p.add_argument("--language", default="fa")
+    p.add_argument("--mode", default="", choices=["", "multiperspective"])
     p.add_argument("--work", required=True)
     p.add_argument("--acts", type=int, help="plan only the first N acts (a short test of the first minutes)")
     sys.exit(asyncio.run(main(p.parse_args())) or 0)

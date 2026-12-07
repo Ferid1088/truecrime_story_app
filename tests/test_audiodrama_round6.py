@@ -227,3 +227,37 @@ def test_an_arabic_comma_in_a_german_line_becomes_a_german_comma_and_a_persian_l
     script = ScriptParser(CFG).parse(text, "de")
     fixed = DramaWriter().character_forms(script, "de", text)
     assert "Kind, komm her." in fixed and "،" not in fixed
+
+
+def _story(texts):
+    """A parsed card scene: (speaker, text) rows, the narrator's name is the config's first."""
+    from app.audiodrama.parser import ScriptParser
+    narrator = CFG.narrator_names[0]
+    body = "\n".join(f"{('narrator' if s == narrator else s)}  «calm»\n  {t}" for s, t in texts)
+    head = f"Cast\n{narrator}  Bill pqHfZKP75CvOlQylNhV4 narrator, plain\nkeeper  Daniel onwK4e9ZLuTAKqWW03F9 male, old, plain\nconstable  Brian nPczCjzI2devNBz1zQrb male, middle_aged, plain\n\n=====\nScene 1 — x\n=====\n(space: none)\n"
+    return ScriptParser(CFG).parse(head + body.replace("narrator  ", f"{narrator}  "), "en")
+
+
+def test_the_multiperspective_inspector_demands_a_narrator_backbone_short_first_person_turns_identified_voices_and_no_mechanical_pattern():
+    from app.audiodrama.perspective import PerspectiveChecker
+    n = CFG.narrator_names[0]
+    cast, card = cast_of(), scene_card()
+    checker = PerspectiveChecker(CFG, "en")
+    good = _story([(n, "The keeper of the lighthouse saw the boat first. He tells it like this."), ("keeper", "I saw a lamp on the water, far out, and then it was gone. I stood a long while."), (n, "By morning the ferryman had the same story from the other side of the bay and a different ending to it.")])
+    assert checker.scene(good.scenes[0], good, card, cast) == []
+    talky = _story([("keeper", "I saw it. " * 40), ("constable", "And I came later and wrote it down carefully. " * 3), (n, "Short.")])
+    problems = " ".join(checker.scene(talky.scenes[0], talky, card, cast))
+    assert "first-person turn" in problems and "narrator has" in problems
+    unannounced = _story([(n, "The lamp went out over the water while the whole bay slept soundly."), ("constable", "I wrote down the time and told nobody about it for a week."), (n, "That silence is what the village remembered for years afterwards.")])
+    assert "audio-first identification" in " ".join(checker.scene(unannounced.scenes[0], unannounced, card, cast))
+    pattern = _story([(n, "The keeper of the light spoke first about that night."), ("keeper", "The lamp went out at midnight and I counted the minutes."), (n, "The constable heard it from another side of the harbour."), ("constable", "I heard the bell and walked down to the pier at once."), (n, "The keeper's account and the constable's matched only in part."), ("keeper", "He was not there when the lamp went out, whatever he says."), (n, "The constable disagreed with that, strongly and at length."), ("constable", "I was on the pier before the bell stopped ringing, I know it.")])
+    assert "pattern" in " ".join(checker.scene(pattern.scenes[0], pattern, card, cast))
+
+
+def test_the_mode_changes_the_prompt_the_checker_and_the_disclosure_and_the_drama_mode_stays_as_it_was():
+    from app.audiodrama.dialogue import DialogueWriter, ScreenplayBuilder
+    from app.audiodrama.dialogue_qa import DialogueChecker
+    assert DialogueWriter.mode == "" and "FIRST PERSON" in prompt("audiodrama/perspective_card") and "MODE: MULTI-PERSPECTIVE" in prompt("audiodrama/director_perspective")
+    plain, story = ScreenplayBuilder(CFG, "fa", None, None), ScreenplayBuilder(CFG, "fa", None, None, "multiperspective")
+    assert CFG.perspective.disclosure["fa"] in story.disclaimer() and CFG.perspective.disclosure["fa"] not in plain.disclaimer()
+    assert DialogueChecker(CFG, "en", "multiperspective").mode == "multiperspective" and DialogueChecker(CFG, "en").mode == ""

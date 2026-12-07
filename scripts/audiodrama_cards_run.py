@@ -60,19 +60,20 @@ async def dialogue(args) -> None:
         source = case_source(db, args.case, args.plan)
         title = db.get(Case, args.case).canonical_title
         writer = DialogueWriter(db, args.case)
+        writer.mode = args.mode
         bodies = await writer.write_all(cards, cast, casting, source, args.language)
         bodies, left = await writer.repair_reviewed(cards, bodies, cast, casting, source, args.language)
     print(f"reviewer after the repair rounds: {len(left)} findings, {sum(1 for f in left if f.get('severity') == 'hard')} hard")
     (work / "critic_cues.json").write_text(json.dumps(writer.critic.sound_cues, ensure_ascii=False, indent=1), encoding="utf-8")
-    builder = ScreenplayBuilder(cfg, args.language, cast, casting)
+    builder = ScreenplayBuilder(cfg, args.language, cast, casting, args.mode)
     text = builder.build(title, cards, bodies)
     script = ScriptParser(cfg).parse(text, args.language)
     with SessionLocal() as db:
         writer = DramaWriter(db, args.case)
         original = {i.id: i.text for i in script.lines()}
         text, review = await writer.native_review(script, args.language, text)
-        text, review["reverted"] = revert_breaking_corrections(text, script, original, review["changed"], cards, cast, DialogueChecker(cfg, args.language))
-        disclaimer = cfg.disclaimer[args.language].text
+        text, review["reverted"] = revert_breaking_corrections(text, script, original, review["changed"], cards, cast, DialogueChecker(cfg, args.language, args.mode))
+        disclaimer = cfg.perspective.disclosure.get(args.language, cfg.disclaimer[args.language].text) if args.mode else cfg.disclaimer[args.language].text
         if script.lines()[0].text != disclaimer:
             text = replace_line(text, script, script.lines()[0].id, disclaimer)
             script.lines()[0].text = disclaimer
@@ -90,7 +91,7 @@ async def check(args) -> None:
     with SessionLocal() as db:
         source = case_source(db, args.case, args.plan)
     script = ScriptParser(cfg).parse((work / "screenplay.txt").read_text(encoding="utf-8"), args.language)
-    checker = DialogueChecker(cfg, args.language)
+    checker = DialogueChecker(cfg, args.language, args.mode)
     rows = []
     for scene, card in zip(script.scenes, cards, strict=True):
         spoken = [i for i in scene.items if hasattr(i, "speaker") and not script.characters[i.speaker].is_narrator]
@@ -99,14 +100,17 @@ async def check(args) -> None:
         found = checker.scene(scene, script, card, cast) if not card.is_bridge else None
         print(f"{card.id}: {sum(len(i.text.split()) for i in spoken)} words, hard {found.hard if found else '-'}, warn {found.warn if found else '-'}")
     print("across the drama:", checker.drama(rows, source, cast) or "no finding")
-    with SessionLocal() as db:
-        reviewer = DialogueReviewer(db, args.case)
-        reviewed = await reviewer.review(script, cards, args.language, source)
-    (work / "scene_gain.json").write_text(json.dumps(reviewer.scene_answers, ensure_ascii=False, indent=1), encoding="utf-8")
+    reviewed: list[dict] = []
+    if not args.mode:
+        with SessionLocal() as db:
+            reviewer = DialogueReviewer(db, args.case)
+            reviewed = await reviewer.review(script, cards, args.language, source)
+        (work / "scene_gain.json").write_text(json.dumps(reviewer.scene_answers, ensure_ascii=False, indent=1), encoding="utf-8")
     (work / "dialogue_review.json").write_text(json.dumps(reviewed, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"reviewer questions: {len(reviewed)} findings, {sum(1 for f in reviewed if f.get('severity') == 'hard')} hard")
     with SessionLocal() as db:
         critic = OwnerProxyCritic(db, args.case)
+        critic.mode = args.mode
         judged = await critic.review(script, cards, cast, args.language)
     (work / "critic_review.json").write_text(json.dumps({"scenes": critic.scene_notes, "findings": judged, "sound_cues": critic.sound_cues}, ensure_ascii=False, indent=1), encoding="utf-8")
     (work / "critic_cues.json").write_text(json.dumps(critic.sound_cues, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -166,7 +170,7 @@ async def mix(args) -> None:
     print(f"{result.path}: {result.seconds:.1f} s, fixed {len(result.fixed)}, open findings {len(result.findings)}")
     for finding in result.findings:
         print(f"  {finding.kind} {finding.line_id}: {finding.message}")
-    report = DramaReport(cfg, args.language).build(result, script, cards, cast, records)
+    report = DramaReport(cfg, args.language, args.mode).build(result, script, cards, cast, records)
     save(report, work / args.report)
     print(DramaReport.markdown(report))
 
@@ -179,6 +183,7 @@ if __name__ == "__main__":
     p.add_argument("--work", required=True)
     p.add_argument("--minutes", type=float)
     p.add_argument("--cards", type=int)
+    p.add_argument("--mode", default="", choices=["", "multiperspective"])
     p.add_argument("--stage", choices=["dialogue", "check", "perform", "voice", "mix"], required=True)
     p.add_argument("--out")
     p.add_argument("--report", default="measure.json")

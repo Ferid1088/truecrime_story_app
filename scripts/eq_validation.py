@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from app.core.ai_config import ai_config  # noqa: E402
-from app.documentary import audio as A    # noqa: E402
+from app.documentary import audio as A  # noqa: E402
 from app.documentary import dynamic_eq as DEQ  # noqa: E402
 
 SR = 44100

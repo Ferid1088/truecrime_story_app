@@ -1,7 +1,11 @@
-import json, math, sys
+import json
+import math
+import sys
 from pathlib import Path
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+
 from app.documentary.visuals import typography as TY
 
 CFG = json.loads(Path("config/parameters/channel_banner.json").read_text())["banner"]

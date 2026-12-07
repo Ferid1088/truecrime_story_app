@@ -36,9 +36,10 @@ class PlanFinding:
 class PlanChecker:
     """The deterministic plan checks. `check` returns every finding; nothing is fixed or dropped here."""
 
-    def __init__(self, cfg: AudioDramaConfig | None = None, language: str = "fa"):
+    def __init__(self, cfg: AudioDramaConfig | None = None, language: str = "fa", mode: str = ""):
         self.cfg = cfg or ai_config.audiodrama_settings()
         self.language = language
+        self.mode = mode
         self._found: list[PlanFinding] = []
 
     def check(self, cast: CastPlan, cards: list[SceneCard], source: CaseSource, target_minutes: float | None = None) -> list[PlanFinding]:
@@ -187,7 +188,7 @@ class PlanChecker:
                 intro = role.introduction
                 if not intro.line.strip() or not intro.tokens:
                     self._add(card.id, "introduction", HARD, f"{person.role} appears for the first time without the exact words that introduce the person")
-                elif intro.by not in card.speaking:
+                elif intro.by not in card.speaking and not (self.mode and intro.by.lower() in {n.lower() for n in self.cfg.narrator_names}):
                     self._add(card.id, "introduction", HARD, f"{person.role} is introduced by {intro.by!r}, who is not in the scene")
                 elif self._avoided_address(cast, role, intro):
                     self._add(card.id, "intro_address", HARD, f"{person.role} is introduced with {intro.tokens}, a form a civilian does not use for this role: use the native-speech address table's form for a civilian speaking to this role")

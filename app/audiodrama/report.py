@@ -31,7 +31,8 @@ def _with_beds(timeline, kind: str):
 
 
 class DramaReport:
-    def __init__(self, cfg: AudioDramaConfig, language: str):
+    def __init__(self, cfg: AudioDramaConfig, language: str, mode: str = ""):
+        self.mode = mode
         self.cfg, self.language = cfg, language
 
     def build(self, result: RenderResult, script: Script, cards: list[SceneCard], cast: CastPlan, records: list[dict]) -> dict:
@@ -119,7 +120,7 @@ class DramaReport:
         return out
 
     def _words(self, script: Script, cards: list[SceneCard], cast: CastPlan) -> list[dict]:
-        checker = DialogueChecker(self.cfg, self.language)
+        checker = DialogueChecker(self.cfg, self.language, self.mode)
         rows, spoken_words, narrator_words, hard, vocatives = [], 0, 0, 0, []
         for scene, card in zip(script.scenes, cards, strict=True):
             lines = [i for i in scene.items if hasattr(i, "speaker")]

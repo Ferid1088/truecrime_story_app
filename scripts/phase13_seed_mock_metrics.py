@@ -7,7 +7,6 @@ import json
 from app.db.base import SessionLocal
 from app.db.models import ShortFormMetric
 
-
 ROWS = [
     ("weather-cold-open", "youtube_short", 1200, 0.42),
     ("weather-cold-open", "instagram_reel", 840, 0.38),

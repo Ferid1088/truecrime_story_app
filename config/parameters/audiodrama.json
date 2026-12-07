@@ -2982,6 +2982,23 @@
         "peak_fade_s": 2.5
       },
       "murmur_offset_db": -8.0
+    },
+    "perspective": {
+      "narrator_min_share": 0.3,
+      "narrator_max_share": 0.75,
+      "max_character_turn_words": 70,
+      "min_character_turn_words": 6,
+      "max_consecutive_character_turns": 2,
+      "max_alternation_run": 3,
+      "max_voices_per_card": 3,
+      "max_character_question_share": 0.15,
+      "identify_window_lines": 2,
+      "circular_ok_questions": 2,
+      "disclosure": {
+        "fa": "این روایت بر پایهٔ یک پروندهٔ واقعی ساخته شده است؛ بخش‌هایی از آن بازسازی و اجرا شده‌اند.",
+        "de": "Diese Erzählung beruht auf einem wahren Fall; Teile davon sind nachgestellt und gesprochen.",
+        "en": "This story is based on a real case; parts of it are reconstructed and performed."
+      }
     }
   }
 }

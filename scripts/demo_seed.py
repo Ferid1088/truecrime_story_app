@@ -1,4 +1,4 @@
-from app.db.base import Base, engine, SessionLocal
+from app.db.base import Base, SessionLocal, engine
 from app.db.models import Case, Source
 from app.utils import slugify
 

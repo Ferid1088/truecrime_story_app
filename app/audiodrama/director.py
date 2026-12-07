@@ -87,6 +87,7 @@ class Director(Staged):
     def __init__(self, db=None, case_id: int | None = None, gen=None, reviewer: PlanReviewer | None = None, critic: OwnerProxyCritic | None = None):
         super().__init__(db, case_id, gen)
         self.reviewer = reviewer or PlanReviewer(db, case_id, self.gen)
+        self.mode = ""                  # "multiperspective": the story is told by a central narrator with first-person turns (prompts/audiodrama/director_perspective.md is added)
         self.critic = critic            # the owner-proxy critic reads the plan after the reviewer; the plan must pass it before any text is written
 
     # -- what the Director is told ------------------------------------------------------------------
@@ -110,7 +111,7 @@ class Director(Staged):
             if problems:
                 payload = {**payload, "your_last_answer_was_refused_fix_this": problems}
             user = json.dumps(payload, ensure_ascii=False)
-            data, _ = await self._run(label, lambda user=user: run_agent("audiodrama_director", self.gen, user, system=prompt("audiodrama/director_agent"), cache_key=key), "drama_writer")
+            data, _ = await self._run(label, lambda user=user: run_agent("audiodrama_director", self.gen, user, system=prompt("audiodrama/director_agent") + (prompt("audiodrama/director_perspective") if self.mode else ""), cache_key=f"{key}:{self.mode}" if self.mode else key), "drama_writer")
             try:
                 return parse(data)
             except CardError as e:
@@ -118,7 +119,7 @@ class Director(Staged):
         raise DirectorError(f"{label}: the Director's answer could not be read after {self.cfg.checks.max_fix_rounds + 1} tries: {problems[0][:600]}")
 
     async def make_cast(self, base: dict, findings: list[PlanFinding], key: str) -> tuple[CastPlan, dict]:
-        payload = {**base, "task": "cast_plan"}
+        payload = {**base, "task": "cast_plan", "mode": self.mode}
         if findings:
             payload["your_last_answer_was_refused_fix_this"] = [str(f) for f in findings]
         return await self._ask("Drama Director cast plan", payload, lambda d: (cast_plan_from_dict(d, self.cfg), d), key)
@@ -149,7 +150,7 @@ class Director(Staged):
         if not self.cfg.pool(language):
             raise DirectorError(f"no cast voices for the language {language!r} (audiodrama.voices_by_language): the language has no drama yet; add its voices first")
         target = target_minutes or self.cfg.drama.target_minutes
-        base = self._base(source, language, target)
+        base = {**self._base(source, language, target), "mode": self.mode}
         key = f"audiodrama{self.case_id or ''}:director:{language}"
         kept = Checkpoint(checkpoint, self.cfg)
         cast, raw_cast = kept.cast() or await self.make_cast(base, [], key)
@@ -159,7 +160,7 @@ class Director(Staged):
             so_far = [c for a in source.acts if a.id in by_act for c in by_act[a.id][0]]
             by_act[act.id] = kept.cards(act.id) or await self.make_cards(base, act, source, raw_cast, so_far, [], key)
             kept.save_cards(act.id, by_act[act.id][1])
-        checker = PlanChecker(self.cfg, language)
+        checker = PlanChecker(self.cfg, language, self.mode)
         findings: list[PlanFinding] = []
         merged_by_code = 0
         for round_ in range(self.cfg.checks.max_fix_rounds + 2):

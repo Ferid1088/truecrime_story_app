@@ -206,3 +206,21 @@ class ReportSettings(BaseModel):
     max_spot_repeats: int = Field(ge=0)
     min_motivated_spot_share: float = Field(ge=0, le=1)
     max_music_share_under_speech: float = Field(ge=0, le=1)
+
+
+class PerspectiveSettings(BaseModel):
+    """The multi-perspective story mode (owner spec of 2026-12-07): a central narrator tells the story and hands over briefly to characters as first-person narrators of what they lived, woven together, not dialogues
+    between them. The numbers of its checks (the inspector): the narrator's share of the words, the length of a character's turn, how many character turns follow each other, how often the narrator-character-narrator
+    pattern may repeat, how many characters speak in a card, how many questions a character may ask (no Q and A), and the disclosure line that says material is performed."""
+
+    narrator_min_share: float = Field(gt=0, lt=1)
+    narrator_max_share: float = Field(gt=0, le=1)
+    max_character_turn_words: int = Field(ge=10)
+    min_character_turn_words: int = Field(ge=1)
+    max_consecutive_character_turns: int = Field(ge=1)
+    max_alternation_run: int = Field(ge=2)              # narrator, character, narrator, character ... : at most this many character turns in that strict pattern in a row
+    max_voices_per_card: int = Field(ge=1)
+    max_character_question_share: float = Field(ge=0, le=1)
+    identify_window_lines: int = Field(ge=1)            # the narrator names a character's role or name in the lines just before the first turn (audio-first identification)
+    disclosure: dict[str, str]                          # per language: the first spoken line (real case, performed from records)
+    circular_ok_questions: int = Field(ge=1)

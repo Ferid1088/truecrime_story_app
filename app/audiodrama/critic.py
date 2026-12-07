@@ -15,6 +15,7 @@ from app.core.prompts import prompt
 
 
 class OwnerProxyCritic(Staged):
+    mode = ""                       # "multiperspective": the inspector's questions of the story mode are asked too
     sound_cues: list[dict] = []
     scene_notes: list[dict] = []
 
@@ -23,7 +24,7 @@ class OwnerProxyCritic(Staged):
 
     def payload(self, stage: str, language: str, cards: list[SceneCard], cast: CastPlan, scenes: list[dict]) -> dict:
         craft = self.cfg.dialogue.craft
-        return {"stage": stage, "language": language, "lessons": self.lessons_payload(), "craft_hints": hints(language),
+        return {"stage": stage, "mode": self.mode, "language": language, "lessons": self.lessons_payload(), "craft_hints": hints(language),
                 "native_speech": native_speech(language).prompt_block(craft.native_prompt_patterns, craft.native_prompt_calques),
                 "cast": [{"role": r.role, "function": r.function, "gender": r.gender, "age_band": r.age_band, "register": r.register, "address_forms": r.address_forms, "grief_class": r.grief_class} for r in cast.roles],
                 "scenes": scenes}

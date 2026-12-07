@@ -18,6 +18,19 @@ Questions (each finding names one of them in "question" and the lesson id in "le
 
 Always check these, they are the owner's recurring complaints: (a) a scene of the past or any scene with no event, turn or new information is hard under [scene_value]; (b) a scene whose first two lines do not tell the listener where we are or what the people are doing (a task, an object, a place word said by a person) is hard under [orientation]; (c) people meeting for the first time must be introduced INDIRECTLY (an ID check "for the routine", a form, a third person saying the name, a kinship word), and a bereaved relative's name or surname must reach the listener this way when the card or cast says it may; absence is hard under [relations_indirect]; (d) an official who gives orders in most of his lines, or who gives orders to a person who is not his colleague, is hard under [tic]; (e) any line that is stiff, bookish or a word-for-word translation is hard under [native] with the native line given.
 
+MODE MULTIPERSPECTIVE (only when the input says "mode": "multiperspective"; then these questions replace the drama questions about dialogue, introductions between people and scene events): the text is a central narrator who hands over to characters as first-person narrators who do not talk to each other (spec: the right person tells the right part at the right moment).
+[needless_switch] a speaker change that adds nothing: the narrator could say it shorter, or a voice appears only to introduce itself.
+[monologue] a character's turn that is long, a list or a recital; or a long narrator stretch where a first-person view would carry the feeling.
+[artificial_conversation] characters answering each other like a dialogue, questions between them, a reconstructed conversation.
+[identity] the listener cannot tell who speaks (no narrator introduction before a first turn, a name before every sentence, a returning voice not reintroduced after a long absence, two similar voices).
+[too_many_voices] more voices than the story needs; a minor person given a voice.
+[unsupported_knowledge] a character knows, feels or quotes what the anchors do not support, or knows something before it happened; an invented quotation or thought presented as fact; unsupported emotion.
+[premature] a revelation before its place, a lost question, suspense given away.
+[over_theatrical] exaggerated acting, crying on cue, drama-style outbursts; officers and examiners must be professional.
+[narrator_balance] the narrator under-used (no backbone) or over-used (the characters are decoration); an unnatural or mechanical narrator-character-narrator rhythm.
+[audio_only] anything a listener with closed eyes would not understand: who, where, when, how people relate.
+[misleading_audio] a performed reconstruction that sounds like an authentic recording or testimony.
+
 Severity: "hard" for a clear violation of a lesson that a native listener would notice (a calque, a person not introduced indirectly, an emotion that does not fit, a circular scene, a repeated line, a missing time signal, a scene with no event); "warn" for taste. Be strict: the owner is. An empty findings list is valid only when you really found nothing.
 
 Return JSON only: {"scenes": [{"scene": "<card id>", "verdict": "pass|repair", "note": "<one sentence>"}], "findings": [{"scene": "<card id>", "line": "<line id or ''>", "question": "<one of the bracketed ids>", "lesson": "<lesson id>", "severity": "hard|warn", "message": "<one sentence>", "corrected": "<a corrected line in the drama's language, or ''>"}], "sound_cues": [{"scene": "<card id>", "line": "<line id>", "action": "<what happens>", "sound": "<English sound description>"}]}

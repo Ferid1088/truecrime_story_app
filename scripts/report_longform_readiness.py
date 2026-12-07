@@ -5,10 +5,10 @@ from __future__ import annotations
 import argparse
 import json
 
+from app.core.ai_config import ai_config
 from app.db.base import SessionLocal
 from app.longform.rollout import assess_all_cases
 from app.providers.generation import get_generation_provider
-from app.core.ai_config import ai_config
 
 
 def main() -> None:

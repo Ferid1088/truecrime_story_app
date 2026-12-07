@@ -27,8 +27,8 @@ from app.documentary.native import corrections_block
 class ScreenplayBuilder:
     """The screenplay text of cards and their scene bodies: title, the cast table (role, voice, description with traits), then every scene with its heading and space."""
 
-    def __init__(self, cfg, language: str, cast: CastPlan, casting: Casting):
-        self.cfg, self.language, self.cast, self.casting = cfg, language, cast, casting
+    def __init__(self, cfg, language: str, cast: CastPlan, casting: Casting, mode: str = ""):
+        self.cfg, self.language, self.cast, self.casting, self.mode = cfg, language, cast, casting, mode
         self.narrator = cfg.narrator_names[0]
 
     def cast_table(self, cards: list[SceneCard]) -> str:
@@ -49,7 +49,8 @@ class ScreenplayBuilder:
 
     def disclaimer(self) -> str:
         notice = self.cfg.disclaimer[self.language]
-        return f"{self.narrator}  «{notice.tone}»\n  {notice.text}\n"
+        text = self.cfg.perspective.disclosure.get(self.language, notice.text) if self.mode else notice.text
+        return f"{self.narrator}  «{notice.tone}»\n  {text}\n"
 
     def narrated(self, card: SceneCard, body: str) -> str:
         """A played scene that opens a jump in time starts with the narrator's line of relative time (the program speaks it; the writer of the scene never writes it)."""
@@ -58,18 +59,20 @@ class ScreenplayBuilder:
     def build(self, title: str, cards: list[SceneCard], bodies: list[str]) -> str:
         scenes = []
         for number, (card, body) in enumerate(zip(cards, bodies, strict=True), 1):
-            space = self.cfg.sound.locations[card.location].space if card.location else "none"
+            space = "none" if self.mode else (self.cfg.sound.locations[card.location].space if card.location else "none")
             body = (self.disclaimer() + "\n" + body) if number == 1 else body
             scenes.append(f"=====================================================================\nScene {number} — {card.title or card.id}\n=====================================================================\n(space: {space})\n{body.strip()}\n")
         return f"{title}\n{self.cast_table(cards)}\n\n" + "\n".join(scenes)
 
 
 class DialogueWriter(Staged):
+    mode = ""                    # "multiperspective": a central narrator with first-person turns of characters (the inspector's checks and the writer's prompt change, nothing else)
+
     def payload(self, card: SceneCard, cast: CastPlan, source: CaseSource, heard: list[dict], previous: dict | None, language: str) -> dict:
         roles = [r for r in card.speaking if r in cast.names()]
         card_dict = card.to_dict()
         card_dict["anchors"] = [{"id": a.id, "must_be_true": a.claim, "who_may_show_it": a.spoken_by, "class": a.cls} for a in card.anchors]
-        return {"language": language, "card": card_dict,
+        return {"language": language, "mode": self.mode, "narrator": self.cfg.narrator_names[0], "card": card_dict,
                 "cast": [cast.role(r).__dict__ | {"introduction": cast.role(r).introduction.__dict__} for r in roles],
                 "heard_before": heard, "previous_scene": previous}
 
@@ -78,8 +81,8 @@ class DialogueWriter(Staged):
         """The scene body (the speeches) of one card that passes the dialogue checks, or a `DirectorError` naming the card, the text and the hard findings after `dialogue.max_rounds` rounds. With `repair` (a
         body and the reviewer's hard findings about it) the first request already carries them."""
         payload = self.payload(card, cast, source, heard, previous, language)
-        builder = ScreenplayBuilder(self.cfg, language, cast, casting)
-        checker = DialogueChecker(self.cfg, language)
+        builder = ScreenplayBuilder(self.cfg, language, cast, casting, self.mode)
+        checker = DialogueChecker(self.cfg, language, self.mode)
         checker.craft.sentences = [self._sentence(source, ref) for a in card.anchors for ref in a.refs]
         key = f"audiodrama{self.case_id or ''}:dialogue:{language}"
         text, problems = repair or ("", [])
@@ -87,7 +90,7 @@ class DialogueWriter(Staged):
             if problems:
                 payload = {**payload, "your_last_text_was_refused_fix_this": problems, "your_last_text": text}
             user = json.dumps(payload, ensure_ascii=False)
-            result = await self._run(f"Drama dialogue {card.id}", lambda user=user: run_agent("audiodrama_dialogue_writer", self.gen, user, system=prompt("audiodrama/dialogue_card"), prefix=self._prefix(language), cache_key=key), "drama_writer")
+            result = await self._run(f"Drama dialogue {card.id}", lambda user=user: run_agent("audiodrama_dialogue_writer", self.gen, user, system=prompt("audiodrama/perspective_card" if self.mode else "audiodrama/dialogue_card"), prefix=self._prefix(language), cache_key=key), "drama_writer")
             text = self._clean(result.text)
             problems = self.problems(text, card, cast, casting, builder, checker)
             if not problems:
@@ -139,7 +142,7 @@ class DialogueWriter(Staged):
 
     async def write_all(self, cards: list[SceneCard], cast: CastPlan, casting: Casting, source: CaseSource, language: str) -> list[str]:
         """The bodies of all cards in order: a bridge card is the narrator's line; a played card is written with what the listener already heard and how the scene before it ended."""
-        builder = ScreenplayBuilder(self.cfg, language, cast, casting)
+        builder = ScreenplayBuilder(self.cfg, language, cast, casting, self.mode)
         bodies: list[str] = []
         for index, card in enumerate(cards):
             if card.is_bridge:
@@ -158,16 +161,17 @@ class DialogueWriter(Staged):
     async def repair_reviewed(self, cards: list[SceneCard], bodies: list[str], cast: CastPlan, casting: Casting, source: CaseSource, language: str) -> tuple[list[str], list[dict]]:
         """The reviewer's hard findings are repaired before anything is voiced: each card with a hard finding is written again with the findings (the dialogue checks still gate it), at most
         `dialogue.craft.review_repair_rounds` rounds; the last review is returned with the bodies (what is left is reported, never hidden)."""
-        builder = ScreenplayBuilder(self.cfg, language, cast, casting)
+        builder = ScreenplayBuilder(self.cfg, language, cast, casting, self.mode)
         reviewer = DialogueReviewer(self.db, self.case_id, self.gen)
         critic = OwnerProxyCritic(self.db, self.case_id, self.gen)
+        critic.mode = self.mode
         self.critic = critic
         history: list[int] = []
         self.open_findings = []
         bodies = list(bodies)
         for round_ in range(self.cfg.dialogue.craft.review_repair_rounds + 1):
             script = ScriptParser(self.cfg).parse(builder.build("x", cards, bodies), language)
-            findings = await reviewer.review(script, cards, language, source)
+            findings = [] if self.mode else await reviewer.review(script, cards, language, source)         # the drama reviewer's questions are about dialogue; the mode's inspector is the critic
             hard: dict[str, list[str]] = {}
             for f in findings:
                 if f.get("severity") == "hard":
