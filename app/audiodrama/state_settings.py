@@ -137,6 +137,13 @@ class CraftSettings(BaseModel):
     min_scene_voices_words: int = Field(ge=1)
     min_scene_voices: int = Field(ge=1)
     review_repair_rounds: int = Field(ge=0)
+    you_pronouns: dict[str, list[str]]             # "you", per language: a pronoun directly before a role word is a person announcing the other's role ("you are the ...")
+    announce_window_words: int = Field(ge=1)
+    announce_known_classes: list[str]              # grief classes of people who know each other (family, friends): they never tell each other who they are
+    max_business_share: float = Field(gt=0, le=1)  # the reviewer's lines that are only about handling objects or space, at most this share of a scene's lines
+    hard_information_gain: list[str]               # the reviewer's verdicts on what a scene gives the listener that are a hard finding ("none")
+    max_bridge_numbers: int = Field(ge=0)          # number words in a narrator bridge: it is a plain spoken sentence, not a note
+    min_turn_words: int = Field(ge=1)              # a played card's want, obstacle and turning point each need this many words: a scene with no turn does not exist
 
 
 class DialogueSettings(BaseModel):

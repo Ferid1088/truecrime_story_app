@@ -304,3 +304,64 @@ def test_a_bridge_that_repeats_a_played_scene_after_the_fix_rounds_is_dropped_by
     gen = ScriptedGen(good_cast(), {"act1": [[rows[0], rows[1], bridge]], "act2": [rows[2:]]})
     result = asyncio.run(Director(gen=gen).plan(good_source(), "xx"))
     assert [c.id for c in result.cards] == ["act1-1", "act1-2", "act2-1"]
+
+
+# -- text quality v4: a scene needs an event, no handling-only scenes, no announced roles, plain bridges ----------
+def family_card():
+    people = [person("keeper", "worried", "sad", "sad", True, grief="close_family"), person("constable", "worried", "sad", "sad", True, grief="close_family")]
+    return cards_from_list([card("s1-1", "s1", "police_office", "present", "after_death", people, "s1.s1", "keeper", action="the two pack her coat into a box")], CFG)[0]
+
+
+def test_people_who_know_each_other_never_announce_each_others_role_but_a_stranger_may_be_named():
+    said = lines(("keeper", "You are her constable, I know."), ("constable", "Just pass the box."))
+    assert any("announces who" in p for p in EN.announcing(family_card(), cast_of(), said))
+    assert EN.announcing(family_card(), cast_of(), lines(("keeper", "Give me the box."), ("constable", "You never keep anything, do you?"))) == []
+    assert EN.announcing(scene_card(), cast_of(), said) == []         # a card whose people are not close family or friends is not judged by this rule
+
+
+def test_a_bridge_with_a_digit_a_month_or_two_numbers_is_refused_and_a_plain_sentence_passes():
+    assert EN.bridge_plain("It was March 8 and nobody knew.", False) and EN.bridge_plain("Twenty five days passed, then nothing.", False)
+    assert EN.bridge_plain("Weeks later, a dog found the bone.", False) == []
+    assert EN.bridge_plain("It was March 8.", True) == []             # a deliberate dated jump
+
+
+def test_a_played_card_without_a_turn_and_an_act_of_only_bridges_are_refused():
+    cast, cards = parsed()
+    cards[0].turning_point = ""
+    found = PlanChecker(CFG, "xx").check(cast, cards, good_source())
+    assert any(f.rule == "no_turn" and f.card == "act1-1" and f.severity == "hard" for f in found)
+    cast, cards = parsed()
+    for c in cards:
+        if c.act == "act1":
+            c.function, c.tier = "bridge", "C"
+            c.narrator_line = "Time passed."
+    assert any(f.rule == "act_without_scene" for f in PlanChecker(CFG, "xx").check(cast, cards, good_source()))
+
+
+def test_the_reviewers_scene_answers_become_hard_findings_for_no_gain_and_too_much_handling():
+    from types import SimpleNamespace as NS
+    cast, cards = parsed()
+    script = NS(scenes=[NS(items=[Line(id=f"L{n}", speaker="officer", text="x") for n in range(10)])])
+    from app.audiodrama.dialogue import DialogueReviewer
+    review = DialogueReviewer(gen=FakeGen())
+    none = review.scene_findings([{"scene": "act1-1", "gain": "none", "business_lines": []}], script, cards[:1])
+    handling = review.scene_findings([{"scene": "act1-1", "gain": "clear", "business_lines": ["L1", "L2", "L3"]}], script, cards[:1])
+    fine = review.scene_findings([{"scene": "act1-1", "gain": "small", "business_lines": ["L1"]}], script, cards[:1])
+    assert [f["question"] for f in none] == ["gain"] and [f["question"] for f in handling] == ["business"] and fine == []
+    assert all(f["severity"] == "hard" for f in none + handling)
+
+
+def test_a_withheld_name_in_a_cast_row_is_a_finding_of_that_role_so_the_cast_plan_is_repaired():
+    cast, cards = parsed()
+    cast.roles[0].reinforcements = ["Zed Quill again"]
+    found = PlanChecker(CFG, "xx").check(cast, cards, good_source())
+    assert any(f.rule == "withhold" and f.card == cast.roles[0].role for f in found)
+
+
+def test_a_sentence_that_a_later_card_still_repeats_after_the_fix_rounds_is_cut_from_its_anchor_by_the_program():
+    rows = good_cards()
+    rows[2]["anchors"][0]["refs"] = ["act1.s1"]          # the first card of act 1 already plays it
+    from test_audiodrama_director import ScriptedGen
+    gen = ScriptedGen(good_cast(), {"act1": [rows[:2]], "act2": [rows[2:]]})
+    result = asyncio.run(Director(gen=gen).plan(good_source(), "xx"))
+    assert [c.id for c in result.cards] == ["act1-1", "act1-2", "act2-1"] and result.cards[2].anchors == []

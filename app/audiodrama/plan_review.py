@@ -11,6 +11,7 @@ from app.agents.runner import run_agent
 from app.audiodrama.agents import Staged
 from app.audiodrama.cards import CastPlan, SceneCard
 from app.audiodrama.casting import CastingAllocator
+from app.audiodrama.dialogue_craft import CraftChecker
 from app.audiodrama.settings import AudioDramaConfig
 from app.audiodrama.source import CaseSource, SourceError
 from app.core.ai_config import ai_config
@@ -110,6 +111,9 @@ class PlanChecker:
         craft = self.cfg.dialogue.craft
         if len(card.action.split()) < craft.min_action_words:
             self._add(card.id, "action", HARD, f"a played scene needs its one concrete action (what people DO on stage: open, carry, look for, refuse, hand over: at least {craft.min_action_words} words) in \"action\": a scene that is only talk about events is an interview")
+        for name, text in (("want", card.want), ("obstacle", card.obstacle), ("turning_point", card.turning_point)):
+            if len(text.split()) < craft.min_turn_words:
+                self._add(card.id, "no_turn", HARD, f"a played scene needs its {name} (at least {craft.min_turn_words} words): what a person wants, what stands in the way, and the turn after which the situation is different and the listener knows something new; a scene without them is people being in a room")
         if card.words_target >= craft.min_scene_voices_words and len(roles) < craft.min_scene_voices:
             self._add(card.id, "scene_voices", WARN, f"{len(roles)} speaking voices in a scene of {card.words_target} words: a real scene of this size has {craft.min_scene_voices} or more (colleagues among themselves, bystanders, a second witness) within the unique-voice limit")
         for person in card.characters:
@@ -128,6 +132,8 @@ class PlanChecker:
         seconds = card.seconds(self.cfg.drama.words_per_second)
         if seconds > self.cfg.scenes.narrator_line_max_s:
             self._add(card.id, "bridge", HARD, f"the narrator's line runs {seconds:.0f} s, at most {self.cfg.scenes.narrator_line_max_s:g}")
+        for problem in CraftChecker(self.cfg, self.language).bridge_plain(card.narrator_line, bool(card.date_said_aloud.strip())):
+            self._add(card.id, "bridge_note", HARD, problem)
         for sentence in re.split(r"(?<=[.!?؟])\s+", card.narrator_line.strip()):
             if len(sentence.split()) > self.cfg.narrator_limits.sentence_max_words:
                 self._add(card.id, "narrator_sentence", HARD, f"a narrator sentence of {len(sentence.split())} words, at most {self.cfg.narrator_limits.sentence_max_words}: shorten it or split it into two sentences")
@@ -242,16 +248,15 @@ class PlanChecker:
     # -- names: the Poirot rule ---------------------------------------------------------------------
     def _names(self, cast: CastPlan, cards: list[SceneCard], source: CaseSource) -> None:
         plan = {"acts": [{"id": a.id} for a in source.acts], "withheld_names": cast.withheld(source.withheld_names)}
-        by_act: dict[str, list[str]] = {}
         for card in cards:
-            by_act.setdefault(card.act, []).extend(card.texts())
+            for leak in name_leaks(plan, f"[[ACT:{card.act}]]\n" + "\n".join(card.texts())):
+                self._add(card.id, "withhold", HARD, leak)
         for role in cast.roles:
             first = next((c for c in cards if c.id == role.first_scene), None)
             if first:
-                by_act.setdefault(first.act, []).extend([role.role, role.introduction.line, *role.reinforcements, role.verbal_tic, role.trait_demo])
-        text = "\n".join(f"[[ACT:{act}]]\n" + "\n".join(texts) for act, texts in by_act.items())
-        for leak in name_leaks(plan, text):
-            self._add("plan", "withhold", HARD, leak)
+                strings = [role.role, role.introduction.line, *role.reinforcements, role.verbal_tic, role.trait_demo]
+                for leak in name_leaks(plan, f"[[ACT:{first.act}]]\n" + "\n".join(strings)):
+                    self._add(role.role, "withhold", HARD, f"{leak}: in the cast row of {role.role!r} (its introduction, reinforcements, tic or trait demo): a withheld person is never named there, say 'my daughter' or the kinship word")
 
     # -- the court --------------------------------------------------------------------------------
     def _court(self, cards: list[SceneCard], cast: CastPlan) -> None:
@@ -329,6 +334,8 @@ class PlanChecker:
         if len(selfish) > craft.max_self_introductions:
             self._add("plan", "self_introductions", HARD, f"{len(selfish)} roles introduce themselves ({selfish}), at most {craft.max_self_introductions}: others say the title or name (M1, M4, M5), or the situation shows the role; nobody introduces themselves like a form")
         played = [c for c in cards if not c.is_bridge]
+        for act in {c.act for c in cards} - {c.act for c in played}:
+            self._add("plan", "act_without_scene", HARD, f"act {act} has only narrator bridges: an act of facts, news or press is dramatised in at least one played scene in which people live through it (a briefing room, a family hearing it, colleagues reacting, a call); the narrator is only the bridge between scenes")
         words = sum(c.words_target for c in played)
         asking = sum(c.words_target for c in played if c.function == "questioning")
         if words and asking / words > craft.max_questioning_word_share:

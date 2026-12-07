@@ -5,6 +5,7 @@ hard finding is refused with an alarm; no rule is weakened to let it pass."""
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -169,7 +170,7 @@ class Director(Staged):
                 if any(f.rule == "merge" for f in hard) and merged_by_code < self.cfg.cards.max_code_merges:
                     merged_by_code += self._merge_adjacent(hard, by_act, source)
                     continue
-                if self._drop_repeating_bridges(hard, by_act, source):
+                if self._drop_repeating_bridges(hard, by_act, source) or self._cut_repeated_anchors(hard, by_act, source):
                     continue
                 break
             cast_findings = [f for f in hard if f.card in cast.names() or f.rule in ("casting", "speaking_child", "narrator_role", "cast") or (f.rule == "court" and "lacks the functions" in f.message)]
@@ -217,6 +218,29 @@ class Director(Staged):
                     by_act[act.id] = (cards_from_list(raw, self.cfg), raw)
                     dropped += 1
         return dropped
+
+    def _cut_repeated_anchors(self, hard: list[PlanFinding], by_act: dict, source: CaseSource) -> int:
+        """A fact that a later card still points at after the fix rounds, although an earlier card plays it: the program cuts the sentence from that anchor (the anchor itself when it has no other sentence), as the
+        finding asks. A fact is played once; the later card keeps its other anchors and its beats. Returns how many sentences were cut."""
+        cut = 0
+        for finding in [f for f in hard if f.rule == "repeated_fact"]:
+            found = re.match(r"anchor (\S+) points at (\S+),", finding.message)
+            if not found:
+                continue
+            anchor_id, ref = found.groups()
+            for act in source.acts:
+                cards, raw = by_act[act.id]
+                index = next((i for i, c in enumerate(cards) if c.id == finding.card), None)
+                if index is None:
+                    continue
+                anchors = raw[index].get("anchors") or []
+                for anchor in [a for a in anchors if a.get("id") == anchor_id and ref in (a.get("refs") or [])]:
+                    anchor["refs"] = [r for r in anchor["refs"] if r != ref]
+                    cut += 1
+                    if not anchor["refs"]:
+                        anchors.remove(anchor)
+                by_act[act.id] = (cards_from_list(raw, self.cfg), raw)
+        return cut
 
     @staticmethod
     def _act_of(finding: PlanFinding, by_act: dict, act_id: str) -> bool:

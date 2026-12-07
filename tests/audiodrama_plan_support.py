@@ -35,7 +35,7 @@ def person(name, entry, peak, exit_, first=False, grief="none"):
 def card(cid, act, location, layer, phase, people, ref, speaker, spots=("phone_ring", "door_close", "keyboard"), **extra):
     base = {"id": cid, "act": act, "tier": "A", "function": "establish", "title": "a scene", "location": location, "time_layer": layer, "phase": phase, "characters": people,
             "ambience": {"spots": list(spots), "recurring_sound": "a clock"}, "entry_walla": [{"role": "clerk", "text": "morning", "perspective": "far"}, {"role": "clerk", "text": "coffee", "perspective": "far"}],
-            "place_anchor": {"text": "welcome to the desk", "words": ["desk"]}, "want": "to know", "obstacle": "silence", "turning_point": "the name", "state_change": "worry grows",
+            "place_anchor": {"text": "welcome to the desk", "words": ["desk"]}, "want": "to know the name", "obstacle": "a long silence", "turning_point": "the name is said", "state_change": "worry grows",
             "ending_type": "button", "transition_in": {"type": "none", "motif": ""}, "words_target": 250, "since_last_scene": "an hour passed", "action": "the detective hands over the torn coat",
             "anchors": [{"id": f"{cid}.a1", "claim": "a fact", "cls": "sourced", "refs": [ref], "keywords": ["one", "two", "three"], "spoken_by": speaker}], "narrator_line": ""}
     base.update(extra)

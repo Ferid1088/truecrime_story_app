@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pytest
 from audiodrama_support import tone, wav_bytes
 
@@ -108,3 +109,15 @@ def test_the_stored_take_is_not_changed_by_the_mix(tmp_path):
 
 def test_the_loudness_settings_are_in_config_and_voices_and_roles_can_be_trimmed():
     assert -26 <= LOUD.target_lufs <= -14 and 0 < LOUD.max_deviation_lu <= 2 and LOUD.true_peak_db < 0 and set(LOUD.tone_offsets_db) == set(CFG.audio_tags.tags.values())
+
+
+def test_the_master_gain_brings_a_quiet_master_to_the_target_and_leaves_a_master_on_target(tmp_path):
+    mixer = Mixer(CFG.mix, seed=1, loudness=LOUD)
+    quiet = tone(5.0, 0.05).astype("float32")
+    stereo = np.stack([quiet, quiet], axis=1)
+    before = media.measure_samples(stereo, mixer.rate)[0]
+    after = media.measure_samples(mixer.master_gain(stereo), mixer.rate)[0]
+    assert abs(after - LOUD.target_lufs) < abs(before - LOUD.target_lufs) and after - before == pytest.approx(LOUD.master_gain_max_db, abs=0.1)
+    on_target = mixer.master_gain(stereo)
+    on_target = mixer.master_gain(on_target * np.float32(10 ** ((LOUD.target_lufs - after) / 20)))
+    assert media.measure_samples(on_target, mixer.rate)[0] == pytest.approx(LOUD.target_lufs, abs=0.3)

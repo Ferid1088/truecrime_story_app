@@ -492,7 +492,9 @@
         "[slowly]": 0.0,
         "[quiet, heavy with grief]": 0.0,
         "[sadly, voice trembling]": 0.0
-      }
+      },
+      "master_gain_max_db": 3.0,
+      "master_tolerance_lu": 0.2
     },
     "narrator_style": {
       "bookish_markers": {
@@ -944,10 +946,11 @@
         "tr": []
       },
       "filler_rate": {
-        "base_per_100_words": 2.0,
-        "per_hesitation": 8.0,
+        "base_per_100_words": 0.5,
+        "per_hesitation": 7.0,
         "unsure_bonus_per_100_words": 10.0,
-        "tolerance": 0.5
+        "tolerance": 0.5,
+        "min_checked_per_100_words": 2.0
       },
       "checks": {
         "min_speed_spread": 0.06,
@@ -2202,7 +2205,7 @@
         "max_self_introductions": 1,
         "min_scene_voices_words": 250,
         "min_scene_voices": 3,
-        "review_repair_rounds": 2,
+        "review_repair_rounds": 4,
         "generic_address": {
           "fa": [
             "آقا",
@@ -2308,7 +2311,64 @@
         },
         "max_numbers_per_line": 2,
         "transplant_ngram_words": 5,
-        "source_language": "en"
+        "source_language": "en",
+        "you_pronouns": {
+          "fa": [
+            "تو",
+            "شما"
+          ],
+          "en": [
+            "you",
+            "you're",
+            "you are"
+          ],
+          "de": [
+            "du",
+            "ihr",
+            "sie",
+            "bist"
+          ],
+          "es": [
+            "tú",
+            "usted",
+            "eres"
+          ],
+          "fr": [
+            "tu",
+            "vous",
+            "t'es"
+          ],
+          "it": [
+            "tu",
+            "sei",
+            "lei"
+          ],
+          "pt": [
+            "você",
+            "tu",
+            "és"
+          ],
+          "tr": [
+            "sen",
+            "siz"
+          ],
+          "ar": [
+            "أنت",
+            "أنتِ",
+            "انت"
+          ]
+        },
+        "announce_window_words": 3,
+        "announce_known_classes": [
+          "close_family",
+          "friend"
+        ],
+        "max_business_share": 0.25,
+        "hard_information_gain": [
+          "none"
+        ],
+        "max_bridge_numbers": 1,
+        "min_turn_words": 3
       },
       "max_rounds": 5,
       "min_vocatives_words": 100,

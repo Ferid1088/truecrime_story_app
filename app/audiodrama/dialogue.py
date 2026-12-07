@@ -185,10 +185,30 @@ class DialogueReviewer(Staged):
     async def review(self, script, cards: list[SceneCard], language: str, source: CaseSource | None = None) -> list[dict]:
         scenes = []
         for scene, card in zip(script.scenes, cards, strict=True):
-            scenes.append({"card": card.id, "function": card.function, "anchors": [{"id": a.id, "claim": a.claim, "source": [DialogueWriter._sentence(source, r) for r in a.refs]} for a in card.anchors], "people": [{"role": c.role, "entry": c.entry_state, "peak": c.peak, "exit": c.exit_state} for c in card.characters],
+            scenes.append({"card": card.id, "function": card.function, "want": card.want, "obstacle": card.obstacle, "turning_point": card.turning_point, "anchors": [{"id": a.id, "claim": a.claim, "source": [DialogueWriter._sentence(source, r) for r in a.refs]} for a in card.anchors], "people": [{"role": c.role, "entry": c.entry_state, "peak": c.peak, "exit": c.exit_state} for c in card.characters],
                            "trait_demo": card.trait_demo.__dict__ if card.trait_demo else None,
                            "lines": [{"id": i.id, "role": i.speaker, "text": i.text} for i in scene.items if hasattr(i, "speaker")]})
         user = json.dumps({"language": language, "scenes": scenes}, ensure_ascii=False)
         data, _ = await self._run("Drama dialogue review", lambda: run_agent("audiodrama_dialogue_reviewer", self.gen, user, system=prompt("audiodrama/dialogue_review"),
                                                                            cache_key=f"audiodrama{self.case_id or ''}:dialoguereview:{language}"), "interaction_director")
-        return list(data.get("findings") or []) if isinstance(data, dict) else []
+        if not isinstance(data, dict):
+            return []
+        return list(data.get("findings") or []) + self.scene_findings(data.get("scenes") or [], script, cards)
+
+    def scene_findings(self, rows: list[dict], script, cards: list[SceneCard]) -> list[dict]:
+        """The reviewer's per-scene answers as hard findings: a scene that gives the listener nothing new and changes nothing (`craft.hard_information_gain`), and a scene in which more than
+        `craft.max_business_share` of the lines are only about handling objects or space. A played scene the reviewer did not answer for is not judged."""
+        craft, found = self.cfg.dialogue.craft, []
+        by_card = {c.id: len([i for i in s.items if hasattr(i, "speaker")]) for s, c in zip(script.scenes, cards, strict=True)}
+        for row in rows:
+            card_id, lines = str(row.get("scene")), by_card.get(str(row.get("scene")))
+            if not lines or lines < craft.min_lines_for_share:
+                continue
+            if str(row.get("gain")) in craft.hard_information_gain:
+                found.append({"scene": card_id, "line": "", "question": "gain", "severity": "hard", "corrected": "",
+                              "message": "the scene gives the listener nothing new and changes nothing: play the card's turning point as an EVENT the listener hears (a fact comes out, something is found, given up, refused, decided, said at last) and let what a person wants and cannot get drive the lines; physical handling is colour only"})
+            business = [str(b) for b in row.get("business_lines") or []]
+            if len(business) / lines > craft.max_business_share:
+                found.append({"scene": card_id, "line": ",".join(business[:6]), "question": "business", "severity": "hard", "corrected": "",
+                              "message": f"{len(business)} of {lines} lines are only about handling objects or space (at most {craft.max_business_share:.0%}): cut them; every line carries a want, a piece of information, a feeling or a turn, and handling is a half-line inside it"})
+        return found

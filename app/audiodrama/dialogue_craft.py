@@ -42,6 +42,7 @@ class CraftChecker:
         hard += self.shape(spoken)
         hard += self.questions(spoken)
         hard += self.address(card, cast, spoken)
+        hard += self.announcing(card, cast, spoken)
         hard += self.repeats([(card.id, spoken)])
         if self.language == self.rules.source_language:
             hard += self.transplant(spoken, self.sentences)
@@ -140,6 +141,25 @@ class CraftChecker:
                 found.append(f"{role} addresses the other person (title, name, 'sir') in {hits} of {len(mine)} lines, at most {allowed} after the first meeting: say it at an emotional turn or to stop someone, otherwise just speak")
         return found
 
+    def announcing(self, card: SceneCard, cast: CastPlan, spoken: list[Line]) -> list[str]:
+        """People who know each other (close family, friends) never tell each other who they are: a line in which 'you' stands directly before the other person's role word ('you are the X') is a role announced
+        for the listener's sake."""
+        pronouns = {p.lower() for p in self.rules.you_pronouns.get(self.language, [])}
+        known = {c.role for c in card.characters if c.grief_class in self.rules.announce_known_classes}
+        found = []
+        for line in spoken:
+            if line.speaker not in known or asks(line):
+                continue
+            words = words_of(line.text)
+            for other in known - {line.speaker}:
+                if other not in cast.names():
+                    continue
+                tokens = {t.lower() for t in (*words_of(other), *(w for tok in cast.role(other).introduction.tokens for w in words_of(tok)))}
+                if any(w in pronouns and any(t in x for x in words[i + 1:i + 1 + self.rules.announce_window_words] for t in tokens) for i, w in enumerate(words)):
+                    found.append(f"{line.id}: {line.speaker} announces who {other} is ('you are the ...'): people who know each other never say it; show the relation by what they do, want or hide, and use the title or name only at an emotional turn")
+                    break
+        return found
+
     # -- repetition ---------------------------------------------------------------------------------------
     def repeats(self, scenes: list[tuple[str, list[Line]]]) -> list[str]:
         """The same line twice, or the same phrase (`repeat_ngram_words` words) in more than `repeat_max_lines` lines of the given scenes."""
@@ -174,6 +194,20 @@ class CraftChecker:
         cuts = sum(1 for a, b in zip(spoken, spoken[1:], strict=False) if a.unfinished and a.speaker != b.speaker)
         if cuts < need:
             found.append(f"{cuts} cut-offs in {len(spoken)} lines, at least {need}: where someone presses, panics or is stunned, the speaker's line ENDS WITH A DASH (—) in the middle of the thought and the next person starts over it; people also leave sentences half-finished")
+        return found
+
+    def bridge_plain(self, line: str, allow_date: bool) -> list[str]:
+        """A narrator bridge is a plain spoken sentence: no digit, no month name (unless the card is a deliberate dated jump) and at most `max_bridge_numbers` number words; never a date, a count or a time read out like a note."""
+        words = words_of(line)
+        found = []
+        if re.search(r"\d", line) and not allow_date:
+            found.append("the narrator line has a digit: write it as a person says it aloud, without numbers")
+        months = self.rules.date_recital.get(self.language)
+        if months is not None and not allow_date and any(m.lower() in words for m in months.months):
+            found.append("the narrator line reads a calendar date (a month name): say 'that evening', 'a few weeks later', never the date")
+        numbers = {w.lower() for w in self.rules.number_words.get(self.language, [])}
+        if numbers and sum(1 for w in words if w in numbers) > self.rules.max_bridge_numbers:
+            found.append(f"the narrator line reads {sum(1 for w in words if w in numbers)} numbers (days, counts, ages), at most {self.rules.max_bridge_numbers}: a bridge is a plain spoken sentence, not a note")
         return found
 
     # -- the whole drama -----------------------------------------------------------------------------------

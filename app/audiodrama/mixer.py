@@ -208,7 +208,17 @@ class Mixer:
             for bed in timeline.beds:
                 put(self.bed_signal(bed, speech), bed.start, 0.0)
             master += self.room_tone(size)
-        return self._limit(master)
+        return self._limit(self.master_gain(master) if only_track is None else master)
+
+    def master_gain(self, master: np.ndarray) -> np.ndarray:
+        """One gain over the whole master that brings its integrated loudness to the target (`loudness.master_*`); the takes inside keep their relation to each other."""
+        if self.loudness is None:
+            return master
+        lufs = media.measure_samples(master, self.rate)[0]
+        if lufs is None or abs(self.loudness.target_lufs - lufs) <= self.loudness.master_tolerance_lu:
+            return master
+        step = max(-self.loudness.master_gain_max_db, min(self.loudness.master_gain_max_db, self.loudness.target_lufs - lufs))
+        return master * np.float32(db(step))
 
     def layer_levels(self, timeline: Timeline) -> dict[str, float | None]:
         """The loudness (LUFS) of the voices alone as the listener hears them (in their rooms), of the beds alone as mixed (ducked under speech) and with no duck, and the beds' distance under the voices

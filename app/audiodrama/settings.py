@@ -172,6 +172,10 @@ class LoudnessSettings(BaseModel):
     true_peak_db: float = Field(le=0)
     role_trim_db: dict[str, float] = {}
     tone_offsets_db: dict[str, float] = {}
+    # The master step: after the sum of all layers the whole master gets one gain that brings its integrated loudness to `target_lufs` (the takes' look is not touched), at most `master_gain_max_db`
+    # either way and only when it is further than `master_tolerance_lu` from the target; the limiter then keeps the true peak under the ceiling.
+    master_gain_max_db: float = Field(default=3.0, ge=0)
+    master_tolerance_lu: float = Field(default=0.2, ge=0)
 
 
 class NarratorStyle(BaseModel):
@@ -225,6 +229,7 @@ class FillerRate(BaseModel):
     per_hesitation: float = Field(ge=0)
     unsure_bonus_per_100_words: float = Field(ge=0)
     tolerance: float = Field(gt=0)
+    min_checked_per_100_words: float = Field(ge=0)       # a person whose target is under this (a blunt or professional speaker) is not asked for fillers: such people speak almost clean; only too many are reported
 
 
 class PerformanceChecks(BaseModel):
