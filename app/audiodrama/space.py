@@ -29,13 +29,17 @@ def shape(x: np.ndarray, rate: int, highpass_hz: float, lowpass_hz: float, proxi
     return np.fft.irfft(np.fft.rfft(x, size) * gain, size)[:len(x)].astype(np.float32)
 
 
-def pink_block(rate: int, seconds: float, level_db: float, seed: int) -> np.ndarray:
-    """Pink noise of `seconds` at `level_db` (dBFS RMS), made from a seeded generator: the room tone every voice and every mix shares."""
+def pink_block(rate: int, seconds: float, level_db: float, seed: int, lowpass_hz: float = 0.0) -> np.ndarray:
+    """Pink noise of `seconds` at `level_db` (dBFS RMS), made from a seeded generator: the room tone every voice and every mix shares. With `lowpass_hz` its top is rolled off (two poles) so that it is a room,
+    never a hiss."""
     size = int(seconds * rate)
     spectrum = np.fft.rfft(np.random.default_rng(seed).standard_normal(size))
     weight = np.arange(len(spectrum), dtype=np.float64)
     weight[0] = 1.0
-    pink = np.fft.irfft(spectrum / np.sqrt(weight), size)
+    spectrum = spectrum / np.sqrt(weight)
+    if lowpass_hz:
+        spectrum = spectrum / (1.0 + (np.fft.rfftfreq(size, 1 / rate) / lowpass_hz) ** 4)
+    pink = np.fft.irfft(spectrum, size)
     return (pink / np.sqrt(np.mean(pink ** 2)) * db(level_db)).astype(np.float32)
 
 

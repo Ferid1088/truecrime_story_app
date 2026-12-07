@@ -40,6 +40,7 @@ class SceneKit:
     motif: str
     time_layer: str
     phase: str
+    function: str
     ending_type: str
     act_end: bool
     bridge: bool
@@ -61,7 +62,7 @@ def kits_from_cards(cards: list[SceneCard]) -> dict[str, SceneKit]:
     kits = {}
     for index, card in enumerate(cards):
         act_end = index + 1 == len(cards) or cards[index + 1].act != card.act
-        kits[f"S{index + 1}"] = SceneKit(scene_id=f"S{index + 1}", card_id=card.id, location=card.location, transition=card.transition_in, motif=card.motif, time_layer=card.time_layer, phase=card.phase,
+        kits[f"S{index + 1}"] = SceneKit(scene_id=f"S{index + 1}", card_id=card.id, location=card.location, transition=card.transition_in, motif=card.motif, time_layer=card.time_layer, phase=card.phase, function=card.function,
                                          ending_type=card.ending_type, act_end=act_end, bridge=card.is_bridge, suggested=list(card.spots), movements=list(card.movements), walla=list(card.entry_walla), walla_reason=card.entry_walla_reason)
     return kits
 

@@ -85,11 +85,17 @@ class MixSettings(BaseModel):
     # The master's true-peak ceiling (dBTP, 4x oversampled; the limiter works against it) and the level of the room tone that runs under the whole mix (dBFS RMS), so that a silence is a room and never digital zero.
     true_peak_db: float = Field(default=-1.5, le=0)
     noise_floor_db: float = Field(default=-55.0, le=-40)
+    noise_floor_lowpass_hz: float = Field(default=0.0, ge=0)        # the room tone's top is rolled off above this (0 = not): a room, not a hiss
     export_stems: bool = False
     # Silence between scenes: from `scene_gap_min_s` to `scene_gap_max_s` (the longer, the heavier the last line before it or the nearer a jump in time: a scene that opens with the narrator),
     # and the extra gap after a line of `long_line_words` words or more (a heavy line is held for a beat).
     scene_gap_min_s: float = Field(default=1.2, ge=0)
     scene_gap_max_s: float = Field(default=2.5, ge=0)
+    # Silence between scenes is short (owner, 2026-12-08: too long): from the last voice of a scene to the first voice of the next at most `max_scene_gap_s`, and at most `max_marked_scene_gap_s` for a jump in time
+    # or after an act (`marked_transitions`), which may pause on purpose. The QA reports a longer one.
+    max_scene_gap_s: float = Field(default=1.0, gt=0)
+    max_marked_scene_gap_s: float = Field(default=2.5, gt=0)
+    marked_transitions: list[str] = ["to_past", "to_present", "act_end"]
     long_line_words: int = Field(default=30, ge=1)
     long_line_gap_extra_s: float = Field(default=0.5, ge=0)
     # A take is heard up to the last frame within this many dB of its loudest frame (the provider's last word time runs 0.2 to 0.35 s past the sound, which made every turn sound slower than planned).
@@ -102,6 +108,10 @@ class Checks(BaseModel):
     max_planned_deviation_s: float = Field(default=0.12, ge=0)       # an overlap or gap this far from the plan is a finding
     max_unplanned_gap_s: float = Field(default=2.5, gt=0)           # speech gaps longer than this that no pause cue asked for
     min_priority_db: float = Field(default=3.0, ge=0)               # the voice that comes in must be this much louder in an interruption
+    hiss_low_hz: float = Field(default=4000.0, gt=0)             # the band in which hiss lives (the noise report and the hiss check)
+    hiss_high_hz: float = Field(default=16000.0, gt=0)
+    hiss_active_db: float = Field(default=-90.0, le=0)           # blocks quieter than this are silence of a layer, not its level
+    max_pause_hf_dbfs: float = Field(default=-55.0, le=0)         # the finished master in a pause (no voice) holds at most this much in the hiss band: more is audible as tape hiss
     buried_below_db: float = Field(default=-18.0, le=0)             # a voice this far under the other in an overlap is not understood
     max_clear_overlap_s: float = Field(default=1.2, gt=0)           # overlaps longer than this need a clear level difference
     clip_peak: float = Field(default=1.0, gt=0)
@@ -248,6 +258,12 @@ class PerformanceChecks(BaseModel):
 
 
 class PerformanceSettings(BaseModel):
+    # The pace of a language (owner, 2026-12-08: Persian 0.2 faster): every take of the language is played this many times as fast by our own time stretch (pitch kept), on top of its delivery's speed; 1.0 = as the
+    # voice speaks. `speed_floor`: a delivery or marker that would only slow a segment down (speed under 1) plays at this speed instead (ElevenLabs does not change its pace with a setting, the slow-down was only
+    # our own stretch); `speed_cap` is the most any segment is played faster in all (intelligibility).
+    language_tempo: dict[str, float] = {}
+    speed_floor: float = Field(default=1.0, gt=0)
+    speed_cap: float = Field(default=1.45, gt=0)
     speed_min: float = Field(gt=0)
     speed_max: float = Field(gt=0)
     stability_min: float = Field(ge=0, le=1)
@@ -395,6 +411,8 @@ class SoundSettings(BaseModel):
     peak_ceiling_db: float = Field(le=0)         # a normalised file never peaks above this (dBFS)
     locations: dict[str, Location] = {}
     spot_seconds: float = Field(default=4.0, gt=0, le=22)
+    bed_lowpass_hz: float = Field(default=0.0, ge=0)           # a bed's top is rolled off above this (0 = not) when it is mixed: wind and room noise read as tape hiss
+    forbidden_bed_words: list[str] = []                         # words no bed or music prompt may hold (a prompt that asks for tape or cassette sound makes it)
     listener: ListenerSettings
 
     @model_validator(mode="after")

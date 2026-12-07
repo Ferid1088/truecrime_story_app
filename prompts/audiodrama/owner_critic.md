@@ -13,6 +13,7 @@ Questions (each finding names one of them in "question" and the lesson id in "le
 [repeat] Is a line, fact or instruction repeated from an earlier scene or inside the scene (including the last line)? Is an instruction repeated more than twice?
 [scene_value] Does the scene give the listener something new and change something for the people (an event, a refusal, a turn)? Is it only business with cups and chairs?
 [report_like] Does a person speak like a report, a file, the press or a form? Is the source text forced into the dialogue instead of invented words?
+[self_repeat] a person repeats herself unnaturally: the same word or phrase said again and again in a line or across her lines ('my daughter... my daughter... my daughter'), the same sentence opener in most lines, the same thought in other words each time. A grieving person breaks sentences and may repeat one word once; a chain of repeats is a writer's tic.
 [tic] An address word, a phrase, a filler or a reaction repeated as a tic; the same delivery or the same tag set in nearly all lines of one person.
 [sound_actions] Which physical actions and entities in the lines would make a sound the listener should hear (a chair pulled, steps on grass, a door, a phone, a leash, a dog barking, whining or panting)? List them in "sound_cues": {"scene","line","action","sound"} (a short English description of the sound, for the sound tool), only where the listener needs it.
 

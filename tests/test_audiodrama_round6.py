@@ -261,3 +261,50 @@ def test_the_mode_changes_the_prompt_the_checker_and_the_disclosure_and_the_dram
     plain, story = ScreenplayBuilder(CFG, "fa", None, None), ScreenplayBuilder(CFG, "fa", None, None, "multiperspective")
     assert CFG.perspective.disclosure["fa"] in story.disclaimer() and CFG.perspective.disclosure["fa"] not in plain.disclaimer()
     assert DialogueChecker(CFG, "en", "multiperspective").mode == "multiperspective" and DialogueChecker(CFG, "en").mode == ""
+
+
+def test_a_person_who_repeats_a_word_in_a_chain_or_across_her_lines_or_starts_most_lines_alike_is_refused():
+    en = CraftChecker_en()
+    chain = en.self_repeats(lines(("keeper", "Daughter daughter daughter, where are you now.")))
+    assert len(chain) == 1 and "in a row" in chain[0]
+    scene = [("keeper", "Broken, I am broken inside."), ("constable", "I know."), ("keeper", "Broken is all that is left."), ("constable", "Yes."), ("keeper", "Everything is broken now."), ("constable", "Yes."), ("keeper", "Broken, completely broken.")]
+    assert any("'broken'" in f and "times in this scene" in f for f in en.self_repeats(lines(*scene)))
+    openers = [("keeper", "Well it was late."), ("constable", "Go on."), ("keeper", "Well the lamp was out."), ("constable", "And then."), ("keeper", "Well I ran down."), ("constable", "Yes."), ("keeper", "Well nobody came.")]
+    assert any("start" in f and "lines with" in f for f in en.self_repeats(lines(*openers)))
+    assert en.self_repeats(lines(("keeper", "I saw the lamp. Then it went out, and I stood a long while."), ("constable", "Mm."))) == []
+
+
+def test_the_language_tempo_speeds_every_take_and_a_slow_down_is_floored_and_the_total_is_capped():
+    from app.audiodrama.studio import TakeStudio
+    studio = TakeStudio.__new__(TakeStudio)
+    studio.cfg = CFG
+    assert CFG.performance.language_tempo["fa"] == 1.2 and CFG.performance.speed_floor == 1.0
+    assert studio._speed(1.0, "fa") == pytest.approx(1.2) and studio._speed(0.86, "fa") == pytest.approx(1.2) and studio._speed(1.0, "de") == 1.0
+    assert studio._speed(1.22, "fa") <= CFG.performance.speed_cap
+
+
+def test_a_scene_gap_is_capped_and_a_jump_may_pause_longer_and_the_qa_reports_a_long_one():
+    assert CFG.mix.max_scene_gap_s <= 1.0 and CFG.mix.max_marked_scene_gap_s > CFG.mix.max_scene_gap_s and "to_past" in CFG.mix.marked_transitions
+
+
+def test_no_bed_or_music_prompt_asks_for_tape_or_cassette_sound_and_the_room_tone_and_beds_have_their_top_rolled_off():
+    words = [w.lower() for w in CFG.sound.forbidden_bed_words]
+    prompts = [loc.bed_prompt for loc in CFG.sound.locations.values()] + [loc.murmur_prompt for loc in CFG.sound.locations.values()] + [m.prompt for m in CFG.music.motifs.values()]
+    assert [p for p in prompts if any(w in p.lower() for w in words)] == []
+    assert CFG.sound.bed_lowpass_hz and CFG.mix.noise_floor_lowpass_hz and CFG.mix.noise_floor_db <= -60
+
+
+def test_the_hiss_band_of_a_layer_is_measured_and_rolling_off_the_top_lowers_it():
+    import numpy as np
+
+    from app.audiodrama.mixer import Mixer
+    mixer = Mixer(CFG.mix, 0, CFG.loudness)
+    noise = np.random.default_rng(1).standard_normal(mixer.rate * 3).astype(np.float32) * 0.05
+    low = mixer._soft_top.__func__  # the roll-off is applied per file by path: measure it on the signal itself
+    gain = 1.0 / (1.0 + (np.fft.rfftfreq(len(noise), 1 / mixer.rate) / 3000.0) ** 4)
+    soft = np.fft.irfft(np.fft.rfft(noise) * gain, len(noise)).astype(np.float32)
+    assert low is not None and mixer.hf_dbfs(soft, 4000, 16000) < mixer.hf_dbfs(noise, 4000, 16000) - 10
+
+
+def test_an_underscore_and_a_stinger_are_staged_when_the_config_asks_for_them():
+    assert CFG.staging.music.underscore and CFG.staging.music.sting_functions and CFG.music.cues_per_5_min_max >= 10

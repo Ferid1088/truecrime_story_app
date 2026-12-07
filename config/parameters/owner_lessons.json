@@ -615,6 +615,17 @@
       },
       "bad": "An officer crying on cue.",
       "good": "Controlled, professional, a human crack at the shock."
+    },
+    {
+      "id": "L57",
+      "source": "Multiperspective pilot, owner",
+      "rule": "A person must not repeat herself unnaturally: no word said again and again in a line or across her lines, no chain like 'my daughter... my daughter...', no same opener in most lines; a repeated word is said at most twice in a row.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_craft:CraftChecker.self_repeats"
+      },
+      "bad": "Mother: 'I am broken. Broken. I am broken. That one word is it. Broken.'",
+      "good": "One word once, then a silence or a different thought."
     }
   ]
 }

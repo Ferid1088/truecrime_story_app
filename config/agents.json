@@ -861,6 +861,13 @@
       "description": "The owner-proxy critic: reads the whole finished text of an audio drama like the owner (native speaker, demanding drama lover) against the lessons register, scene by scene, before any voice is paid for.",
       "used_by": "app/audiodrama/critic.py"
     },
+    "audiodrama_noise_listener": {
+      "role": "audiodrama_sound_listener",
+      "prompt": "audiodrama/noise_listener",
+      "output": "json",
+      "description": "Listens to a short slice of an audio drama mix (voices only, with room tone, with a bed, with music, or all) and says whether a tape-like hiss is audible in the background.",
+      "used_by": "app/audiodrama/noise_probe.py"
+    },
     "audiodrama_dialogue_reviewer": {
       "role": "interaction_director",
       "prompt": "audiodrama/dialogue_review",

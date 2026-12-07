@@ -150,6 +150,12 @@ class QualityChecker:
             gap = timeline.scene_gaps.get(scene.id, 0.0)
             if gap + 1e-6 < floor:
                 found.append(Finding("no_scene_gap", first.id if first else None, f"{scene.id} starts after {gap:.1f} s of silence; at least {floor:g} s between scenes", "none"))
+        mix, marks = self.cfg.mix, list(timeline.marks.values())
+        for before, after in zip(marks, marks[1:], strict=False):
+            heard = after.first_voice - before.end            # from the last voice of a scene to the first voice of the next
+            cap = mix.max_marked_scene_gap_s if after.transition in mix.marked_transitions else mix.max_scene_gap_s
+            if heard > cap + 0.05:
+                found.append(Finding("long_scene_gap", None, f"{after.scene_id}: {heard:.1f} s from the last voice before it to its first voice, at most {cap:g} s (owner: silences between scenes are too long)", "none"))
         return found
 
     def _interruptions(self, script: Script, plan: DramaPlan) -> list[Finding]:

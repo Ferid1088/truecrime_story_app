@@ -27,6 +27,7 @@ class StatefulPerformer(PerformanceDirector):
         self.chain = StateChain(self.cfg)
         self.records: list[StateRecord] = []
         self.profiles: dict[str, dict[str, float]] = {}
+        self.mode = ""        # "multiperspective": a character recalls what happened (a first-person account is told afterwards), so no first-contact shock is demanded of its lines
 
     async def perform(self, script: Script, text: str, profiles: dict[str, dict[str, float]]) -> tuple[str, dict]:
         self.profiles = profiles
@@ -67,7 +68,7 @@ class StatefulPerformer(PerformanceDirector):
                     problems.append(f"{line.id}: a character line needs state.out with G, T, A (0..1) and V (-1..1)")
                     continue
                 records.append(StateRecord(line=line.id, role=line.speaker, phase=card.phase, layer=card.time_layer, out=out, trigger=str(state.get("trigger") or "").strip(),
-                                           intent=str(state.get("intent") or ""), event=str(state.get("event") or "").strip().lower(), seconds=len(line.text.split()) / wps, markers=_MARKER_NAME.findall(str(row.get("text") or "")),
+                                           intent=str(state.get("intent") or ""), event="" if self.mode else str(state.get("event") or "").strip().lower(), seconds=len(line.text.split()) / wps, markers=_MARKER_NAME.findall(str(row.get("text") or "")),
                                            inner=_MARKER_NAME.findall(_FIRST_MARKER.sub("", str(row.get("text") or ""), count=1)),
                                            grief_class=self._grief_class(card, line.speaker)))
             self.chain.link(records, self._seeds(card))

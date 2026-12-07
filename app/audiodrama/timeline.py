@@ -159,15 +159,23 @@ class TimelineBuilder:
 
         for scene_index, scene in enumerate(script.scenes):
             kit = kits[scene.id] if kits else None
+            gap = lead = 0.0
             if scene_index and prev is not None:
                 gap = transitions.gap_after(kits[script.scenes[scene_index - 1].id], kit)[2] if kit else self._scene_gap(prev[0], scene, script)
+            if kit:
+                lead = transitions.lead(kit, scene_index == 0)
+            if kit and scene_index and gap + lead > 0:
+                marked = kit.transition in mix.marked_transitions or kits[script.scenes[scene_index - 1].id].act_end
+                cap = mix.max_marked_scene_gap_s if marked else mix.max_scene_gap_s       # the silence from the last voice to the next scene's first voice is short unless the story pauses on purpose
+                if gap + lead > cap:
+                    gap, lead = gap * cap / (gap + lead), lead * cap / (gap + lead)
+            if scene_index and prev is not None:
                 tl.silences.append((cursor, cursor + gap))
                 tl.scene_gaps[scene.id] = gap
                 cursor += gap
                 cue_since_line = True                 # a new scene never cuts in on the last line of the one before
             scene_start[scene.id] = cursor
             if kit:
-                lead = transitions.lead(kit, scene_index == 0)
                 tl.silences.append((cursor, cursor + lead))
                 cursor += lead
                 cue_since_line = True
@@ -298,6 +306,7 @@ class SceneStager:
             mark = SceneMark(scene_id=scene.id, start=s, first_voice=first.get(scene.id, s), end=e, transition=kit.transition)
             tl.marks[scene.id] = mark
             if kit.bridge:
+                self._underscore(tl, kit, mark, sounds, s, e + tail)
                 continue
             bed_end = e + tail
             if index == 0:
@@ -306,6 +315,7 @@ class SceneStager:
             self._spots(tl, kit, mark, sounds, s)
             self._walla(tl, kit, scene, mark, walla, s)
             self._music(tl, kit, mark, sounds, recipe, s, e, nxt is not None)
+            self._underscore(tl, kit, mark, sounds, s, bed_end)
         final = kits[scenes[-1].id]
         closing = sounds.get(f"motif:{entry.theme_close}")
         if closing is not None and not final.bridge:
@@ -384,6 +394,24 @@ class SceneStager:
             tl.beds.append(Bed(cue_id=f"peak:{mark.scene_id}", path=motif.path, start=start, end=stop, gain_db=self.level("music", self.under), duck_db=self.cfg.sound.duck.db, kind="music",
                                fade_in_s=staging.peak_fade_s, fade_out_s=staging.peak_fade_s))
             mark.music.append((entry.grief_motif, start, stop))
+
+    def _underscore(self, tl: Timeline, kit: SceneKit, mark: SceneMark, sounds: dict[str, SoundFile], s: float, end: float) -> None:
+        """The story's music under a whole scene (narrator-only bridges too): the scene's motif when it is an underscore, else the config's default of the time layer, quiet under the voices, faded in and out; and a
+        stinger at the start of a scene whose card function the config lists (a reveal)."""
+        staging = self.cfg.staging.music
+        if not staging.underscore:
+            return
+        motifs = self.cfg.music.motifs
+        name = kit.motif if kit.motif in motifs and motifs[kit.motif].role == "underscore" else (staging.underscore_past_default if kit.time_layer == "past" else staging.underscore_default)
+        if kit.function in staging.sting_functions and f"motif:{staging.sting_motif}" in sounds:
+            sting = sounds[f"motif:{staging.sting_motif}"]
+            tl.clips.append(Clip(track="music", kind="music", ref=f"{mark.scene_id}:stinger", path=sting.path, at=s, offset=0.0, length=sting.duration, gain_db=self.level("music", self.cue)))
+            mark.music.append((staging.sting_motif, s, s + sting.duration))
+        if f"motif:{name}" not in sounds:
+            return
+        tl.beds.append(Bed(cue_id=f"underscore:{mark.scene_id}", path=sounds[f"motif:{name}"].path, start=s, end=end, gain_db=self.level("music", staging.underscore_lu), duck_db=self.cfg.sound.duck.db, kind="music",
+                           fade_in_s=staging.underscore_fade_s, fade_out_s=staging.underscore_fade_s))
+        mark.music.append((name, s, end))
 
     def _theme(self, tl: Timeline, mark: SceneMark, sounds: dict[str, SoundFile], motif: str, start: float, stop: float) -> None:
         theme = sounds.get(f"motif:{motif}")

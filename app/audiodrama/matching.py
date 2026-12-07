@@ -208,7 +208,7 @@ class VoiceMatcher:
         self.dereverb, self.expander, self.tone = Dereverberator(self.s.dereverb), PauseExpander(self.s.expander), ToneMatcher(self.s.tone)
         self.limiter = TruePeakLimiter(self.rate, self.cfg.loudness.true_peak_db)
         self.hash = matching_hash(self.cfg)
-        self._floor = pink_block(self.rate, 10.0, self.cfg.mix.noise_floor_db, PROFILE_FLOOR_SEED)
+        self._floor = pink_block(self.rate, 10.0, self.cfg.mix.noise_floor_db, PROFILE_FLOOR_SEED, self.cfg.mix.noise_floor_lowpass_hz)
 
     # -- the chain ---------------------------------------------------------------------------------
     @staticmethod

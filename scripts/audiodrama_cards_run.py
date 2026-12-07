@@ -125,6 +125,7 @@ async def perform(args) -> None:
     profiles = {r.role: {k: v for k, v in r.traits.items() if k in TRAITS} for r in cast.roles}
     with SessionLocal() as db:
         performer = StatefulPerformer(cards, cast, db, args.case)
+        performer.mode = args.mode
         performed, record = await performer.perform(script, text, profiles)
         (work / "performed.txt").write_text(performed, encoding="utf-8")
         (work / "state_records.json").write_text(json.dumps(performer.record_dump(), ensure_ascii=False, indent=1), encoding="utf-8")
@@ -170,6 +171,13 @@ async def mix(args) -> None:
     print(f"{result.path}: {result.seconds:.1f} s, fixed {len(result.fixed)}, open findings {len(result.findings)}")
     for finding in result.findings:
         print(f"  {finding.kind} {finding.line_id}: {finding.message}")
+    if args.probe_noise:
+        from app.audiodrama.noise_probe import probe
+        starts = [m.first_voice + 4 for m in result.timeline.marks.values() if m.end - m.first_voice > 20][:2]
+        found = await probe(result.timeline, [(t, 0) for t in starts])
+        (work / "noise_probe.json").write_text(json.dumps(found, ensure_ascii=False, indent=1), encoding="utf-8")
+        for row in found:
+            print(f"noise probe {row['slice_start_s']:.0f}s {row['variant']:20s} hiss {row.get('hiss')} tape-like {row.get('tape_like')} quality {row.get('quality')}: {row.get('heard')}")
     report = DramaReport(cfg, args.language, args.mode).build(result, script, cards, cast, records)
     save(report, work / args.report)
     print(DramaReport.markdown(report))
@@ -187,6 +195,7 @@ if __name__ == "__main__":
     p.add_argument("--stage", choices=["dialogue", "check", "perform", "voice", "mix"], required=True)
     p.add_argument("--out")
     p.add_argument("--report", default="measure.json")
+    p.add_argument("--probe-noise", action="store_true", help="after the mix, hear layer variants of two slices with the audio listener model and say where a hiss comes from")
     p.add_argument("--allow-critic-open", action="store_true", help="voice although the owner critic still has hard findings (report them)")
     p.add_argument("--test-name", default="audio drama test")
     arguments = p.parse_args()

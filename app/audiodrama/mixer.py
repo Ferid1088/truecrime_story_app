@@ -118,8 +118,18 @@ class Mixer:
                                   noise_seed=int(hashlib.sha256(clip.ref.encode()).hexdigest()[:8], 16))
 
     # -- a bed ------------------------------------------------------------------------------------
+    def _soft_top(self, path: str, hz: float) -> np.ndarray:
+        """A sound file with its top rolled off above `hz` (a zero-phase curve of two poles): the wind and the room of a bed carry their noise there, which the ear takes for tape hiss; kept per file."""
+        key = f"{path}|{hz}"
+        if key not in self._files:
+            data = self._file(path)
+            gain = 1.0 / (1.0 + (np.fft.rfftfreq(len(data), 1 / self.rate) / hz) ** 4)
+            self._files[key] = np.fft.irfft(np.fft.rfft(data) * gain, len(data)).astype(np.float32)
+        return self._files[key]
+
     def bed_signal(self, bed: Bed, speech: list[tuple[float, float]]) -> np.ndarray:
-        data = self._file(bed.path)
+        hz = self.sound.bed_lowpass_hz
+        data = self._soft_top(bed.path, hz) if hz and bed.kind != "music" else self._file(bed.path)
         need = int((bed.end - bed.start + (self.mix.bed_fade_s if bed.fade_out_s is None else 0.0)) * self.rate)
         out = self._looped(data, need)
         fade_in = min(len(out) // 2, int((self.mix.bed_fade_s if bed.fade_in_s is None else bed.fade_in_s) * self.rate))
@@ -246,6 +256,55 @@ class Mixer:
         under = lambda bed: None if bed is None or voice_lufs is None else bed - voice_lufs      # noqa: E731
         return {"voices_lufs": voice_lufs, "beds_lufs": ducked, "beds_unducked_lufs": plain, "beds_lu_under_voices": under(ducked), "beds_unducked_lu_under_voices": under(plain)}
 
+    def hf_dbfs(self, signal: np.ndarray, low_hz: float, high_hz: float, active_db: float = -90.0) -> float | None:
+        """The RMS level (dBFS) of the band `low_hz`..`high_hz` of a signal (mono or stereo, averaged), over the 4096-sample blocks whose own level is above `active_db` (a layer is silent outside its scenes); None where
+        no block is active. Measurement only."""
+        mono = signal.mean(axis=1) if signal.ndim == 2 else signal
+        block, powers = 4096, []
+        freqs = np.fft.rfftfreq(block, 1 / self.rate)
+        band = (freqs >= low_hz) & (freqs < high_hz)
+        window = np.hanning(block)
+        for first in range(0, len(mono) - block, block):
+            piece = mono[first:first + block]
+            if 20 * np.log10(np.sqrt(np.mean(piece.astype(np.float64) ** 2)) + 1e-12) < active_db:
+                continue
+            spectrum = np.abs(np.fft.rfft(piece * window)) ** 2 / (window ** 2).sum() / block
+            powers.append(float(spectrum[band].sum() * 2))
+        return None if not powers else float(10 * np.log10(np.mean(powers) + 1e-20))
+
+    def noise_report(self, timeline: Timeline, master: np.ndarray) -> dict[str, float | None]:
+        """Where the hiss of a mix comes from: the level (dBFS RMS, `checks.hiss_low_hz`..`hiss_high_hz`) of the room tone, of the beds, of the music and of the voices alone, and of the finished master in its
+        pauses (windows with no voice at all). Measurement only; the QA check reads `master_pauses`."""
+        check = self.checks
+        size = len(master)
+        speech = self.speech_intervals(timeline)
+        speech_mask = np.zeros(size, dtype=bool)
+        for start, end in speech:
+            speech_mask[max(0, int(start * self.rate)):int(end * self.rate)] = True
+        quiet = master[~speech_mask]
+        beds, music = np.zeros(size, dtype=np.float32), np.zeros(size, dtype=np.float32)
+        for bed in timeline.beds:
+            piece = self.bed_signal(bed, speech)
+            first = int(bed.start * self.rate)
+            last = min(size, first + len(piece))
+            target = music if bed.kind == "music" else beds
+            target[first:last] += piece[:last - first]
+        for clip in timeline.clips:
+            if clip.kind == "music":
+                piece = self.signal(clip)
+                first = int(clip.at * self.rate)
+                last = min(size, first + len(piece))
+                music[first:last] += piece[:last - first]
+        voices = np.zeros((size, 2), dtype=np.float32)
+        for clip in timeline.voices():
+            stereo = self.voice(clip)
+            first = int(clip.at * self.rate)
+            last = min(size, first + len(stereo))
+            voices[first:last] += stereo[:last - first]
+        low, high = check.hiss_low_hz, check.hiss_high_hz
+        return {"room_tone": self.hf_dbfs(self.room_tone(size), low, high), "beds": self.hf_dbfs(beds, low, high, check.hiss_active_db), "music": self.hf_dbfs(music, low, high, check.hiss_active_db),
+                "voices": self.hf_dbfs(voices, low, high, check.hiss_active_db), "master_pauses": self.hf_dbfs(quiet, low, high, check.hiss_active_db) if len(quiet) > 8192 else None}
+
     def beds_lufs_while_speaking(self, timeline: Timeline) -> float | None:
         """The loudness (LUFS) of the timeline's beds as mixed (ducked) counting only the moments someone speaks: what lies under the voices, not what plays in the pauses. Measurement only."""
         speech = self.speech_intervals(timeline)
@@ -262,7 +321,7 @@ class Mixer:
 
     def room_tone(self, size: int) -> np.ndarray:
         """The room tone that runs under the whole mix at `noise_floor_db` (dBFS RMS): pink noise from a seeded block that is repeated (the two channels are offset), so that a silence is always a room."""
-        block = pink_block(self.rate, ROOM_TONE_BLOCK_S, self.mix.noise_floor_db, self.seed * 1000 + 77)
+        block = pink_block(self.rate, ROOM_TONE_BLOCK_S, self.mix.noise_floor_db, self.seed * 1000 + 77, self.mix.noise_floor_lowpass_hz)
         index = np.arange(size)
         return np.stack([block[index % len(block)], block[(index + len(block) // 3) % len(block)]], axis=1)
 

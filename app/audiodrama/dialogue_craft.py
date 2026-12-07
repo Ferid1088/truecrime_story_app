@@ -46,6 +46,7 @@ class CraftChecker:
         hard += self.announcing(card, cast, spoken)
         hard += self.repeats([(card.id, spoken)])
         hard += self.circular(spoken)
+        hard += self.self_repeats(spoken)
         hard += self.calques(spoken)
         hard += self.address_avoid(card, cast, spoken)
         if self.language == self.rules.source_language:
@@ -205,6 +206,34 @@ class CraftChecker:
         """A scene in which the same question is asked more than `max_circular_questions` times (in other words but the same question) goes round in a circle."""
         return [f"{', '.join(i.id for i in group)}: the same question is asked {len(group)} times (at most {self.rules.max_circular_questions}): the scene goes in a circle; the second time the answer or the situation must have changed, or the person must do something else" for group in self._clusters([i for i in spoken if asks(i)])
                 if len(group) > self.rules.max_circular_questions]
+
+    def self_repeats(self, spoken: list[Line]) -> list[str]:
+        """A person who repeats herself unnaturally: the same word more than `max_word_run` times in a row inside a line ("my daughter, my daughter, my daughter"), a word of `repeat_min_letters` letters or more said more
+        than `max_word_in_scene` times by one speaker in the scene, or the same first word starting more than `max_opener_share` of a speaker's lines (from `opener_min_lines`)."""
+        rules, found = self.rules, []
+        for line in spoken:
+            words, run = words_of(line.text), 1
+            for before, now in zip(words, words[1:], strict=False):
+                run = run + 1 if now == before else 1
+                if run == rules.max_word_run + 1:
+                    found.append(f"{line.id}: the word {now!r} is said {rules.max_word_run + 1} times or more in a row: nobody repeats a word like that; say it once and let the pause or the next word carry the feeling")
+                    break
+        for role in dict.fromkeys(i.speaker for i in spoken):
+            mine = [i for i in spoken if i.speaker == role]
+            counts: dict[str, int] = {}
+            for line in mine:
+                for word in words_of(line.text):
+                    if len(word.replace("\u200c", "")) >= rules.repeat_min_letters:
+                        counts[word] = counts.get(word, 0) + 1
+            worst = max(counts.items(), key=lambda kv: kv[1], default=("", 0))
+            if worst[1] > rules.max_word_in_scene:
+                found.append(f"{role} says {worst[0]!r} {worst[1]} times in this scene, at most {rules.max_word_in_scene}: a person who repeats one word again and again sounds unnatural; use other words, a silence or a different thought")
+            if len(mine) >= rules.opener_min_lines:
+                openers = [words_of(i.text)[0] for i in mine if words_of(i.text)]
+                top = max(set(openers), key=openers.count, default="")
+                if top and openers.count(top) / len(openers) > rules.max_opener_share:
+                    found.append(f"{role} starts {openers.count(top)} of {len(openers)} lines with {top!r}: vary how the sentences begin")
+        return found
 
     def similar_across(self, scenes: list[tuple[str, list[Line]]]) -> list[str]:
         """A line (a fact, an instruction, an offer) that says what more than `max_similar_lines` lines of the drama say, or a line that repeats an earlier scene's line (including the last line of the drama)."""

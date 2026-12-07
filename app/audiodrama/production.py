@@ -69,6 +69,7 @@ class RenderResult:
     timeline: Timeline = field(repr=False, default_factory=Timeline)
     matching: MatchResult | None = field(repr=False, default=None)
     sound_checks: list[Heard] = field(default_factory=list)       # what the listener heard of every library sound it was asked about
+    noise: dict[str, float | None] = field(default_factory=dict)   # the hiss-band level of each layer and of the master's pauses (Mixer.noise_report)
 
 
 class DramaProduction:
@@ -211,7 +212,8 @@ class DramaProduction:
                 wanted.setdefault(kit.location, set()).update(cue.spot for cue in kit.spots)
                 if kit.people_present:
                     crowds.add(kit.location)
-        motifs = ({kit.motif for kit in kits.values() if kit.motif} | {self.cfg.entry.theme_open, self.cfg.entry.theme_close, self.cfg.entry.grief_motif, self.cfg.entry.past_motif_default, "sting"}
+        staging = self.cfg.staging.music
+        motifs = ({kit.motif for kit in kits.values() if kit.motif} | ({staging.underscore_default, staging.underscore_past_default, staging.sting_motif} if staging.underscore else set()) | {self.cfg.entry.theme_open, self.cfg.entry.theme_close, self.cfg.entry.grief_motif, self.cfg.entry.past_motif_default, "sting"}
                   | {r.signature for r in self.cfg.transitions.values() if r.signature})
         custom = {cue.spot: cue.prompt for kit in kits.values() if not kit.bridge for cue in kit.spots if cue.prompt}
         library = LocationLibrary(studio, self.cfg)
@@ -249,6 +251,10 @@ class DramaProduction:
             for finding in todo:
                 self._repair(plan, {}, finding)
                 fixed.append(finding)
+        noise = mixer.noise_report(timeline, master)
+        limit = self.cfg.checks.max_pause_hf_dbfs
+        if noise.get("master_pauses") is not None and noise["master_pauses"] > limit:
+            findings.append(Finding("hiss", None, f"the master holds {noise['master_pauses']:.1f} dBFS in {self.cfg.checks.hiss_low_hz:g}-{self.cfg.checks.hiss_high_hz:g} Hz in its pauses, at most {limit:g}: audible as tape hiss (layers: {noise})", "none"))
         mixer.export(master, out)
         if self.cfg.mix.export_stems:
             for character in script.characters:
@@ -259,7 +265,7 @@ class DramaProduction:
             "seconds": timeline.total, "plan": plan_to_dict(plan), "fixed": [vars(f) for f in fixed], "findings": [vars(f) for f in remaining],
             "placements": [{**vars(p), "type": p.type.value} for p in timeline.placements]}, ensure_ascii=False, indent=1), encoding="utf-8")
         return RenderResult(path=out, seconds=timeline.total, findings=remaining, fixed=fixed,
-                            paid_characters=(self._voices.paid_characters if self._voices else 0), report=report, timeline=timeline, matching=matched, sound_checks=self.sound_checks)
+                            paid_characters=(self._voices.paid_characters if self._voices else 0), report=report, timeline=timeline, matching=matched, sound_checks=self.sound_checks, noise=noise)
 
     def match(self, script: Script, takes: dict[str, Take], reviewed: dict, with_before: bool = False) -> MatchResult:
         """The takes through the voice matching chain. What the owner approved was approved with a matching (its hash is part of the approval, like the take files): a different matching asks for the review again."""

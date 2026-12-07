@@ -80,6 +80,16 @@ class MusicStaging(BaseModel):
     peak_tail_s: float = Field(ge=0)
     peak_max_s: float = Field(gt=0)
     peak_fade_s: float = Field(gt=0)
+    # The story's music (owner, 2026-12-08: use more music): an underscore of the scene's motif under every scene, narrator-only stretches included, at `underscore_lu` (LU under the voice, ducked under speech),
+    # faded in and out over `underscore_fade_s`; the motif is the card's when it is an underscore, else `underscore_default` (`underscore_past_default` in a scene of the past); a stinger (`sting_motif`) at the
+    # start of a scene whose card function is one of `sting_functions` (a reveal). 0 / empty = off.
+    underscore: bool = False
+    underscore_lu: float = Field(default=-24.0, le=0)
+    underscore_fade_s: float = Field(default=2.0, ge=0)
+    underscore_default: str = "present"
+    underscore_past_default: str = "past"
+    sting_motif: str = "sting"
+    sting_functions: list[str] = []
 
 
 class StagingSettings(BaseModel):

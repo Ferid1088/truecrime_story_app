@@ -50,6 +50,8 @@ class DramaReport:
                 self._metric("music under speech (LU under the voices, ducked, only while someone speaks)", music_under, f"<= {self.cfg.report.music_under_speech_max_lu:g}", verdict(music_under, None, self.cfg.report.music_under_speech_max_lu)),
                 self._metric("digital-zero gaps over 0.2 s", len(result.report.digital_gaps), "0", verdict(len(result.report.digital_gaps), None, 0)),
                 self._metric("limited share of samples", result.report.limited_share, f"<= {self.cfg.checks.max_limited_share:g}", verdict(result.report.limited_share, None, self.cfg.checks.max_limited_share))]
+        pauses = result.noise.get("master_pauses")
+        rows.append(self._metric("hiss band of the master in its pauses (dBFS, 4-16 kHz)", pauses, f"<= {self.cfg.checks.max_pause_hf_dbfs:g}", verdict(pauses, None, self.cfg.checks.max_pause_hf_dbfs), "layers: " + ", ".join(f"{k} {v:.1f}" for k, v in result.noise.items() if v is not None)))
         rows += self._staging(result, script, cards)
         rows += self._words(script, cards, cast)
         rows += self._states(records)
@@ -97,6 +99,14 @@ class DramaReport:
         under = sum(max(0.0, min(b, e) - max(a, s)) for a, b in speech for s, e in music)
         talk = sum(b - a for a, b in speech)
         share = under / talk if talk else 0.0
+        spans = sorted((a, b) for m in timeline.marks.values() for _, a, b in m.music)
+        merged: list[list[float]] = []
+        for a, b in spans:
+            if merged and a <= merged[-1][1]:
+                merged[-1][1] = max(merged[-1][1], b)
+            else:
+                merged.append([a, b])
+        music_share = sum(b - a for a, b in merged) / timeline.total if timeline.total else 0.0
         heard = result.sound_checks
         rejected = [h for h in heard if not h.accepted]
         most = max(counts.values(), default=0)
@@ -105,6 +115,7 @@ class DramaReport:
                 self._metric("spot repeats (in a scene, or in the next scene of the same place)", repeats, f"<= {report.max_spot_repeats}", verdict(repeats, None, report.max_spot_repeats)),
                 self._metric("spots with a reason in their line, placed at that line (share)", value, f">= {report.min_motivated_spot_share:g}", verdict(value, report.min_motivated_spot_share, None), f"{motivated} of {total}"),
                 self._metric("music under speech (share of the speech with music beneath)", share, f"<= {report.max_music_share_under_speech:g}", verdict(share, None, report.max_music_share_under_speech)),
+                self._metric("music share of the runtime (a music cue or underscore is playing)", round(music_share, 3), "", "info", f"{len(spans)} cues, {sum(b - a for a, b in merged):.0f} s of {timeline.total:.0f} s"),
                 self._metric("library sounds heard by the listener", len(heard), "", "info" if heard else "not measured", f"{len(heard) - len(rejected)} accepted, {len(rejected)} rejected: " + "; ".join(f"{h.cue_id} v{h.variant} ({h.why})" for h in rejected))]
 
     @staticmethod

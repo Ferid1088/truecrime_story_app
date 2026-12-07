@@ -133,7 +133,7 @@ def config_fingerprint(cfg: AudioDramaConfig) -> str:
     """A hash of everything in the config that changes how a marked line sounds (a change of a delivery's numbers makes new takes, never silently the old ones)."""
     perf = cfg.performance
     data = {"d": {k: v.model_dump() for k, v in perf.deliveries.items()}, "g": [perf.segment_gap_default_s, perf.segment_crossfade_s, perf.segment_lead_pad_s, perf.segment_tail_pad_s],
-            "n": {k: v.model_dump() for k, v in perf.nonverbal.items()}, "t": cfg.audio_tags.tags}
+            "n": {k: v.model_dump() for k, v in perf.nonverbal.items()}, "t": cfg.audio_tags.tags, "p": [perf.language_tempo, perf.speed_floor, perf.speed_cap]}
     return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:10]
 
 

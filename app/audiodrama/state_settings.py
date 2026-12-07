@@ -166,6 +166,11 @@ class CraftSettings(BaseModel):
     time_jump_max_words: int = Field(ge=1)               # the narrator's line at a jump in time is short
     time_jump_words: dict[str, list[str]]                # per language: the relative-time words a jump line must hold ("earlier", "before", "later", "back")
     address_classes: dict[str, list[str]]                # role class -> words of a cast function that put a role in that class (police, ...); any other role is a civilian
+    max_word_run: int = Field(ge=1)                      # a word said this many times in a row inside a line is the most a person repeats ('my daughter, my daughter')
+    max_word_in_scene: int = Field(ge=1)                 # a word of `repeat_min_letters` letters or more said by one person this many times in a scene at most
+    repeat_min_letters: int = Field(ge=2)
+    max_opener_share: float = Field(gt=0, le=1)          # the share of one person's lines that may start with the same word
+    opener_min_lines: int = Field(ge=2)
     plan_critic_hard_rounds: int = Field(ge=0)           # the owner-proxy critic's hard findings about the plan send the Director back in this many fix rounds; after that they stay in the review as warnings (taste is not endless)
     critic_max_per_round: int = Field(ge=1)              # the owner-proxy critic's hard findings repaired per round: the top ones by question rank, the rest wait for the next round
     critic_stall_rounds: int = Field(ge=1)               # rounds without fewer hard findings after which the repair stops and the open findings are recorded
