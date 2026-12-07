@@ -545,7 +545,12 @@
       },
       "max_markers_per_100_words": 1.0,
       "max_formal_ra": 0,
-      "max_average_sentence_words": 12
+      "max_average_sentence_words": 12,
+      "written_words": {
+        "fa": [
+          "را"
+        ]
+      }
     },
     "voices_by_language": {
       "fa": [
@@ -965,7 +970,8 @@
           "دودل",
           "نمی‌دانم",
           "شک"
-        ]
+        ],
+        "grief_share_no_filler": 0.5
       }
     },
     "space": {
@@ -2365,7 +2371,8 @@
         ],
         "max_business_share": 0.25,
         "hard_information_gain": [
-          "none"
+          "none",
+          "small"
         ],
         "max_bridge_numbers": 1,
         "min_turn_words": 3

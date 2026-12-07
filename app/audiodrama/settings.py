@@ -186,6 +186,7 @@ class NarratorStyle(BaseModel):
     max_markers_per_100_words: float = Field(ge=0)
     max_formal_ra: int = Field(ge=0)
     max_average_sentence_words: float = Field(gt=0)
+    written_words: dict[str, list[str]] = {}         # words of the written language that a spoken bridge never uses (per language), for example a formal object mark
 
 
 class Delivery(BaseModel):
@@ -239,6 +240,7 @@ class PerformanceChecks(BaseModel):
     min_nonverbal_per_100_lines: float = Field(ge=0)
     min_segment_lines_share: float = Field(ge=0, le=1)  # at least this share of the lines changes its delivery inside the sentence
     unsure_tone_words: list[str]
+    grief_share_no_filler: float = Field(ge=0, le=1)     # a role whose lines are mostly (more than this share) in a grief delivery is not asked for fillers
 
 
 class PerformanceSettings(BaseModel):

@@ -59,7 +59,8 @@ def _fillers(script: Script, cfg: AudioDramaConfig) -> list[Finding]:
             continue
         actual = sum(count_fillers(line.text, cfg, script.language) for line in mine) * 100 / words
         target = filler_target(cfg.profile_of(character.profile), cfg)
-        too_few = actual < rate.tolerance * target and target >= rate.min_checked_per_100_words
+        grieving = sum(1 for line in mine if line.segments and line.segments[0].delivery in grief_deliveries(cfg)) / len(mine) > checks.grief_share_no_filler
+        too_few = actual < rate.tolerance * target and target >= rate.min_checked_per_100_words and not grieving       # a grieving person breaks sentences instead of saying fillers
         if too_few or actual > target / rate.tolerance:
             found.append(Finding("filler_rate", None, f"{role}: {actual:.1f} fillers per 100 words, the traits ask for {target:.1f} (within x{rate.tolerance:g} .. x{1 / rate.tolerance:g})", "none"))
     return found

@@ -202,6 +202,9 @@ class CraftChecker:
         found = []
         if re.search(r"\d", line) and not allow_date:
             found.append("the narrator line has a digit: write it as a person says it aloud, without numbers")
+        written = [w for w in self.cfg.narrator_style.written_words.get(self.language, []) if w in line.split()]
+        if written:
+            found.append(f"the narrator line uses written-language words ({', '.join(written)}): a bridge is spoken the way a person tells a friend (the voice rules of the language)")
         months = self.rules.date_recital.get(self.language)
         if months is not None and not allow_date and any(m.lower() in words for m in months.months):
             found.append("the narrator line reads a calendar date (a month name): say 'that evening', 'a few weeks later', never the date")

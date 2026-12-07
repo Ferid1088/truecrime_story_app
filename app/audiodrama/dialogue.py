@@ -182,6 +182,8 @@ class DialogueReviewer(Staged):
     """The reviewer's questions about the finished dialogue (translated or out-of-register lines, jumping feelings, a trait told, a fact told twice, people not introduced). It returns findings with a corrected line
     where it has one; it changes nothing: the dialogue checks are the gate, this is the second pair of eyes."""
 
+    scene_answers: list[dict] = []
+
     async def review(self, script, cards: list[SceneCard], language: str, source: CaseSource | None = None) -> list[dict]:
         scenes = []
         for scene, card in zip(script.scenes, cards, strict=True):
@@ -191,6 +193,7 @@ class DialogueReviewer(Staged):
         user = json.dumps({"language": language, "scenes": scenes}, ensure_ascii=False)
         data, _ = await self._run("Drama dialogue review", lambda: run_agent("audiodrama_dialogue_reviewer", self.gen, user, system=prompt("audiodrama/dialogue_review"),
                                                                            cache_key=f"audiodrama{self.case_id or ''}:dialoguereview:{language}"), "interaction_director")
+        self.scene_answers = list(data.get("scenes") or []) if isinstance(data, dict) else []       # what the listener learns and what changes, per scene: kept for the report
         if not isinstance(data, dict):
             return []
         return list(data.get("findings") or []) + self.scene_findings(data.get("scenes") or [], script, cards)
@@ -206,7 +209,7 @@ class DialogueReviewer(Staged):
                 continue
             if str(row.get("gain")) in craft.hard_information_gain:
                 found.append({"scene": card_id, "line": "", "question": "gain", "severity": "hard", "corrected": "",
-                              "message": "the scene gives the listener nothing new and changes nothing: play the card's turning point as an EVENT the listener hears (a fact comes out, something is found, given up, refused, decided, said at last) and let what a person wants and cannot get drive the lines; physical handling is colour only"})
+                              "message": f"the reviewer's verdict is '{row.get('gain')}' (learns: {row.get('learns') or '-'}; changes: {row.get('changes') or '-'}): the scene gives the listener too little new and changes too little: play the card's turning point as an EVENT the listener hears (a fact comes out, something is found, given up, refused, decided, said at last) and let what a person wants and cannot get drive the lines; physical handling is colour only"})
             business = [str(b) for b in row.get("business_lines") or []]
             if len(business) / lines > craft.max_business_share:
                 found.append({"scene": card_id, "line": ",".join(business[:6]), "question": "business", "severity": "hard", "corrected": "",

@@ -159,3 +159,18 @@ def test_the_loudness_a_delivery_asks_for_goes_back_on_the_take_after_the_normal
 
     whisper, shout = (ScriptParser().parse(TEXT.replace("فکر می‌کنم مال آدمه. ساعت نُه بود.", body), "fa").lines()[1] for body in ("<whisper>آهسته بگو.", "<shout>بلند بگو."))
     assert level_offset_db(whisper, CFG) == CFG.performance.deliveries["whisper"].level_db and level_offset_db(shout, CFG) > level_offset_db(whisper, CFG) + 1.5
+
+
+def test_a_grieving_person_and_a_blunt_speaker_are_not_asked_for_fillers_but_a_hesitant_one_is():
+    from app.audiodrama.performance_qa import performance_findings
+
+    def kinds(tone, traits):
+        head = TEXT.split("=====")[0]
+        body = "".join(f"زن  «x»\n  <{tone}>سلام، من اینجام. یک دو سه چهار پنج شش هفت هشت.\n" for _ in range(8))
+        script = ScriptParser().parse(head + "=====\nScene 1 — x\n=====\n" + body, "fa")
+        script.characters["زن"].profile = traits
+        return {f.kind for f in performance_findings(script, CFG) if f.kind == "filler_rate"}
+
+    assert kinds("neutral", {"hesitation_behavior": 0.9}) == {"filler_rate"}
+    assert kinds("neutral", {"hesitation_behavior": 0.1}) == set()
+    assert kinds("mourning_quiet", {"hesitation_behavior": 0.9}) == set()

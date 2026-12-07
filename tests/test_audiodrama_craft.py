@@ -322,6 +322,7 @@ def test_people_who_know_each_other_never_announce_each_others_role_but_a_strang
 def test_a_bridge_with_a_digit_a_month_or_two_numbers_is_refused_and_a_plain_sentence_passes():
     assert EN.bridge_plain("It was March 8 and nobody knew.", False) and EN.bridge_plain("Twenty five days passed, then nothing.", False)
     assert EN.bridge_plain("Weeks later, a dog found the bone.", False) == []
+    assert FA.bridge_plain("پلیس تحقیق را شروع کرد.", False) and FA.bridge_plain("پلیس تحقیق رو شروع کرد.", False) == []
     assert EN.bridge_plain("It was March 8.", True) == []             # a deliberate dated jump
 
 
@@ -346,7 +347,9 @@ def test_the_reviewers_scene_answers_become_hard_findings_for_no_gain_and_too_mu
     review = DialogueReviewer(gen=FakeGen())
     none = review.scene_findings([{"scene": "act1-1", "gain": "none", "business_lines": []}], script, cards[:1])
     handling = review.scene_findings([{"scene": "act1-1", "gain": "clear", "business_lines": ["L1", "L2", "L3"]}], script, cards[:1])
-    fine = review.scene_findings([{"scene": "act1-1", "gain": "small", "business_lines": ["L1"]}], script, cards[:1])
+    small = review.scene_findings([{"scene": "act1-1", "gain": "small", "learns": "a", "business_lines": []}], script, cards[:1])
+    assert [f["question"] for f in small] == ["gain"] and "a" in small[0]["message"]
+    fine = review.scene_findings([{"scene": "act1-1", "gain": "clear", "business_lines": ["L1"]}], script, cards[:1])
     assert [f["question"] for f in none] == ["gain"] and [f["question"] for f in handling] == ["business"] and fine == []
     assert all(f["severity"] == "hard" for f in none + handling)
 
