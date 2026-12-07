@@ -42,3 +42,16 @@ class LocationLibrary:
             if path is not None:
                 paths[cue_id] = path
         return paths
+
+    def custom_spec(self, name: str, prompt: str) -> SoundSpec:
+        """A spot made on demand: the placer's prompt with the config's suffix (no music, no speech), cached by that prompt like every library sound."""
+        return SoundSpec(cue_id=f"spot:custom:{name}", prompt=f"{prompt.rstrip('. ')}. {self.cfg.staging.spots.on_demand_suffix}".strip(), seconds=self.cfg.sound.spot_seconds, role="event")
+
+    async def custom_files(self, custom: dict[str, str]) -> dict[str, Path]:
+        paths = {}
+        for name, prompt in custom.items():
+            spec = self.custom_spec(name, prompt)
+            path = await self.studio.sound(spec)
+            if path is not None:
+                paths[spec.cue_id] = path
+        return paths

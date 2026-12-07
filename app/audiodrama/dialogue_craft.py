@@ -9,6 +9,7 @@ import re
 
 from app.audiodrama.cards import CastPlan, SceneCard
 from app.audiodrama.models import Line
+from app.audiodrama.native_speech import native_speech
 from app.audiodrama.settings import AudioDramaConfig
 
 _WORD = re.compile(r"[\w‌]+")
@@ -44,6 +45,9 @@ class CraftChecker:
         hard += self.address(card, cast, spoken)
         hard += self.announcing(card, cast, spoken)
         hard += self.repeats([(card.id, spoken)])
+        hard += self.circular(spoken)
+        hard += self.calques(spoken)
+        hard += self.address_avoid(card, cast, spoken)
         if self.language == self.rules.source_language:
             hard += self.transplant(spoken, self.sentences)
         hard += self.rates(spoken)
@@ -183,6 +187,63 @@ class CraftChecker:
                 reported |= set(ids)
         return found
 
+    def _clusters(self, lines: list[Line]) -> list[list[Line]]:
+        """Groups of lines that say the same thing (their word sets overlap by `similar_line_jaccard`; lines under `similar_min_words` words are not compared)."""
+        rules = self.rules
+        sets = [(line, set(words_of(line.text))) for line in lines if len(words_of(line.text)) >= rules.similar_min_words]
+        groups: list[list[tuple[Line, set[str]]]] = []
+        for line, words in sets:
+            for group in groups:
+                if len(words & group[0][1]) / max(1, len(words | group[0][1])) >= rules.similar_line_jaccard:
+                    group.append((line, words))
+                    break
+            else:
+                groups.append([(line, words)])
+        return [[line for line, _ in group] for group in groups if len(group) > 1]
+
+    def circular(self, spoken: list[Line]) -> list[str]:
+        """A scene in which the same question is asked more than `max_circular_questions` times (in other words but the same question) goes round in a circle."""
+        return [f"{', '.join(i.id for i in group)}: the same question is asked {len(group)} times (at most {self.rules.max_circular_questions}): the scene goes in a circle; the second time the answer or the situation must have changed, or the person must do something else" for group in self._clusters([i for i in spoken if asks(i)])
+                if len(group) > self.rules.max_circular_questions]
+
+    def similar_across(self, scenes: list[tuple[str, list[Line]]]) -> list[str]:
+        """A line (a fact, an instruction, an offer) that says what more than `max_similar_lines` lines of the drama say, or a line that repeats an earlier scene's line (including the last line of the drama)."""
+        lines = [i for _, ls in scenes for i in ls]
+        found = [f"{', '.join(i.id for i in group)}: the same thing is said in {len(group)} lines of the drama (at most {self.rules.max_similar_lines}): an instruction or fact is said once; later it is shown, answered or changed" for group in self._clusters(lines)
+                 if len(group) > self.rules.max_similar_lines]
+        owner = {i.id: sid for sid, ls in scenes for i in ls}
+        found += [f"{group[-1].id}: repeats {group[0].id} of an earlier scene: cut it or say something new" for group in self._clusters(lines)
+                  if len(group) == 2 and owner[group[0].id] != owner[group[-1].id] and group[-1] is lines[-1]]
+        return found
+
+    def calques(self, spoken: list[Line]) -> list[str]:
+        """A line that contains a known word-for-word translation of the language (the native-speech layer's list with a pattern): a native says it differently."""
+        found = []
+        for line in spoken:
+            for calque in native_speech(self.language).calques():
+                if calque.pattern is not None and calque.pattern.search(line.text):
+                    found.append(f"{line.id}: translationese ({calque.bad!r}): a native says {calque.good!r}; {calque.why}")
+                    break
+        return found
+
+    def address_avoid(self, card: SceneCard, cast: CastPlan, spoken: list[Line]) -> list[str]:
+        """A civilian who addresses a police role with a form the research says civilians never use for them (the layer's `avoid` list for civilian to police)."""
+        classes = self.rules.address_classes
+        def kind(role: str) -> str:
+            function = cast.role(role).function.lower() if role in cast.names() else ""
+            return next((k for k, words in classes.items() if any(w.lower() in function for w in words)), "civilian")
+        found = []
+        for line in spoken:
+            if line.speaker not in cast.names():
+                continue
+            for other in card.speaking:
+                if other != line.speaker and other in cast.names() and kind(other) != "civilian" and kind(line.speaker) == "civilian":
+                    bad = [f for f in native_speech(self.language).avoided_forms("civilian", kind(other)) if f in line.text]
+                    if bad:
+                        found.append(f"{line.id}: {line.speaker} addresses {other} with {bad[0]!r}, which a civilian does not say to this role: use the form of the native-speech layer's address table")
+                        break
+        return found
+
     # -- the texture of speech -----------------------------------------------------------------------------
     def rates(self, spoken: list[Line]) -> list[str]:
         """A scene of `min_lines_for_rates` lines or more has cut-offs (a line ending with a dash that the next voice overruns). The repair is a rewrite of the lines, never a program insertion (the fillers are
@@ -216,5 +277,6 @@ class CraftChecker:
     # -- the whole drama -----------------------------------------------------------------------------------
     def drama(self, scenes: list[tuple[SceneCard, list[Line]]]) -> list[str]:
         """The same phrase or line across scenes (a phrase of a few words in `repeat_max_lines` lines of the whole drama is a habit of the writer)."""
-        return [f"across scenes: {m}" for m in self.repeats([(c.id, lines) for c, lines in scenes])]
+        pairs = [(c.id, lines) for c, lines in scenes]
+        return [f"across scenes: {m}" for m in (*self.repeats(pairs), *self.similar_across(pairs))]
 

@@ -179,6 +179,7 @@ class Take:
     duration: float
     voice_id: str
     attempt: int = 0
+    voiced_end: float | None = None         # where the voice is last heard (measured from the audio); the provider's last word time runs past it
 
     @property
     def speech_start(self) -> float:
@@ -186,7 +187,9 @@ class Take:
 
     @property
     def speech_end(self) -> float:
-        return self.words[-1].end if self.words else self.duration
+        """The end of the last word: the provider's word time, or where the voice is last heard when that is earlier (the provider's character times run a fraction of a second past the sound)."""
+        end = self.words[-1].end if self.words else self.duration
+        return min(end, self.voiced_end) if self.voiced_end is not None else end
 
     def word_index(self, trigger_word: int | None, trigger_text: str | None) -> int | None:
         """The word a trigger names: its index, or the last word of the (last) place where `trigger_text` stands."""

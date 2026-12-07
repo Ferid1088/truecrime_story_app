@@ -10,7 +10,7 @@ from app.audiodrama.performance import level_offset_db
 from app.audiodrama.planner import InteractionPlanner, PlanError
 from app.audiodrama.settings import AudioDramaConfig
 from app.audiodrama.transitions import SceneKit, TransitionPlanner
-from app.audiodrama.vocab import InteractionType
+from app.audiodrama.vocab import INTERRUPTIONS, InteractionType
 from app.core.ai_config import ai_config
 
 
@@ -219,6 +219,8 @@ class TimelineBuilder:
                         cut = self.planner.cuts_holder(interaction, timing, holder_line, holder_take)
                         if cut is not None:
                             holder_clip.cut_after = cut + self.cfg.mix.tail_pad_s - holder_clip.offset
+                        if interaction.type in INTERRUPTIONS and mode == "overlap":
+                            holder_clip.fade_out_s = max(holder_clip.fade_out_s, min(holder_clip.length, holder_clip.end - speech_at))      # the interrupted line's tail fades away under the interrupter
                         duck = self.planner.duck_of(interaction, timing)
                         if duck > 0 and mode == "overlap":
                             holder_clip.ducks.append((speech_at, holder_clip.end, duck))
@@ -328,7 +330,7 @@ class SceneStager:
         """Each spot of the kit at the line it belongs to: `before` ends as the line's first word begins (it starts `before_s` ahead), `during` starts with it, `after` starts when the line ends."""
         rules = self.cfg.staging.spots
         for number, cue in enumerate(kit.spots, 1):
-            file = sounds.get(f"spot:{kit.location}:{cue.spot}")
+            file = sounds.get(cue.key or f"spot:{kit.location}:{cue.spot}")
             if file is None:
                 continue
             line = tl.voice(cue.line_id)
@@ -360,6 +362,10 @@ class SceneStager:
             tl.beds.append(Bed(cue_id=f"motif:{mark.scene_id}", path=sounds[f"motif:{underscore}"].path, start=s, end=stop, gain_db=self.level("music", self.under), duck_db=self.cfg.sound.duck.db, kind="music",
                                fade_in_s=recipe.motif_fade_in_s, fade_out_s=self.cfg.mix.bed_fade_s))
             mark.music.append((underscore, s, stop))
+        if recipe.signature and f"motif:{recipe.signature}" in sounds:
+            signature = sounds[f"motif:{recipe.signature}"]
+            tl.clips.append(Clip(track="music", kind="music", ref=f"{mark.scene_id}:signature", path=signature.path, at=s, offset=0.0, length=signature.duration, gain_db=self.level("music", self.cue)))
+            mark.music.append((recipe.signature, s, s + signature.duration))
         if recipe.sting and "motif:sting" in sounds:
             sting = sounds["motif:sting"]
             tl.clips.append(Clip(track="music", kind="music", ref=f"{mark.scene_id}:sting", path=sting.path, at=s, offset=0.0, length=sting.duration, gain_db=self.level("music", self.cue)))

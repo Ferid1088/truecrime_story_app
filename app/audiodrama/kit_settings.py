@@ -25,6 +25,7 @@ class TransitionSettings(BaseModel):
     motif_fade_in_s: float = Field(ge=0)
     sting: bool = False
     first_voice_delay_s: float = Field(ge=0)
+    signature: str = ""            # a motif of `music.motifs` played at the scene's start (the time-jump signature: the same cue at every jump of this kind); the first voice follows after `bed_lead_s`
 
 
 class EndingSettings(BaseModel):
@@ -58,6 +59,10 @@ class SpotRules(BaseModel):
     fade_out_s: float = Field(ge=0)
     whens: list[str]
     min_quote_chars: int = Field(ge=1)
+    on_demand: bool = False                         # the spot placer may ask the sound tool for a sound the library does not hold (an animal, a leash, an object), made once per prompt, checked by the listener
+    on_demand_name_pattern: str = "^[a-z][a-z_]{2,30}$"
+    on_demand_suffix: str = ""                      # added to every on-demand prompt (no music, no speech)
+    on_demand_max_prompt_chars: int = Field(default=200, ge=20)
 
 
 class MusicStaging(BaseModel):

@@ -23,8 +23,8 @@ def amount(kind, entering, holder=None, line_id="L002", **extra):
 
 def test_config_has_every_kind_and_every_trait_with_the_papers_ranges():
     assert set(CFG.timings) == {t.value for t in InteractionType} and set(CFG.default_profile) == set(TRAITS) and len(TRAITS) == 14
-    assert (CFG.timings["hard_interruption"].min_s, CFG.timings["hard_interruption"].max_s) == (0.2, 0.6)
-    assert (CFG.timings["competitive_overlap"].min_s, CFG.timings["competitive_overlap"].max_s) == (0.3, 1.2)
+    assert (CFG.timings["hard_interruption"].min_s, CFG.timings["hard_interruption"].max_s) == (0.08, 0.35)
+    assert (CFG.timings["competitive_overlap"].min_s, CFG.timings["competitive_overlap"].max_s) == (0.2, 0.7)
     assert (CFG.timings["meaningful_silence"].min_s, CFG.timings["meaningful_silence"].max_s) == (1.0, 4.0)
     assert CFG.timings["immediate_reaction"].mode == "gap" and CFG.timings["cooperative_overlap"].mode == "overlap"
 

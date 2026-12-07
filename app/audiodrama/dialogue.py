@@ -11,11 +11,15 @@ from app.agents.runner import run_agent
 from app.audiodrama.agents import DirectorError, Staged, punctuation_block
 from app.audiodrama.cards import CastPlan, SceneCard
 from app.audiodrama.casting import Casting
+from app.audiodrama.craft_profile import hints
+from app.audiodrama.critic import OwnerProxyCritic
 from app.audiodrama.dialogue_qa import DialogueChecker
 from app.audiodrama.edit import replace_line
 from app.audiodrama.models import Script
+from app.audiodrama.native_speech import native_speech
 from app.audiodrama.parser import ScriptError, ScriptParser
 from app.audiodrama.source import CaseSource, SourceError
+from app.core.ai_config import ai_config
 from app.core.prompts import PromptNotFound, prompt
 from app.documentary.native import corrections_block
 
@@ -46,6 +50,10 @@ class ScreenplayBuilder:
     def disclaimer(self) -> str:
         notice = self.cfg.disclaimer[self.language]
         return f"{self.narrator}  «{notice.tone}»\n  {notice.text}\n"
+
+    def narrated(self, card: SceneCard, body: str) -> str:
+        """A played scene that opens a jump in time starts with the narrator's line of relative time (the program speaks it; the writer of the scene never writes it)."""
+        return f"{self.bridge(card)}\n\n{body}" if card.narrator_line.strip() and not card.is_bridge else body
 
     def build(self, title: str, cards: list[SceneCard], bodies: list[str]) -> str:
         scenes = []
@@ -100,7 +108,8 @@ class DialogueWriter(Staged):
             voices = prompt(f"audiodrama/voices_{language}")
         except PromptNotFound:
             voices = prompt("audiodrama/voices_plain")
-        return voices + punctuation_block() + corrections_block(language)
+        craft = ai_config.audiodrama_settings().dialogue.craft
+        return voices + punctuation_block() + corrections_block(language) + "\n\n" + native_speech(language).prompt_block(craft.native_prompt_patterns, craft.native_prompt_calques) + "\n\n" + hints(language, ("turn_length", "interruption_overlap", "fillers", "orientation_without_narrator", "flashback_signature", "address_forms", "exposition_in_dialogue", "emotional_arc"))
 
     @staticmethod
     def _clean(text: str) -> str:
@@ -137,14 +146,22 @@ class DialogueWriter(Staged):
                 bodies.append(builder.bridge(card))
             else:
                 heard, previous = self._context(cards, bodies, index, builder, language)
-                bodies.append(await self.write_card(card, cast, casting, source, heard, previous, language))
+                bodies.append(builder.narrated(card, await self.write_card(card, cast, casting, source, heard, previous, language)))
         return bodies
+
+    @staticmethod
+    def _played_part(card: SceneCard, body: str, builder: ScreenplayBuilder) -> str:
+        """The body without the narrator line the program put in front of it."""
+        head = builder.bridge(card) + "\n\n" if card.narrator_line.strip() and not card.is_bridge else ""
+        return body[len(head):] if head and body.startswith(head) else body
 
     async def repair_reviewed(self, cards: list[SceneCard], bodies: list[str], cast: CastPlan, casting: Casting, source: CaseSource, language: str) -> tuple[list[str], list[dict]]:
         """The reviewer's hard findings are repaired before anything is voiced: each card with a hard finding is written again with the findings (the dialogue checks still gate it), at most
         `dialogue.craft.review_repair_rounds` rounds; the last review is returned with the bodies (what is left is reported, never hidden)."""
         builder = ScreenplayBuilder(self.cfg, language, cast, casting)
         reviewer = DialogueReviewer(self.db, self.case_id, self.gen)
+        critic = OwnerProxyCritic(self.db, self.case_id, self.gen)
+        self.critic = critic
         bodies = list(bodies)
         for round_ in range(self.cfg.dialogue.craft.review_repair_rounds + 1):
             script = ScriptParser(self.cfg).parse(builder.build("x", cards, bodies), language)
@@ -153,12 +170,16 @@ class DialogueWriter(Staged):
             for f in findings:
                 if f.get("severity") == "hard":
                     hard.setdefault(str(f.get("scene")), []).append(f"reviewer ({f.get('question')}) line {f.get('line') or '-'}: {f.get('message')}")
+            critic_findings = await critic.review(script, cards, cast, language)
+            findings = findings + critic_findings
+            for scene_id, messages in critic.hard(critic_findings).items():
+                hard.setdefault(scene_id, []).extend(messages)
             if not hard or round_ == self.cfg.dialogue.craft.review_repair_rounds:
                 return bodies, findings
             for index, card in enumerate(cards):
                 if card.id in hard and not card.is_bridge:
                     heard, previous = self._context(cards, bodies, index, builder, language)
-                    bodies[index] = await self.write_card(card, cast, casting, source, heard, previous, language, repair=(bodies[index], hard[card.id]))
+                    bodies[index] = builder.narrated(card, await self.write_card(card, cast, casting, source, heard, previous, language, repair=(self._played_part(card, bodies[index], builder), hard[card.id])))
         return bodies, findings
 
 

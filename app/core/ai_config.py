@@ -84,6 +84,7 @@ REQUIRED_ROLES = {
     # The audio drama: the screenplay writer and the director of who speaks over whom, and which sounds belong where.
     "drama_writer",
     "interaction_director",
+    "owner_critic",
     # Voice performance: ElevenLabs v4 audio tags, emphasis and the
     # narrator's tension arc (neutral -> dark -> slow and plain climaxes, never whispered).
     "voice_performance_director",

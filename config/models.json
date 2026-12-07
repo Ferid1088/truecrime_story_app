@@ -81,6 +81,7 @@
         "spoken_reviewer": "premium",
         "drama_writer": "sol",
         "interaction_director": "premium",
+        "owner_critic": "premium",
         "audio_director": "writer",
         "overlay_localizer": "writer",
         "automation_feel_critic": "writer",
@@ -168,6 +169,7 @@
         "spoken_writer",
         "drama_writer",
         "interaction_director",
+        "owner_critic",
         "language_draft_writer",
         "language_rewrite_writer",
         "language_final_writer",
@@ -275,6 +277,10 @@
     },
     "interaction_director": {
       "temperature": 0.3,
+      "max_tokens": 32000
+    },
+    "owner_critic": {
+      "temperature": 0.1,
       "max_tokens": 32000
     },
     "audio_director": {

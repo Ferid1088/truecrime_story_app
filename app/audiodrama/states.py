@@ -39,6 +39,7 @@ class StateRecord:
     inner: list[str] = field(default_factory=list)         # the same without the first one (the program replaces the first marker by the state's delivery)
     grief_class: str = "none"
     in_: State = State()
+    event: str = ""                # "shock" where the line is the person's first contact with something shocking
 
 
 class StateChain:
@@ -96,6 +97,7 @@ class StateChain:
             for index, r in enumerate(rows):
                 hard += self._line(r, rows[:index], role)
             hard += self._flips(rows)
+            hard += self._shock(rows)
             hard += self._variety(role, rows)
             tempo_hard, tempo_warn = self._tempo(rows)
             hard += tempo_hard
@@ -113,8 +115,9 @@ class StateChain:
             found.append(f"{r.line} {role}: grief {r.out.G:g} is under the floor {floor:g} of a {r.grief_class} after the death: grief stays to the end")
         if abs(r.out.G - r.in_.G) > s.dG and not r.trigger:
             found.append(f"{r.line} {role}: grief moves by {abs(r.out.G - r.in_.G):.2f} in one line without a trigger")
-        if abs(r.out.A - r.in_.A) > s.dA + 1e-9:
-            found.append(f"{r.line} {role}: arousal moves by {abs(r.out.A - r.in_.A):.2f} in one line, at most {s.dA:g}")
+        limit = self.rules.shock.dA if r.event == "shock" else s.dA
+        if abs(r.out.A - r.in_.A) > limit + 1e-9:
+            found.append(f"{r.line} {role}: arousal moves by {abs(r.out.A - r.in_.A):.2f} in one line, at most {limit:g}")
         if abs(r.out.V - r.in_.V) > s.dV + 1e-9:
             found.append(f"{r.line} {role}: valence moves by {abs(r.out.V - r.in_.V):.2f} in one line, at most {s.dV:g}")
         up = r.out.T - r.in_.T
@@ -133,6 +136,19 @@ class StateChain:
             bad = [m for m in r.markers if m in forbidden.markers]
             if bad:
                 found.append(f"{r.line} {role}: the marker {bad[0]} in a grieving person's line (grief {r.out.G:g}); the delivery comes from the state")
+        return found
+
+    def _shock(self, rows: list[StateRecord]) -> list[str]:
+        """A line labelled shock leaves the person shaken (arousal up, valence down), and the professional mask returns by steps within the next lines."""
+        rule, found = self.rules.shock, []
+        for i, r in enumerate(rows):
+            if r.event != "shock":
+                continue
+            if r.out.A < rule.min_A or r.out.V > rule.max_V:
+                found.append(f"{r.line} {r.role}: a first contact with something shocking must leave the person shaken (arousal at least {rule.min_A:g}, valence at most {rule.max_V:g}), got A {r.out.A:g}, V {r.out.V:g}: a human reaction first, the professional mask later")
+            after = rows[i + 1:i + 1 + rule.mask_lines]
+            if len(after) == rule.mask_lines and not any(x.event == "shock" for x in after) and min(x.out.A for x in after) > r.out.A - rule.min_recovery:
+                found.append(f"{r.line} {r.role}: the shock does not subside: arousal must fall by at least {rule.min_recovery:g} within {rule.mask_lines} lines (the professional mask returns line by line)")
         return found
 
     def _flips(self, rows: list[StateRecord]) -> list[str]:
@@ -165,6 +181,11 @@ class StateChain:
             a, b = rows[n - 1], rows[n]
             if a.inner and a.inner == b.inner and classes[n] in v.heavy_classes:
                 found.append(f"{b.line} {role}: the same inner markers {a.inner} as the line before: do not repeat a tag combination in two lines in a row")
+        if len(rows) >= v.arc_min_lines:
+            sets = [tuple(r.inner) for r in rows]
+            common = max(set(sets) - {()}, key=sets.count, default=())
+            if common and sets.count(common) / len(rows) > v.max_same_inner_share:
+                found.append(f"{rows[0].line} {role}: {sets.count(common)} of {len(rows)} lines carry the same markers {list(common)}: give the person more colour (different inner markers and deliveries by what each line means)")
         heavy = sum(1 for name in classes if name in v.heavy_classes)
         if len(rows) >= v.arc_min_lines and heavy * 2 >= len(rows) and len(set(classes)) < v.arc_min_classes:
             found.append(f"{rows[0].line} {role}: only {len(set(classes))} different deliveries in {len(rows)} lines, at least {v.arc_min_classes}: give the feeling an arc (shock or denial, anger, asking or bargaining, tears late)")

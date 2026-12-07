@@ -1,0 +1,3243 @@
+{
+ "native_speech_fa": {
+  "provenance_note": "Sources are indexed from 0 in the 'sources' list. Fetched sources confirm the address terms, police-rank forms, formal vs spoken verb morphology, particles and condolence wording; the fuller phrase_patterns and calques are native-level knowledge of colloquial Tehrani Persian written by the researcher model and are NOT individually attested in the cited pages. Items carrying verified:false are the least certain. Inspiration for the writer model only: never paste a pattern; the calques list is for hard checks.",
+  "sources": [
+   {
+    "title": "The Realization of Address Terms in Modern Persian in Iran: A Sociolinguistic Study (Linguistik Online 35, abstract page)",
+    "url": "https://bop.unibe.ch/linguistik-online/article/view/520",
+    "used_for": "categories of Persian address terms (names, titles, kinship, honorifics, intimacy, pronouns, attention-getters)"
+   },
+   {
+    "title": "The Realization of Address Terms in Modern Persian in Iran (full text PDF)",
+    "url": "https://bop.unibe.ch/linguistik-online/article/download/520/868?inline=1",
+    "used_for": "concrete address terms (آقا, خانم, دکتر, جناب سروان, سرکار, قربان, داداش, آبجی, عمو, خاله, جان), rules: first name alone is not respectful, avoiding address terms signals anger, parents use own role term (بابایی), plural verb for respect"
+   },
+   {
+    "title": "Formal vs Spoken Persian - An Easy Learner's Guide",
+    "url": "https://discoverdiscomfort.com/formal-vs-spoken-persian-farsi/",
+    "used_for": "formal vs colloquial verb endings, را to رو, ast to -e, word order, dropped prepositions, دیگه/مگه, reduplication (کتاب متاب)"
+   },
+   {
+    "title": "Tehrani accent (Wikipedia)",
+    "url": "https://en.wikipedia.org/wiki/Tehrani_accent",
+    "used_for": "Tehrani phonology: -ad to -e (می‌خوره), vowel raising, cluster simplification"
+   },
+   {
+    "title": "میراثی که دارد کم‌فروغ می‌شود (Mehr News, on weak Persian dubbing)",
+    "url": "https://www.mehrnews.com/news/6738733/میراثی-که-دارد-کم-فروغ-می-شود",
+    "used_for": "criticism of stock-equivalent hurried translation, stiff machine-like register, flat dialogue in dubbing"
+   },
+   {
+    "title": "سرکار (English Wiktionary, Persian entry)",
+    "url": "https://en.wiktionary.org/wiki/سرکار",
+    "used_for": "senses of سرکار: supervisor, polite address to a male of authority, historical governing body; سرکار خانم"
+   },
+   {
+    "title": "Taarof (Wikipedia)",
+    "url": "https://en.wikipedia.org/wiki/Taarof",
+    "used_for": "ta'arof mechanics: repeated offer and refusal, قابل نداره, status, fades with intimacy"
+   },
+   {
+    "title": "Farsi phrasebook (Wikivoyage)",
+    "url": "https://en.wikivoyage.org/wiki/Farsi_phrasebook",
+    "used_for": "formal vs informal pronouns and verb endings, police/emergency phrases, plural as polite, -tan vs -et"
+   },
+   {
+    "title": "Persian grammar (Wikipedia)",
+    "url": "https://en.wikipedia.org/wiki/Persian_grammar",
+    "used_for": "colloquial clitics (-am, -et, -esh, -emun), را as رو/و, optional subject pronouns, dropped copula in perfect"
+   },
+   {
+    "title": "A Grammar Sketch of Modern Persian (Roberts, MPI-EVA Lingboard PDF)",
+    "url": "https://www.eva.mpg.de/lingua/tools-at-lingboard/pdf/Roberts_PersianGrammarSketch.pdf",
+    "used_for": "plural/polite singular شما, ایشون as polite he/she, future use of present in colloquial, می‌رم only 'I go', colloquial -e on nouns; read via pdftotext"
+   },
+   {
+    "title": "جناب سرهنگ، جناب سروان، سرکار استوار (hamsavar blog)",
+    "url": "https://hamsavar.wordpress.com/2008/01/23/%D8%AC%D9%86%D8%A7%D8%A8-%D8%B3%D8%B1%D9%87%D9%86%DA%AF%D8%8C-%D8%AC%D9%86%D8%A7%D8%A8-%D8%B3%D8%B1%D9%88%D8%A7%D9%86%D8%8C-%D8%B3%D8%B1%D9%83%D8%A7%D8%B1-%D8%A7%D8%B3%D8%AA%D9%88%D8%A7%D8%B1/",
+    "used_for": "native-speaker post on how to address police ranks: جناب سرهنگ, جناب سروان, سرکار استوار"
+   },
+   {
+    "title": "یک بار برای همیشه درجه پلیس‌ها و نظامی‌ها را بشناسیم (YJC, reader comment on address by rank)",
+    "url": "https://www.yjc.ir/fa/news/8474308/%DB%8C%DA%A9-%D8%A8%D8%A7%D8%B1-%D8%A8%D8%B1%D8%A7%DB%8C-%D9%87%D9%85%DB%8C%D8%B4%D9%87-%D8%AF%D8%B1%D8%AC%D9%87-%D9%BE%D9%84%DB%8C%D8%B3%E2%80%8C%D9%87%D8%A7-%D9%88-%D9%86%D8%B8%D8%A7%D9%85%DB%8C%E2%80%8C%D9%87%D8%A7-%D8%B1%D8%A7-%D8%A8%D8%B4%D9%86%D8%A7%D8%B3%DB%8C%D9%85",
+    "used_for": "reader comment: soldiers سرکار, warrant officers سرکار استوار, lieutenant to captain جناب سروان, major جناب سرگرد, colonel جناب سرهنگ, brigadier سردار (NAJA/IRGC)"
+   },
+   {
+    "title": "سرسلامتی دادن (Abadis dictionary entry)",
+    "url": "https://abadis.ir/fatofa/سرسلامتی-دادن/",
+    "used_for": "سرسلامتی دادن as the old term for giving condolence; Dehkhoda gloss"
+   },
+   {
+    "title": "مجموعه متن و پیام تسلیت فوت (Roozaneh)",
+    "url": "https://roozaneh.net/fun/sms/مجموعه-متن-و-پیام-تسلیت-فوت/",
+    "used_for": "informal condolence wording (ما در کنار تو هستیم, ما رو هم در غم شریک بدونید, یادش گرامی)"
+   },
+   {
+    "title": "طریقه تسلی دادن؛ چگونه غم را لمس کنیم (Tabnak)",
+    "url": "https://www.tabnak.ir/fa/news/1297255/طریقه-تسلی-دادن-چگونه-غم-را-لمس-کنیم",
+    "used_for": "what to say and not to say to the bereaved: avoid cliches, do not ask خوبی؟, offer presence and concrete help"
+   },
+   {
+    "title": "Expressions and Idioms (My Persian Corner)",
+    "url": "https://mypersiancorner.com/?p=5444",
+    "used_for": "discourse particles دیگه, هـا, که; examples بگو دیگه, خب دیگه, نکنی ها, گفتم که"
+   },
+   {
+    "title": "Persian online resources, colloquial sound changes (UT Austin)",
+    "url": "https://sites.la.utexas.edu/persian_online_resources/?p=145",
+    "used_for": "colloquial assimilation: دس, کجاس, اگه/دیگه/مگه, شمبه"
+   },
+   {
+    "title": "7 دهه دوبلاژ در سینما و تلویزیون ایران (Jam-e Jam Online)",
+    "url": "https://jamejamonline.ir/fa/news/1226124/دوبلـــه-به-سبک-ایرانی",
+    "used_for": "dubbing as voice acting, early over-use of slang and proverbs that audiences later rejected, role of the dubbing manager"
+   }
+  ],
+  "address_forms": [
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "street or traffic stop, uniformed low-rank officer",
+    "pronoun": "شما",
+    "forms": [
+     "سرکار",
+     "ببخشید سرکار",
+     "بله سرکار",
+     "چشم سرکار",
+     "سرکار، یه لحظه"
+    ],
+    "avoid": [
+     "مأمور",
+     "جناب مأمور",
+     "آقای مأمور",
+     "افسر",
+     "آقای پلیس"
+    ],
+    "note": "Default civilian form for a uniformed constable or warrant officer. Used as a vocative that opens or closes a sentence, not in every line. Owner rule and sources agree: soldiers up to warrant officers are called سرکار; مأمور is the word people use ABOUT police, not TO them.",
+    "source": [
+     10,
+     11,
+     5
+    ]
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "at the police station counter, rank unknown",
+    "pronoun": "شما",
+    "forms": [
+     "سرکار",
+     "ببخشید سرکار",
+     "سرکار، می‌خواستم گزارش بدم"
+    ],
+    "avoid": [
+     "مأمور",
+     "جناب مأمور"
+    ],
+    "note": "When rank is unknown a civilian plays safe with سرکار; once the officer's rank is read from the uniform or the nameplate, switch to the rank form.",
+    "source": [
+     10,
+     11
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "known officer or detective with an officer rank",
+    "pronoun": "شما",
+    "forms": [
+     "جناب سروان",
+     "جناب سرگرد",
+     "جناب سرهنگ",
+     "جناب سروان، بفرمایید"
+    ],
+    "avoid": [
+     "مأمور",
+     "سرکار (to a captain it can sound too low)",
+     "آقای کارآگاه"
+    ],
+    "note": "Officer ranks (lieutenant to captain: جناب سروان; major: جناب سرگرد; colonel: جناب سرهنگ) take جناب plus rank. Using سرکار for an officer is a mild slight, using جناب سرهنگ for a lower rank is called ugly by a native blogger.",
+    "source": [
+     10,
+     11
+    ]
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "female police officer",
+    "pronoun": "شما",
+    "forms": [
+     "سرکار خانم",
+     "خانم سروان",
+     "سرکار"
+    ],
+    "avoid": [
+     "مأمور خانم",
+     "خانم مأمور"
+    ],
+    "note": "سرکار خانم is listed in Wiktionary as the derived form; for officers use خانم plus rank. Plain سرکار is also heard to a woman.",
+    "source": [
+     5,
+     10
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "at a scene, civilian who just found something and flags the officer down",
+    "pronoun": "شما",
+    "forms": [
+     "سرکار، سرکار، بیاید اینجا!",
+     "سرکار، یه لحظه بیاید",
+     "آقا، ببخشید سرکار"
+    ],
+    "avoid": [
+     "مأمور",
+     "جناب مأمور، لطفاً بیایید"
+    ],
+    "note": "Short, shouted, repeated vocative; polite verbs but no long politeness frames. Panic breaks the formal sentence into pieces.",
+    "source": [
+     10,
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "emergency operator",
+    "situation": "phone call to police or emergency line",
+    "pronoun": "شما",
+    "forms": [
+     "الو؟",
+     "سلام، ببخشید",
+     "سلام، می‌خوام گزارش بدم",
+     "شما؟"
+    ],
+    "avoid": [
+     "آقای اپراتور",
+     "جناب مأمور"
+    ],
+    "note": "Callers rarely use a title for the operator; they open with الو or سلام and state the problem. The operator answers with the service name or بفرمایید.",
+    "source": [
+     7,
+     15
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "angry or complaining civilian",
+    "pronoun": "شما",
+    "forms": [
+     "آقا",
+     "سرکار",
+     "جناب سروان (sarcastic or icy)",
+     "آقای محترم"
+    ],
+    "avoid": [
+     "مأمور محترم (sounds like a written complaint)"
+    ],
+    "note": "Dropping the title signals anger (the address-terms study notes avoidance of address terms can mean annoyance). Sarcasm often keeps the title but inflates it.",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "police",
+    "addressee": "civilian witness",
+    "situation": "interview with an adult male witness",
+    "pronoun": "شما",
+    "forms": [
+     "آقا",
+     "آقای + surname",
+     "حاج آقا (older, religious-looking man)",
+     "بفرمایید"
+    ],
+    "avoid": [
+     "جناب (for civilians at every line)",
+     "تو (unless hostile)"
+    ],
+    "note": "Police are formal-neutral with strangers: شما with colloquial verbs. First name alone is not respectful (address-terms study).",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "police",
+    "addressee": "civilian witness",
+    "situation": "interview with an adult female witness",
+    "pronoun": "شما",
+    "forms": [
+     "خانم",
+     "خانم + surname",
+     "حاج خانم (older)",
+     "بفرمایید"
+    ],
+    "avoid": [
+     "جناب خانم"
+    ],
+    "note": "Same register as for men; خانم is the safe vocative. Older women may be addressed as مادر or حاج‌خانم by a courteous officer.",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "police",
+    "addressee": "suspect",
+    "situation": "first questions, cooperative suspect",
+    "pronoun": "شما",
+    "forms": [
+     "آقای + surname",
+     "آقا",
+     "خانم + surname"
+    ],
+    "avoid": [
+     "جناب",
+     "عزیزم"
+    ],
+    "note": "Starts with شما; officers keep it as long as the exchange is civil.",
+    "source": [
+     7
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "suspect",
+    "situation": "pressure, anger, interrogation turning hostile",
+    "pronoun": "mixed",
+    "forms": [
+     "تو",
+     "ببین",
+     "اسمت چیه",
+     "گوش کن",
+     "نه، تو گوش کن"
+    ],
+    "avoid": [
+     "شما (kept all the way through is flat)",
+     "قربان"
+    ],
+    "note": "The shift شما to تو is a deliberate signal of contempt or dominance, mirroring the tu/shoma power switch in the sources. Use rarely and only at a turning point.",
+    "source": [
+     1,
+     7
+    ]
+   },
+   {
+    "speaker": "police",
+    "addressee": "bereaved parents",
+    "situation": "delivering news about their child",
+    "pronoun": "شما",
+    "forms": [
+     "آقای + surname",
+     "خانم + surname",
+     "حاج آقا (older father)",
+     "حاج خانم / مادر (older mother)"
+    ],
+    "avoid": [
+     "مادر شما (stiff)",
+     "شما خانم"
+    ],
+    "note": "Slow, formal شما but colloquial verbs; officers soften with کنار ایستادن words rather than titles. First-name use is not respectful.",
+    "source": [
+     1,
+     14
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "bereaved young adult",
+    "situation": "telling a grown child or sibling",
+    "pronoun": "شما",
+    "forms": [
+     "آقا",
+     "خانم",
+     "آقای + surname"
+    ],
+    "avoid": [
+     "تو (too intimate for a stranger)"
+    ],
+    "note": "Officer of a similar age may stay on شما; much older officers sometimes say پسرم or دخترم to a young person, but that is warm and not formal.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "child witness",
+    "situation": "officer talking to a child",
+    "pronoun": "تو",
+    "forms": [
+     "عزیزم",
+     "پسرم",
+     "دخترم",
+     "بابا جان"
+    ],
+    "avoid": [
+     "شما",
+     "آقا (to a small child)"
+    ],
+    "note": "Children are addressed with تو and a warm vocative. Children call a police officer عمو or آقای پلیس or عمو پلیس in kid talk.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "senior police",
+    "addressee": "junior police",
+    "situation": "superior orders a subordinate",
+    "pronoun": "mixed",
+    "forms": [
+     "سروان + surname",
+     "استوار + surname",
+     "آقای + surname",
+     "پسر",
+     "تو"
+    ],
+    "avoid": [
+     "قربان (this goes upward)"
+    ],
+    "note": "Superiors may use first name or surname plus rank and either تو or شما; شما is the cool official register, تو is the barked one.",
+    "source": [
+     1,
+     10
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "junior police",
+    "addressee": "senior police",
+    "situation": "subordinate answers a superior",
+    "pronoun": "شما",
+    "forms": [
+     "بله قربان",
+     "چشم قربان",
+     "جناب سروان",
+     "قربان",
+     "امر بفرمایید"
+    ],
+    "avoid": [
+     "بله سرکار (this is what civilians say, a subordinate says قربان)"
+    ],
+    "note": "قربان is the military-style respect word (address-terms study lists قربان, جناب, سرکار as formal respect). Short, with no ta'arof.",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "police",
+    "addressee": "police",
+    "situation": "colleagues of similar rank, familiar",
+    "pronoun": "تو",
+    "forms": [
+     "name",
+     "surname",
+     "داداش",
+     "رفیق",
+     "آقا + name",
+     "استاد (ironic)"
+    ],
+    "avoid": [
+     "قربان",
+     "جناب"
+    ],
+    "note": "Among equals first names and تو; formal rank words come back in front of civilians.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "crowd of onlookers",
+    "situation": "keeping people back",
+    "pronoun": "شما",
+    "forms": [
+     "آقایون",
+     "خانم‌ها",
+     "لطفاً برید عقب",
+     "بفرمایید عقب",
+     "آقا، اون‌طرف"
+    ],
+    "avoid": [
+     "لطفاً به عقب بروید (written)"
+    ],
+    "note": "Plural شما and imperative with بفرمایید; shorter and harsher as the crowd presses.",
+    "source": [
+     7
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "pathologist or doctor",
+    "situation": "police ask the medical examiner",
+    "pronoun": "شما",
+    "forms": [
+     "دکتر",
+     "آقای دکتر",
+     "خانم دکتر",
+     "دکتر + surname"
+    ],
+    "avoid": [
+     "جناب دکتر (too stiff for most speakers)"
+    ],
+    "note": "Doctor and engineer titles stand alone or after آقای/خانم (address-terms study).",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "pathologist or doctor",
+    "addressee": "police",
+    "situation": "medical examiner reports to police",
+    "pronoun": "شما",
+    "forms": [
+     "جناب سروان",
+     "سروان + surname",
+     "آقای + surname"
+    ],
+    "avoid": [
+     "سرکار (if the officer is an officer rank)"
+    ],
+    "note": "Professional, neutral; rank form for officers.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "doctor",
+    "addressee": "patient or relative",
+    "situation": "bad news in a clinic or hospital",
+    "pronoun": "شما",
+    "forms": [
+     "آقا",
+     "خانم",
+     "آقای + surname",
+     "پدر/مادر (older)"
+    ],
+    "avoid": [
+     "تو (even to young adults)",
+     "عزیزم (stranger adult)"
+    ],
+    "note": "Doctors keep شما and a calm formal vocabulary but speak with colloquial verbs. Nurses in institutional settings are sometimes addressed as خواهر, men on staff as برادر (address-terms study).",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "patient or relative",
+    "addressee": "doctor",
+    "situation": "asking the doctor",
+    "pronoun": "شما",
+    "forms": [
+     "آقای دکتر",
+     "خانم دکتر",
+     "دکتر",
+     "دکتر جان (close family doctor)"
+    ],
+    "avoid": [
+     "آقای دکتر محترم (written)"
+    ],
+    "note": "Always with the doctor title; دکتر جان signals long familiarity.",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "lawyer",
+    "addressee": "judge",
+    "situation": "courtroom address by counsel",
+    "pronoun": "شما",
+    "forms": [
+     "جناب قاضی",
+     "جناب رئیس",
+     "قاضی محترم",
+     "محضر دادگاه"
+    ],
+    "avoid": [
+     "آقای قاضی (tone-deaf in court)"
+    ],
+    "note": "Courtroom speech is the most formal register; verbs still lean to spoken forms in dialogue. Exact Iranian court formulas not verified in the sources.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "judge",
+    "addressee": "defendant",
+    "situation": "judge questions the accused",
+    "pronoun": "شما",
+    "forms": [
+     "آقای + surname",
+     "متهم",
+     "خانم + surname",
+     "شما"
+    ],
+    "avoid": [
+     "تو"
+    ],
+    "note": "Official, flat, no honorific stacking.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "judge",
+    "addressee": "witness",
+    "situation": "witness on the stand",
+    "pronoun": "شما",
+    "forms": [
+     "آقا",
+     "خانم",
+     "آقای + surname",
+     "بفرمایید"
+    ],
+    "avoid": [
+     "جناب"
+    ],
+    "note": "Judges address witnesses with plain آقا/خانم.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "defence lawyer",
+    "addressee": "prosecutor",
+    "situation": "courtroom exchange",
+    "pronoun": "شما",
+    "forms": [
+     "جناب دادستان",
+     "همکار محترم",
+     "جناب آقای دکتر"
+    ],
+    "avoid": [
+     "تو"
+    ],
+    "note": "همکار محترم is the courtroom formula between lawyers; not verified in the fetched sources.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "lawyer",
+    "addressee": "client",
+    "situation": "consultation",
+    "pronoun": "شما",
+    "forms": [
+     "آقای + surname",
+     "خانم + surname",
+     "حاج آقا"
+    ],
+    "avoid": [
+     "تو"
+    ],
+    "note": "The lawyer is called آقای وکیل, جناب وکیل or آقای دکتر by clients; unsure which prevails.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "client",
+    "addressee": "lawyer",
+    "situation": "client asks lawyer",
+    "pronoun": "شما",
+    "forms": [
+     "آقای دکتر",
+     "جناب وکیل",
+     "آقای وکیل",
+     "خانم دکتر"
+    ],
+    "avoid": [
+     "وکیل محترم"
+    ],
+    "note": "Titles vary; آقای وکیل is plain and common.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "parent",
+    "addressee": "grown daughter",
+    "situation": "everyday family talk",
+    "pronoun": "تو",
+    "forms": [
+     "دخترم",
+     "عزیزم",
+     "مامان جان",
+     "name + جان",
+     "مادر (mother to child)",
+     "بابا جان (father to child)"
+    ],
+    "avoid": [
+     "شما",
+     "فرزندم (written)"
+    ],
+    "note": "Parents may call a child by their own role: a father says بابا to a son or daughter (the address-terms study notes this reverse addressing, بابایی). تو is the default.",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "parent",
+    "addressee": "grown son",
+    "situation": "everyday family talk",
+    "pronoun": "تو",
+    "forms": [
+     "پسرم",
+     "عزیزم",
+     "بابا جان",
+     "مادر",
+     "name + جان",
+     "پسر"
+    ],
+    "avoid": [
+     "شما",
+     "فرزندم"
+    ],
+    "note": "Same as above; short names plus جان are warm.",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "grown daughter or son",
+    "addressee": "mother",
+    "situation": "family talk",
+    "pronoun": "تو",
+    "forms": [
+     "مامان",
+     "مامان جان",
+     "مامانی",
+     "مادر"
+    ],
+    "avoid": [
+     "مادر عزیز (written)",
+     "شما (unless estranged or in a very formal family)"
+    ],
+    "note": "تو is normal in most families today; older or traditional families may use شما.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "grown daughter or son",
+    "addressee": "father",
+    "situation": "family talk",
+    "pronoun": "تو",
+    "forms": [
+     "بابا",
+     "بابا جان",
+     "آقاجون (older families)",
+     "بابایی"
+    ],
+    "avoid": [
+     "پدر (in speech, only in anger or formal)",
+     "شما (unless very traditional or cold)"
+    ],
+    "note": "پدر and مادر are used about parents, rarely to them; a switch to شما from a child is a sign of anger or distance.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "spouse",
+    "addressee": "spouse",
+    "situation": "husband and wife, calm",
+    "pronoun": "تو",
+    "forms": [
+     "name",
+     "name + جان",
+     "عزیزم",
+     "خانم (traditional husband to wife)",
+     "آقا (traditional wife to husband)",
+     "جانم"
+    ],
+    "avoid": [
+     "همسر عزیز",
+     "شما"
+    ],
+    "note": "Names and endearments dominate modern speech; خانم/آقا are older or ironic.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "spouse",
+    "addressee": "spouse",
+    "situation": "argument, anger",
+    "pronoun": "تو",
+    "forms": [
+     "name alone",
+     "ببین",
+     "گوش کن",
+     "تو یکی دیگه"
+    ],
+    "avoid": [
+     "عزیزم (used sarcastically only)",
+     "شما (a sign of cold fury)"
+    ],
+    "note": "Endearments disappear; bare name; occasional icy شما.",
+    "source": [
+     1,
+     7
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "grandparent",
+    "addressee": "grandchild",
+    "situation": "affectionate",
+    "pronoun": "تو",
+    "forms": [
+     "عزیزم",
+     "قربونت برم",
+     "جون دل",
+     "name + جان",
+     "ننه",
+     "مادربزرگ talk: بیا اینجا"
+    ],
+    "avoid": [
+     "شما"
+    ],
+    "note": "Older speakers use blessing formulas and diminutives.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "grandchild",
+    "addressee": "grandparent",
+    "situation": "affectionate",
+    "pronoun": "تو",
+    "forms": [
+     "ننه جون",
+     "مامان‌بزرگ",
+     "بابابزرگ",
+     "آقاجون",
+     "مامان جون"
+    ],
+    "avoid": [
+     "مادربزرگ محترم"
+    ],
+    "note": "Kin term plus جون; شما in very traditional homes.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "old person",
+    "addressee": "young stranger",
+    "situation": "elder speaking to young adult",
+    "pronoun": "تو",
+    "forms": [
+     "پسرم",
+     "دخترم",
+     "مادر",
+     "بابا جان",
+     "آقا پسر"
+    ],
+    "avoid": [
+     "شما",
+     "جناب"
+    ],
+    "note": "Elders use تو and kin terms.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "young person",
+    "addressee": "old stranger",
+    "situation": "courtesy to an elder",
+    "pronoun": "شما",
+    "forms": [
+     "حاج آقا",
+     "حاج خانم",
+     "مادر جان",
+     "پدر جان",
+     "آقا",
+     "ببخشید آقا"
+    ],
+    "avoid": [
+     "تو",
+     "پیرمرد (rude)"
+    ],
+    "note": "حاجی/حاج آقا/حاج خانم are common for older people (honorific list in the address-terms study).",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "friend",
+    "addressee": "friend",
+    "situation": "same age, informal",
+    "pronoun": "تو",
+    "forms": [
+     "name",
+     "short name",
+     "داداش",
+     "رفیق",
+     "name + جان",
+     "مرد",
+     "پسر"
+    ],
+    "avoid": [
+     "شما",
+     "جناب"
+    ],
+    "note": "Even intimate friends add جان/آقا to a name (address-terms study).",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "friend",
+    "addressee": "friend",
+    "situation": "woman to woman, close",
+    "pronoun": "تو",
+    "forms": [
+     "name",
+     "name + جون",
+     "عزیزم",
+     "آبجی",
+     "جیگر",
+     "دختر"
+    ],
+    "avoid": [
+     "شما"
+    ],
+    "note": "Warmer vocatives are more frequent between women; جیگر and عزیزم are intimate.",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "neighbour",
+    "addressee": "neighbour",
+    "situation": "adult neighbours, some acquaintance",
+    "pronoun": "شما",
+    "forms": [
+     "آقای + surname",
+     "خانم + surname",
+     "مادر + child's name (older style)",
+     "name + خانم",
+     "حاج آقا"
+    ],
+    "avoid": [
+     "تو",
+     "همسایه عزیز (written)"
+    ],
+    "note": "شما with colloquial verbs; kin terms appear with elders.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "child",
+    "addressee": "adult neighbour",
+    "situation": "child to grown-up neighbour",
+    "pronoun": "شما",
+    "forms": [
+     "خاله + name",
+     "عمو + name",
+     "آقا",
+     "خانم",
+     "آقای + surname"
+    ],
+    "avoid": [
+     "شما محترم"
+    ],
+    "note": "Children use خاله/عمو for adults known to them (kinship terms extended to non-relatives, address-terms study).",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "stranger",
+    "addressee": "stranger",
+    "situation": "asking something in the street",
+    "pronoun": "شما",
+    "forms": [
+     "ببخشید آقا",
+     "ببخشید خانم",
+     "ببخشید",
+     "ببخشید، می‌شه...",
+     "داداش (younger, informal)",
+     "آبجی (younger woman, informal)"
+    ],
+    "avoid": [
+     "بخشید",
+     "آقا (as the only word at every line)"
+    ],
+    "note": "ببخشید is the universal attention-getter; greetings or courtesy phrases can replace a title (address-terms study).",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "customer",
+    "addressee": "shopkeeper or craftsman",
+    "situation": "shop or workshop",
+    "pronoun": "شما",
+    "forms": [
+     "آقا",
+     "حاج آقا",
+     "استاد (craftsman)",
+     "داداش",
+     "ببخشید آقا"
+    ],
+    "avoid": [
+     "مغازه‌دار محترم"
+    ],
+    "note": "استاد is the natural vocative for mechanics and tradesmen; نکته: not stated in fetched sources, native knowledge.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "shopkeeper",
+    "addressee": "customer",
+    "situation": "selling",
+    "pronoun": "شما",
+    "forms": [
+     "بفرمایید",
+     "خانم",
+     "آقا",
+     "حاجی",
+     "عزیزم",
+     "قابل شما رو نداره"
+    ],
+    "avoid": [
+     "مشتری گرامی"
+    ],
+    "note": "Warm and cheeky; ta'arof formulas (قابل نداره) around price.",
+    "source": [
+     6
+    ]
+   },
+   {
+    "speaker": "customer",
+    "addressee": "waiter or taxi driver",
+    "situation": "service",
+    "pronoun": "شما",
+    "forms": [
+     "آقا",
+     "ببخشید آقا",
+     "استاد (taxi)",
+     "داداش"
+    ],
+    "avoid": [
+     "جناب"
+    ],
+    "note": "Short vocatives, polite verbs.",
+    "source": [
+     6
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "colleague",
+    "addressee": "colleague",
+    "situation": "office",
+    "pronoun": "شما",
+    "forms": [
+     "آقای + surname",
+     "خانم + surname",
+     "name + خانم/آقا",
+     "دکتر/مهندس + surname",
+     "name + جان (friends)"
+    ],
+    "avoid": [
+     "جناب (peer to peer)"
+    ],
+    "note": "Titles with surnames; first names with آقا/خانم.",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "employee",
+    "addressee": "boss",
+    "situation": "workplace hierarchy",
+    "pronoun": "شما",
+    "forms": [
+     "آقای مدیر",
+     "جناب مهندس",
+     "قربان (old style)",
+     "حاج آقا",
+     "رئیس"
+    ],
+    "avoid": [
+     "تو"
+    ],
+    "note": "قربان and جناب are formal respect words; modern firms use آقای + title.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "boss",
+    "addressee": "employee",
+    "situation": "workplace",
+    "pronoun": "mixed",
+    "forms": [
+     "surname",
+     "name",
+     "آقای + surname",
+     "پسر",
+     "تو یا شما"
+    ],
+    "avoid": [
+     "جناب"
+    ],
+    "note": "Power asymmetry: boss can use تو while the subordinate uses شما.",
+    "source": [
+     1,
+     7
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "teacher",
+    "addressee": "pupil",
+    "situation": "classroom",
+    "pronoun": "mixed",
+    "forms": [
+     "name",
+     "surname",
+     "تو (school age)",
+     "شما (adult students)"
+    ],
+    "avoid": [
+     "جناب"
+    ],
+    "note": "Pupils say آقا/خانم to the teacher.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "student or pupil",
+    "addressee": "teacher",
+    "situation": "classroom",
+    "pronoun": "شما",
+    "forms": [
+     "آقا",
+     "خانم",
+     "آقای معلم",
+     "خانم معلم"
+    ],
+    "avoid": [
+     "استاد (school)",
+     "جناب"
+    ],
+    "note": "استاد is for university teachers and craftsmen.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "hospital or institution staff",
+    "addressee": "relative",
+    "situation": "hospital desk or morgue",
+    "pronoun": "شما",
+    "forms": [
+     "برادر",
+     "خواهر",
+     "آقا",
+     "خانم",
+     "حاج آقا"
+    ],
+    "avoid": [
+     "مرحوم (about the dead only)"
+    ],
+    "note": "برادر/خواهر appear in institutional and religious contexts (address-terms study).",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "journalist",
+    "addressee": "officer",
+    "situation": "press question",
+    "pronoun": "شما",
+    "forms": [
+     "جناب سروان",
+     "جناب سرهنگ",
+     "جناب سرگرد"
+    ],
+    "avoid": [
+     "مأمور"
+    ],
+    "note": "Officers are addressed by rank with جناب in public.",
+    "source": [
+     10,
+     11
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "phone caller",
+    "addressee": "person answering",
+    "situation": "call opening, domestic",
+    "pronoun": "شما",
+    "forms": [
+     "الو؟",
+     "بله؟",
+     "الو، سلام",
+     "ببخشید، منزل آقای X؟",
+     "شما؟",
+     "بفرمایید"
+    ],
+    "avoid": [
+     "هلو (English)",
+     "من با شما صحبت می‌کنم؟ (stiff)"
+    ],
+    "note": "Native opening is الو; the answerer says الو or بله or بفرمایید; the caller asks منزل X? or شما؟ with intonation.",
+    "source": [
+     7,
+     15
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "narrator",
+    "addressee": "audience",
+    "situation": "radio narration",
+    "pronoun": "شما",
+    "forms": [
+     "rarely addressed",
+     "شما ممکنه فکر کنید (very sparing)"
+    ],
+    "avoid": [
+     "ای شنونده"
+    ],
+    "note": "Narration avoids direct address; when it uses شما it is the plural.",
+    "source": [
+     2
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "in-law",
+    "addressee": "in-law",
+    "situation": "daughter-in-law and mother-in-law",
+    "pronoun": "شما",
+    "forms": [
+     "مامان جون",
+     "مادرجون",
+     "آقاجون",
+     "حاج خانم",
+     "عروس جون"
+    ],
+    "avoid": [
+     "مادرشوهر"
+    ],
+    "note": "Modern families use مامان جون; traditional families keep شما and حاج‌خانم.",
+    "source": [
+     1
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "religious or elder",
+    "addressee": "community members",
+    "situation": "mosque, bazaar, old quarter",
+    "pronoun": "شما",
+    "forms": [
+     "حاج آقا",
+     "حاج خانم",
+     "آقا سید",
+     "مشهدی",
+     "کربلایی"
+    ],
+    "avoid": [
+     "جناب"
+    ],
+    "note": "Pilgrimage and descent honorifics (حاجی, مشهدی, کربلایی, سید) are listed in the address-terms study.",
+    "source": [
+     1
+    ]
+   },
+   {
+    "speaker": "landlord or tenant",
+    "addressee": "other party",
+    "situation": "rented flat",
+    "pronoun": "شما",
+    "forms": [
+     "آقای + surname",
+     "حاج آقا",
+     "صاحب‌خونه (about, not to)",
+     "خانم + surname"
+    ],
+    "avoid": [
+     "تو"
+    ],
+    "note": "Formal شما; ta'arof phrases around money and repairs.",
+    "source": [
+     6
+    ],
+    "verified": false
+   },
+   {
+    "speaker": "speaker",
+    "addressee": "bystander crowd or group",
+    "situation": "address to a group of mixed ages",
+    "pronoun": "شما",
+    "forms": [
+     "آقایون",
+     "خانم‌ها",
+     "بچه‌ها",
+     "دوستان"
+    ],
+    "avoid": [
+     "حضار محترم (written)"
+    ],
+    "note": "بچه‌ها is the informal plural vocative for any group of young people.",
+    "source": [
+     7
+    ],
+    "verified": false
+   }
+  ],
+  "phrase_patterns": [
+   {
+    "situation": "police_to_bereaved_parents",
+    "register": "formal",
+    "patterns": [
+     {
+      "fa": "می‌تونم چند لحظه باهاتون صحبت کنم؟",
+      "gloss": "May I talk with you for a moment? (colloquial verbs, formal shoma)",
+      "use": "opening, asking permission before the news"
+     },
+     {
+      "fa": "بهتره بشینید.",
+      "gloss": "It is better if you sit down.",
+      "use": "before bad news; not a command"
+     },
+     {
+      "fa": "متأسفانه خبر خوبی ندارم.",
+      "gloss": "Unfortunately I do not have good news.",
+      "use": "avoid the literal 'I have bad news'"
+     },
+     {
+      "fa": "پیداش کردیم… متأسفم.",
+      "gloss": "We found her/him... I am sorry.",
+      "use": "pause after the fact, short"
+     },
+     {
+      "fa": "هر کاری از دستمون بربیاد انجام می‌دیم.",
+      "gloss": "We will do whatever we can.",
+      "use": "instead of 'we are doing our best'"
+     },
+     {
+      "fa": "اگه سؤالی دارید، من در خدمتم.",
+      "gloss": "If you have questions, I am at your service.",
+      "use": "closing offer"
+     },
+     {
+      "fa": "می‌دونم الان سخته، ولی لازمه چند تا سؤال بپرسم.",
+      "gloss": "I know it is hard now, but I have to ask a few questions.",
+      "use": "transition to questions"
+     },
+     {
+      "fa": "می‌خوام بدونید که ما کنارتونیم.",
+      "gloss": "I want you to know we are with you.",
+      "use": "softening, uses کنار بودن"
+     }
+    ]
+   },
+   {
+    "situation": "civilian_calls_police",
+    "register": "neutral",
+    "patterns": [
+     {
+      "fa": "الو، پلیس؟ می‌خواستم یه گزارش بدم.",
+      "gloss": "Hello, police? I wanted to report something.",
+      "use": "opening the call"
+     },
+     {
+      "fa": "آدرس اینجا … ه. زودتر بیاید لطفاً.",
+      "gloss": "The address here is ... Please come quickly.",
+      "use": "gives address"
+     },
+     {
+      "fa": "یه چیزی پیدا کردم، فکر کنم … نمی‌دونم، بیاید خودتون ببینید.",
+      "gloss": "I found something, I think... I don't know, come see yourselves.",
+      "use": "stammering, no full sentences"
+     },
+     {
+      "fa": "نه، به‌هیچ‌چی دست نزدم.",
+      "gloss": "No, I did not touch anything.",
+      "use": "answering the operator"
+     },
+     {
+      "fa": "همین‌جا منتظر می‌مونم.",
+      "gloss": "I will wait right here.",
+      "use": "end of call"
+     },
+     {
+      "fa": "اسمم … ه، شماره‌م هم همینه که باهاش زنگ زدم.",
+      "gloss": "My name is..., my number is the one I'm calling from.",
+      "use": "giving contact details"
+     },
+     {
+      "fa": "لطفاً زود بیاید!",
+      "gloss": "Please come fast!",
+      "use": "urgency"
+     }
+    ]
+   },
+   {
+    "situation": "finding_human_remains_shock",
+    "register": "intimate",
+    "patterns": [
+     {
+      "fa": "وای خدا… یا خدا!",
+      "gloss": "Oh God... oh my God!",
+      "use": "first reaction; not 'oh my god' as اوه خدای من"
+     },
+     {
+      "fa": "این… این چیه؟!",
+      "gloss": "What... what is this?!",
+      "use": "broken question, intonation only"
+     },
+     {
+      "fa": "نه نه نه… نه!",
+      "gloss": "No no no... no!",
+      "use": "denial reflex"
+     },
+     {
+      "fa": "بیا ببین… بیا اینجا ببین.",
+      "gloss": "Come look... come here and look.",
+      "use": "calling a companion"
+     },
+     {
+      "fa": "دستم رو بزنم؟ نه، نزنم.",
+      "gloss": "Should I touch it? No, I shouldn't.",
+      "use": "half-thoughts"
+     },
+     {
+      "fa": "حالم داره بد می‌شه.",
+      "gloss": "I'm starting to feel sick.",
+      "use": "physical reaction"
+     },
+     {
+      "fa": "باید زنگ بزنیم… به پلیس. باید به پلیس خبر بدیم.",
+      "gloss": "We have to call... the police.",
+      "use": "slow practical thought, repetition"
+     },
+     {
+      "fa": "خدایا، رحم کن.",
+      "gloss": "God, have mercy.",
+      "use": "prayer-shock",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "id_check_and_form_filling",
+    "register": "formal",
+    "patterns": [
+     {
+      "fa": "اسم و فامیلتون؟",
+      "gloss": "Your first and last name?",
+      "use": "routine; drops the verb"
+     },
+     {
+      "fa": "کد ملی‌تون رو بگید.",
+      "gloss": "Tell me your national ID number.",
+      "use": "national ID number (کد ملی)"
+     },
+     {
+      "fa": "تاریخ تولد؟",
+      "gloss": "Date of birth?",
+      "use": "clipped"
+     },
+     {
+      "fa": "آدرس محل سکونت؟",
+      "gloss": "Home address?",
+      "use": "form language stays in nouns"
+     },
+     {
+      "fa": "شماره تماس هم لازم دارم.",
+      "gloss": "I also need a contact number.",
+      "use": "instead of 'I require'"
+     },
+     {
+      "fa": "اینجا رو امضا کنید لطفاً.",
+      "gloss": "Sign here please.",
+      "use": "with رو"
+     },
+     {
+      "fa": "شناسنامه‌تون همراهتونه؟",
+      "gloss": "Do you have your ID booklet with you?",
+      "use": "identity paper"
+     },
+     {
+      "fa": "ببخشید، املای فامیلی‌تون چطوریه؟",
+      "gloss": "Sorry, how is your surname spelled?",
+      "use": "check spelling"
+     }
+    ]
+   },
+   {
+    "situation": "breaking_bad_news",
+    "register": "formal",
+    "patterns": [
+     {
+      "fa": "می‌خوام یه چیزی بهتون بگم… سخته.",
+      "gloss": "I want to tell you something... it's hard.",
+      "use": "lead-in"
+     },
+     {
+      "fa": "متأسفانه نتونستیم زنده پیداش کنیم.",
+      "gloss": "Unfortunately we could not find her/him alive.",
+      "use": "gender-neutral پیداش"
+     },
+     {
+      "fa": "از دنیا رفته… متأسفم.",
+      "gloss": "Gone from this world... I'm sorry.",
+      "use": "soft, not 'is dead'"
+     },
+     {
+      "fa": "اون دیگه نیست.",
+      "gloss": "He/she is no longer.",
+      "use": "very soft, to close family"
+     },
+     {
+      "fa": "باورم نمی‌شه… ولی باید بگم.",
+      "gloss": "I can't believe it... but I have to say.",
+      "use": "officer's own hesitation",
+      "verified": false
+     },
+     {
+      "fa": "لطفاً آروم باشید، من هستم.",
+      "gloss": "Please stay calm, I'm here.",
+      "use": "comfort"
+     },
+     {
+      "fa": "آب بیارم براتون؟",
+      "gloss": "Shall I bring you water?",
+      "use": "practical kindness"
+     }
+    ]
+   },
+   {
+    "situation": "condolence",
+    "register": "neutral",
+    "patterns": [
+     {
+      "fa": "تسلیت می‌گم.",
+      "gloss": "My condolences.",
+      "use": "core formula; not 'I am sorry for your loss'"
+     },
+     {
+      "fa": "خدا رحمتش کنه.",
+      "gloss": "May God have mercy on him/her.",
+      "use": "for the deceased"
+     },
+     {
+      "fa": "سرتون سلامت باشه.",
+      "gloss": "May your head be well (stay well).",
+      "use": "classic, from the سرسلامتی tradition"
+     },
+     {
+      "fa": "خدا صبرتون بده.",
+      "gloss": "May God give you patience.",
+      "use": "wish for the bereaved"
+     },
+     {
+      "fa": "غم آخرتون باشه.",
+      "gloss": "May this be your last grief.",
+      "use": "common, but one Persian article lists it as a cliche to avoid with fresh grief"
+     },
+     {
+      "fa": "ما رو هم تو غمتون شریک بدونید.",
+      "gloss": "Count us as sharing your grief.",
+      "use": "informal written-style found in condolence collections"
+     },
+     {
+      "fa": "هر کمکی از دستم بربیاد، بگید.",
+      "gloss": "Tell me whatever help I can give.",
+      "use": "after the formula"
+     },
+     {
+      "fa": "یادش گرامی.",
+      "gloss": "May his/her memory be cherished.",
+      "use": "closing formula"
+     }
+    ]
+   },
+   {
+    "situation": "denial_of_death",
+    "register": "intimate",
+    "patterns": [
+     {
+      "fa": "نه… نه، امکان نداره!",
+      "gloss": "No... it is impossible!",
+      "use": "classic"
+     },
+     {
+      "fa": "اشتباه می‌کنید، دخترم هنوز…",
+      "gloss": "You are mistaken, my daughter is still...",
+      "use": "trailing off"
+     },
+     {
+      "fa": "شما اشتباه گرفتید.",
+      "gloss": "You have mixed her up with someone.",
+      "use": "denial to officer"
+     },
+     {
+      "fa": "دیروز باهام حرف زد!",
+      "gloss": "She talked to me yesterday!",
+      "use": "clinging to memory"
+     },
+     {
+      "fa": "این نمی‌تونه واقعی باشه.",
+      "gloss": "This can't be real.",
+      "use": "slightly literary; use sparingly",
+      "verified": false
+     },
+     {
+      "fa": "بگید دروغه… تو رو خدا بگید دروغه.",
+      "gloss": "Say it's a lie... for God's sake say it's a lie.",
+      "use": "pleading"
+     },
+     {
+      "fa": "نه، نمی‌خوام بشنوم!",
+      "gloss": "No, I don't want to hear it!",
+      "use": "cutting off"
+     }
+    ]
+   },
+   {
+    "situation": "family_kitchen_talk",
+    "register": "intimate",
+    "patterns": [
+     {
+      "fa": "چایی می‌خوری؟",
+      "gloss": "Do you want tea?",
+      "use": "the default offer"
+     },
+     {
+      "fa": "صبحونه خوردی؟",
+      "gloss": "Have you had breakfast?",
+      "use": "care formula"
+     },
+     {
+      "fa": "بشین یه چیزی بخور.",
+      "gloss": "Sit and eat something.",
+      "use": "mothering"
+     },
+     {
+      "fa": "باز که نصفه‌شب بیدار موندی.",
+      "gloss": "You stayed up half the night again.",
+      "use": "gentle scolding"
+     },
+     {
+      "fa": "نمک غذا خوبه؟",
+      "gloss": "Is the salt in the food all right?",
+      "use": "kitchen small talk"
+     },
+     {
+      "fa": "برنج رو دم کردم.",
+      "gloss": "I've steamed the rice.",
+      "use": "درم کردن"
+     },
+     {
+      "fa": "دستت درد نکنه، خیلی خوشمزه شده.",
+      "gloss": "Thanks for your effort, it's very tasty.",
+      "use": "standard thanks for cooking"
+     },
+     {
+      "fa": "نوش جان.",
+      "gloss": "Bon appétit / may it do you good.",
+      "use": "reply"
+     }
+    ]
+   },
+   {
+    "situation": "parents_worrying_about_missing_child",
+    "register": "intimate",
+    "patterns": [
+     {
+      "fa": "ساعت چنده؟ هنوز نیومده.",
+      "gloss": "What time is it? She still hasn't come.",
+      "use": "worry"
+     },
+     {
+      "fa": "گوشیش خاموشه.",
+      "gloss": "Her phone is off.",
+      "use": "fact repeated"
+     },
+     {
+      "fa": "زنگ بزن به دوستاش.",
+      "gloss": "Call her friends.",
+      "use": "husband and wife, imperative with تو"
+     },
+     {
+      "fa": "دلم شور می‌زنه.",
+      "gloss": "My heart is anxious (a bad feeling).",
+      "use": "native expression for foreboding"
+     },
+     {
+      "fa": "خدا کنه چیزیش نشده باشه.",
+      "gloss": "God willing nothing has happened to her.",
+      "use": "prayer-hope"
+     },
+     {
+      "fa": "اگه تا فردا نیومد، می‌ریم کلانتری.",
+      "gloss": "If she hasn't come by tomorrow, we'll go to the station.",
+      "use": "plan"
+     },
+     {
+      "fa": "نکنه بلایی سرش اومده باشه!",
+      "gloss": "What if something bad has happened to her!",
+      "use": "نکنه + subjunctive"
+     },
+     {
+      "fa": "به من نگو آروم باش!",
+      "gloss": "Don't tell me to be calm!",
+      "use": "anger from fear"
+     }
+    ]
+   },
+   {
+    "situation": "police_to_witness",
+    "register": "formal",
+    "patterns": [
+     {
+      "fa": "ببینید، من فقط می‌خوام بدونم چی دیدید.",
+      "gloss": "Look, I only want to know what you saw.",
+      "use": "reassure, then ask"
+     },
+     {
+      "fa": "چه ساعتی بود؟",
+      "gloss": "What time was it?",
+      "use": "short, intonation"
+     },
+     {
+      "fa": "کسی رو دیدید؟",
+      "gloss": "Did you see anyone?",
+      "use": "verb with plural polite"
+     },
+     {
+      "fa": "دقیقاً یادتون نیست؟ مهم نیست، حدود بگید.",
+      "gloss": "You don't remember exactly? Never mind, give an approximate.",
+      "use": "helps witness; here دقیقاً earns its place"
+     },
+     {
+      "fa": "بعدش چی شد؟",
+      "gloss": "What happened next?",
+      "use": "continuer"
+     },
+     {
+      "fa": "می‌تونید توصیفش کنید؟",
+      "gloss": "Can you describe him/her?",
+      "use": "police question"
+     },
+     {
+      "fa": "اگه چیز دیگه‌ای یادتون اومد، با این شماره تماس بگیرید.",
+      "gloss": "If you remember anything else, call this number.",
+      "use": "closing"
+     }
+    ]
+   },
+   {
+    "situation": "suspect_denial",
+    "register": "informal",
+    "patterns": [
+     {
+      "fa": "من؟ من هیچ کاری نکردم!",
+      "gloss": "Me? I did nothing!",
+      "use": "classic"
+     },
+     {
+      "fa": "به جون بچه‌م قسم می‌خورم.",
+      "gloss": "I swear on my child's life.",
+      "use": "oath formula",
+      "verified": false
+     },
+     {
+      "fa": "اصلاً نمی‌دونم از چی حرف می‌زنید.",
+      "gloss": "I have no idea what you are talking about.",
+      "use": "not 'I have no idea'"
+     },
+     {
+      "fa": "اون شب من خونه بودم.",
+      "gloss": "That night I was at home.",
+      "use": "alibi"
+     },
+     {
+      "fa": "شما دارید اشتباه می‌کنید.",
+      "gloss": "You are making a mistake.",
+      "use": "fine and natural"
+     },
+     {
+      "fa": "وکیلم کجاست؟",
+      "gloss": "Where's my lawyer?",
+      "use": "pushback"
+     },
+     {
+      "fa": "چرا اینجوری باهام حرف می‌زنید؟",
+      "gloss": "Why are you talking to me like this?",
+      "use": "indignation"
+     }
+    ]
+   },
+   {
+    "situation": "nothing_to_hide",
+    "register": "neutral",
+    "patterns": [
+     {
+      "fa": "اینجا چیزی نیست که بخوام ازتون پنهون کنم.",
+      "gloss": "There is nothing here that I would want to hide from you.",
+      "use": "owner-confirmed native form"
+     },
+     {
+      "fa": "من که چیزی برای پنهون کردن ندارم.",
+      "gloss": "I have nothing to hide.",
+      "use": "simple"
+     },
+     {
+      "fa": "هرچی می‌خواید بپرسید، من جواب می‌دم.",
+      "gloss": "Ask whatever you want, I'll answer.",
+      "use": "openness"
+     },
+     {
+      "fa": "خونه‌ام رو هم می‌تونید بگردید.",
+      "gloss": "You can search my house too.",
+      "use": "stronger offer"
+     },
+     {
+      "fa": "سؤال دارید؟ بفرمایید.",
+      "gloss": "Do you have questions? Please go ahead.",
+      "use": "open posture"
+     },
+     {
+      "fa": "نه خانم، چیزی نیست.",
+      "gloss": "No ma'am, there is nothing.",
+      "use": "direct and short; shows how 'no' + vocative works"
+     }
+    ]
+   },
+   {
+    "situation": "asking_to_stay_behind_tape",
+    "register": "formal",
+    "patterns": [
+     {
+      "fa": "ببخشید آقا، لطفاً برید عقب.",
+      "gloss": "Excuse me sir, please step back.",
+      "use": "police to a single bystander"
+     },
+     {
+      "fa": "از این‌ور نمی‌شه رد شد.",
+      "gloss": "One cannot pass this way.",
+      "use": "impersonal"
+     },
+     {
+      "fa": "اینجا محل جرمه، نزدیک نشید.",
+      "gloss": "This is a crime scene, don't come closer.",
+      "use": "with نزدیک نشید"
+     },
+     {
+      "fa": "بفرمایید اون‌طرف نوار.",
+      "gloss": "Please go to the other side of the tape.",
+      "use": "polite order"
+     },
+     {
+      "fa": "خانم، شما هم لطفاً.",
+      "gloss": "Ma'am, you too please.",
+      "use": "elliptical"
+     },
+     {
+      "fa": "چیزی رو لمس نکنید، ممکنه مدرک باشه.",
+      "gloss": "Don't touch anything, it might be evidence.",
+      "use": "short rationale"
+     }
+    ]
+   },
+   {
+    "situation": "scolding_a_dog_or_calling_a_pet",
+    "register": "intimate",
+    "patterns": [
+     {
+      "fa": "بیا اینجا! … بیا ببینم.",
+      "gloss": "Come here! ... come here let me see.",
+      "use": "calling"
+     },
+     {
+      "fa": "بشین! … آفرین!",
+      "gloss": "Sit! ... good!",
+      "use": "training"
+     },
+     {
+      "fa": "نکن! بد! … ول کن!",
+      "gloss": "Don't! Bad! ... leave it!",
+      "use": "scolding"
+     },
+     {
+      "fa": "چی شده، عزیزم؟ چی دیدی؟",
+      "gloss": "What is it, dear? What did you see?",
+      "use": "dog sniffing out something"
+     },
+     {
+      "fa": "آفرین، پسر خوب.",
+      "gloss": "Well done, good boy.",
+      "use": "praise to a dog"
+     },
+     {
+      "fa": "آروم باش، آروم. هیچی نیست.",
+      "gloss": "Quiet, quiet. It's nothing.",
+      "use": "soothing"
+     }
+    ]
+   },
+   {
+    "situation": "argument_between_spouses",
+    "register": "informal",
+    "patterns": [
+     {
+      "fa": "تو همیشه همینی!",
+      "gloss": "You are always like this!",
+      "use": "accusation with تو"
+     },
+     {
+      "fa": "من دیگه خسته شدم.",
+      "gloss": "I'm tired of it now.",
+      "use": "دیگه"
+     },
+     {
+      "fa": "آخه چرا به من نگفتی؟",
+      "gloss": "But why didn't you tell me?",
+      "use": "آخه"
+     },
+     {
+      "fa": "گوش کن ببینم چی می‌گم!",
+      "gloss": "Listen to what I say!",
+      "use": "imperative"
+     },
+     {
+      "fa": "حرف نزن، بسه!",
+      "gloss": "Don't talk, enough!",
+      "use": "cut off"
+     },
+     {
+      "fa": "هر چی می‌خوای بگو، من می‌رم.",
+      "gloss": "Say whatever you want, I'm leaving.",
+      "use": "exit threat"
+     },
+     {
+      "fa": "به من ربطی نداره.",
+      "gloss": "It's not my business.",
+      "use": "not 'it is not my job'"
+     },
+     {
+      "fa": "تو که اصلاً گوش نمی‌دی!",
+      "gloss": "You never listen anyway!",
+      "use": "که for reproach"
+     }
+    ]
+   },
+   {
+    "situation": "greetings_thanks_apology",
+    "register": "neutral",
+    "patterns": [
+     {
+      "fa": "سلام، حالتون چطوره؟",
+      "gloss": "Hello, how are you?",
+      "use": "standard"
+     },
+     {
+      "fa": "ممنون، دستتون درد نکنه.",
+      "gloss": "Thanks, bless your hands.",
+      "use": "thanks for effort"
+     },
+     {
+      "fa": "خواهش می‌کنم.",
+      "gloss": "You're welcome.",
+      "use": "never 'خوش آمدید'"
+     },
+     {
+      "fa": "قابلی نداره.",
+      "gloss": "It's nothing (lit. not worthy).",
+      "use": "humble reply"
+     },
+     {
+      "fa": "ببخشید، دیرم شد.",
+      "gloss": "Sorry, I'm late.",
+      "use": "apology"
+     },
+     {
+      "fa": "شرمنده، من نمی‌دونستم.",
+      "gloss": "I'm ashamed (sorry), I didn't know.",
+      "use": "شرمنده as light apology"
+     },
+     {
+      "fa": "مرسی.",
+      "gloss": "Thanks.",
+      "use": "informal"
+     },
+     {
+      "fa": "نه بابا، کاری نکردم.",
+      "gloss": "No no, I didn't do anything (reply to thanks).",
+      "use": "friendly modesty"
+     }
+    ]
+   },
+   {
+    "situation": "phone_openings_and_closings",
+    "register": "neutral",
+    "patterns": [
+     {
+      "fa": "الو؟",
+      "gloss": "Hello?",
+      "use": "answering"
+     },
+     {
+      "fa": "بله؟ بفرمایید.",
+      "gloss": "Yes? Please speak.",
+      "use": "formal answer"
+     },
+     {
+      "fa": "سلام، شما؟",
+      "gloss": "Hello, who is this?",
+      "use": "caller unknown"
+     },
+     {
+      "fa": "ببخشید، مزاحم شدم.",
+      "gloss": "Sorry to disturb.",
+      "use": "caller politeness"
+     },
+     {
+      "fa": "خب پس فعلاً. خداحافظ.",
+      "gloss": "Well then for now. Bye.",
+      "use": "closing"
+     },
+     {
+      "fa": "قربانت، خداحافظ.",
+      "gloss": "Bless you, bye.",
+      "use": "close, warm",
+      "verified": false
+     },
+     {
+      "fa": "صدام می‌یاد؟",
+      "gloss": "Can you hear me?",
+      "use": "line quality"
+     }
+    ]
+   },
+   {
+    "situation": "reassurance",
+    "register": "neutral",
+    "patterns": [
+     {
+      "fa": "نگران نباش، درست می‌شه.",
+      "gloss": "Don't worry, it'll be fine.",
+      "use": "not 'everything will be fine' future"
+     },
+     {
+      "fa": "همه‌چی حل می‌شه.",
+      "gloss": "Everything will get solved.",
+      "use": "simple present for future"
+     },
+     {
+      "fa": "من کنارتم.",
+      "gloss": "I'm with you.",
+      "use": "intimate"
+     },
+     {
+      "fa": "چیزی نیست، چیزی نشده.",
+      "gloss": "It's nothing, nothing has happened.",
+      "use": "calming"
+     },
+     {
+      "fa": "بذار من یه نگاهی بندازم.",
+      "gloss": "Let me take a look.",
+      "use": "taking charge"
+     },
+     {
+      "fa": "ان‌شاءالله که چیزی نیست.",
+      "gloss": "God willing it's nothing.",
+      "use": "hedge with prayer"
+     }
+    ]
+   },
+   {
+    "situation": "asking_for_clarification",
+    "register": "neutral",
+    "patterns": [
+     {
+      "fa": "یعنی چی؟",
+      "gloss": "What do you mean?",
+      "use": "short"
+     },
+     {
+      "fa": "متوجه نشدم، دوباره بگید.",
+      "gloss": "I didn't understand, say it again.",
+      "use": "polite"
+     },
+     {
+      "fa": "منظورتون چیه؟",
+      "gloss": "What do you mean? (shoma)",
+      "use": "slightly more formal"
+     },
+     {
+      "fa": "چی؟ چی گفتی؟",
+      "gloss": "What? What did you say?",
+      "use": "informal"
+     },
+     {
+      "fa": "یه بار دیگه بگید، لطفاً.",
+      "gloss": "Say it once more, please.",
+      "use": "polite"
+     },
+     {
+      "fa": "یعنی شما می‌گید که…؟",
+      "gloss": "So you're saying that...?",
+      "use": "summarising"
+     },
+     {
+      "fa": "ببخشید، نشنیدم.",
+      "gloss": "Sorry, I didn't hear.",
+      "use": "excuse"
+     }
+    ]
+   },
+   {
+    "situation": "agreeing_and_acknowledging",
+    "register": "neutral",
+    "patterns": [
+     {
+      "fa": "آها، باشه.",
+      "gloss": "Ah, okay.",
+      "use": "acknowledging"
+     },
+     {
+      "fa": "خب… بله.",
+      "gloss": "Well... yes.",
+      "use": "stalling answer"
+     },
+     {
+      "fa": "آره، همینه.",
+      "gloss": "Yes, that's it.",
+      "use": "instead of دقیقاً"
+     },
+     {
+      "fa": "درسته.",
+      "gloss": "Right.",
+      "use": "confirmation"
+     },
+     {
+      "fa": "چشم.",
+      "gloss": "(Will do) lit. on my eye.",
+      "use": "agreeing to an order or request"
+     },
+     {
+      "fa": "باشه، حله.",
+      "gloss": "OK, settled.",
+      "use": "informal"
+     },
+     {
+      "fa": "آهان، فهمیدم.",
+      "gloss": "Aha, I understand.",
+      "use": "instead of 'I see'"
+     },
+     {
+      "fa": "همین‌طوره.",
+      "gloss": "That's how it is.",
+      "use": "neutral"
+     }
+    ]
+   },
+   {
+    "situation": "disbelief_and_surprise",
+    "register": "informal",
+    "patterns": [
+     {
+      "fa": "جدی می‌گی؟",
+      "gloss": "Are you serious?",
+      "use": "informal"
+     },
+     {
+      "fa": "نه بابا!",
+      "gloss": "No way!",
+      "use": "surprise"
+     },
+     {
+      "fa": "وای، راست می‌گی؟",
+      "gloss": "Wow, are you telling the truth?",
+      "use": "hearsay"
+     },
+     {
+      "fa": "باورم نمی‌شه.",
+      "gloss": "I can't believe it.",
+      "use": "never 'I can't believe this' literally"
+     },
+     {
+      "fa": "یعنی چی؟! مگه می‌شه؟",
+      "gloss": "What do you mean?! How can that be?",
+      "use": "مگه می‌شه"
+     },
+     {
+      "fa": "عجب!",
+      "gloss": "Well, well!",
+      "use": "dry surprise",
+      "verified": false
+     },
+     {
+      "fa": "شوخی می‌کنی!",
+      "gloss": "You're joking!",
+      "use": "sharp"
+     }
+    ]
+   },
+   {
+    "situation": "anger_and_threat",
+    "register": "informal",
+    "patterns": [
+     {
+      "fa": "دیگه بسه!",
+      "gloss": "That's enough!",
+      "use": "anger"
+     },
+     {
+      "fa": "حواست باشه چی می‌گی!",
+      "gloss": "Watch what you say!",
+      "use": "threat"
+     },
+     {
+      "fa": "به من دروغ نگو!",
+      "gloss": "Don't lie to me!",
+      "use": "accusation"
+     },
+     {
+      "fa": "برو بیرون!",
+      "gloss": "Get out!",
+      "use": "order"
+     },
+     {
+      "fa": "نکن ها، بدت می‌یاد.",
+      "gloss": "Don't, I'm warning you.",
+      "use": "ها warning",
+      "verified": false
+     },
+     {
+      "fa": "بذار حرفمو بزنم!",
+      "gloss": "Let me say what I have to say!",
+      "use": "interruption"
+     },
+     {
+      "fa": "اگه بفهمم دست داشتی، حسابت با منه.",
+      "gloss": "If I find out you were involved, you answer to me.",
+      "use": "threat",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "pleading_and_begging",
+    "register": "intimate",
+    "patterns": [
+     {
+      "fa": "تو رو خدا!",
+      "gloss": "For God's sake! / please!",
+      "use": "universal plea"
+     },
+     {
+      "fa": "خواهش می‌کنم، فقط یه بار.",
+      "gloss": "I beg you, just once.",
+      "use": "plea"
+     },
+     {
+      "fa": "به جون بچه‌هام …",
+      "gloss": "By my children's lives...",
+      "use": "oath-plea",
+      "verified": false
+     },
+     {
+      "fa": "یه کاری بکنید!",
+      "gloss": "Do something!",
+      "use": "urgent"
+     },
+     {
+      "fa": "فقط بگید زنده است.",
+      "gloss": "Just tell me she's alive.",
+      "use": "bereaved parent"
+     },
+     {
+      "fa": "خواهش می‌کنم بذارید ببینمش.",
+      "gloss": "Please let me see her.",
+      "use": "bereaved parent"
+     }
+    ]
+   },
+   {
+    "situation": "teen_talking_to_parent",
+    "register": "informal",
+    "patterns": [
+     {
+      "fa": "آخه مامان، من که بچه نیستم!",
+      "gloss": "But Mom, I'm not a child!",
+      "use": "آخه"
+     },
+     {
+      "fa": "بذار خودم تصمیم بگیرم.",
+      "gloss": "Let me decide myself.",
+      "use": "push-back"
+     },
+     {
+      "fa": "باشه بابا، می‌رم.",
+      "gloss": "OK Dad, I'll go.",
+      "use": "reluctant"
+     },
+     {
+      "fa": "گوشیم رو شارژ می‌کنم، نگران نباش.",
+      "gloss": "I'll charge my phone, don't worry.",
+      "use": "reassurance"
+     },
+     {
+      "fa": "امشب دیر می‌یام، منتظرم نمون.",
+      "gloss": "I'll be late tonight, don't wait up.",
+      "use": "parent heads-up"
+     },
+     {
+      "fa": "چرا همیشه همه‌چی رو می‌پرسی؟",
+      "gloss": "Why do you always ask everything?",
+      "use": "irritation"
+     }
+    ]
+   },
+   {
+    "situation": "neighbour_gossip_about_family",
+    "register": "informal",
+    "patterns": [
+     {
+      "fa": "می‌دونی چی شنیدم؟",
+      "gloss": "Do you know what I heard?",
+      "use": "opener"
+     },
+     {
+      "fa": "خدا بد نده، ولی…",
+      "gloss": "God forbid, but...",
+      "use": "softener before bad talk"
+     },
+     {
+      "fa": "بیچاره‌ها، خیلی آدم‌های خوبی بودن.",
+      "gloss": "The poor things, they were such good people.",
+      "use": "sympathetic gossip, past with ن"
+     },
+     {
+      "fa": "من که همیشه می‌گفتم یه چیزی هست.",
+      "gloss": "I always said something was up.",
+      "use": "hindsight"
+     },
+     {
+      "fa": "به کسی نگی ها.",
+      "gloss": "Don't tell anyone, okay.",
+      "use": "secret"
+     },
+     {
+      "fa": "هیچ‌کس نمی‌دونست چی تو اون خونه می‌گذره.",
+      "gloss": "Nobody knew what went on in that house.",
+      "use": "reflection"
+     }
+    ]
+   },
+   {
+    "situation": "doctor_pathologist_findings",
+    "register": "formal",
+    "patterns": [
+     {
+      "fa": "بر اساس معاینه، علت مرگ…",
+      "gloss": "Based on the examination, the cause of death...",
+      "use": "report voice, formal nouns with spoken verbs"
+     },
+     {
+      "fa": "حدود … روز پیش اتفاق افتاده.",
+      "gloss": "It happened about ... days ago.",
+      "use": "time of death estimate"
+     },
+     {
+      "fa": "هنوز نمی‌تونم با قطعیت بگم.",
+      "gloss": "I can't say with certainty yet.",
+      "use": "hedging"
+     },
+     {
+      "fa": "باید منتظر نتیجه آزمایش بمونیم.",
+      "gloss": "We have to wait for the lab results.",
+      "use": "procedure"
+     },
+     {
+      "fa": "گزارش کاملش فردا آماده می‌شه.",
+      "gloss": "The full report will be ready tomorrow.",
+      "use": "present for future"
+     },
+     {
+      "fa": "آثار ضرب و جرح دیده می‌شه.",
+      "gloss": "Signs of trauma are visible.",
+      "use": "formal noun, spoken verb"
+     }
+    ]
+   },
+   {
+    "situation": "lawyer_court_exchange",
+    "register": "formal",
+    "patterns": [
+     {
+      "fa": "با اجازه‌ی دادگاه، سؤال دارم.",
+      "gloss": "With the court's permission I have a question.",
+      "use": "court formula"
+     },
+     {
+      "fa": "اعتراض دارم.",
+      "gloss": "Objection.",
+      "use": "literal and also used"
+     },
+     {
+      "fa": "موکلم این اتهام رو رد می‌کنه.",
+      "gloss": "My client rejects this charge.",
+      "use": "موکل"
+     },
+     {
+      "fa": "جناب قاضی، این شاهد…",
+      "gloss": "Your honour, this witness...",
+      "use": "address"
+     },
+     {
+      "fa": "به نظر من مدارک کافی نیست.",
+      "gloss": "In my opinion the evidence is not enough.",
+      "use": "argument"
+     },
+     {
+      "fa": "بله، همین رو عرض می‌کنم.",
+      "gloss": "Yes, that is exactly what I submit.",
+      "use": "عرض کردن in court voice",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "giving_orders_at_scene",
+    "register": "formal",
+    "patterns": [
+     {
+      "fa": "همه از اینجا برید بیرون.",
+      "gloss": "Everyone out of here.",
+      "use": "order"
+     },
+     {
+      "fa": "هیچی رو جابه‌جا نکنید.",
+      "gloss": "Don't move anything.",
+      "use": "scene care"
+     },
+     {
+      "fa": "دستکش بپوشید.",
+      "gloss": "Put gloves on.",
+      "use": "crime scene"
+     },
+     {
+      "fa": "عکس بگیرید، قبل از اینکه چیزی عوض بشه.",
+      "gloss": "Take photos before anything changes.",
+      "use": "detective"
+     },
+     {
+      "fa": "بقیه بیرون منتظر بمونن.",
+      "gloss": "The rest stay outside and wait.",
+      "use": "order to a group"
+     },
+     {
+      "fa": "خبر بدید به پزشکی قانونی.",
+      "gloss": "Notify the coroner's office.",
+      "use": "chain"
+     }
+    ]
+   },
+   {
+    "situation": "grief_crying_and_comforting",
+    "register": "intimate",
+    "patterns": [
+     {
+      "fa": "گریه کن، عیب نداره.",
+      "gloss": "Cry, it's okay.",
+      "use": "comforting"
+     },
+     {
+      "fa": "آروم باش عزیزم، آروم.",
+      "gloss": "Calm, dear, calm.",
+      "use": "repetition soothes"
+     },
+     {
+      "fa": "من اینجام، هیچ‌جا نمی‌رم.",
+      "gloss": "I'm here, I'm not going anywhere.",
+      "use": "presence"
+     },
+     {
+      "fa": "نمی‌تونم… نمی‌تونم تحمل کنم.",
+      "gloss": "I can't... I can't bear it.",
+      "use": "with ellipsis"
+     },
+     {
+      "fa": "چرا؟ چرا اون؟",
+      "gloss": "Why? Why her/him?",
+      "use": "grief question"
+     },
+     {
+      "fa": "دلم براش تنگ شده.",
+      "gloss": "I miss her/him.",
+      "use": "native 'my heart is tight for'"
+     },
+     {
+      "fa": "خدا بیامرزتش.",
+      "gloss": "May God forgive (bless) him/her.",
+      "use": "for the dead"
+     }
+    ]
+   },
+   {
+    "situation": "guilt_and_regret",
+    "register": "intimate",
+    "patterns": [
+     {
+      "fa": "کاش اون شب نذاشته بودمش بره.",
+      "gloss": "If only I hadn't let her go that night.",
+      "use": "کاش + pluperfect"
+     },
+     {
+      "fa": "تقصیر منه.",
+      "gloss": "It's my fault.",
+      "use": "short"
+     },
+     {
+      "fa": "اگه می‌دونستم…",
+      "gloss": "If I had known...",
+      "use": "trailing"
+     },
+     {
+      "fa": "چرا گوش نکردم؟",
+      "gloss": "Why didn't I listen?",
+      "use": "self-reproach"
+     },
+     {
+      "fa": "نباید می‌ذاشتم تنها بره.",
+      "gloss": "I shouldn't have let her go alone.",
+      "use": "guilt"
+     },
+     {
+      "fa": "هیچ‌وقت خودمو نمی‌بخشم.",
+      "gloss": "I'll never forgive myself.",
+      "use": "strong"
+     }
+    ]
+   },
+   {
+    "situation": "shop_service_small_talk",
+    "register": "neutral",
+    "patterns": [
+     {
+      "fa": "بفرمایید، چی می‌خواستید؟",
+      "gloss": "Please, what would you like?",
+      "use": "shopkeeper"
+     },
+     {
+      "fa": "قیمتش چنده؟",
+      "gloss": "How much is it?",
+      "use": "customer"
+     },
+     {
+      "fa": "قابل شما رو نداره.",
+      "gloss": "It's not worthy of you (ta'arof about price).",
+      "use": "ta'arof; not a real free gift"
+     },
+     {
+      "fa": "کمی تخفیف نمی‌دید؟",
+      "gloss": "Won't you give a little discount?",
+      "use": "haggling"
+     },
+     {
+      "fa": "خسته نباشید.",
+      "gloss": "May you not be tired (greeting to working people).",
+      "use": "universal"
+     },
+     {
+      "fa": "سلامت باشید، فعلاً.",
+      "gloss": "Stay well, bye.",
+      "use": "closing"
+     }
+    ]
+   },
+   {
+    "situation": "farewell_and_leaving",
+    "register": "neutral",
+    "patterns": [
+     {
+      "fa": "خب، من دیگه برم.",
+      "gloss": "Well, I'll be going now.",
+      "use": "opening a leave"
+     },
+     {
+      "fa": "به امید دیدار.",
+      "gloss": "Until we meet.",
+      "use": "semi-formal"
+     },
+     {
+      "fa": "مواظب خودتون باشید.",
+      "gloss": "Take care.",
+      "use": "caring"
+     },
+     {
+      "fa": "خدانگهدار.",
+      "gloss": "Goodbye.",
+      "use": "more formal"
+     },
+     {
+      "fa": "فردا می‌بینمت.",
+      "gloss": "See you tomorrow.",
+      "use": "informal"
+     },
+     {
+      "fa": "سلام برسونید به خانواده.",
+      "gloss": "Give my regards to the family.",
+      "use": "courtesy"
+     }
+    ]
+   },
+   {
+    "situation": "stalling_and_hesitation",
+    "register": "informal",
+    "patterns": [
+     {
+      "fa": "خب… یعنی… چطور بگم.",
+      "gloss": "Well... I mean... how do I put it.",
+      "use": "stalling"
+     },
+     {
+      "fa": "راستش رو بخواید…",
+      "gloss": "To tell the truth...",
+      "use": "before a confession"
+     },
+     {
+      "fa": "نمی‌دونم… شاید.",
+      "gloss": "I don't know... maybe.",
+      "use": "vague"
+     },
+     {
+      "fa": "آخه… ببینید…",
+      "gloss": "But... look...",
+      "use": "preface"
+     },
+     {
+      "fa": "چه می‌دونم!",
+      "gloss": "How should I know!",
+      "use": "irritated I don't know"
+     },
+     {
+      "fa": "حالا یه چیزی.",
+      "gloss": "Anyway, something like that.",
+      "use": "vague",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "waiting_and_hope",
+    "register": "intimate",
+    "patterns": [
+     {
+      "fa": "ان‌شاءالله خبری می‌شه.",
+      "gloss": "God willing there will be news.",
+      "use": "hope"
+     },
+     {
+      "fa": "هنوز امیدمون رو از دست ندادیم.",
+      "gloss": "We haven't lost hope.",
+      "use": "hope"
+     },
+     {
+      "fa": "هر روز چشم به راه‌م.",
+      "gloss": "Every day I watch the road for her.",
+      "use": "چشم به راه بودن (native: waiting)"
+     },
+     {
+      "fa": "خدا بزرگه.",
+      "gloss": "God is great (it will be alright).",
+      "use": "consolation by trust"
+     },
+     {
+      "fa": "بذار صبر کنیم.",
+      "gloss": "Let's be patient.",
+      "use": "resignation"
+     },
+     {
+      "fa": "دلم گواهی بد می‌ده.",
+      "gloss": "My heart gives me a bad omen.",
+      "use": "fear"
+     }
+    ]
+   },
+   {
+    "situation": "prayer_and_god_phrases",
+    "register": "neutral",
+    "patterns": [
+     {
+      "fa": "خدا رو شکر.",
+      "gloss": "Thank God.",
+      "use": "relief"
+     },
+     {
+      "fa": "ان‌شاءالله.",
+      "gloss": "God willing.",
+      "use": "future"
+     },
+     {
+      "fa": "خدا نکنه!",
+      "gloss": "God forbid!",
+      "use": "fear"
+     },
+     {
+      "fa": "خدا بهتر می‌دونه.",
+      "gloss": "God knows best.",
+      "use": "not knowing"
+     },
+     {
+      "fa": "به امید خدا.",
+      "gloss": "With God's help.",
+      "use": "plans"
+     },
+     {
+      "fa": "لا اله الا الله.",
+      "gloss": "There is no god but God.",
+      "use": "shock/horror, religious speakers",
+      "verified": false
+     }
+    ]
+   }
+  ],
+  "calques": [
+   {
+    "id": "c01",
+    "bad": "نه خانم جوابی ندارم که ازتون نگه داشته باشم",
+    "pattern": "(جواب(ی)?\\s+ندارم\\s+که|نگه\\s+داشته\\s+باشم)",
+    "good": "نه خانم، اینجا چیزی نیست که بخوام ازتون پنهون کنم",
+    "why": "Owner example. Copies 'I have no answer that I keep from you' (to keep something from someone). نگه داشتن means to hold or keep; 'hide from' is پنهون کردن/قایم کردن, and Persian needs بخوام after چیزی نیست که."
+   },
+   {
+    "id": "c02",
+    "bad": "متأسفم برای از دست دادن شما",
+    "pattern": "متأسفم\\s+برای\\s+(از\\s*دست\\s*دادن|فقدان|ضایعه|مرگ)",
+    "good": "تسلیت می‌گم. خدا رحمتشون کنه.",
+    "why": "Copies 'I am sorry for your loss'. Persian uses the fixed formula تسلیت می‌گم / سرتون سلامت / خدا رحمتشون کنه; متأسفم alone is possible but not with برای از دست دادن."
+   },
+   {
+    "id": "c03",
+    "bad": "مشکلی نیست.",
+    "pattern": "^\\s*مشکلی\\s+نیست[.!]?\\s*$",
+    "good": "خواهش می‌کنم. / قابلی نداره. / نه بابا، چیزی نیست.",
+    "why": "Copies 'no problem' as a reply to thanks or apology. مشکلی نیست is for 'there is no difficulty with the plan', not for 'you're welcome'."
+   },
+   {
+    "id": "c04",
+    "bad": "شما خوش آمدید.",
+    "pattern": "شما\\s+خوش[‌ ]?آمدید",
+    "good": "خواهش می‌کنم.",
+    "why": "Copies 'you are welcome'. خوش آمدید means 'welcome' (to a guest arriving) and is never the reply to thanks."
+   },
+   {
+    "id": "c05",
+    "bad": "بسیار بسیار ممنونم، از شما بسیار سپاسگزارم",
+    "pattern": "(بسیار|خیلی)[‌ ]?(بسیار|خیلی)\\s+(ممنون|متشکر)|بسیار\\s+سپاسگزارم",
+    "good": "ممنون، دستتون درد نکنه.",
+    "why": "Copies stacked 'thank you very very much'. Natives thank once with ممنون/مرسی or the idiom دستت درد نکنه."
+   },
+   {
+    "id": "c06",
+    "bad": "منظور شما چیست؟",
+    "pattern": "منظور\\s+شما\\s+(چیست|چی\\s+است)",
+    "good": "یعنی چی؟ / منظورتون چیه؟",
+    "why": "Copies 'what do you mean?' in written register. Spoken: یعنی چی؟ or منظورتون چیه؟ with چیه, not چیست."
+   },
+   {
+    "id": "c07",
+    "bad": "من از آن مراقبت خواهم کرد",
+    "pattern": "از\\s+(آن|این|او|اون)\\s+مراقبت\\s+(می[‌ ]?کنم|خواهم)",
+    "good": "خودم درستش می‌کنم. / بسپرش به من.",
+    "why": "Copies 'I will take care of it'. مراقبت کردن means to look after a person or thing in care; for handling a task Persians say درستش می‌کنم or حلش می‌کنم."
+   },
+   {
+    "id": "c08",
+    "bad": "بخشید آقا",
+    "pattern": "(?<![ء-ي])بخشید(?![ء-ي])",
+    "good": "ببخشید آقا",
+    "why": "Missing ب: 'excuse me' is ببخشید (imperative of بخشیدن with the ب- prefix); بخشید is the past tense 'he forgave/gave'."
+   },
+   {
+    "id": "c09",
+    "bad": "آقا، آقا، آقا at the start of every reply",
+    "pattern": "",
+    "good": "name or no vocative; vary with ببخشید, سرکار, حاج آقا or drop it",
+    "why": "Copies the English 'sir' at every line. Persian uses vocatives sparingly and by role; many replies carry none."
+   },
+   {
+    "id": "c10",
+    "bad": "آیا هیچ ایده‌ای دارید که چه اتفاقی افتاده؟",
+    "pattern": "(هیچ\\s+)?ایده[‌ ]?ای\\s+(دارید|داری)",
+    "good": "می‌دونید چی شده؟ / خبر دارید چی شده؟",
+    "why": "Copies 'do you have any idea'. Persian: می‌دونید...؟ خبر دارید...؟ حدس می‌زنید...؟"
+   },
+   {
+    "id": "c11",
+    "bad": "آیا شما او را دیدید؟",
+    "pattern": "^\\s*آیا\\s",
+    "good": "اونو دیدید؟",
+    "why": "Copies 'did/do'. Yes-no questions in speech carry no آیا; intonation carries the question."
+   },
+   {
+    "id": "c12",
+    "bad": "من هیچ ایده‌ای ندارم",
+    "pattern": "هیچ\\s+ایده[‌ ]?ای\\s+ندارم",
+    "good": "نمی‌دونم. / خبر ندارم. / چه می‌دونم.",
+    "why": "Copies 'I have no idea'. ایده is a concept word (an idea/plan); for 'no idea' say نمی‌دونم or خبر ندارم."
+   },
+   {
+    "id": "c13",
+    "bad": "دقیقاً!",
+    "pattern": "^\\s*دقیقاً[.!]?\\s*$",
+    "good": "آره، همینه. / درسته. / همینطوره.",
+    "why": "Copies 'exactly!' as a stand-alone confirmer in every exchange. دقیقاً is natural for 'exactly (what time)', not as the universal yes."
+   },
+   {
+    "id": "c14",
+    "bad": "البته، البته",
+    "pattern": "^\\s*البته[،.!]?(\\s|$)",
+    "good": "آره، معلومه. / حتماً. / بله، چرا که نه.",
+    "why": "Copies 'of course' as an opening in many replies. In speech it is formal and used sparingly."
+   },
+   {
+    "id": "c15",
+    "bad": "می‌بینم.",
+    "pattern": "^\\s*(من\\s+)?می[‌ ]?بینم[.!]?\\s*$",
+    "good": "آها. / آهان، فهمیدم. / که اینطور.",
+    "why": "Copies 'I see'. می‌بینم means literally 'I see with my eyes'; understanding is آها or فهمیدم."
+   },
+   {
+    "id": "c16",
+    "bad": "اجازه بدهید من توضیح بدهم",
+    "pattern": "اجازه\\s+بدهید\\s+(که\\s+)?(من\\s+)?",
+    "good": "بذارید توضیح بدم.",
+    "why": "Copies 'let me...' in written register. Spoken: بذارید / بذار plus subjunctive, with colloquial بدم."
+   },
+   {
+    "id": "c17",
+    "bad": "چطور دارید دوام می‌آورید؟",
+    "pattern": "چطور\\s+(دارید\\s+)?(دوام|تاب)\\s+می[‌ ]?آورید",
+    "good": "حالتون چطوره؟ / طاقت می‌آرید؟ / خودتون رو نگه دارید.",
+    "why": "Copies 'how are you holding up'. Natives ask حالتون چطوره؟ or say طاقت بیارید / خودتون رو نگه دارید; and never ask a fresh mourner 'are you fine?'."
+   },
+   {
+    "id": "c18",
+    "bad": "مطمئن شوید که درها قفل است",
+    "pattern": "مطمئن\\s+(شوید|بشید|بشین)\\s+(که|از)",
+    "good": "حتماً درها رو قفل کنید. / حواستون باشه درها قفل باشه.",
+    "why": "Copies 'make sure that'. Persian uses حتماً, یادتون نره, حواستون باشه."
+   },
+   {
+    "id": "c19",
+    "bad": "وقت‌تان را بگیرید",
+    "pattern": "وقت([‌ ]?تان|[‌ ]?تون|[‌ ]?ت)?\\s+(را|رو)\\s+(بگیر(ید|ین)?|بردار)",
+    "good": "عجله نکنید. / راحت باشید. / هر وقت آماده بودید بگید.",
+    "why": "Copies 'take your time'. وقت گرفتن means to book an appointment."
+   },
+   {
+    "id": "c20",
+    "bad": "ما بهترین تلاش خودمان را می‌کنیم",
+    "pattern": "بهترین\\s+(تلاش|سعی)([‌ ]?مان|[‌ ]?مون)?\\s*(خودمان\\s+)?(را|رو)?\\s*(می[‌ ]?کنیم|انجام)",
+    "good": "هر کاری از دستمون بربیاد می‌کنیم.",
+    "why": "Copies 'we are doing our best'. Persian: هر کاری از دستمون بربیاد, تمام سعیمونو می‌کنیم."
+   },
+   {
+    "id": "c21",
+    "bad": "او رفته است.",
+    "pattern": "",
+    "good": "دیگه نیست. / از دنیا رفت. / خدا رحمتش کرد.",
+    "why": "Copies 'she is gone' for death. رفته alone means left; for death use دیگه نیست or از دنیا رفت."
+   },
+   {
+    "id": "c22",
+    "bad": "پدر شما فوت کرد",
+    "pattern": "فوت\\s+کرد(ند)?(?![ء-ي])",
+    "good": "از دنیا رفتن / پدرتون فوت شدن (official)",
+    "why": "Register slip: فوت کرد is bureaucratic and a bit flat; in comforting speech use از دنیا رفت or فوت شدن in reports, and مرد only for blunt or angry speech."
+   },
+   {
+    "id": "c23",
+    "bad": "او مرده است",
+    "pattern": "(مرده|مرد)\\s+است",
+    "good": "فوت شده / از دنیا رفته / دیگه نیست",
+    "why": "Written copula است plus blunt مرده. To the family: فوت شده, از دنیا رفته; spoken copula is -ه."
+   },
+   {
+    "id": "c24",
+    "bad": "جناب مأمور",
+    "pattern": "(جناب|آقای|خانم)\\s+(مأمور|مامور)",
+    "good": "سرکار / جناب سروان",
+    "why": "Copies 'Officer'. Civilians say سرکار to uniformed ranks up to warrant officer, جناب + rank to officers; مأمور is used about police, not to them."
+   },
+   {
+    "id": "c25",
+    "bad": "مأمور، لطفاً",
+    "pattern": "^(مأمور|مامور|افسر)\\s*[،,]",
+    "good": "سرکار، لطفاً",
+    "why": "Bare occupation word as vocative copies 'Officer,'. Not a Persian vocative."
+   },
+   {
+    "id": "c26",
+    "bad": "آقای افسر",
+    "pattern": "(آقای|جناب|خانم)\\s+افسر",
+    "good": "سرکار / جناب سروان",
+    "why": "Copies 'Mr Officer / Officer'. Natives use rank or سرکار. Children's talk may say عمو پلیس."
+   },
+   {
+    "id": "c27",
+    "bad": "من هیچ چیزی ندارم که پنهان کنم",
+    "pattern": "چیزی\\s+ندارم\\s+که\\s+(پنهان|مخفی)\\s+کنم",
+    "good": "من که چیزی برای پنهون کردن ندارم. / چیزی نیست که بخوام قایم کنم.",
+    "why": "Copies 'I have nothing to hide'; the relative clause needs بخوام or a noun phrase: چیزی برای پنهون کردن."
+   },
+   {
+    "id": "c28",
+    "bad": "من به شما قول می‌دهم",
+    "pattern": "من\\s+به\\s+(شما|تو)\\s+قول\\s+می[‌ ]?دهم",
+    "good": "بهتون قول می‌دم.",
+    "why": "Copies 'I promise you' with full pronouns and written verb. Spoken: clitic pronoun and می‌دم."
+   },
+   {
+    "id": "c29",
+    "bad": "اوه خدای من!",
+    "pattern": "اوه\\s+خدای\\s+من",
+    "good": "وای خدا! / یا خدا! / خدایا!",
+    "why": "Copies 'oh my God'. Persian: وای خدا, یا خدا, خدایا."
+   },
+   {
+    "id": "c30",
+    "bad": "بیایید این کار را بکنیم",
+    "pattern": "^\\s*بیایید\\s",
+    "good": "بیا / بریم / بذار ... ",
+    "why": "Copies 'let's'. Colloquial: بریم + verb, بیا ... , بذار ..."
+   },
+   {
+    "id": "c31",
+    "bad": "شما خوب هستید؟",
+    "pattern": "(شما\\s+)?خوب\\s+(هستید|هستی|هستین)",
+    "good": "حالتون خوبه؟ / خوبید؟",
+    "why": "Copies 'are you okay'. Persian asks about حال: حالتون خوبه؟ and, to a mourner, avoids it altogether."
+   },
+   {
+    "id": "c32",
+    "bad": "بگذارید به شما بگویم",
+    "pattern": "بگذارید\\s+(به\\s+شما\\s+)?بگویم",
+    "good": "بذارید بگم. / بهتون بگم.",
+    "why": "Copies 'let me tell you' in written register."
+   },
+   {
+    "id": "c33",
+    "bad": "این کار من نیست",
+    "pattern": "این\\s+کار\\s+من\\s+نیست",
+    "good": "به من ربطی نداره. / وظیفه‌ی من نیست.",
+    "why": "Copies 'it's not my job'."
+   },
+   {
+    "id": "c34",
+    "bad": "من فکر می‌کنم که او آمده است",
+    "pattern": "^\\s*من\\s+فکر\\s+می[‌ ]?کنم\\s+که",
+    "good": "فکر کنم اومده. / به نظرم اومده.",
+    "why": "Copies 'I think that' with full subject pronoun and که; Persian drops the pronoun and often shortens to فکر کنم."
+   },
+   {
+    "id": "c35",
+    "bad": "من نیاز دارم که بدانم",
+    "pattern": "نیاز\\s+دارم\\s+(که\\s+)?(بدانم|بدونم|بشنوم)",
+    "good": "باید بدونم. / می‌خوام بدونم.",
+    "why": "Copies 'I need to know'. نیاز دارم is formal; use باید or می‌خوام."
+   },
+   {
+    "id": "c36",
+    "bad": "چه کاری می‌توانم برای شما انجام دهم؟",
+    "pattern": "چه\\s+کاری\\s+(می[‌ ]?توانم|می[‌ ]?تونم)\\s+.*انجام",
+    "good": "امرتون؟ / بفرمایید. / چه کمکی از دستم برمیاد؟",
+    "why": "Copies 'what can I do for you'. Persian: بفرمایید or امرتون؟ or چی کمکی از دستم برمیاد؟"
+   },
+   {
+    "id": "c37",
+    "bad": "او مرا می‌ترساند",
+    "pattern": "(?<![ء-ي])(مرا|ترا|او\\s+را|ما\\s+را|شما\\s+را|آنها\\s+را)(?![ء-ي])",
+    "good": "منو می‌ترسونه / اونو / شمارو / مارو",
+    "why": "Written object forms in a spoken line; the spoken object marker is رو/و."
+   },
+   {
+    "id": "c38",
+    "bad": "من اینجا هستم برای کمک به شما",
+    "pattern": "اینجا\\s+هستم\\s+(تا|که|برای)\\s",
+    "good": "اومدم کمکتون کنم. / در خدمتم.",
+    "why": "Copies 'I am here to help'."
+   },
+   {
+    "id": "c39",
+    "bad": "همه‌چیز خوب خواهد شد",
+    "pattern": "(همه[‌ ]?چیز|همه\\s+چی)\\s+(درست|خوب)\\s+خواهد\\s+شد",
+    "good": "همه‌چی درست می‌شه.",
+    "why": "Copies the English future; spoken Persian uses the present for near future. خواهد شد is written."
+   },
+   {
+    "id": "c40",
+    "bad": "متأسفانه من نمی‌توانم کمک کنم",
+    "pattern": "متأسفانه\\s+(من\\s+)?نمی[‌ ]?توانم",
+    "good": "ببخشید، از دستم برنمیاد. / متأسفانه نمی‌تونم.",
+    "why": "Written register; از دستم برنمیاد is the natural 'I can't help'."
+   },
+   {
+    "id": "c41",
+    "bad": "من نمی‌توانم این را باور کنم",
+    "pattern": "نمی[‌ ]?(توانم|تونم)\\s+(این|آن|اون|اینو|اونو)(\\s+(را|رو))?\\s+باور\\s+کنم",
+    "good": "باورم نمی‌شه.",
+    "why": "Copies 'I can't believe this'; Persian impersonal باورم نمی‌شه."
+   },
+   {
+    "id": "c42",
+    "bad": "بهتر است که ما برویم",
+    "pattern": "(بهتر|لازم|ممکن)\\s+است\\s+(که\\s+)?",
+    "good": "بهتره بریم. / ممکنه بره.",
+    "why": "Written copula است in a spoken line; the spoken copula is a clitic -ه on the adjective."
+   },
+   {
+    "id": "c43",
+    "bad": "من متوجه نمی‌شوم",
+    "pattern": "متوجه\\s+نمی[‌ ]?شوم",
+    "good": "نمی‌فهمم. / متوجه نمی‌شم. / سر در نمیارم.",
+    "why": "Written verb ending; spoken verb is نمی‌شم."
+   },
+   {
+    "id": "c44",
+    "bad": "شما را درک می‌کنم",
+    "pattern": "(شما|تو)\\s+را\\s+درک\\s+می[‌ ]?کنم",
+    "good": "می‌دونم چی می‌گید. / می‌فهمم سخته.",
+    "why": "Copies 'I understand you' (empathy); Persian describes what is understood, and uses written را here."
+   },
+   {
+    "id": "c45",
+    "bad": "این یک خبر بد است",
+    "pattern": "(?<![ء-ي])یک\\s+(خبر|چیز|مشکل|سؤال|سوال|لحظه|کار)(?![ء-ي])",
+    "good": "خبر بدیه. / یه لحظه. / یه سؤال دارم.",
+    "why": "Copies the English indefinite 'a/an'. Spoken uses یه or the suffix -ی, and often no marker at all."
+   },
+   {
+    "id": "c46",
+    "bad": "درسته، اینطور نیست؟",
+    "pattern": "(،|\\s)(این[‌ ]?طور|اینجور)\\s+نیست\\s*؟",
+    "good": "مگه نه؟ / درسته؟ / نه؟",
+    "why": "Copies the tag question 'isn't it?'. Tags are مگه نه, درسته, نه, or the particle دیگه."
+   },
+   {
+    "id": "c47",
+    "bad": "او را می‌شناسید؟",
+    "pattern": "(?<![ء-ي])او(?![ء-ي])",
+    "good": "اونو می‌شناسید؟ / name",
+    "why": "Written 'او' for he/she in speech; spoken is اون, ایشون (polite), or the name."
+   },
+   {
+    "id": "c48",
+    "bad": "پدر و مادر شما",
+    "pattern": "(پدر|مادر|دختر|پسر|همسر|برادر|خواهر|فرزند)(\\s+و\\s+\\S+)?\\s+شما(?![ء-ي])",
+    "good": "پدر و مادرتون / دخترتون",
+    "why": "Copies 'your father and mother'. Possession in speech is a clitic: -تون, -ت."
+   },
+   {
+    "id": "c49",
+    "bad": "من واقعاً بسیار متأسفم",
+    "pattern": "(واقعاً|بسیار|خیلی)\\s+(بسیار\\s+|خیلی\\s+)?متأسفم",
+    "good": "خیلی ناراحت شدم. / شرمنده. / خدا صبرتون بده.",
+    "why": "Copies 'I'm so very sorry'. Persian prefers a formula or an action."
+   },
+   {
+    "id": "c50",
+    "bad": "لطفاً بنشینید",
+    "pattern": "لطفاً\\s+(بنشینید|بیایید|بگویید|صبر\\s+کنید|بفرمایید)",
+    "good": "بفرمایید بشینید. / بشینید خواهش می‌کنم.",
+    "why": "Copies 'please sit'. بفرمایید and خواهش می‌کنم carry politeness; written بنشینید is stiff."
+   },
+   {
+    "id": "c51",
+    "bad": "من آن را به شما نشان خواهم داد",
+    "pattern": "خواهم\\s+(داد|کرد|گفت|رفت|آمد|دید|کشید|شد|بود)",
+    "good": "نشونتون می‌دم.",
+    "why": "Copies the English future 'will'. Spoken Persian uses the present tense for the near future (Roberts: future use of this form is largely confined to the written language)."
+   },
+   {
+    "id": "c52",
+    "bad": "شما چه کسی هستید؟",
+    "pattern": "شما\\s+چه\\s+کسی\\s+هستید",
+    "good": "شما؟ / شما کی هستین؟ / ببخشید، شما؟",
+    "why": "Copies 'who are you'. Direct question is blunt; spoken uses کی and often just شما? with rising tone."
+   },
+   {
+    "id": "c53",
+    "bad": "اسم شما چیست؟",
+    "pattern": "(نام|اسم)\\s+شما\\s+چیست|(?<![ء-ي])چیست(?![ء-ي])",
+    "good": "اسمتون چیه؟",
+    "why": "Written چیست instead of spoken چیه; 'your name' becomes اسمتون."
+   },
+   {
+    "id": "c54",
+    "bad": "شما اینجا چه می‌کنید؟",
+    "pattern": "شما\\s+در\\s+اینجا\\s+چه\\s+می[‌ ]?کنید|اینجا\\s+چه\\s+می[‌ ]?کنید",
+    "good": "اینجا چیکار می‌کنید؟",
+    "why": "Copies 'what are you doing here'. Spoken: چیکار and no شما."
+   },
+   {
+    "id": "c55",
+    "bad": "در خانه است",
+    "pattern": "(?<![ء-ي])در\\s+(خانه|اتاق|آشپزخانه|ماشین|بیمارستان|اینجا|آنجا)(?![ء-ي])",
+    "good": "تو خونه‌س / توی اتاق",
+    "why": "Written preposition در and written noun خانه in speech; spoken has تو/توی and خونه."
+   },
+   {
+    "id": "c56",
+    "bad": "همه‌چیز تحت کنترل است",
+    "pattern": "تحت\\s+کنترل\\s+(است|هست)",
+    "good": "نگران نباشید، حواسمون هست. / درست می‌شه.",
+    "why": "Copies 'everything is under control'."
+   },
+   {
+    "id": "c57",
+    "bad": "من قصد ندارم",
+    "pattern": "قصد\\s+(ندارم|دارم)(?![ء-ي])",
+    "good": "نمی‌خوام. / نظرم این نیست.",
+    "why": "Copies 'I do not intend to'; formal."
+   },
+   {
+    "id": "c58",
+    "bad": "شما چه احساسی دارید؟",
+    "pattern": "چه\\s+احساسی\\s+دارید",
+    "good": "چه حالی دارید؟ / چه حسی دارید؟",
+    "why": "Copies 'how do you feel'; حس or حال are the spoken nouns."
+   },
+   {
+    "id": "c59",
+    "bad": "من در حال انجام کار هستم",
+    "pattern": "در\\s+حال\\s+(\\S+\\s+){1,3}(هستم|هستیم|هستند|هستید|است)",
+    "good": "دارم کار می‌کنم.",
+    "why": "Copies 'I am in the process of'. Spoken progressive is دارم + verb."
+   },
+   {
+    "id": "c60",
+    "bad": "در واقع، به طور کلی",
+    "pattern": "(در\\s+واقع|در\\s+حقیقت|به\\s+طور\\s+کلی|به\\s+هر\\s+حال)",
+    "good": "راستش، خب، یعنی، حالا",
+    "why": "Copies 'actually, in fact, generally' as sentence openers; spoken equivalents are راستش, یعنی, خب, حالا."
+   },
+   {
+    "id": "c61",
+    "bad": "من کارآگاه X هستم",
+    "pattern": "من\\s+(کارآگاه|افسر|بازپرس)\\s+\\S+\\s+هستم",
+    "good": "کارآگاه X هستم. / سروان X هستم.",
+    "why": "Copies 'I am Detective X' with the full subject pronoun; spoken drops من and uses -ام: سروان Xم."
+   },
+   {
+    "id": "c62",
+    "bad": "من هرگز آن را نخواهم کرد",
+    "pattern": "(هرگز|هیچ‌وقت|هیچگاه)\\s+.*خواهم",
+    "good": "هیچ‌وقت این کار رو نمی‌کنم. / عمراً.",
+    "why": "Written future with هرگز; spoken: هیچ‌وقت + present or عمراً."
+   },
+   {
+    "id": "c63",
+    "bad": "آن را به من بدهید",
+    "pattern": "(آن|این)\\s+را\\s+به\\s+من\\s+بدهید",
+    "good": "اونو بدید به من. / بدیدش به من.",
+    "why": "Written را and بدهید; spoken: اونو بدید, بده به من."
+   },
+   {
+    "id": "c64",
+    "bad": "مرا ببخشید",
+    "pattern": "(?<![ء-ي])مرا\\s+ببخشید",
+    "good": "منو ببخشید. / ببخشید.",
+    "why": "Written مرا; spoken منو."
+   },
+   {
+    "id": "c65",
+    "bad": "آیا می‌توانم کمی صحبت کنم؟",
+    "pattern": "آیا\\s+می[‌ ]?توانم",
+    "good": "می‌تونم یه چیزی بگم؟",
+    "why": "آیا plus written می‌توانم."
+   },
+   {
+    "id": "c66",
+    "bad": "چه چیزی اتفاق افتاد؟",
+    "pattern": "چه\\s+چیزی\\s+(اتفاق\\s+)?(افتاد|افتاده)",
+    "good": "چی شد؟ / چی شده؟",
+    "why": "Copies 'what happened?' in literary form; spoken: چی شد؟"
+   }
+  ],
+  "dubbing_guidelines": [
+   "Write the verb forms as people say them: می‌خوام, می‌دونم, می‌گم, می‌رم, می‌شه, اومد, بذار, بریم; third person -ه (می‌خوره), plural -ن/-ین (می‌خورن, می‌خورین). The verb 'to be' becomes a clitic: خوبه, اینجاست, کجاس (sources 2, 3, 8, 16).",
+   "Use رو or و for the object marker (کتابو, منو, اونو), never را in spoken lines; را and مرا belong to written Persian (sources 2, 8).",
+   "Drop subject pronouns: 'من می‌خوام' is usually 'می‌خوام'; keep the pronoun only for contrast or emphasis (source 8: subject pronouns are optional).",
+   "Possession and objects use clitics: اسمتون, پدرتون, دخترم, بهتون, ازش. Avoid 'اسم شما', 'پدر شما' in speech (source 7: -tan formal, -et informal).",
+   "Yes-no questions need no آیا; rising intonation and a final particle (مگه، نه، درسته) are enough.",
+   "Use the tu/shoma switch as a drama tool: شما for strangers, officials, older people and public settings; تو within family, between friends and from older to younger. A move from شما to تو signals contempt or hostility between strangers; a move from تو to شما between close people signals cold anger (sources 1, 7).",
+   "Even with شما, verbs and clitics stay colloquial (می‌تونید، نمی‌دونید، اسمتون). Formal job words (محل جرم، شاهد، بازپرس) sit beside spoken verbs.",
+   "Vocatives are by role, not by 'sir/ma'am' in every line. Use آقا/خانم to strangers, سرکار to uniformed police up to warrant officers, جناب + rank to officers, دکتر/مهندس/استاد by profession, حاج آقا/حاج خانم to older people, kinship words (عمو، خاله، داداش، آبجی) for warmth (sources 1, 10, 11).",
+   "Never address police as مأمور, جناب مأمور or افسر. Use سرکار (or سرکار خانم) as the default civilian vocative, and جناب سروان / جناب سرگرد / جناب سرهنگ when the rank is known (sources 5, 10, 11).",
+   "First-name-alone is not a respectful way to address a non-intimate; add آقا/خانم/جان or a title (source 1). Anger or annoyance may drop the term altogether.",
+   "Short interjections carry emotion: وای، یا خدا، آخ، آی، ای بابا، نه بابا، عجب، آها، آهان، خب، اِ، ای وای. Use two or three per scene, not per line.",
+   "Discourse particles: دیگه (impatience, 'already', 'you know'), آخه (but/because, justification), یعنی (I mean), خب (well), حالا (now/so), مگه (rhetorical 'isn't it / how come'), ها (warning), که (reproach or emphasis) (sources 3, 15).",
+   "Word order is looser: the verb often follows the main content but extra material may follow the verb, e.g. 'رفتم خونه' not 'به خانه رفتم'; prepositions like به are often dropped in movement phrases (source 2).",
+   "Use the present tense for the near future ('فردا می‌رم', 'نشونتون می‌دم'); خواهم رفت is written (source 9).",
+   "Progressive with دارم/داشت: 'دارم می‌رم', 'داشت می‌اومد'; avoid 'در حال رفتن هستم'.",
+   "Use in as 'تو/توی', not در; خونه not خانه; اینجا/اونجا; چی not چه چیزی; کی not چه کسی; چرا/چرا که; کِی/کجا; چیکار not چه کاری.",
+   "Ellipsis is the norm: 'اسم و فامیلتون؟', 'کجا؟', 'کی؟', 'چرا؟', 'شاید.', 'باشه.' Leave out verbs that the context gives.",
+   "Do not stack politeness. One ممنون or دستتون درد نکنه, one ببخشید. Ta'arof formulas (قابلی نداره، خواهش می‌کنم، شرمنده، بفرمایید) are ritual and short (source 6).",
+   "Condolence is done with fixed formulas (تسلیت می‌گم، خدا رحمتش کنه، سرتون سلامت باشه، خدا صبرتون بده, source 12, 13), a short offer of help, and silence. Avoid cliche chains; do not ask a fresh mourner 'خوبی؟/چطوری؟' (source 14).",
+   "Death words by register: مرد (blunt, anger, or about animals), فوت کرد/فوت شد (neutral official and reports), از دنیا رفت (soft, respectful, to the bereaved), دیگه نیست (very soft, family), خدا رحمتش کرد (religious, warm).",
+   "Foreign structures to avoid: stacked adjectives and 'very very', 'make sure that', 'I have no idea', 'I'm here to help', 'let me ...', 'what can I do for you', 'we are doing our best', 'under control', 'Mr Officer', 'how are you holding up', 'it is not a problem'.",
+   "Translators of dubbing criticised for hurried stock equivalents and a flat, machine-like register; dialogue that was supposed to build a character becomes neutral sentences (source 4). Aim for the speaker's own register and a clear intent per line.",
+   "Early Iranian dubbing over-used street slang and proverbs, which audiences eventually rejected (source 17). Use colloquial grammar and a few native idioms, not a slang parade or invented proverbs.",
+   "Do not translate English idioms word for word. Find the Persian situation formula (e.g. 'nothing to hide' becomes چیزی نیست که بخوام قایم کنم; 'I'm sorry for your loss' becomes تسلیت می‌گم).",
+   "Repetition and broken sentences carry shock and grief: 'نه… نه… نه!', 'یعنی… یعنی چی؟'. Do not write grief as a complete grammatical paragraph.",
+   "Mix lengths. Radio speech has short answers, interruptions and trailing off ('…'), not paired question-answer symmetry.",
+   "Tehrani sound shifts are for the voice actor, not the text: write standard spelling with colloquial endings (می‌خوام, اون, مامان, تو خونه), but avoid phonetic spellings like دس, کجاس unless the spelling-level rule is intended (sources 3, 16).",
+   "People swear and promise with God and family formulas: به جون بچه‌م، قسم می‌خورم، تو رو خدا، خدا نکنه، ان‌شاءالله، خدا رو شکر. Use them in the right emotional spots.",
+   "Titles for the dead and the missing: use 'مرحوم' only for the dead in formal talk; about a missing person say the name or 'دخترمون', never 'قربانی' to the family.",
+   "Do not let an officer self-introduce with a full CV; a native says 'سروان X از پلیس آگاهی' (verify) and goes on.",
+   "Time and number talk is rounded and vague in speech: 'حدود ده، ده و نیم', 'یه ساعتی', 'یه چند روزی'. Read digits out in words in voice text.",
+   "Questions of 'why' in anger use آخه: 'آخه چرا؟'; in reproach use مگه: 'مگه نگفتم؟'."
+  ],
+  "register_matrix": "Spoken Tehrani register is the default for every line of dialogue. Verb forms, clitic pronouns, the object marker رو, the clitic copula (-ه, -ن), the prepositions تو/توی, اون/این/اونجا/اینجا and the particles دیگه, آخه, خب, یعنی, مگه, ها, که are always colloquial, even when the speakers are formal. Formality is carried by vocabulary and address, not by written grammar: officials, doctors and judges use شما, titles (سرکار, جناب سروان, دکتر, جناب قاضی), polite verb choices (بفرمایید, ببخشید, لطفاً, خواهش می‌کنم) and nouns from the official register (محل حادثه, شاهد, بازپرس, گزارش), but their verbs remain می‌تونید, می‌دونید, اسمتون. Neutral register (strangers, shop, neighbours, colleagues) is the same colloquial grammar with شما and polite openers. Informal register (friends, spouses in ordinary talk, siblings, teenagers) uses تو, first names with جان, shortened forms, slang and ellipsis. Intimate register (parent and child, spouses in grief, whispered prayer, grandparents) uses endearments (عزیزم, جان, قربونت برم), repetition, broken sentences, God formulas and diminutive kin terms. Police: civilians say سرکار to uniformed ranks up to warrant officers (سرکار استوار to a warrant officer), جناب سروان / سرگرد / سرهنگ to officers; never مأمور, جناب مأمور or افسر as address. Police speak to civilians with شما and آقا/خانم/آقای surname; hostility shows as تو and ببین. Subordinates answer superiors with قربان and چشم. Doctors and pathologists are addressed as دکتر or آقای/خانم دکتر. Judges and courts use the most formal vocabulary (جناب قاضی, با اجازه‌ی دادگاه) but speech remains in spoken verb forms in dialogue. Death vocabulary shifts with register: مرد (blunt), فوت کرد (official), از دنیا رفت (soft), دیگه نیست (very soft). Condolence uses the fixed formulas, not literal translations of 'I am sorry for your loss'. Written forms (است, را, او, مرا, چیست, در خانه, خواهم کرد, بدهید, بگویید, می‌خواهم) are acceptable only in narration or in deliberately bookish or official-letter speech and are the main target of the calque hard checks."
+ }
+}

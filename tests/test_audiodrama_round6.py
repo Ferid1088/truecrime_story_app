@@ -1,0 +1,146 @@
+"""Test 6 round: the owner lessons register and its checks, the critic's repair path, circular and repeated lines, translationese, address forms, the jump line, first-contact shock, on-demand sounds, the
+voiced end of a take. The cases are invented (a keeper, a constable, a ferryman); no real case."""
+
+import asyncio
+import json
+
+import numpy as np
+import pytest
+from audiodrama_plan_support import CFG, install_pool
+from test_audiodrama_craft import FA, cast_of, lines, scene_card
+
+from app.audiodrama import lessons, media
+from app.audiodrama.craft_profile import hints
+from app.audiodrama.critic import OwnerProxyCritic
+from app.audiodrama.models import Take, WordTime
+from app.audiodrama.native_speech import native_speech
+from app.audiodrama.plan_review import PlanChecker
+from app.audiodrama.spots import SpotRulesChecker
+from app.audiodrama.states import State, StateChain, StateRecord
+from app.core.prompts import prompt
+
+
+@pytest.fixture(autouse=True)
+def pool(monkeypatch):
+    install_pool(monkeypatch)
+
+
+def test_every_lesson_names_a_check_that_exists_and_ids_are_unique():
+    rows = lessons.load()
+    assert len(rows) >= 40 and len({r.id for r in rows}) == len(rows)
+    assert [r.id for r in rows if not r.resolves()] == []
+
+
+def test_every_question_of_the_critic_prompt_is_answerable_and_every_critic_lesson_points_at_one():
+    text = prompt("audiodrama/owner_critic")
+    assert all(f"[{r.ref}]" in text for r in lessons.load() if r.kind == "critic")
+
+
+def test_a_lesson_without_a_real_check_is_refused_and_a_real_one_is_appended_with_the_next_id(tmp_path):
+    path = tmp_path / "lessons.json"
+    path.write_text(json.dumps({"owner_lessons": [{"id": "L01", "source": "t", "rule": "r", "check": {"kind": "critic", "ref": "orientation"}, "bad": "b", "good": "g"}]}), encoding="utf-8")
+    with pytest.raises(ValueError):
+        lessons.append("rule", "t", "critic", "no_such_question", "b", "g", path)
+    new = lessons.append("rule", "t", "critic", "emotion_fit", "b", "g", path)
+    assert new.id == "L02" and len(json.loads(path.read_text(encoding="utf-8"))["owner_lessons"]) == 2
+
+
+def test_a_take_is_heard_up_to_where_the_voice_stops_not_to_the_providers_last_word_time(tmp_path):
+    rate = 44100
+    samples = np.concatenate([np.zeros(rate // 5), 0.3 * np.sin(np.linspace(0, 2000, rate)), np.zeros(rate // 2)]).astype(np.float32)
+    path = tmp_path / "t.mp3"
+    media.encode_mp3(np.stack([samples, samples], axis=1), path, rate, 128)
+    end = media.voiced_end(path, -30.0)
+    assert end == pytest.approx(1.2, abs=0.08)
+    take = Take("L1", str(path), [WordTime("a", 0.2, 1.45)], 1.7, "v", voiced_end=end)
+    assert take.speech_end == pytest.approx(end) and Take("L1", str(path), [WordTime("a", 0.2, 1.0)], 1.7, "v", voiced_end=end).speech_end == 1.0
+
+
+def test_the_same_question_asked_three_times_in_a_scene_is_a_circle_but_twice_is_not():
+    q = [("keeper", "Where did the ferryman go this morning?"), ("constable", "He left."), ("keeper", "Where did the ferryman go this morning, tell me?"), ("constable", "Out."),
+         ("keeper", "Tell me where did the ferryman go this morning?")]
+    found = CraftChecker_en().circular(lines(*q))
+    assert len(found) == 1 and "3 times" in found[0]
+    assert CraftChecker_en().circular(lines(*q[:4])) == []
+
+
+def CraftChecker_en():
+    from app.audiodrama.dialogue_craft import CraftChecker
+    return CraftChecker(CFG, "en")
+
+
+def test_an_instruction_said_four_times_in_a_drama_and_a_last_line_that_repeats_an_earlier_one_are_rejected():
+    first = lines(("constable", "Please stay behind the tape sir."), ("keeper", "Yes."), ("constable", "Stay behind the tape please."))
+    second = [type(first[0])(id="M001", speaker="constable", text="Stay behind the tape, please stay behind it."), type(first[0])(id="M002", speaker="keeper", text="All right.")]
+    found = CraftChecker_en().similar_across([("a", first), ("b", second)])
+    assert any("said in 3 lines" in f for f in found)
+    ending = [type(first[0])(id="E001", speaker="keeper", text="All right then, I will wait here.")]
+    earlier = [type(first[0])(id="E000", speaker="keeper", text="All right then, I will wait here for you.")]
+    assert any("repeats E000" in f for f in CraftChecker_en().similar_across([("a", earlier + first), ("b", ending)]))
+
+
+def test_a_known_word_for_word_translation_is_a_hard_finding_with_the_native_line():
+    assert native_speech("fa").present
+    found = FA.calques(lines(("keeper", "نه، خانم. جوابی ندارم که ازتون نگه داشته باشم."), ("constable", "اینجا چیزی نیست که بخوام ازتون پنهون کنم.")))
+    assert len(found) == 1 and found[0].startswith("L001")
+
+
+def test_a_civilian_calling_a_police_role_by_the_bureaucratic_form_is_refused_and_the_street_form_passes():
+    card, cast = scene_card(), cast_of()
+    assert FA.address_avoid(card, cast, lines(("keeper", "جناب مأمور، بیاین اینجا")))
+    assert FA.address_avoid(card, cast, lines(("keeper", "سرکار، بیاین اینجا"))) == []
+
+
+def test_a_card_of_one_narrator_sentence_is_no_scene_and_a_jump_needs_its_short_relative_time_line():
+    from audiodrama_plan_support import card, person
+    from app.audiodrama.cards import cards_from_list
+    checker = PlanChecker(CFG, "en")
+    bridge = card("b-1", "b", "", "present", "before_death", [], "b.s1", "x", function="bridge", tier="C", narrator_line="Time passed.", entry_walla=[], place_anchor={"text": "", "words": []}, ambience={"spots": [], "recurring_sound": ""})
+    checker._card(cards_from_list([bridge], CFG)[0], cast_of(), ["b"])
+    assert any(f.rule == "lonely_bridge" for f in checker._found)
+    people = [person("keeper", "neutral", "neutral", "neutral", True), person("constable", "neutral", "neutral", "neutral", True), person("ferryman", "neutral", "neutral", "neutral", True)]
+    for line, ok in (("", False), ("on the third of May", False), ("three weeks earlier", True)):
+        checker = PlanChecker(CFG, "en")
+        jump = card("j-1", "j", "police_office", "past", "before_death", people, "j.s1", "keeper", transition_in={"type": "to_past", "motif": "past"}, narrator_line=line or "x")
+        jump["narrator_line"] = line
+        checker._jump(cards_from_list([jump], CFG)[0])
+        assert (not [f for f in checker._found if f.rule == "time_jump_line"]) is ok
+
+
+def record(line, a, v, event="", t=0.0):
+    return StateRecord(line=line, role="officer", phase="before_death", layer="present", out=State(G=0.0, T=t, A=a, V=v), event=event)
+
+
+def test_first_contact_with_the_shocking_must_shake_the_professional_and_the_mask_returns_by_steps():
+    chain = StateChain(CFG)
+    calm = [record("L1", 0.3, 0.0, "shock"), record("L2", 0.3, 0.0), record("L3", 0.3, 0.0), record("L4", 0.3, 0.0)]
+    assert any("shaken" in p for p in chain._shock(calm))
+    shaken = [record("L1", 0.8, -0.5, "shock"), record("L2", 0.8, -0.4), record("L3", 0.75, -0.3), record("L4", 0.7, -0.2)]
+    assert any("does not subside" in p for p in chain._shock(shaken))
+    good = [record("L1", 0.8, -0.5, "shock"), record("L2", 0.6, -0.4), record("L3", 0.45, -0.2), record("L4", 0.35, -0.1)]
+    assert chain._shock(good) == []
+
+
+def test_a_sound_the_library_lacks_may_be_asked_for_on_demand_but_only_with_a_clean_name_and_a_short_prompt(tmp_path):
+    from test_audiodrama_staging import staged
+    script, kits, *_ = staged(tmp_path)
+    for kit in kits.values():
+        kit.spots = []
+    first = next(i for s in script.scenes if s.id == "S1" for i in s.items if hasattr(i, "speaker") and "one" in i.text)
+    row = {"scene": "S1", "spot": "", "new_sound": {"name": "dog_whine", "prompt": "A medium dog whines twice, close."}, "line": first.id, "when": "during", "quote": "one", "source": "line"}
+    kept, rejected = SpotRulesChecker(CFG).keep(kits, script, [row, {**row, "new_sound": {"name": "Bad Name!", "prompt": "x"}}])
+    assert [(c.spot, c.prompt, c.key) for c in kept["S1"]] == [("dog_whine", "A medium dog whines twice, close.", "spot:custom:dog_whine")] and len(rejected) == 1
+
+
+def test_the_critic_turns_hard_findings_into_repair_messages_and_drops_findings_of_unknown_lessons():
+    findings = [{"scene": "c1", "line": "L3", "question": "native", "lesson": "L34", "severity": "hard", "message": "calque", "corrected": "fixed line"},
+                {"scene": "c1", "line": "", "question": "tic", "lesson": "L24", "severity": "warn", "message": "tic", "corrected": ""}]
+    hard = OwnerProxyCritic.hard(findings)
+    assert list(hard) == ["c1"] and len(hard["c1"]) == 1 and "L34" in hard["c1"][0] and "fixed line" in hard["c1"][0]
+
+
+def test_the_craft_profile_gives_hints_with_their_confidence_and_the_native_layer_a_prompt_block():
+    text = hints("fa", ("turn_length",))
+    assert "[measured]" in text and "words per turn" in text
+    block = native_speech("fa").prompt_block(CFG.dialogue.craft.native_prompt_patterns, CFG.dialogue.craft.native_prompt_calques)
+    assert "سرکار" in block and "Translationese to avoid" in block

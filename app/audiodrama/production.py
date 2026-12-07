@@ -211,8 +211,11 @@ class DramaProduction:
                 wanted.setdefault(kit.location, set()).update(cue.spot for cue in kit.spots)
                 if kit.people_present:
                     crowds.add(kit.location)
-        motifs = {kit.motif for kit in kits.values() if kit.motif} | {self.cfg.entry.theme_open, self.cfg.entry.theme_close, self.cfg.entry.grief_motif, self.cfg.entry.past_motif_default, "sting"}
-        paths = {**await LocationLibrary(studio, self.cfg).files(wanted, crowds), **await MotifLibrary(studio, self.cfg).files(motifs)}
+        motifs = ({kit.motif for kit in kits.values() if kit.motif} | {self.cfg.entry.theme_open, self.cfg.entry.theme_close, self.cfg.entry.grief_motif, self.cfg.entry.past_motif_default, "sting"}
+                  | {r.signature for r in self.cfg.transitions.values() if r.signature})
+        custom = {cue.spot: cue.prompt for kit in kits.values() if not kit.bridge for cue in kit.spots if cue.prompt}
+        library = LocationLibrary(studio, self.cfg)
+        paths = {**await library.files({k: {s for s in v if s not in custom} for k, v in wanted.items()}, crowds), **await library.custom_files(custom), **await MotifLibrary(studio, self.cfg).files(motifs)}
         self.sound_checks = studio.checks
         return {cue: SoundFile(str(path), mixer.duration(str(path))) for cue, path in paths.items()}
 

@@ -60,9 +60,22 @@ class Variety(BaseModel):
     arc_min_classes: int = Field(ge=1)
     heavy_classes: list[str]
     no_filler_grief_classes: list[str]
+    max_same_inner_share: float = Field(default=0.6, gt=0, le=1)       # no more than this share of one person's lines (from `arc_min_lines` lines) carries the same set of inner markers
+
+
+class Shock(BaseModel):
+    """First contact with something shocking (a body, remains, violence, a death notice): the line the model labels event "shock" leaves the person with arousal of at least `min_A` and valence of at most `max_V`
+    (a human reaction first), arousal may rise by `dA` in that one line, and within `mask_lines` lines the professional mask returns: arousal falls by at least `min_recovery` from the shock line (by `dA` steps)."""
+
+    min_A: float = Field(ge=0, le=1)
+    max_V: float = Field(ge=-1, le=1)
+    dA: float = Field(gt=0)
+    mask_lines: int = Field(ge=1)
+    min_recovery: float = Field(ge=0)
 
 
 class StateSettings(BaseModel):
+    shock: Shock
     variety: Variety
     grief_floor: dict[str, float]
     card_values: dict[str, CardValue]
@@ -144,6 +157,16 @@ class CraftSettings(BaseModel):
     hard_information_gain: list[str]               # the reviewer's verdicts on what a scene gives the listener that are a hard finding ("none")
     max_bridge_numbers: int = Field(ge=0)          # number words in a narrator bridge: it is a plain spoken sentence, not a note
     min_turn_words: int = Field(ge=1)              # a played card's want, obstacle and turning point each need this many words: a scene with no turn does not exist
+    similar_line_jaccard: float = Field(gt=0, le=1)      # two lines are 'the same thing said again' when their word sets overlap this much
+    similar_min_words: int = Field(ge=1)                 # a line shorter than this is not compared (a yes, a name)
+    max_similar_lines: int = Field(ge=1)                 # at most this many lines of the drama may say the same thing (a question, an instruction, a fact)
+    max_circular_questions: int = Field(ge=1)            # at most this many lines of a scene may ask the same question
+    min_bridge_sentences: int = Field(ge=1)              # a narrator-only card of fewer sentences is no scene: its line goes into the card next to it
+    time_jump_max_words: int = Field(ge=1)               # the narrator's line at a jump in time is short
+    time_jump_words: dict[str, list[str]]                # per language: the relative-time words a jump line must hold ("earlier", "before", "later", "back")
+    address_classes: dict[str, list[str]]                # role class -> words of a cast function that put a role in that class (police, ...); any other role is a civilian
+    native_prompt_patterns: int = Field(ge=0)            # phrase patterns per situation in the writer's prompt
+    native_prompt_calques: int = Field(ge=0)             # translationese pairs in the writer's and reviewer's prompt
 
 
 class DialogueSettings(BaseModel):

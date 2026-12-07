@@ -92,8 +92,8 @@
     "timings": {
       "normal_turn": {
         "mode": "gap",
-        "min_s": 0.3,
-        "max_s": 1.0,
+        "min_s": 0.08,
+        "max_s": 0.5,
         "entering": [
           "response_latency",
           "silence_tolerance"
@@ -107,8 +107,8 @@
       },
       "hard_interruption": {
         "mode": "overlap",
-        "min_s": 0.2,
-        "max_s": 0.6,
+        "min_s": 0.08,
+        "max_s": 0.35,
         "entering": [
           "interruption_tendency",
           "impulsiveness",
@@ -123,8 +123,8 @@
       },
       "soft_interruption": {
         "mode": "overlap",
-        "min_s": 0.1,
-        "max_s": 0.35,
+        "min_s": 0.03,
+        "max_s": 0.2,
         "entering": [
           "interruption_tendency",
           "!overlap_tolerance"
@@ -151,8 +151,8 @@
       },
       "competitive_overlap": {
         "mode": "overlap",
-        "min_s": 0.3,
-        "max_s": 1.2,
+        "min_s": 0.2,
+        "max_s": 0.7,
         "entering": [
           "conflict_response",
           "conversational_assertiveness",
@@ -193,8 +193,8 @@
       },
       "failed_interruption": {
         "mode": "overlap",
-        "min_s": 0.15,
-        "max_s": 0.5,
+        "min_s": 0.08,
+        "max_s": 0.3,
         "entering": [
           "interruption_tendency",
           "!conversational_assertiveness"
@@ -208,8 +208,8 @@
       },
       "floor_reclaiming": {
         "mode": "overlap",
-        "min_s": 0.2,
-        "max_s": 0.6,
+        "min_s": 0.1,
+        "max_s": 0.4,
         "entering": [
           "conversational_dominance",
           "conversational_assertiveness"
@@ -1698,6 +1698,18 @@
           "seconds": 3,
           "loop": false,
           "role": "sting"
+        },
+        "time_jump_in": {
+          "prompt": "Solo concert harp, four-note ascending phrase played as a soft rippling glissando then a single held note, warm gentle pluck, slow tempo around 60 bpm, the sound slightly low-pass filtered and dreamy with a short bloom of soft reverb at the end, no vocals, no drums, no other instruments, intimate dry recording, close microphone, quiet, total length 4 seconds, ends with the final note fading out naturally.",
+          "seconds": 4,
+          "loop": false,
+          "role": "signature"
+        },
+        "time_jump_out": {
+          "prompt": "Solo concert harp, the same four-note phrase now descending as a short soft glissando and resolving onto a low warm final note, clearly finished and settled, moderate slow tempo around 60 bpm, brighter and fully open tone with no filter, very short dry decay, no vocals, no drums, no other instruments, intimate dry recording, close microphone, quiet, total length 3 seconds, ends cleanly.",
+          "seconds": 3,
+          "loop": false,
+          "role": "signature"
         }
       },
       "cues_per_5_min_min": 1,
@@ -1721,7 +1733,8 @@
         "no_filler_grief_classes": [
           "close_family",
           "friend"
-        ]
+        ],
+        "max_same_inner_share": 0.6
       },
       "grief_floor": {
         "close_family": 0.6,
@@ -1878,7 +1891,14 @@
           "when": {},
           "delivery": "neutral"
         }
-      ]
+      ],
+      "shock": {
+        "min_A": 0.6,
+        "max_V": -0.2,
+        "dA": 0.5,
+        "mask_lines": 3,
+        "min_recovery": 0.15
+      }
     },
     "time_layers": {
       "past": {
@@ -2375,7 +2395,93 @@
           "small"
         ],
         "max_bridge_numbers": 1,
-        "min_turn_words": 3
+        "min_turn_words": 3,
+        "similar_line_jaccard": 0.6,
+        "similar_min_words": 3,
+        "max_similar_lines": 2,
+        "max_circular_questions": 2,
+        "min_bridge_sentences": 2,
+        "time_jump_max_words": 14,
+        "time_jump_words": {
+          "fa": [
+            "قبل",
+            "پیش",
+            "بعد",
+            "عقب",
+            "برمی‌گردیم",
+            "برگشتیم"
+          ],
+          "en": [
+            "earlier",
+            "before",
+            "later",
+            "back",
+            "ago"
+          ],
+          "de": [
+            "früher",
+            "zuvor",
+            "davor",
+            "später",
+            "zurück",
+            "vorher"
+          ],
+          "es": [
+            "antes",
+            "atrás",
+            "después",
+            "hace"
+          ],
+          "fr": [
+            "avant",
+            "plus tôt",
+            "auparavant",
+            "plus tard",
+            "retour"
+          ],
+          "it": [
+            "prima",
+            "fa",
+            "dopo",
+            "indietro"
+          ],
+          "pt": [
+            "antes",
+            "atrás",
+            "depois",
+            "há"
+          ],
+          "tr": [
+            "önce",
+            "evvel",
+            "sonra",
+            "geri"
+          ],
+          "ar": [
+            "قبل",
+            "بعد",
+            "سابقا",
+            "رجوع"
+          ]
+        },
+        "address_classes": {
+          "police": [
+            "officer",
+            "detective",
+            "constable",
+            "police",
+            "investigator",
+            "sergeant",
+            "inspector",
+            "patrol",
+            "مأمور",
+            "کارآگاه",
+            "بازپرس",
+            "پلیس"
+          ]
+        },
+        "native_prompt_patterns": 4,
+        "native_prompt_calques": 40
       },
       "max_rounds": 5,
       "min_vocatives_words": 100,
@@ -2476,29 +2582,31 @@
         "tail_s": 0.0,
         "fade_s": 2.0,
         "silence_s": 0.6,
-        "bed_lead_s": 0.0,
+        "bed_lead_s": 3.0,
         "bed_fade_in_s": 2.5,
         "first_level": 0.4,
         "rise_s": 1.5,
         "voice_fade": false,
-        "motif_s": 30.0,
-        "motif_fade_in_s": 2.5,
+        "motif_s": 0.0,
+        "motif_fade_in_s": 0.0,
         "sting": false,
-        "first_voice_delay_s": 0.0
+        "first_voice_delay_s": 0.0,
+        "signature": "time_jump_in"
       },
       "to_present": {
         "tail_s": 0.0,
         "fade_s": 3.0,
         "silence_s": 1.2,
-        "bed_lead_s": 1.0,
+        "bed_lead_s": 2.4,
         "bed_fade_in_s": 2.5,
         "first_level": 1.0,
         "rise_s": 0.0,
         "voice_fade": true,
         "motif_s": 0.0,
         "motif_fade_in_s": 0.0,
-        "sting": true,
-        "first_voice_delay_s": 0.5
+        "sting": false,
+        "first_voice_delay_s": 0.0,
+        "signature": "time_jump_out"
       },
       "act_end": {
         "tail_s": 3.0,
@@ -2590,7 +2698,7 @@
     },
     "staging": {
       "spots": {
-        "max_per_scene": 3,
+        "max_per_scene": 4,
         "max_per_name_per_scene": 1,
         "repeat_in_next_scene_of_place": false,
         "before_s": 1.2,
@@ -2600,7 +2708,11 @@
           "during",
           "after"
         ],
-        "min_quote_chars": 2
+        "min_quote_chars": 2,
+        "on_demand": true,
+        "on_demand_name_pattern": "^[a-z][a-z_]{2,30}$",
+        "on_demand_suffix": "A single short natural sound, no music, no intelligible speech, no other sounds.",
+        "on_demand_max_prompt_chars": 200
       },
       "music": {
         "cue_lu": -16.0,

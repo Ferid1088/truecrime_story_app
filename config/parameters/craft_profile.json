@@ -1,0 +1,1489 @@
+{
+ "craft_profile": {
+  "sources": [
+   {
+    "id": "s01",
+    "title": "Generic Radio Workshop OTR Script Library: 33 complete drama scripts parsed and counted (Suspense x2, Escape x2, Lux Radio Theater x4, Campbell Playhouse x3, Mercury Theatre Jane Eyre, Inner Sanctum x2, Lights Out x4, Gunsmoke x3, Dimension X, Dragnet, Hall of Fantasy x2, Exploring Tomorrow x2, Tales of Tomorrow, Nero Wolfe, Candy Matson, Mystery in the Air, Screen Guild Theater, Sam Spade)",
+    "url": "https://genericradio.com/library",
+    "language": "en",
+    "kind": "corpus",
+    "read": "full",
+    "used_for": [
+     "turn_length",
+     "fillers",
+     "interruption_overlap",
+     "address_forms",
+     "sound_cue_density",
+     "music_use",
+     "scene_length",
+     "narrator_use",
+     "opening_hook",
+     "silence"
+    ]
+   },
+   {
+    "id": "s02",
+    "title": "Generic Radio Workshop OTR Script Library: 9 comedy/serial/educational scripts (Vic and Sade x2, Baby Snooks x2, Ma Perkins, Judy Canova, Royal Gelatin Hour, American School of the Air x2), used only as a non-drama contrast set",
+    "url": "https://genericradio.com/library",
+    "language": "en",
+    "kind": "corpus",
+    "read": "full",
+    "used_for": [
+     "turn_length",
+     "interruption_overlap",
+     "sound_cue_density"
+    ]
+   },
+   {
+    "id": "s03",
+    "title": "BBC Radio Format: Scene Style (Writersroom house format sheet)",
+    "url": "http://downloads.bbc.co.uk/writersroom/scripts/bbcradioscene.pdf",
+    "language": "en",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "orientation_without_narrator",
+     "address_forms",
+     "scene_length"
+    ]
+   },
+   {
+    "id": "s04",
+    "title": "BBC Writersroom sitcom script PDF: Rudy's Rare Records s1e1 (opened and text-extracted; not measured, sitcom)",
+    "url": "http://downloads.bbc.co.uk/writersroom/scripts/rudys_rare_records_s1e1.pdf",
+    "language": "en",
+    "kind": "script",
+    "read": "partial",
+    "used_for": [
+     "format only"
+    ]
+   },
+   {
+    "id": "s05",
+    "title": "Descript: scene blocking and staging, how fiction podcasts keep your ear on the action",
+    "url": "https://www.descript.com/blog/article/scene-blocking-and-staging-how-fiction-podcasts-keep-your-ear-on-the-action",
+    "language": "en",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "orientation_without_narrator",
+     "sound_cue_density"
+    ]
+   },
+   {
+    "id": "s06",
+    "title": "Uncanny Magazine: The Ear, the Eye and the Arm (audio writing)",
+    "url": "https://www.uncannymagazine.com/article/the-ear-the-eye-and-the-arm-audio-writing/",
+    "language": "en",
+    "kind": "article",
+    "read": "partial",
+    "used_for": [
+     "orientation_without_narrator",
+     "silence",
+     "exposition_in_dialogue"
+    ]
+   },
+   {
+    "id": "s07",
+    "title": "Discover Pods: How to Audio Drama, Writing Exposition",
+    "url": "https://discoverpods.com/?p=7654",
+    "language": "en",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "exposition_in_dialogue",
+     "address_forms",
+     "opening_hook"
+    ]
+   },
+   {
+    "id": "s08",
+    "title": "Stage32: Four crucial guidelines for writing compelling audio drama",
+    "url": "https://stage32.com/blog/Four-Crucial-Guidelines-for-Writing-Compelling-Audio-Drama",
+    "language": "en",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "orientation_without_narrator",
+     "fillers",
+     "turn_length"
+    ]
+   },
+   {
+    "id": "s09",
+    "title": "Electric Literature: How to write a fiction podcast",
+    "url": "https://electricliterature.com/how-to-write-a-fiction-podcast/",
+    "language": "en",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "orientation_without_narrator",
+     "sound_cue_density"
+    ]
+   },
+   {
+    "id": "s10",
+    "title": "Matt Kelland on Substack: Writing for radio",
+    "url": "https://mattkelland.substack.com/p/writing-for-radio",
+    "language": "en",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "narrator_use",
+     "scene_length",
+     "fillers",
+     "turn_length"
+    ]
+   },
+   {
+    "id": "s11",
+    "title": "Ruyasonic: writing sound and music cues for radio scripts",
+    "url": "https://ruyasonic.com/wrt_cues.htm",
+    "language": "en",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "music_use",
+     "sound_cue_density",
+     "silence"
+    ]
+   },
+   {
+    "id": "s12",
+    "title": "Ruyasonic: time transitions and flashbacks in radio scripts",
+    "url": "https://ruyasonic.com/wrt_time_transitions.htm",
+    "language": "en",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "flashback_signature",
+     "scene_transition"
+    ]
+   },
+   {
+    "id": "s13",
+    "title": "Lancaster University radio writing library: list of useful articles (listing only, no craft content of its own)",
+    "url": "https://www.lancaster.ac.uk/transculturalwriting-archive/radiophonics/contents/onlineworkshops/radiowritinglibrary/usefularticles/index.html",
+    "language": "en",
+    "kind": "article",
+    "read": "abstract_only",
+    "used_for": []
+   },
+   {
+    "id": "s14",
+    "title": "OpenLearn: interviews with radio drama writers (Nancarrow, Hims, Howe, Warburton quotes)",
+    "url": "https://www.open.edu/openlearn/history-the-arts/creative-writing/interviews-writing-radio",
+    "language": "en",
+    "kind": "article",
+    "read": "partial",
+    "used_for": [
+     "scene_length",
+     "opening_hook",
+     "orientation_without_narrator",
+     "address_forms",
+     "emotional_arc"
+    ]
+   },
+   {
+    "id": "s15",
+    "title": "Das Hoerspielprojekt: Leitfaden fuer die Hoerspielproduktion in Schulen",
+    "url": "https://www.hoerspielprojekt.de/Leitfaden_fuer_hoerspielprojekte.pdf",
+    "language": "de",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "narrator_use",
+     "scene_length",
+     "exposition_in_dialogue",
+     "opening_hook"
+    ]
+   },
+   {
+    "id": "s16",
+    "title": "Ulrike Werner (Radio CORAX, Interaudio): Hoerspiel von der Idee zur Realisation",
+    "url": "https://www.freie-radios.de/images/dokumente/Hoerspiel_deutsch.pdf",
+    "language": "de",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "scene_length",
+     "narrator_use",
+     "emotional_arc",
+     "orientation_without_narrator"
+    ]
+   },
+   {
+    "id": "s17",
+    "title": "Elke Huwiler: Zeichen im Hoerspiel, Erzaehlen durch technische Mittel (2022)",
+    "url": "https://zop.zb.uzh.ch/bitstream/123456789/3046/1/Huwiler_Zeichen_im_H%c3%b6rspiel_2022.pdf",
+    "language": "de",
+    "kind": "article",
+    "read": "partial",
+    "used_for": [
+     "flashback_signature",
+     "orientation_without_narrator",
+     "scene_transition"
+    ]
+   },
+   {
+    "id": "s18",
+    "title": "HAW Hamburg master thesis: borders between reality and fantasy in Hoerspiel sound design",
+    "url": "https://reposit.haw-hamburg.de/bitstream/20.500.12738/16301/1/MA_Grenzen_zwischen_Realit%c3%a4t_und_Fantasie_im_Sounddesign_von_H%c3%b6rspielen.pdf",
+    "language": "de",
+    "kind": "article",
+    "read": "partial",
+    "used_for": [
+     "silence",
+     "sound_cue_density"
+    ]
+   },
+   {
+    "id": "s19",
+    "title": "ensani.ir article 339818 (Persian, text-extracted; multi-column layout, only partly legible to the extractor)",
+    "url": "https://ensani.ir/fa/article/download/339818",
+    "language": "fa",
+    "kind": "article",
+    "read": "partial",
+    "used_for": [
+     "orientation_without_narrator"
+    ]
+   },
+   {
+    "id": "s20",
+    "title": "ensani.ir article 339813 (Persian, radio drama theory in translation; layout partly legible)",
+    "url": "https://ensani.ir/fa/article/download/339813",
+    "language": "fa",
+    "kind": "article",
+    "read": "partial",
+    "used_for": [
+     "silence",
+     "narrator_use"
+    ]
+   },
+   {
+    "id": "s21",
+    "title": "ensani.ir article 339809 (Persian, writing radio drama as writing with sound; lists five kinds of silence, details not recovered)",
+    "url": "https://ensani.ir/fa/article/download/339809",
+    "language": "fa",
+    "kind": "article",
+    "read": "partial",
+    "used_for": [
+     "silence"
+    ]
+   },
+   {
+    "id": "s22",
+    "title": "Kure Ansiklopedi: Radyo Tiyatrosu (Turkish)",
+    "url": "https://kureansiklopedi.com/tr/detay/radyo-tiyatrosu-f3b6e",
+    "language": "tr",
+    "kind": "article",
+    "read": "partial",
+    "used_for": [
+     "scene_length",
+     "orientation_without_narrator"
+    ]
+   },
+   {
+    "id": "s23",
+    "title": "e3arabi: concept of the radio play (Arabic)",
+    "url": "https://e3arabi.com/%D8%A7%D8%B9%D9%84%D8%A7%D9%85/%D9%85%D8%A7-%D9%87%D9%88-%D9%85%D9%81%D9%87%D9%88%D9%85-%D8%A7%D9%84%D8%AA%D9%85%D8%AB%D9%8A%D9%84%D9%8A%D8%A9-%D8%A7%D9%84%D8%A5%D8%B0%D8%A7%D8%B9%D9%8A%D8%A9%D8%9F/",
+    "language": "ar",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "turn_length",
+     "address_forms"
+    ]
+   },
+   {
+    "id": "s24",
+    "title": "3rabica: radio drama (Arabic encyclopedia article)",
+    "url": "https://3rabica.org/%D8%AF%D8%B1%D8%A7%D9%85%D8%A7_%D8%A5%D8%B0%D8%A7%D8%B9%D9%8A%D8%A9",
+    "language": "ar",
+    "kind": "article",
+    "read": "partial",
+    "used_for": [
+     "narrator_use"
+    ]
+   },
+   {
+    "id": "s25",
+    "title": "Cultura Genial: Guion de radio, estructura, tipos y ejemplos (Spanish)",
+    "url": "https://www.culturagenial.com/es/guion-de-radio/",
+    "language": "es",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "music_use",
+     "opening_hook",
+     "sound_cue_density"
+    ]
+   },
+   {
+    "id": "s26",
+    "title": "UNEMI: Lenguaje radial, el guion radiofonico (Spanish PDF)",
+    "url": "https://centros.edu.xunta.gal/iesblancoamorculleredo/aulavirtual/pluginfile.php/81241/mod_resource/content/1/Lenguaje%20Radial.%20El%20guion%20radiof%c3%b3nico.%20UNEMI.pdf",
+    "language": "es",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "scene_length"
+    ]
+   },
+   {
+    "id": "s27",
+    "title": "Le theatre radiophonique (HAL, French academic PDF)",
+    "url": "https://halshs.archives-ouvertes.fr/halshs-00082721v1/file/TheatreRadiophonique.pdf",
+    "language": "fr",
+    "kind": "article",
+    "read": "partial",
+    "used_for": [
+     "flashback_signature",
+     "silence",
+     "narrator_use"
+    ]
+   },
+   {
+    "id": "s28",
+    "title": "Radio France: Creer une fiction radiophonique au cycle 3 (French PDF)",
+    "url": "https://www.radiofrance.com/sites/default/files/2026-03/Cr%C3%A9er%20une%20fiction%20radiophonique%20au%20cycle%203.pdf",
+    "language": "fr",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "narrator_use",
+     "orientation_without_narrator"
+    ]
+   },
+   {
+    "id": "s29",
+    "title": "Sacchettini: La radiofonica arte invisibile, il radiodramma italiano (Italian PDF, partial text)",
+    "url": "https://www.titivillus.it/wp-content/uploads/2019/07/RadioDramma-pp.1-16.pdf",
+    "language": "it",
+    "kind": "article",
+    "read": "partial",
+    "used_for": [
+     "silence",
+     "music_use"
+    ]
+   },
+   {
+    "id": "s30",
+    "title": "IKAD journal (Turkish): early republic period radio plays; effect, dialogue and music as the three basic elements",
+    "url": "https://dergipark.org.tr/en/download/article-file/3420119",
+    "language": "tr",
+    "kind": "article",
+    "read": "partial",
+    "used_for": [
+     "music_use",
+     "scene_transition",
+     "sound_cue_density"
+    ]
+   },
+   {
+    "id": "s31",
+    "title": "Novos Olhares (USP, Portuguese): creative possibilities of radio reportage (adjacent, little drama-specific content)",
+    "url": "https://revistas.usp.br/novosolhares/article/download/55401/59005/69644",
+    "language": "pt",
+    "kind": "article",
+    "read": "partial",
+    "used_for": [
+     "silence"
+    ]
+   },
+   {
+    "id": "s32",
+    "title": "Guilherme Udo: Radiodramaturgia em diferentes generos de producao (Portuguese PDF)",
+    "url": "https://static.casperlibero.edu.br/uploads/2014/04/Guilherme-Udo.pdf",
+    "language": "pt",
+    "kind": "article",
+    "read": "partial",
+    "used_for": [
+     "silence",
+     "music_use",
+     "narrator_use"
+    ]
+   },
+   {
+    "id": "s33",
+    "title": "Simplecast: As You Know Bob, creating natural-sounding dialogue in audio",
+    "url": "https://blog.simplecast.com/as-you-know-bob-creating-natural-sounding-dialogue-in-audio",
+    "language": "en",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "exposition_in_dialogue",
+     "interruption_overlap",
+     "address_forms"
+    ]
+   },
+   {
+    "id": "s34",
+    "title": "iZotope: 11 tips for mixing and sound-designing a fiction podcast",
+    "url": "https://www.izotope.com/community/blog/11-tips-for-mixing-and-sound-designing-a-fiction-podcast",
+    "language": "en",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "sound_cue_density"
+    ]
+   },
+   {
+    "id": "s35",
+    "title": "Soundcy: how to make flashback sounds",
+    "url": "https://soundcy.com/article/how-to-make-flashback-sounds",
+    "language": "en",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "flashback_signature"
+    ]
+   },
+   {
+    "id": "s36",
+    "title": "Prime Video dubbing guidelines",
+    "url": "https://videocentral.amazon.com/support/delivery-specifications/prime-video-dubbing-guidelines",
+    "language": "en",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "dubbing"
+    ]
+   },
+   {
+    "id": "s37",
+    "title": "ATA Audiovisual Division: dubbing adaptation, accuracy in translation",
+    "url": "https://www.ata-divisions.org/AVD/dubbing-adaptation-accuracy-in-translation-the-ins-and-outs/",
+    "language": "en",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "dubbing"
+    ]
+   },
+   {
+    "id": "s38",
+    "title": "Writer's Digest: world-building with sound, 10 audio tips for fiction writers",
+    "url": "https://writersdigest.com/world-building-with-sound-10-audio-tips-for-fiction-writers",
+    "language": "en",
+    "kind": "guide",
+    "read": "partial",
+    "used_for": [
+     "silence",
+     "music_use",
+     "sound_cue_density"
+    ]
+   },
+   {
+    "id": "s39",
+    "title": "Netflix Timed Text Style Guide (subtitles only, no dubbing content; opened, not used)",
+    "url": "https://partnerhelp.netflixstudios.com/hc/en-us/articles/215758617-Timed-Text-Style-Guide-General-Requirements",
+    "language": "en",
+    "kind": "guide",
+    "read": "abstract_only",
+    "used_for": []
+   },
+   {
+    "id": "s40",
+    "title": "Cole Haddon Substack: 30 BBC drama scripts (TV only, no radio scripts; opened, not used)",
+    "url": "https://colehaddon.substack.com/p/30-brilliant-bbc-drama-scripts-to?open=false",
+    "language": "en",
+    "kind": "article",
+    "read": "abstract_only",
+    "used_for": []
+   }
+  ],
+  "sample": {
+   "sources_opened": 40,
+   "scripts_measured": 33,
+   "notes": "40 distinct sources opened (S39 and S40 yielded nothing usable; S13 is a listing). 33 complete drama scripts from one site (Generic Radio Workshop script library) were parsed with a script (all English-language US network radio, mostly 1938 to 1957, half-hour or hour slots; Lux Radio Theater and Campbell Playhouse are hour adaptations) plus 9 comedy or serial scripts as a contrast set. Every item marked measured comes from those counts: turn lengths, cut-off dashes, discourse markers, name use, sound and music cue lines, narrator share and heuristic scene length (cue-based segmentation) use 33 scripts; opening cue type, explicit pause directions and parenthetical directions use the 11-script subset first counted. Minutes are derived from words with an assumed 165 spoken words per minute (about 4000 words in an assumed 24 minute program); not measured. Limits: only English scripts were measured; no German, Persian, Spanish, French, Italian, Turkish, Arabic or Portuguese script was found or counted, and BBC Radio drama scripts were not found online (only a format sheet and a sitcom). Web pages opened through an extraction model are marked partial; PDF pages were text-extracted and searched by keyword, not read end to end; Persian PDFs came out as jumbled multi-column text and yielded only general statements. The old US scripts are commercial radio of a different era: pace and cue style differ from modern podcast drama, and scripts record intended cues, not final mixes. Numbers for other languages are therefore absent and should be calibrated with listening tests."
+  },
+  "patterns": [
+   {
+    "id": "p01",
+    "topic": "turn_length",
+    "languages": [
+     "all"
+    ],
+    "statement": "Median dialogue turn is 8 words across 33 full drama scripts (per-script medians 5 to 11; inter-quartile 7 to 9).",
+    "range": {
+     "unit": "words per turn (median)",
+     "min": 5,
+     "max": 11,
+     "typical": 8
+    },
+    "evidence": [
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Most lines are one short sentence of about 8 words; stretch to 25 to 30 words only at beats.",
+    "check_hint": "Compute per-script median words per speaking turn (parenthetical directions removed); flag if outside 5 to 11."
+   },
+   {
+    "id": "p02",
+    "topic": "turn_length",
+    "languages": [
+     "all"
+    ],
+    "statement": "Mean turn length is 13 words (per-script 7.5 to 18.9); the 90th percentile turn is about 28 words (per-script 17 to 46).",
+    "range": {
+     "unit": "words per turn (90th percentile)",
+     "min": 17,
+     "max": 46,
+     "typical": 28
+    },
+    "evidence": [
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Keep nine of ten lines under about 28 words.",
+    "check_hint": "Compute p90 turn length per scene and compare with the range."
+   },
+   {
+    "id": "p03",
+    "topic": "turn_length",
+    "languages": [
+     "all"
+    ],
+    "statement": "Short turns of 5 words or fewer make up about 36 percent of all turns (per-script 22 to 51 percent).",
+    "range": {
+     "unit": "share of turns <=5 words",
+     "min": 0.22,
+     "max": 0.51,
+     "typical": 0.36
+    },
+    "evidence": [
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "About a third of the lines should be very short reactions or answers.",
+    "check_hint": "Share of turns with <=5 words per script."
+   },
+   {
+    "id": "p04",
+    "topic": "turn_length",
+    "languages": [
+     "all"
+    ],
+    "statement": "Turns over 60 words are rare: about 2 percent of turns (per-script 0 to 5.6 percent); typical script has 0 to 6 turns over 100 words, and these are confessions, reports or monologue set pieces.",
+    "range": {
+     "unit": "share of turns >60 words",
+     "min": 0.0,
+     "max": 0.056,
+     "typical": 0.021
+    },
+    "evidence": [
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Allow a long speech only as a deliberate set piece, a handful per hour at most.",
+    "check_hint": "Count turns >60 and >100 words; warn when share exceeds 5.6 percent."
+   },
+   {
+    "id": "p05",
+    "topic": "turn_length",
+    "languages": [
+     "all"
+    ],
+    "statement": "In the comedy, serial and educational contrast set (9 scripts) turns are not systematically shorter: median turn 8 words, mean 13.8 (7.5 to 25.9); serials with an announcer-style voice run longer.",
+    "range": {
+     "unit": "words per turn (mean)",
+     "min": 7.5,
+     "max": 25.9,
+     "typical": 13.8
+    },
+    "evidence": [
+     "s02"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Do not treat drama and comedy turn lengths as different targets.",
+    "check_hint": "Use the drama range for drama only; contrast set is informational."
+   },
+   {
+    "id": "p06",
+    "topic": "turn_length",
+    "languages": [
+     "all"
+    ],
+    "statement": "Between two cue lines or narrator lines the median run is 3 consecutive dialogue turns (inter-quartile 2 to 4.5), so stage and sound events punctuate the talk every few lines.",
+    "range": {
+     "unit": "dialogue turns between cues",
+     "min": 2,
+     "max": 4.5,
+     "typical": 3
+    },
+    "evidence": [
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Break a dialogue exchange with an action or sound beat roughly every 2 to 5 lines.",
+    "check_hint": "Count consecutive dialogue turns without any sound, music, action or narrator line; flag runs above 13."
+   },
+   {
+    "id": "p07",
+    "topic": "turn_length",
+    "languages": [
+     "all"
+    ],
+    "statement": "Guides tell writers to keep lines short and fragmentary, with interjections, and to avoid neat uniform sentences.",
+    "range": null,
+    "evidence": [
+     "s08",
+     "s10",
+     "s14"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Write speech as fragments and quick answers, not tidy sentences.",
+    "check_hint": "Check variance of sentence length; reject scenes where every turn is a full grammatical sentence."
+   },
+   {
+    "id": "p08",
+    "topic": "interruption_overlap",
+    "languages": [
+     "all"
+    ],
+    "statement": "Turns that end in a cut-off dash average 3.5 per 100 turns (per-script 0 to 10; inter-quartile 2.5 to 5.6). Overlap itself is not scripted in these radio scripts.",
+    "range": {
+     "unit": "cut-off turns per 100 turns",
+     "min": 0,
+     "max": 10,
+     "typical": 3.5
+    },
+    "evidence": [
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Cut a line off with a dash about three or four times per hundred lines, always on a motivated reason.",
+    "check_hint": "Count turns ending in '--' or an em dash per 100 turns."
+   },
+   {
+    "id": "p09",
+    "topic": "interruption_overlap",
+    "languages": [
+     "all"
+    ],
+    "statement": "Interruptions are used for emotion and speed, not as a constant device; the highest measured scripts reach 8 to 10 per 100 turns (the scene type of these scripts was not classified).",
+    "range": {
+     "unit": "cut-off turns per 100 turns in tense scripts",
+     "min": 8,
+     "max": 10,
+     "typical": 9
+    },
+    "evidence": [
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Use more cut-offs where tension is high; keep calm scenes low.",
+    "check_hint": "Compare interruption rate by scene intensity tag (needs the app's own tags)."
+   },
+   {
+    "id": "p10",
+    "topic": "interruption_overlap",
+    "languages": [
+     "all"
+    ],
+    "statement": "Guides say dialogue should show speakers cutting in and reacting, and that real overlapping speech is something to study from real conversation, then stylise.",
+    "range": null,
+    "evidence": [
+     "s33",
+     "s08"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Let people overlap and cut in when heated; stay selective.",
+    "check_hint": "Heuristic: scenes marked tense with zero cut-offs and zero overlaps are suspicious."
+   },
+   {
+    "id": "p11",
+    "topic": "fillers",
+    "languages": [
+     "en"
+    ],
+    "statement": "Discourse-marker density (well, oh, ah, er, uh, hmm, huh, you know, I mean) is a median 15 per 1000 spoken words in the 33 scripts (per-script 6.6 to 34.6; inter-quartile 10 to 19); most hits are well and oh, true hesitation sounds are rarer.",
+    "range": {
+     "unit": "markers per 1000 words",
+     "min": 6.6,
+     "max": 34.6,
+     "typical": 15
+    },
+    "evidence": [
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Sprinkle hesitations and openers (well, oh) about once per 70 words, more for nervous speakers.",
+    "check_hint": "Regex count per language list of fillers per 1000 words; flag below 6 or above 35."
+   },
+   {
+    "id": "p12",
+    "topic": "fillers",
+    "languages": [
+     "all"
+    ],
+    "statement": "Guides split: some want hesitations, fragments and imperfect grammar for real speech, others warn that transcribed filler makes weak fiction and that only story-relevant parts should remain.",
+    "range": null,
+    "evidence": [
+     "s08",
+     "s33",
+     "s10"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Use fillers as character and nerves texture, never as padding.",
+    "check_hint": "Per-character filler rate varies; the same filler repeated in a row is a defect."
+   },
+   {
+    "id": "p13",
+    "topic": "fillers",
+    "languages": [
+     "all"
+    ],
+    "statement": "A well-timed filler sound or interjection can carry real dramatic weight in audio (reaction instead of explanation).",
+    "range": null,
+    "evidence": [
+     "s10",
+     "s33"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Use a short sound of reaction where a description would be spoken.",
+    "check_hint": "Count turns of 1 to 3 words that are reactions after high-intensity lines."
+   },
+   {
+    "id": "p14",
+    "topic": "address_forms",
+    "languages": [
+     "all"
+    ],
+    "statement": "About 24 percent of turns contain another speaker's first name (per-script 5.9 to 40.8; inter-quartile 21 to 31); this is a proxy that also counts third-person mentions.",
+    "range": {
+     "unit": "share of turns naming a cast member",
+     "min": 0.059,
+     "max": 0.408,
+     "typical": 0.24
+    },
+    "evidence": [
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Let characters use each other's names in about every fourth line so voices stay identifiable.",
+    "check_hint": "Count turns mentioning another speaker's name; flag scripts below 10 percent."
+   },
+   {
+    "id": "p15",
+    "topic": "address_forms",
+    "languages": [
+     "all"
+    ],
+    "statement": "Guides: the only ways to establish a character's presence are speaking or being named; frequent natural name use helps the listener remember who is speaking.",
+    "range": null,
+    "evidence": [
+     "s03",
+     "s07"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Name a character as soon as they enter.",
+    "check_hint": "Check each speaker is named in dialogue within the first scene they appear."
+   },
+   {
+    "id": "p16",
+    "topic": "sound_cue_density",
+    "languages": [
+     "en"
+    ],
+    "statement": "Sound-effect cue lines number a median 7.8 per 1000 spoken words (per-script 0 to 19; inter-quartile 6.1 to 11.1). With an assumed 165 spoken words per minute (derived: about 4000 words in a 24 minute program), that is about 1.3 per minute (1.0 to 1.8).",
+    "range": {
+     "unit": "sound cues per minute (derived)",
+     "min": 0.0,
+     "max": 3.2,
+     "typical": 1.3
+    },
+    "evidence": [
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Aim for roughly one sound beat per minute of speech, clustered at scene starts and actions.",
+    "check_hint": "Count sound cue lines per 1000 words; derive per minute at a stated speaking rate."
+   },
+   {
+    "id": "p17",
+    "topic": "sound_cue_density",
+    "languages": [
+     "en"
+    ],
+    "statement": "The comedy and serial contrast set uses fewer sound cues (median 1.7 per 1000 words) than drama (7.8), so cue density is a genre marker.",
+    "range": {
+     "unit": "sound cues per 1000 words (contrast set)",
+     "min": 0.0,
+     "max": 5.3,
+     "typical": 1.7
+    },
+    "evidence": [
+     "s02",
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Drama needs about four times the sound beats of a domestic serial.",
+    "check_hint": "Compare against genre-specific range."
+   },
+   {
+    "id": "p18",
+    "topic": "sound_cue_density",
+    "languages": [
+     "all"
+    ],
+    "statement": "Guides: use fewer sound effects rather than more; effects must be ones the listener expects, self-identifying sounds need no explanation, vague sounds need a spoken word to anchor them; layers beyond two or three muddy the track.",
+    "range": null,
+    "evidence": [
+     "s11",
+     "s38",
+     "s09"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Cue only sounds that tell the listener something and keep layers to two or three.",
+    "check_hint": "Reject scenes with more than three simultaneous layers or unlabelled vague sounds."
+   },
+   {
+    "id": "p19",
+    "topic": "sound_cue_density",
+    "languages": [
+     "all"
+    ],
+    "statement": "Each character benefits from a distinct footstep or sound signature; surface changes (tile to gravel) show location changes without words.",
+    "range": null,
+    "evidence": [
+     "s05",
+     "s38",
+     "s11"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Give every recurring character a recognisable sound habit.",
+    "check_hint": "Check that each named recurring character has at least one signature cue after the first scene."
+   },
+   {
+    "id": "p20",
+    "topic": "sound_cue_density",
+    "languages": [
+     "es"
+    ],
+    "statement": "One Spanish guide gives sample cue timings: opening jingle or bed of 10 to 15 seconds, closing music rise 5 to 6 seconds, an ambient effect fading under dialogue in a roughly 7 minute scene.",
+    "range": {
+     "unit": "seconds of opening music",
+     "min": 10,
+     "max": 15,
+     "typical": 12
+    },
+    "evidence": [
+     "s25"
+    ],
+    "confidence": "single_source",
+    "writer_hint": "Open with a short musical or sound opener, close with a short rise.",
+    "check_hint": "Check measured opening cue length against 10 to 15 seconds."
+   },
+   {
+    "id": "p21",
+    "topic": "music_use",
+    "languages": [
+     "en"
+    ],
+    "statement": "Music cue lines number a median 5.3 per 1000 spoken words in the 33 drama scripts (per-script 0 to 10; inter-quartile 4.2 to 7.3), about 0.9 per minute at the same assumed speaking rate; they mark theme, scene bridges, stings and beds.",
+    "range": {
+     "unit": "music cues per minute (derived)",
+     "min": 0.0,
+     "max": 1.7,
+     "typical": 0.9
+    },
+    "evidence": [
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Use music for bridges and accents, not for wall-to-wall underscoring.",
+    "check_hint": "Count music cues per 1000 words."
+   },
+   {
+    "id": "p22",
+    "topic": "music_use",
+    "languages": [
+     "all"
+    ],
+    "statement": "Guides name functions: bridge (between scenes, no dialogue under it), bed (under speech, subordinate), sting (accent to a line), source music (heard by characters); each cue should be named by its dramatic purpose.",
+    "range": null,
+    "evidence": [
+     "s11",
+     "s25"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Label every music cue as bridge, bed, sting or source.",
+    "check_hint": "Reject music cues with no function tag."
+   },
+   {
+    "id": "p23",
+    "topic": "music_use",
+    "languages": [
+     "all"
+    ],
+    "statement": "Music should not drown the dialogue and should not explain every emotion; contrast (cheerful music under a grim scene) can unsettle effectively.",
+    "range": null,
+    "evidence": [
+     "s11",
+     "s38",
+     "s32"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Keep music under speech and use it sparingly for contrast.",
+    "check_hint": "Check music level under speech sits below dialogue by a set margin."
+   },
+   {
+    "id": "p24",
+    "topic": "music_use",
+    "languages": [
+     "all"
+    ],
+    "statement": "Scripts typically open with a music or sound cue before the first line: 7 of 11 scripts in the closely counted subset open with music, 4 with a sound effect.",
+    "range": {
+     "unit": "scripts opening with music of 11",
+     "min": 7,
+     "max": 7,
+     "typical": 7
+    },
+    "evidence": [
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Open with a theme or striking sound before the first word.",
+    "check_hint": "Check that a cue precedes the first dialogue line."
+   },
+   {
+    "id": "p25",
+    "topic": "scene_length",
+    "languages": [
+     "en"
+    ],
+    "statement": "Between bridge cues (fade, bridge, segue, swell, curtain) the median scene holds about 395 spoken words (inter-quartile 290 to 583), about 2.4 minutes at the assumed 165 words per minute; this is a heuristic segmentation counted on 33 scripts, with 4 scripts too sparse in cues to segment.",
+    "range": {
+     "unit": "minutes per scene (derived)",
+     "min": 1.2,
+     "max": 3.5,
+     "typical": 2.4
+    },
+    "evidence": [
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Plan scenes of about two to three minutes of speech.",
+    "check_hint": "Segment by bridge cue and count words per scene."
+   },
+   {
+    "id": "p26",
+    "topic": "scene_length",
+    "languages": [
+     "all"
+    ],
+    "statement": "One typed page of script is about 1 to 1.5 minutes of audio, a rule given by several guides.",
+    "range": {
+     "unit": "minutes per script page",
+     "min": 1.0,
+     "max": 1.5,
+     "typical": 1.0
+    },
+    "evidence": [
+     "s14",
+     "s15"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Use one page equals one minute for budgeting.",
+    "check_hint": "Estimate duration as words divided by speaking rate and cross-check."
+   },
+   {
+    "id": "p27",
+    "topic": "scene_length",
+    "languages": [
+     "all"
+    ],
+    "statement": "Vary scene length and sound: a long indoor two-person scene is followed by a short scene with many voices; some scenes can be just a few lines.",
+    "range": null,
+    "evidence": [
+     "s14",
+     "s10"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Alternate long quiet scenes with short busy ones.",
+    "check_hint": "Check scene word counts show variation (coefficient of variation above 0.4)."
+   },
+   {
+    "id": "p28",
+    "topic": "scene_length",
+    "languages": [
+     "all"
+    ],
+    "statement": "Guides give a short-form size of 3 to 5 script pages (about 3 to 7 minutes by the page rule) and an exposition, conflict, resolution arc spread over scenes.",
+    "range": {
+     "unit": "script pages in a short piece",
+     "min": 3,
+     "max": 5,
+     "typical": 4
+    },
+    "evidence": [
+     "s15",
+     "s16"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Every scene must carry an event.",
+    "check_hint": "Check each scene changes a fact, relationship or goal."
+   },
+   {
+    "id": "p29",
+    "topic": "scene_length",
+    "languages": [
+     "all"
+    ],
+    "statement": "In half-hour OTR dramas a script has a median of about 10 speaking roles (inter-quartile 8 to 16, up to 99 in a roll-call script); guides say keep scenes to about four voices and the first scene to two characters, ideal cast about six.",
+    "range": {
+     "unit": "speaking roles per script",
+     "min": 5,
+     "max": 32,
+     "typical": 10
+    },
+    "evidence": [
+     "s01",
+     "s09",
+     "s08",
+     "s14"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Few roles per scene: two in the opener, at most four later.",
+    "check_hint": "Count speakers per scene and per script."
+   },
+   {
+    "id": "p30",
+    "topic": "narrator_use",
+    "languages": [
+     "en"
+    ],
+    "statement": "Announcer and narrator lines are a median 3.4 percent of words (inter-quartile 0.4 to 5.8, maximum 26 percent in hosted adaptations); most dramas are almost entirely dialogue.",
+    "range": {
+     "unit": "narrator share of words",
+     "min": 0.0,
+     "max": 0.264,
+     "typical": 0.034
+    },
+    "evidence": [
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Keep narrator or announcer under about 6 percent of words except for hosted adaptations.",
+    "check_hint": "Share of words by narrator/announcer role."
+   },
+   {
+    "id": "p31",
+    "topic": "narrator_use",
+    "languages": [
+     "all"
+    ],
+    "statement": "Guides: use the narrator sparingly, with one consistent perspective, to save scenes by summarising or to hand over time and place, because too frequent narration kills momentum.",
+    "range": null,
+    "evidence": [
+     "s15",
+     "s16",
+     "s10",
+     "s28"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Narrate only the summary and the leaps; dramatise the rest.",
+    "check_hint": "Flag narrator turns that describe things a sound or line could carry."
+   },
+   {
+    "id": "p32",
+    "topic": "narrator_use",
+    "languages": [
+     "ar",
+     "fa",
+     "tr"
+    ],
+    "statement": "Arabic, Persian and Turkish sources describe narrator, first-person monologue and sound-only narration as options, not requirements; no numeric limits found.",
+    "range": null,
+    "evidence": [
+     "s24",
+     "s20",
+     "s22"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Use narrator only when the story needs a summary voice.",
+    "check_hint": "No numeric check available."
+   },
+   {
+    "id": "p33",
+    "topic": "orientation_without_narrator",
+    "languages": [
+     "all"
+    ],
+    "statement": "Without a narrator the listener is oriented by speech, sound and reverb: sound design builds setting and subtext, panning and level place speakers, and a reverberant space marks a place.",
+    "range": null,
+    "evidence": [
+     "s05",
+     "s06",
+     "s34",
+     "s09"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "State place and time through a sound and one spoken clue.",
+    "check_hint": "Check each scene opens with a location cue or location word within the first three lines."
+   },
+   {
+    "id": "p34",
+    "topic": "orientation_without_narrator",
+    "languages": [
+     "all"
+    ],
+    "statement": "Guides advise telling more than showing in dialogue where an unusual action cannot be heard, and explaining genre elements briefly through a character who would not know them.",
+    "range": null,
+    "evidence": [
+     "s07",
+     "s33"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Have a newcomer ask the questions the listener has.",
+    "check_hint": "Check that explanation lines are spoken by a character who lacks the information."
+   },
+   {
+    "id": "p35",
+    "topic": "orientation_without_narrator",
+    "languages": [
+     "all"
+    ],
+    "statement": "Avoid the as-you-know-Bob trap: characters must not explain what both know, and backstory should be released in small pieces.",
+    "range": null,
+    "evidence": [
+     "s33",
+     "s07"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Reveal backstory in fragments through conflict, not recital.",
+    "check_hint": "Detect lines where a speaker reports facts the listener already heard or the addressee knows."
+   },
+   {
+    "id": "p36",
+    "topic": "orientation_without_narrator",
+    "languages": [
+     "all"
+    ],
+    "statement": "Do not ambush listeners: lead them into difficult material, and hook them early because they can switch off easily.",
+    "range": null,
+    "evidence": [
+     "s14"
+    ],
+    "confidence": "single_source",
+    "writer_hint": "Set up the turn before delivering it.",
+    "check_hint": "Check opening within 30 seconds contains conflict or question."
+   },
+   {
+    "id": "p37",
+    "topic": "orientation_without_narrator",
+    "languages": [
+     "all"
+    ],
+    "statement": "A simple fixed scene order with scenes in the present tense is easiest; limit location and viewpoint switches because many short shifts confuse listeners.",
+    "range": null,
+    "evidence": [
+     "s16",
+     "s06"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Few, clear scene changes.",
+    "check_hint": "Count location changes per minute; flag unusually high."
+   },
+   {
+    "id": "p38",
+    "topic": "opening_hook",
+    "languages": [
+     "all"
+    ],
+    "statement": "The opening must grab attention immediately; guides suggest starting with sound cues in sequence to suggest world and trouble (five cues in sequence in one example) before dialogue.",
+    "range": null,
+    "evidence": [
+     "s14",
+     "s07"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "First 20 seconds: a striking sound and a line that raises a question.",
+    "check_hint": "Check first spoken line contains a conflict word or question; check an opening cue exists."
+   },
+   {
+    "id": "p39",
+    "topic": "opening_hook",
+    "languages": [
+     "all"
+    ],
+    "statement": "Cliffhangers at scene ends create the wish to hear more but need a continuation.",
+    "range": null,
+    "evidence": [
+     "s15"
+    ],
+    "confidence": "single_source",
+    "writer_hint": "End scenes on a turn or open question.",
+    "check_hint": "Check the final line of scenes is a question, reveal or cut-off."
+   },
+   {
+    "id": "p40",
+    "topic": "exposition_in_dialogue",
+    "languages": [
+     "all"
+    ],
+    "statement": "Over-explain while drafting and cut in post: it is easier to delete lines when sound design carries the scene than to re-record new ones.",
+    "range": null,
+    "evidence": [
+     "s07"
+    ],
+    "confidence": "single_source",
+    "writer_hint": "Prefer a spoken clue now; trimming is cheap later.",
+    "check_hint": "Not applicable."
+   },
+   {
+    "id": "p41",
+    "topic": "exposition_in_dialogue",
+    "languages": [
+     "en"
+    ],
+    "statement": "Performance directions in parentheses appear on about 30 percent of turns in dramas with detailed scripts (11 scripts, 5 to 52 per 100 turns); they carry tone, not description.",
+    "range": {
+     "unit": "parenthetical directions per 100 turns",
+     "min": 5.4,
+     "max": 51.5,
+     "typical": 29.6
+    },
+    "evidence": [
+     "s01",
+     "s03"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Tag delivery sparingly; a few words only.",
+    "check_hint": "Count parentheticals per 100 turns."
+   },
+   {
+    "id": "p42",
+    "topic": "silence",
+    "languages": [
+     "all"
+    ],
+    "statement": "Explicit pause or silence directions are rare in these scripts: 8 of 11 closely counted scripts have at most one, two have 13 and 16.",
+    "range": {
+     "unit": "explicit pause directions per script",
+     "min": 0,
+     "max": 16,
+     "typical": 1
+    },
+    "evidence": [
+     "s01"
+    ],
+    "confidence": "measured",
+    "writer_hint": "Write silence deliberately as a visible beat, not as filler.",
+    "check_hint": "Count pause markers per script."
+   },
+   {
+    "id": "p43",
+    "topic": "silence",
+    "languages": [
+     "all"
+    ],
+    "statement": "Guides treat silence as one of four sound elements (voice, music, effects, silence), as punctuation, measure, subtraction of information and a way to carry hesitation or fear; long silence loses attention.",
+    "range": null,
+    "evidence": [
+     "s14",
+     "s32",
+     "s38",
+     "s06",
+     "s20"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Use a short pause before a confession or a sudden drop to stillness.",
+    "check_hint": "Check pauses between 0.3 and 2.5 seconds exist before key reveals."
+   },
+   {
+    "id": "p44",
+    "topic": "silence",
+    "languages": [
+     "all"
+    ],
+    "statement": "Even half a second of silence can sharpen a joke; accidental gaps must be avoided.",
+    "range": {
+     "unit": "seconds of silence for timing",
+     "min": 0.5,
+     "max": 2.0,
+     "typical": 0.5
+    },
+    "evidence": [
+     "s38"
+    ],
+    "confidence": "single_source",
+    "writer_hint": "Time pauses on purpose.",
+    "check_hint": "Measure inter-line gaps; flag unplanned gaps above 2 s."
+   },
+   {
+    "id": "p45",
+    "topic": "flashback_signature",
+    "languages": [
+     "all"
+    ],
+    "statement": "Flashback signatures reported by guides: more reverb on remembered voices, cross-fade of scenes, overlap of a young and old voice, spoken time cue, rising or falling musical glissando, period-specific music or effect, and a return signal showing how the memory changed the character.",
+    "range": null,
+    "evidence": [
+     "s12",
+     "s35",
+     "s17"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Mark a flashback by reverb plus a spoken cue, and mark the return.",
+    "check_hint": "Check flashback segments have both an entry and exit marker."
+   },
+   {
+    "id": "p46",
+    "topic": "flashback_signature",
+    "languages": [
+     "all"
+    ],
+    "statement": "A recalled scene is also marked by low-pass filtering and slow fades; restraint is advised so the memory stays believable.",
+    "range": null,
+    "evidence": [
+     "s35",
+     "s34"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Muffle the past gently, never comically.",
+    "check_hint": "Compare spectral roll-off of flashback segments with present."
+   },
+   {
+    "id": "p47",
+    "topic": "flashback_signature",
+    "languages": [
+     "de"
+    ],
+    "statement": "German analysis describes the Durchblende (cross-fade) and overlapping voices as devices for simultaneous action and time jumps, including four different voices for one character at different ages.",
+    "range": null,
+    "evidence": [
+     "s17"
+    ],
+    "confidence": "single_source",
+    "writer_hint": "Overlap two time voices at the hinge.",
+    "check_hint": "Check overlap duration between time layers."
+   },
+   {
+    "id": "p48",
+    "topic": "scene_transition",
+    "languages": [
+     "all"
+    ],
+    "statement": "Avoid same-speaker handoffs across scenes (the listener thinks the scene continues); open the next scene with a different speaker or a clear tone change.",
+    "range": null,
+    "evidence": [
+     "s12"
+    ],
+    "confidence": "single_source",
+    "writer_hint": "Open each new scene on a different voice or a new sound.",
+    "check_hint": "Check the first speaker of scene n differs from the last speaker of scene n-1."
+   },
+   {
+    "id": "p49",
+    "topic": "scene_transition",
+    "languages": [
+     "all"
+    ],
+    "statement": "Transitions use bridge music, a brief pause with new ambience, or neither; The Archers uses a short pause and light ambience instead of narration or stings.",
+    "range": null,
+    "evidence": [
+     "s12"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Pick one transition style per piece.",
+    "check_hint": "Count transition types; flag inconsistent use."
+   },
+   {
+    "id": "p50",
+    "topic": "emotional_arc",
+    "languages": [
+     "all"
+    ],
+    "statement": "A classic act structure (exposition, rising conflict to climax, resolution) is the basic arc recommended for short drama, with two opposed main figures that listeners can tell apart by voice.",
+    "range": null,
+    "evidence": [
+     "s16"
+    ],
+    "confidence": "single_source",
+    "writer_hint": "Give the two sides contrasting voices and interests.",
+    "check_hint": "Check conflict and resolution scenes exist."
+   },
+   {
+    "id": "p51",
+    "topic": "emotional_arc",
+    "languages": [
+     "all"
+    ],
+    "statement": "Subtext matters: what characters leave unsaid matters as much as what they say; set contrast between mood and music for effect.",
+    "range": null,
+    "evidence": [
+     "s14",
+     "s38"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Leave the important thing half-said.",
+    "check_hint": "Check percentage of lines stating emotion by name."
+   },
+   {
+    "id": "p52",
+    "topic": "dubbing",
+    "languages": [
+     "all"
+    ],
+    "statement": "Dubbing guidelines require a natural, conversational target-language register rather than literal translation, with line start and end timing and pauses matching the original (isochrony); adaptors adjust syllable count, paraphrase and periphrasis.",
+    "range": null,
+    "evidence": [
+     "s36",
+     "s37"
+    ],
+    "confidence": "reported_by_guides",
+    "writer_hint": "Write each language natively; do not translate the English line by line.",
+    "check_hint": "Compare duration of the localised line with the source line."
+   },
+   {
+    "id": "p53",
+    "topic": "dubbing",
+    "languages": [
+     "all"
+    ],
+    "statement": "Match the intensity of profanity without making it stronger; reproduce accents or non-native errors only where essential.",
+    "range": null,
+    "evidence": [
+     "s36"
+    ],
+    "confidence": "single_source",
+    "writer_hint": "Keep swear strength and accents equal to the source.",
+    "check_hint": "Compare profanity level classification across languages."
+   }
+  ],
+  "language_notes": {
+   "fa": [
+    "No Persian script was found; three Persian articles on radio drama theory (ensani.ir) were only partly legible. They state the medium is sound only, the listener builds the pictures, and one lists five kinds of silence (details not recovered).",
+    "Persian numeric norms are not in this profile; use the English ranges as a starting point and have native Persian review calibrate turn length and filler words."
+   ],
+   "en": [
+    "All measured values come from English OTR scripts; the BBC house format sheet confirms character names in capitals, cues set apart from dialogue, and that a character is established only by speaking or being named."
+   ],
+   "de": [
+    "German sources (Hoerspielprojekt guide, Werner, Huwiler, HAW thesis) agree: narrator with care and one consistent perspective, scenes in the present, one page about 1 to 1.5 minutes, sound and music written into the script, cross-fades for time and simultaneity. No German script counts."
+   ],
+   "es": [
+    "Spanish guides describe radio script types (literary, technical, technical-literary) and give timing examples for openers and closers; they do not give scene or turn length numbers."
+   ],
+   "fr": [
+    "French sources: academic text on radio theatre notes flashback in a monologue with sound atmosphere and the weight of silence; the Radio France primary school guide asks to identify narrator, place and starting situation by ear. No numeric norms."
+   ],
+   "it": [
+    "Italian sources describe radiodramma as made of word, sound and silence with sound functioning like a screenplay; only partial text was extracted; no numeric norms."
+   ],
+   "tr": [
+    "Turkish sources name effect, dialogue and music as the three basic elements and say space and time can change through effect or music; no numeric norms found."
+   ],
+   "ar": [
+    "Arabic sources describe dialogue as the main force (monologue, two-person, group), effects as time and place background, and music for openings and transitions; no numeric norms."
+   ],
+   "pt": [
+    "Portuguese sources treat silence as one of four expressive systems with word, music and effects; they are academic and give no numeric norms."
+   ]
+  }
+ }
+}

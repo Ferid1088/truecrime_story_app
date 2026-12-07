@@ -108,6 +108,7 @@ class PlanChecker:
             self._add(card.id, "scene_words", WARN, f"{card.words_target} words, over {scenes.max_words_non_court}")
         self._arrival(card)
         self._introductions(card, cast)
+        self._jump(card)
         craft = self.cfg.dialogue.craft
         if len(card.action.split()) < craft.min_action_words:
             self._add(card.id, "action", HARD, f"a played scene needs its one concrete action (what people DO on stage: open, carry, look for, refuse, hand over: at least {craft.min_action_words} words) in \"action\": a scene that is only talk about events is an interview")
@@ -126,9 +127,28 @@ class PlanChecker:
         if card.trait_demo and card.trait_demo.role not in roles:
             self._add(card.id, "trait_demo", HARD, "the person who shows the trait is not in the scene")
 
+    def _jump(self, card: SceneCard) -> None:
+        """A scene that opens a jump in time (into the past or back to the present) opens with the narrator's short line of relative time ("three weeks earlier", chosen from the story's own timeline), spoken by the narrator
+        before the first voice; never a calendar date. The program speaks it; the writer of the scene does not."""
+        craft, jump = self.cfg.dialogue.craft, card.transition_in in (self.cfg.cards.to_past, self.cfg.cards.to_present)
+        line = card.narrator_line.strip()
+        if not jump:
+            if line:
+                self._add(card.id, "narrator_line", HARD, "only a scene that opens a jump in time carries a narrator line (a bridge card is for anything else, and it needs two sentences)")
+            return
+        words = line.split()
+        if not line or len(words) > craft.time_jump_max_words:
+            self._add(card.id, "time_jump_line", HARD, f"a jump in time needs the narrator's line of relative time in narrator_line (1 to {craft.time_jump_max_words} words, e.g. 'three weeks earlier', 'back in the present'), got {len(words)} words")
+        elif craft.time_jump_words.get(self.language) and not any(w in line for w in craft.time_jump_words[self.language]):
+            self._add(card.id, "time_jump_line", HARD, f"the jump line {line!r} holds none of the relative-time words {craft.time_jump_words.get(self.language)}: say how long before or after, in the story's own span")
+        for problem in CraftChecker(self.cfg, self.language).bridge_plain(line, False):
+            self._add(card.id, "time_jump_line", HARD, problem)
+
     def _bridge(self, card: SceneCard) -> None:
         if not card.narrator_line.strip():
             self._add(card.id, "bridge", HARD, "a bridge card has the narrator's line")
+        elif len([x for x in re.split(r"(?<=[.!?؟])\s+", card.narrator_line.strip()) if x]) < self.cfg.dialogue.craft.min_bridge_sentences:
+            self._add(card.id, "lonely_bridge", HARD, f"a card of one narrator sentence is not a scene (at least {self.cfg.dialogue.craft.min_bridge_sentences} sentences): put the sentence into the narrator_line of the scene that opens a jump, or drop it")
         seconds = card.seconds(self.cfg.drama.words_per_second)
         if seconds > self.cfg.scenes.narrator_line_max_s:
             self._add(card.id, "bridge", HARD, f"the narrator's line runs {seconds:.0f} s, at most {self.cfg.scenes.narrator_line_max_s:g}")

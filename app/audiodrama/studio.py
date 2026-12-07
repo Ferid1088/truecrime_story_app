@@ -95,7 +95,8 @@ class TakeStudio:
         audio, meta = self.files_of(request, language)
         await self._piece(request, line.id, bool(line.tag), (audio, meta))
         data = json.loads(meta.read_text(encoding="utf-8"))
-        return Take(line_id=line.id, path=str(audio), words=[WordTime(*w) for w in data["words"]], duration=float(data["duration"]), voice_id=request.voice_id, attempt=attempt)
+        return Take(line_id=line.id, path=str(audio), words=[WordTime(*w) for w in data["words"]], duration=float(data["duration"]), voice_id=request.voice_id, attempt=attempt,
+                    voiced_end=media.voiced_end(audio, self.cfg.mix.voiced_end_floor_db))
 
     # -- a line with performance markers: segments voiced alone, stretched to their speed, joined ----------------------
     async def _performed(self, character: Character, line: Line, request: VoiceRequest, language: str, attempt: int) -> Take:
@@ -116,7 +117,8 @@ class TakeStudio:
             meta.write_text(json.dumps({"words": [[w.text, w.start, w.end] for w in words], "duration": len(composed) / self.cfg.mix.sample_rate, "characters": len(request.text),
                                         "segments": timing}, ensure_ascii=False), encoding="utf-8")
         data = json.loads(meta.read_text(encoding="utf-8"))
-        return Take(line_id=line.id, path=str(audio), words=[WordTime(*w) for w in data["words"]], duration=float(data["duration"]), voice_id=request.voice_id, attempt=attempt)
+        return Take(line_id=line.id, path=str(audio), words=[WordTime(*w) for w in data["words"]], duration=float(data["duration"]), voice_id=request.voice_id, attempt=attempt,
+                    voiced_end=media.voiced_end(audio, self.cfg.mix.voiced_end_floor_db))
 
     def _library_of(self) -> NonverbalLibrary:
         if self._library is None:

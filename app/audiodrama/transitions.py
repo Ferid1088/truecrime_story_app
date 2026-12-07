@@ -20,6 +20,12 @@ class SpotCue:
     when: str
     quote: str
     source: str = "line"
+    prompt: str = ""               # a spot made on demand (not in the place's library): the sound prompt; `spot` is then its name
+
+    @property
+    def key(self) -> str:
+        """The cue id of its sound file: a library spot of the place, or an on-demand sound by name."""
+        return f"spot:custom:{self.spot}" if self.prompt else ""
 
 
 @dataclass
@@ -76,7 +82,7 @@ class TransitionPlanner:
         if first:
             return self.cfg.entry.theme_voice_delay_s
         recipe = self.cfg.transitions[kit.transition]
-        return recipe.bed_lead_s + (recipe.first_voice_delay_s if recipe.sting else 0.0)
+        return recipe.bed_lead_s + (recipe.first_voice_delay_s if recipe.sting or recipe.signature else 0.0)
 
 
 def assign_peak(kits: dict[str, SceneKit], script: Script, records: list[dict], cfg: AudioDramaConfig) -> str:

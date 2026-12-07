@@ -31,6 +31,20 @@ def decode(path: str | Path, sample_rate: int) -> np.ndarray:
     return np.frombuffer(run.stdout, dtype=np.float32).copy()
 
 
+def voiced_end(path: str | Path, floor_db: float, rate: int = 16000, frame_s: float = 0.01) -> float | None:
+    """The time (seconds) up to which a take is heard: the end of the last frame whose RMS is within `floor_db` of the loudest frame (None for silence)."""
+    data = decode(path, rate)
+    frame = int(frame_s * rate)
+    count = len(data) // frame
+    if not count:
+        return None
+    rms = np.sqrt(np.mean(data[:count * frame].reshape(count, frame) ** 2, axis=1))
+    if rms.max() <= 0:
+        return None
+    heard = np.nonzero(rms >= rms.max() * 10 ** (floor_db / 20))[0]
+    return float((heard[-1] + 1) * frame_s) if len(heard) else None
+
+
 def encode_mp3(stereo: np.ndarray, path: str | Path, sample_rate: int, kbps: int) -> None:
     """`stereo` is (samples, 2) float32 in -1..1."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)

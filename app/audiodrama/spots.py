@@ -56,7 +56,15 @@ class SpotRulesChecker:
         spot, line, when, quote = str(row.get("spot", "")), str(row.get("line", "")), str(row.get("when", "")), str(row.get("quote", ""))
         source = "card" if row.get("source") == "card" else "line"
         library = self.cfg.sound.locations.get(kit.location)
-        if library is None or spot not in library.spots:
+        made = row.get("new_sound")
+        sound_prompt = ""
+        if isinstance(made, dict):
+            spot, sound_prompt = str(made.get("name", "")), str(made.get("prompt", "")).strip()
+            if not self.rules.on_demand:
+                return None, "sounds on demand are off"
+            if not re.match(self.rules.on_demand_name_pattern, spot) or not sound_prompt or len(sound_prompt) > self.rules.on_demand_max_prompt_chars:
+                return None, "the new sound needs a lower-case name and a short English prompt"
+        elif library is None or spot not in library.spots:
             return None, "not a spot of the place's library"
         if when not in self.rules.whens:
             return None, f"when {when!r} is not one of {self.rules.whens}"
@@ -75,10 +83,12 @@ class SpotRulesChecker:
             return None, "the spot is already in the scene"
         if spot in used and source != "card":
             return None, "the same spot was in the scene before, in the same place, and the card does not ask for it again"
-        return SpotCue(spot, line, when, quote, source), ""
+        return SpotCue(spot, line, when, quote, source, sound_prompt), ""
 
 
 class SpotPlanner(Staged):
+    cues: list[dict] = []          # the owner-proxy critic's sound cues (action, entity, the sound to make): a hint for the placer, never a command
+
     def payload(self, kits: dict[str, SceneKit], script: Script) -> dict:
         scenes = []
         for scene in script.scenes:
@@ -87,8 +97,9 @@ class SpotPlanner(Staged):
                 continue
             library = self.cfg.sound.locations[kit.location].spots
             scenes.append({"scene": scene.id, "location": kit.location, "spots_of_the_place": library, "suggested_by_the_director": kit.suggested, "movements": kit.movements,
+                           "cues_noted_by_the_critic": [c for c in self.cues if c.get("scene") == kit.card_id],
                            "lines": [{"id": i.id, "speaker": script.characters[i.speaker].key, "words": i.text} for i in scene.items if isinstance(i, Line)]})
-        return {"max_spots_per_scene": self.cfg.staging.spots.max_per_scene, "scenes": scenes}
+        return {"max_spots_per_scene": self.cfg.staging.spots.max_per_scene, "sounds_on_demand": self.cfg.staging.spots.on_demand, "scenes": scenes}
 
     async def plan(self, kits: dict[str, SceneKit], script: Script, save_as: Path) -> list[dict]:
         """The spots of every scene put into the kits (`kit.spots`); returns the rejected proposals. Saved in `save_as` with the hash of the payload, the prompt and the rules."""

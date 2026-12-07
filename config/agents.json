@@ -854,6 +854,13 @@
       "description": "Reads the finished scenes of an audio drama and says which line of which scene gives a spot sound (a door, a chair, a phone) its reason; a spot with no reason in a line or the card is not placed.",
       "used_by": "app/audiodrama/spots.py"
     },
+    "audiodrama_owner_critic": {
+      "role": "owner_critic",
+      "prompt": "audiodrama/owner_critic",
+      "output": "json",
+      "description": "The owner-proxy critic: reads the whole finished text of an audio drama like the owner (native speaker, demanding drama lover) against the lessons register, scene by scene, before any voice is paid for.",
+      "used_by": "app/audiodrama/critic.py"
+    },
     "audiodrama_dialogue_reviewer": {
       "role": "interaction_director",
       "prompt": "audiodrama/dialogue_review",

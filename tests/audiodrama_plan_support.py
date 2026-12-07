@@ -39,6 +39,8 @@ def card(cid, act, location, layer, phase, people, ref, speaker, spots=("phone_r
             "ending_type": "button", "transition_in": {"type": "none", "motif": ""}, "words_target": 250, "since_last_scene": "an hour passed", "action": "the detective hands over the torn coat",
             "anchors": [{"id": f"{cid}.a1", "claim": "a fact", "cls": "sourced", "refs": [ref], "keywords": ["one", "two", "three"], "spoken_by": speaker}], "narrator_line": ""}
     base.update(extra)
+    if base["transition_in"]["type"] in ("to_past", "to_present") and not base["narrator_line"]:
+        base["narrator_line"] = "سه هفته قبل"          # the jump line of relative time that a scene opening a jump in time carries
     return base
 
 

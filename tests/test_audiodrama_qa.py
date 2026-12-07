@@ -65,11 +65,11 @@ def test_a_take_that_drags_or_races_is_voiced_again(tmp_path):
 
 def test_two_voices_at_the_same_level_in_a_long_overlap_are_a_finding_with_a_shorter_overlap_as_the_repair(tmp_path):
     plan = plan_from_dict(SAMPLE_PLAN)
-    plan.interactions["L004"] = Interaction("L004", InteractionType.COMPETITIVE_OVERLAP, "they argue", amount_s=1.1)
-    strict = CFG.model_copy(update={"checks": CFG.checks.model_copy(update={"max_clear_overlap_s": 0.8})})
+    plan.interactions["L004"] = Interaction("L004", InteractionType.COOPERATIVE_OVERLAP, "they talk together", amount_s=0.4)
+    strict = CFG.model_copy(update={"checks": CFG.checks.model_copy(update={"max_clear_overlap_s": 0.2})})
     findings, _ = check(tmp_path, plan, cfg=strict)
     unclear = [f for f in findings if f.line_id == "L004"]
-    assert unclear and unclear[0].kind == "unclear_overlap" and unclear[0].action == "adjust" and unclear[0].detail["amount_s"] == 0.8
+    assert unclear and unclear[0].kind == "unclear_overlap" and unclear[0].action == "adjust" and unclear[0].detail["amount_s"] == 0.2
 
 
 def test_an_interruption_where_the_new_voice_is_quieter_than_the_one_it_cuts_is_a_priority_finding_with_more_ducking_as_the_repair(tmp_path):
@@ -127,3 +127,11 @@ def test_a_drama_with_a_scene_that_runs_into_the_one_before_and_too_few_interrup
 def test_the_disclaimer_sentence_is_not_judged_as_the_narrators_style_and_a_grieving_unsure_line_needs_no_filler():
     from app.audiodrama.performance_qa import grief_deliveries
     assert {"crying", "mourning_quiet", "mourning_trembling", "angry_grief"} <= grief_deliveries(ai_config.audiodrama_settings())
+
+
+def test_the_interrupted_voice_fades_under_the_interrupter_so_an_interruption_needs_no_repair_for_clarity(tmp_path):
+    plan = plan_from_dict(SAMPLE_PLAN)
+    plan.interactions["L004"] = Interaction("L004", InteractionType.COMPETITIVE_OVERLAP, "they argue", amount_s=0.7)
+    findings, timeline = check(tmp_path, plan)
+    holder = timeline.voice("L003")
+    assert holder.fade_out_s > 0 and not [f for f in findings if f.line_id == "L004" and f.kind == "unclear_overlap"]

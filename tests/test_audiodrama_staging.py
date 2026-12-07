@@ -28,7 +28,7 @@ CAST, _ = parsed()
 def four_cards():
     rows = good_cards()
     back = copy.deepcopy(rows[1])
-    back.update(id="act2-2", act="act2", transition_in={"type": "to_present", "motif": "present"}, time_gap=True)
+    back.update(id="act2-2", act="act2", transition_in={"type": "to_present", "motif": "present"}, time_gap=True, narrator_line="سه هفته بعد")
     back["anchors"][0].update(id="act2-2.a1", refs=["act2.s2"])
     return cards_from_list(rows + [back], CFG)
 
@@ -94,20 +94,21 @@ def test_to_past_begins_inside_a_conversation_at_40_percent_and_rises_over_1_5_s
     _, kits, tl, mixer, _ = staged(tmp_path)
     mark = tl.marks["S3"]
     first = next(c for c in tl.voices() if abs(c.at + 0.2 - mark.first_voice) < 0.05 or c.at <= mark.first_voice <= c.at + 0.5)
-    assert mark.first_voice == pytest.approx(mark.start)                         # no bed lead: the conversation is already running
+    assert mark.first_voice == pytest.approx(mark.start + CFG.transitions["to_past"].bed_lead_s)      # the signature cue plays first, then the conversation is already running
     assert first.fade_in_s == CFG.transitions["to_past"].rise_s and first.fade_in_from == CFG.transitions["to_past"].first_level
     signal = mixer.signal(first)
     rms = lambda a, b: float(np.sqrt(np.mean(signal[int(a * RATE):int(b * RATE)] ** 2)))      # noqa: E731
     assert len(signal) > int(1.5 * RATE) and rms(0.1, 0.25) < 0.6 * rms(1.2, 1.45)
-    assert any(name == CFG.entry.past_motif_default for name, _, _ in mark.music)
+    assert any(name == CFG.transitions["to_past"].signature and a == pytest.approx(mark.start) for name, a, _ in mark.music)
 
 
-def test_to_present_fades_the_past_voice_leaves_a_room_tone_silence_and_plays_the_sting(tmp_path):
+def test_to_present_fades_the_past_voice_leaves_a_room_tone_silence_and_plays_the_signature(tmp_path):
     script, kits, tl, mixer, _ = staged(tmp_path)
     last_past = [c for c in tl.voices() if c.at < tl.marks["S3"].end][-1]
     assert last_past.fade_out_s > 0 and last_past.fade_out_s <= CFG.transitions["to_present"].fade_s
     mark = tl.marks["S4"]
-    assert any(name == "sting" and a == pytest.approx(mark.start) for name, a, _ in mark.music)
+    recipe_signature = CFG.transitions["to_present"].signature
+    assert any(name == recipe_signature and a == pytest.approx(mark.start) for name, a, _ in mark.music)
     recipe = CFG.transitions["to_present"]
     assert mark.first_voice - mark.start == pytest.approx(recipe.bed_lead_s + recipe.first_voice_delay_s)
     master, report = mixer.render(tl)

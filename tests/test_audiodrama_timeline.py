@@ -139,6 +139,6 @@ def test_a_normal_turn_after_a_long_line_is_held_for_a_beat(tmp_path):
     assert held.planned_s == pytest.approx(base.planned_s + long_gap) and long_gap > 0
 
 
-def test_the_gap_between_two_turns_is_a_natural_beat_and_not_a_few_hundredths_of_a_second():
+def test_the_gap_between_two_turns_is_a_short_natural_beat_measured_from_where_the_voice_is_last_heard():
     turn = CFG.timings["normal_turn"]
-    assert turn.min_s >= 0.3 and turn.max_s >= 0.9 and "silence_tolerance" in turn.entering
+    assert 0.05 <= turn.min_s <= 0.15 and 0.4 <= turn.max_s <= 0.6 and "silence_tolerance" in turn.entering

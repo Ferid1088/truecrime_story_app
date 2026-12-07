@@ -91,6 +91,8 @@ class MixSettings(BaseModel):
     scene_gap_max_s: float = Field(default=2.5, ge=0)
     long_line_words: int = Field(default=30, ge=1)
     long_line_gap_extra_s: float = Field(default=0.5, ge=0)
+    # A take is heard up to the last frame within this many dB of its loudest frame (the provider's last word time runs 0.2 to 0.35 s past the sound, which made every turn sound slower than planned).
+    voiced_end_floor_db: float = Field(default=-30.0, le=0)
 
 
 class Checks(BaseModel):

@@ -1,0 +1,510 @@
+{
+  "owner_lessons": [
+    {
+      "id": "L01",
+      "source": "Test 1 #1",
+      "rule": "A new scene must prepare the listener (where are we, who is here); scenes do not start or end abruptly.",
+      "check": {
+        "kind": "critic",
+        "ref": "orientation"
+      },
+      "bad": "Scene opens with two voices and no place or role; ends in mid-air.",
+      "good": "A person names the place or does a task that belongs only to it within the first lines; the scene ends on a beat and a short tail."
+    },
+    {
+      "id": "L02",
+      "source": "Test 1 #2",
+      "rule": "Feelings move gradually with an arc; no cry in the next line after calm.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.states:StateChain._line"
+      },
+      "bad": "Calm line, then sobbing, then calm.",
+      "good": "Shock, then numbness, then anger, tears late, grief stays underneath."
+    },
+    {
+      "id": "L03",
+      "source": "Test 1 #3",
+      "rule": "Character is shown by behaviour, never told; a talkative person overruns the others.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_qa:DialogueChecker._talkative"
+      },
+      "bad": "Narrator: 'she talked a lot.'",
+      "good": "She answers one short question with ten sentences; the others start and are overrun."
+    },
+    {
+      "id": "L04",
+      "source": "Test 1 #4",
+      "rule": "The listener must learn who and where without the narrator telling it.",
+      "check": {
+        "kind": "critic",
+        "ref": "orientation"
+      },
+      "bad": "Narrator: 'This is a police office.'",
+      "good": "Background colleagues, a phone, a title said to the officer."
+    },
+    {
+      "id": "L05",
+      "source": "Test 1 #5",
+      "rule": "A time shift must be noticed: a relative-time narrator line plus a signature music cue at its beginning and end.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.plan_review:PlanChecker._jump"
+      },
+      "bad": "Scene jumps to weeks earlier with no sign.",
+      "good": "'Three weeks earlier', the signature motif rising; on return the same motif descending."
+    },
+    {
+      "id": "L06",
+      "source": "Test 6 #2",
+      "rule": "The signature cue marks entering and leaving the past; it is the same cue every time and is heard in the mix.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.staging_qa:StagingChecker._music"
+      },
+      "bad": "Different or no sound at each jump.",
+      "good": "One harp motif up and its resolved reverse at the return."
+    },
+    {
+      "id": "L07",
+      "source": "Test 1 #6",
+      "rule": "Every person is introduced to the listener at first encounter, by name or title said by someone else.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_qa:DialogueChecker._introductions"
+      },
+      "bad": "A stranger speaks and nobody names the role.",
+      "good": "'Officer, come here' or an ID check that says the name."
+    },
+    {
+      "id": "L08",
+      "source": "Test 6 #2",
+      "rule": "Relations and names come INDIRECTLY: procedure, ID check, form, a third person; loving words show family relation.",
+      "check": {
+        "kind": "critic",
+        "ref": "relations_indirect"
+      },
+      "bad": "'I am her father and this is my wife.'",
+      "good": "'For the office routine, your ID card please.' / 'My girl...'"
+    },
+    {
+      "id": "L09",
+      "source": "Test 1 #7",
+      "rule": "Do not summarise the story; important events (court, identification) are played in full as scenes.",
+      "check": {
+        "kind": "critic",
+        "ref": "summarised"
+      },
+      "bad": "Narrator tells the hearing in three sentences.",
+      "good": "The hearing is a scene with the usher, the judge, the crowd."
+    },
+    {
+      "id": "L10",
+      "source": "Test 1 #7",
+      "rule": "A very small scene (one fact, one post, one line) is merged into a bigger scene or told in one narrator line.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.plan_review:PlanChecker._bridge"
+      },
+      "bad": "A 12-second scene about a social-media post.",
+      "good": "One narrator sentence or a part of a family scene."
+    },
+    {
+      "id": "L11",
+      "source": "Test 6 #7a",
+      "rule": "A card of a single narrator sentence is not a scene: merge or drop it.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.plan_review:PlanChecker._bridge"
+      },
+      "bad": "Scene 4 is one narrator sentence.",
+      "good": "The sentence opens the next scene as its jump line, or is dropped."
+    },
+    {
+      "id": "L12",
+      "source": "Test 1 #8",
+      "rule": "Register fits place, age and relation: formal in court, loose among friends, old words for old people.",
+      "check": {
+        "kind": "critic",
+        "ref": "register_by_place"
+      },
+      "bad": "Judge and friend talk the same.",
+      "good": "Judge formal, friends teasing, grandmother with old forms."
+    },
+    {
+      "id": "L13",
+      "source": "Test 1 #9",
+      "rule": "Grief persists to the end for close people; other feelings come on top; never cheerful over a loss.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.states:StateChain._grief_share"
+      },
+      "bad": "Father cheerful while holding his daughter's photo.",
+      "good": "Heavy slow voice with anger or seriousness on top."
+    },
+    {
+      "id": "L14",
+      "source": "Test 1 #10",
+      "rule": "An experienced agent does the work; mistakes are not found afterwards by the owner (plan and text pass the critic before voices are paid).",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.critic:OwnerProxyCritic.review"
+      },
+      "bad": "The owner finds the tic after the voices.",
+      "good": "The critic finds it before ElevenLabs is paid."
+    },
+    {
+      "id": "L15",
+      "source": "Test 1 #11",
+      "rule": "Each voice has a different room feel; the matching chain makes them sound in one space.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.qa:QualityChecker.matching"
+      },
+      "bad": "One voice outdoors, one in a tiled room.",
+      "good": "Same room tone and reverb send for the scene."
+    },
+    {
+      "id": "L16",
+      "source": "Test 2",
+      "rule": "Dialogue must not read like a report: nobody cites files, press or dates to someone who was there.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_craft:CraftChecker.sources"
+      },
+      "bad": "'The report says she was last seen on the third.'",
+      "good": "'When did you last see her?' 'Tuesday, at tea.'"
+    },
+    {
+      "id": "L17",
+      "source": "Test 2",
+      "rule": "The source text must not be forced into the dialogue: the writer invents the words from what happens.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_craft:CraftChecker.transplant"
+      },
+      "bad": "A source sentence split between two speakers.",
+      "good": "New words that show the same event."
+    },
+    {
+      "id": "L18",
+      "source": "Test 2",
+      "rule": "Recited dates and long numbers do not belong in a mouth.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_craft:CraftChecker.dates"
+      },
+      "bad": "'On the fifteenth of May at nine.'",
+      "good": "'This morning, early.'"
+    },
+    {
+      "id": "L19",
+      "source": "Test 2",
+      "rule": "People never introduce themselves like a form.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_craft:CraftChecker.introductions"
+      },
+      "bad": "'I am the owner of this dog.'",
+      "good": "The officer: 'Is this your dog?'"
+    },
+    {
+      "id": "L20",
+      "source": "Test 3",
+      "rule": "The background is calm: sounds only where the line gives them a reason, never repeated without reason, never decorative.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.spots:SpotRulesChecker.keep"
+      },
+      "bad": "A door slam every scene.",
+      "good": "One door when someone is told to come in."
+    },
+    {
+      "id": "L21",
+      "source": "Test 3",
+      "rule": "Every sound must be identifiable and motivated; the listener model names it.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.listener:VerifiedSounds.sound"
+      },
+      "bad": "A mystery rumble in the kitchen.",
+      "good": "A kettle click when tea is mentioned."
+    },
+    {
+      "id": "L22",
+      "source": "Test 4",
+      "rule": "A scene of people handling cups and chairs is not a scene; business is half a line of colour.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue:DialogueReviewer.scene_findings"
+      },
+      "bad": "Ten lines about where the cup goes.",
+      "good": "The cup is lifted inside a line about what she wants."
+    },
+    {
+      "id": "L23",
+      "source": "Test 4",
+      "rule": "Do not announce roles between people who know each other.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_craft:CraftChecker.announcing"
+      },
+      "bad": "'You are her father.'",
+      "good": "He answers like a father and she calls him Dad."
+    },
+    {
+      "id": "L24",
+      "source": "Test 5",
+      "rule": "The 'sir/officer' address is not said in every line (an address tic).",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_craft:CraftChecker.address"
+      },
+      "bad": "Sir, sir, sir in every line.",
+      "good": "The title at the first meeting and at an emotional turn."
+    },
+    {
+      "id": "L25",
+      "source": "Test 5",
+      "rule": "Persian: civilians address police with the street forms the research gives (never a bureaucratic title).",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_craft:CraftChecker.address_avoid"
+      },
+      "bad": "Civilian says the formal job title to a patrol officer.",
+      "good": "The address form of the native-speech table."
+    },
+    {
+      "id": "L26",
+      "source": "Test 6 #1",
+      "rule": "Animals and listed entities heard in the story (a dog barking, a lead, panting) get their sound when the line is about them.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.spots:SpotRulesChecker.keep"
+      },
+      "bad": "A dog owner talks to a dog and no dog is heard.",
+      "good": "One short whine or pant exactly where the owner calls the dog."
+    },
+    {
+      "id": "L27",
+      "source": "Test 6 #5",
+      "rule": "Physical actions in the lines (a chair pulled, steps on grass, a door, a phone, a leash) get their sound when it matters.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.spots:SpotPlanner.plan"
+      },
+      "bad": "'Sit here' and no chair sound.",
+      "good": "Chair scrape after 'sit here'."
+    },
+    {
+      "id": "L28",
+      "source": "Test 6 #3",
+      "rule": "Interruptions overlap: the gap is zero or slightly negative, and the interrupted line fades under the interrupter.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.timeline:TimelineBuilder.build"
+      },
+      "bad": "Half a second of silence after a cut-off line.",
+      "good": "The second voice breaks in over the last syllable."
+    },
+    {
+      "id": "L29",
+      "source": "Test 6 #3",
+      "rule": "Turn gaps are short and vary; speaking speed varies by person and situation.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.qa:QualityChecker._silences"
+      },
+      "bad": "Every turn follows after the same long pause.",
+      "good": "Gaps of 0.1 to 0.5 s; fast when pressed, slow when grieving."
+    },
+    {
+      "id": "L30",
+      "source": "Test 6 #4",
+      "rule": "Every line has a feeling that fits the person, job, rank, danger and what they see now.",
+      "check": {
+        "kind": "critic",
+        "ref": "emotion_fit"
+      },
+      "bad": "An officer who pulls a human bone out of the soil speaks like telling about tea.",
+      "good": "A breath, a short curse, then the professional mask returns."
+    },
+    {
+      "id": "L31",
+      "source": "Test 6 #4",
+      "rule": "A professional meeting a shocking thing first reacts as a human (shock, disgust) and recovers step by step.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.states:StateChain._shock"
+      },
+      "bad": "Calm report at first sight of remains.",
+      "good": "High arousal and negative valence, then falling by steps."
+    },
+    {
+      "id": "L32",
+      "source": "Test 6 #4",
+      "rule": "The officer is serious and sympathetic with the bereaved.",
+      "check": {
+        "kind": "critic",
+        "ref": "emotion_fit"
+      },
+      "bad": "Chatty officer at a death notice.",
+      "good": "Slow, quiet, short sentences."
+    },
+    {
+      "id": "L33",
+      "source": "Test 6 #6",
+      "rule": "Lines must be how a native says them, not word-for-word translations.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_craft:CraftChecker.calques"
+      },
+      "bad": "Translated idiom of 'I have no answer that I keep from you'.",
+      "good": "'There is nothing here I would hide from you.'"
+    },
+    {
+      "id": "L34",
+      "source": "Test 6 #6",
+      "rule": "A native reviewer compares each line with what a native says in that situation and rewrites calques.",
+      "check": {
+        "kind": "critic",
+        "ref": "native"
+      },
+      "bad": "A line that is grammatical but nobody says it.",
+      "good": "The natural phrasing for the situation."
+    },
+    {
+      "id": "L35",
+      "source": "Test 6 #6",
+      "rule": "The writer gets a research-based phrase bank and address table per language and situation.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.native_speech:NativeSpeech.prompt_block"
+      },
+      "bad": "Writer improvises formulas from English.",
+      "good": "Writer sees patterns for the situation."
+    },
+    {
+      "id": "L36",
+      "source": "Test 6 #7b",
+      "rule": "A scene in which the same question is asked three or more times is rejected (circular scene).",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_craft:CraftChecker.circular"
+      },
+      "bad": "'Where did she go?' five times.",
+      "good": "The second time the situation has changed."
+    },
+    {
+      "id": "L37",
+      "source": "Test 6 #7c",
+      "rule": "A line or fact repeated from an earlier scene, including the last line, is rejected.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_craft:CraftChecker.similar_across"
+      },
+      "bad": "The last line repeats a line of scene 2.",
+      "good": "The last line says something new."
+    },
+    {
+      "id": "L38",
+      "source": "Test 6 #7d",
+      "rule": "One person's lines must not all carry the same tag set: more colour variety.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.states:StateChain._variety"
+      },
+      "bad": "Every line of a person is the same delivery.",
+      "good": "Three or more deliveries in a scene."
+    },
+    {
+      "id": "L39",
+      "source": "Test 6 #7e",
+      "rule": "An instruction is not repeated many times (stay behind the tape).",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_craft:CraftChecker.similar_across"
+      },
+      "bad": "'Stay behind the tape' four times.",
+      "good": "Once; later it is shown or refused."
+    },
+    {
+      "id": "L40",
+      "source": "Test 5",
+      "rule": "Scenes need an event and a turn; nothing learned and nothing changed is rejected.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue:DialogueReviewer.scene_findings"
+      },
+      "bad": "People being sad in a room.",
+      "good": "A fact comes out or someone refuses."
+    },
+    {
+      "id": "L41",
+      "source": "Test 5",
+      "rule": "The plan needs want, obstacle and turning point per played card.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.plan_review:PlanChecker._card"
+      },
+      "bad": "A card with only a topic.",
+      "good": "Want, obstacle and turn stated."
+    },
+    {
+      "id": "L42",
+      "source": "Test 5",
+      "rule": "Narrator bridges are plain spoken sentences, no dates or number lists.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_craft:CraftChecker.bridge_plain"
+      },
+      "bad": "'On the 14th of May, 25 days later.'",
+      "good": "'A few weeks later.'"
+    },
+    {
+      "id": "L43",
+      "source": "Test 5",
+      "rule": "The master must reach the target loudness without clipping.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.mixer:Mixer.master_gain"
+      },
+      "bad": "Master -21 LUFS.",
+      "good": "Master within 0.2 LU of the target."
+    },
+    {
+      "id": "L44",
+      "source": "Test 5",
+      "rule": "The voice listener flags a line whose feeling or naturalness does not match; it feeds the lessons.",
+      "check": {
+        "kind": "listener",
+        "ref": "voice_listener"
+      },
+      "bad": "Calm voice on a panicked line.",
+      "good": "Retake or repair before the mix."
+    },
+    {
+      "id": "L45",
+      "source": "Test 3",
+      "rule": "Music only at the theme, the jump signature, an act swell and one peak.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.timeline:SceneStager._music"
+      },
+      "bad": "Music under every scene.",
+      "good": "Music at the five allowed places."
+    },
+    {
+      "id": "L46",
+      "source": "Test 6 owner",
+      "rule": "The app must apply every lesson by itself for any case and language; no case-specific constant.",
+      "check": {
+        "kind": "code",
+        "ref": "scripts.check_case_specifics:scan"
+      },
+      "bad": "A constant from one case in the code.",
+      "good": "Generic rules only."
+    }
+  ]
+}

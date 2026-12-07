@@ -75,6 +75,7 @@ def test_a_ladder_jump_of_two_steps_needs_a_declared_time_gap():
     cards[3]["characters"] = [cards[3]["characters"][0]]
     cards[3]["characters"][0]["entry_state"] = "sad"
     cards[3]["transition_in"] = {"type": "to_present", "motif": "present"}
+    cards[3]["narrator_line"] = "سه هفته بعد"
     cards[2]["characters"][0]["exit_state"] = "neutral"
     cards[2]["time_gap"] = True
     cards[3]["time_gap"] = False
@@ -93,9 +94,9 @@ def test_two_time_jumps_closer_than_90_seconds_fail():
     cards = good_cards()
     cards[1].update(words_target=20)
     cards[0].update(words_target=20)
-    cards[1].update(time_layer="past", phase="before_death", transition_in={"type": "to_past", "motif": "past"}, time_gap=True)
+    cards[1].update(time_layer="past", phase="before_death", transition_in={"type": "to_past", "motif": "past"}, time_gap=True, narrator_line="سه هفته قبل")
     cards[1]["characters"] = [{**cards[1]["characters"][0], "entry_state": "neutral", "peak": "neutral", "exit_state": "neutral"}, {**cards[1]["characters"][1], "entry_state": "neutral", "peak": "neutral", "exit_state": "neutral"}]
-    cards[2].update(time_layer="present", phase="after_death", transition_in={"type": "to_present", "motif": "present"})
+    cards[2].update(time_layer="present", phase="after_death", transition_in={"type": "to_present", "motif": "present"}, narrator_line="سه هفته بعد")
     cards[2]["characters"] = [{**p, "entry_state": "sad", "peak": "sad", "exit_state": "sad"} for p in cards[2]["characters"]]
     cards[2]["characters"][0]["grief_class"] = cards[2]["characters"][1]["grief_class"] = "close_family"
     assert "jump_spacing" in hard_rules(run(cards=cards))
@@ -243,7 +244,7 @@ def test_a_callback_to_a_fact_nobody_played_only_warns_and_counts_as_the_play():
 
 def test_a_scene_of_the_past_layer_after_the_death_follows_the_grief_rules_not_the_before_death_rules():
     cards = good_cards()
-    cards[2].update(phase="after_death", transition_in={"type": "to_past", "motif": "past"})
+    cards[2].update(phase="after_death", transition_in={"type": "to_past", "motif": "past"}, narrator_line="سه هفته قبل")
     for p in cards[2]["characters"]:
         p.update(entry_state="sad", peak="sad", exit_state="sad", grief_class="close_family")
     assert "past_grief" not in hard_rules(run(cards=cards))
