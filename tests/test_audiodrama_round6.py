@@ -278,8 +278,8 @@ def test_the_language_tempo_speeds_every_take_and_a_slow_down_is_floored_and_the
     from app.audiodrama.studio import TakeStudio
     studio = TakeStudio.__new__(TakeStudio)
     studio.cfg = CFG
-    assert CFG.performance.language_tempo["fa"] == 1.1 and CFG.performance.speed_floor == 1.0
-    assert studio._speed(1.0, "fa") == pytest.approx(1.1) and studio._speed(0.86, "fa") == pytest.approx(1.1) and studio._speed(1.0, "de") == 1.0
+    assert CFG.performance.language_tempo["fa"] == 1.15 and CFG.performance.speed_floor == 1.0
+    assert studio._speed(1.0, "fa") == pytest.approx(1.15) and studio._speed(0.86, "fa") == pytest.approx(1.15) and studio._speed(1.0, "de") == 1.0
     assert studio._speed(1.22, "fa") <= CFG.performance.speed_cap
 
 
