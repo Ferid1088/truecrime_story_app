@@ -229,3 +229,4 @@ class PerspectiveSettings(BaseModel):
     identify_window_lines: int = Field(ge=1)            # the narrator names a character's role or name in the lines just before the first turn (audio-first identification)
     disclosure: dict[str, str]                          # per language: the first spoken line (real case, performed from records)
     circular_ok_questions: int = Field(ge=1)
+    filler_min_words: int = Field(ge=1)                 # a character's first-person turns are short and few: the fillers the traits ask for are checked from this many words of one person (the drama's limit is higher)

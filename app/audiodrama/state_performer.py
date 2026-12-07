@@ -94,7 +94,7 @@ class StatefulPerformer(PerformanceDirector):
             mine = [i for i in script.lines() if i.speaker == key]
             words = sum(len(i.text.split()) for i in mine)
             professional = key in self.cast.names() and self.cfg.fillers_by_class.get(self.cast.role(key).filler_class, craft.filler_min_class_rate) < craft.filler_min_class_rate
-            if character.is_narrator or key in exempt or professional or words < craft.filler_min_words:
+            if character.is_narrator or key in exempt or professional or words < (self.cfg.perspective.filler_min_words if self.mode else craft.filler_min_words):
                 continue
             target = filler_target(self.cfg.profile_of(self.profiles.get(key, {}) | character.profile), self.cfg)
             rate = sum(count_fillers(str(rows.get(i.id, {}).get("text") or ""), self.cfg, script.language) for i in mine) * 100 / words

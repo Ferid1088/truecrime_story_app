@@ -3037,7 +3037,8 @@
         "fa": "این روایت بر پایهٔ یک پروندهٔ واقعی ساخته شده است؛ بخش‌هایی از آن بازسازی و اجرا شده‌اند.",
         "de": "Diese Erzählung beruht auf einem wahren Fall; Teile davon sind nachgestellt und gesprochen.",
         "en": "This story is based on a real case; parts of it are reconstructed and performed."
-      }
+      },
+      "filler_min_words": 15
     }
   }
 }

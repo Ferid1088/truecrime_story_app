@@ -30,6 +30,7 @@ MODE MULTIPERSPECTIVE (only when the input says "mode": "multiperspective"; then
 [over_theatrical] exaggerated acting, crying on cue, drama-style outbursts; officers and examiners must be professional.
 [narrator_balance] the narrator under-used (no backbone) or over-used (the characters are decoration); an unnatural or mechanical narrator-character-narrator rhythm.
 [audio_only] anything a listener with closed eyes would not understand: who, where, when, how people relate.
+[hesitation] a first-person turn of a witness or a relative sounds written: no hesitation, breath, filler (an «ام...» or «اِ...» of the language's table), restart or half-sentence where the person would search for a word or hurt; or the same filler in every turn like a tic. Officers, examiners and the narrator stay clean except at a moment of shock.
 [misleading_audio] a performed reconstruction that sounds like an authentic recording or testimony.
 
 Severity: "hard" for a clear violation of a lesson that a native listener would notice (a calque, a person not introduced indirectly, an emotion that does not fit, a circular scene, a repeated line, a missing time signal, a scene with no event); "warn" for taste. Be strict: the owner is. An empty findings list is valid only when you really found nothing.

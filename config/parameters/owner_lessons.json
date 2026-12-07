@@ -626,6 +626,28 @@
       },
       "bad": "Mother: 'I am broken. Broken. I am broken. That one word is it. Broken.'",
       "good": "One word once, then a silence or a different thought."
+    },
+    {
+      "id": "L58",
+      "source": "Multiperspective pilot, owner",
+      "rule": "Characters (not the narrator) speak with natural fillers, hesitation sounds, breath and small restarts, by person, profession, age and emotion (a witness or relative more, an officer or examiner less), not in every line and never as a tic.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.state_performer:StatefulPerformer._filler_problems"
+      },
+      "bad": "A witness telling what he saw in perfectly clean written sentences.",
+      "good": "«ام...» before the thing he does not want to say, a restart, a held breath."
+    },
+    {
+      "id": "L59",
+      "source": "Multiperspective pilot, owner",
+      "rule": "The critic asks per character turn whether it sounds written (no hesitation) or tic-like (the same filler everywhere).",
+      "check": {
+        "kind": "critic",
+        "ref": "hesitation"
+      },
+      "bad": "Every turn starts with the same «ام...».",
+      "good": "A few well-placed hesitations that follow the feeling."
     }
   ]
 }

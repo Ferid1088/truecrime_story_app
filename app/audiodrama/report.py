@@ -143,7 +143,18 @@ class DramaReport:
                 hard += len(found.hard)
                 vocatives.append((card.id, found.hard))
         share = narrator_words / max(1, narrator_words + spoken_words)
-        rows.append(self._metric("narrator share of the words", share, f"<= {self.cfg.narrator_limits.share_max:g}", verdict(share, None, self.cfg.narrator_limits.share_max)))
+        low, high = (self.cfg.perspective.narrator_min_share, self.cfg.perspective.narrator_max_share) if self.mode else (None, self.cfg.narrator_limits.share_max)
+        rows.append(self._metric("narrator share of the words", share, f"{low:g}..{high:g}" if low else f"<= {high:g}", verdict(share, low, high)))
+        from app.audiodrama.performance import count_fillers
+        per_role = []
+        for key, character in script.characters.items():
+            mine = [i for i in script.lines() if i.speaker == key]
+            if character.is_narrator or not mine:
+                continue
+            filled = sum(1 for i in mine if count_fillers(i.text, self.cfg, self.language))
+            words = sum(len(i.text.split()) for i in mine)
+            per_role.append(f"{key}: {filled} of {len(mine)} lines, {sum(count_fillers(i.text, self.cfg, self.language) for i in mine) * 100 / max(1, words):.1f} per 100 words")
+        rows.append(self._metric("lines with a filler or hesitation sound, per character (the narrator stays clean)", len(per_role), "", "info", "; ".join(per_role)))
         rows.append(self._metric("hard dialogue-check findings in the finished text", hard, "0", verdict(hard, None, 0), "; ".join(f"{c}: {h}" for c, h in vocatives if h)[:300]))
         return rows
 
