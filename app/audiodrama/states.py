@@ -144,7 +144,7 @@ class StateChain:
         for i, r in enumerate(rows):
             if r.event != "shock":
                 continue
-            if r.out.A < rule.min_A or r.out.V > rule.max_V:
+            if rule.min_A > r.out.A or rule.max_V < r.out.V:
                 found.append(f"{r.line} {r.role}: a first contact with something shocking must leave the person shaken (arousal at least {rule.min_A:g}, valence at most {rule.max_V:g}), got A {r.out.A:g}, V {r.out.V:g}: a human reaction first, the professional mask later")
             after = rows[i + 1:i + 1 + rule.mask_lines]
             if len(after) == rule.mask_lines and not any(x.event == "shock" for x in after) and min(x.out.A for x in after) > r.out.A - rule.min_recovery:

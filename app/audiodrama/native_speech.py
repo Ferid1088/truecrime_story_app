@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 
 from app.core.ai_config import CONFIG_DIR
@@ -65,7 +65,7 @@ class NativeSpeech:
         return "\n".join(out)
 
 
-@lru_cache(maxsize=None)
+@cache
 def native_speech(language: str) -> NativeSpeech:
     path = Path(CONFIG_DIR) / "parameters" / f"native_speech_{language}.json"
     if not path.exists():

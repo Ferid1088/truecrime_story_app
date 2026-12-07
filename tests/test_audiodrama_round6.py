@@ -1,7 +1,6 @@
 """Test 6 round: the owner lessons register and its checks, the critic's repair path, circular and repeated lines, translationese, address forms, the jump line, first-contact shock, on-demand sounds, the
 voiced end of a take. The cases are invented (a keeper, a constable, a ferryman); no real case."""
 
-import asyncio
 import json
 
 import numpy as np
@@ -93,6 +92,7 @@ def test_a_civilian_calling_a_police_role_by_the_bureaucratic_form_is_refused_an
 
 def test_a_card_of_one_narrator_sentence_is_no_scene_and_a_jump_needs_its_short_relative_time_line():
     from audiodrama_plan_support import card, person
+
     from app.audiodrama.cards import cards_from_list
     checker = PlanChecker(CFG, "en")
     bridge = card("b-1", "b", "", "present", "before_death", [], "b.s1", "x", function="bridge", tier="C", narrator_line="Time passed.", entry_walla=[], place_anchor={"text": "", "words": []}, ambience={"spots": [], "recurring_sound": ""})
