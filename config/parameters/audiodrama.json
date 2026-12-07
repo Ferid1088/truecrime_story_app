@@ -566,6 +566,13 @@
           "hierauf",
           "hernach",
           "indes"
+        ],
+        "en": [
+          "moreover",
+          "furthermore",
+          "whereby",
+          "thereafter",
+          "subsequently"
         ]
       }
     },
@@ -636,7 +643,104 @@
           "label_source": "owner approval (config audiodrama.voices); in the fa pool since 2026-12-06"
         }
       ],
-      "en": [],
+      "en": [
+        {
+          "name": "Daniel",
+          "id": "onwK4e9ZLuTAKqWW03F9",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm broadcaster, even",
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+        },
+        {
+          "name": "Brian",
+          "id": "nPczCjzI2devNBz1zQrb",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, resonant, serious",
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+        },
+        {
+          "name": "Clyde",
+          "id": "2EiwWnXFnvU5JabPnv8n",
+          "gender": "male",
+          "age": "old",
+          "character": "gravelly older man",
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+        },
+        {
+          "name": "Charlie",
+          "id": "IKne3meq5aSn9XLyUdCD",
+          "gender": "male",
+          "age": "young",
+          "character": "casual young man",
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+        },
+        {
+          "name": "Will",
+          "id": "bIHbv24MWmeRgasZH58o",
+          "gender": "male",
+          "age": "young",
+          "character": "relaxed young man",
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+        },
+        {
+          "name": "Eric",
+          "id": "cjVigY5qzO86Huf0OWal",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "smooth, friendly",
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+        },
+        {
+          "name": "Chris",
+          "id": "iP95p4xoKVk53GoZ742B",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "casual everyday man",
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+        },
+        {
+          "name": "Matilda",
+          "id": "XrExE9yKIg1WjnnlVkGX",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "warm, friendly woman",
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+        },
+        {
+          "name": "Lily",
+          "id": "pFZP5JQG7iQjIQuC4Bku",
+          "gender": "female",
+          "age": "old",
+          "character": "warm mature woman",
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+        },
+        {
+          "name": "Laura",
+          "id": "FGY2WhTYpPnrIDTdsKH5",
+          "gender": "female",
+          "age": "young",
+          "character": "upbeat young woman",
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+        },
+        {
+          "name": "Jessica",
+          "id": "cgSgspJ2msm6clMCkdW9",
+          "gender": "female",
+          "age": "young",
+          "character": "expressive young woman",
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+        },
+        {
+          "name": "Alice",
+          "id": "Xb7hH8MSUJpSbSDYk0k2",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "confident woman",
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+        }
+      ],
       "de": [
         {
           "name": "Daniel",
@@ -1055,7 +1159,40 @@
             "kind": "reaction"
           }
         ],
-        "en": [],
+        "en": [
+          {
+            "text": "Um...",
+            "kind": "thinking"
+          },
+          {
+            "text": "Uh...",
+            "kind": "hesitation"
+          },
+          {
+            "text": "Er...",
+            "kind": "hesitation"
+          },
+          {
+            "text": "Well...",
+            "kind": "transition"
+          },
+          {
+            "text": "I mean...",
+            "kind": "repair"
+          },
+          {
+            "text": "You know...",
+            "kind": "transition"
+          },
+          {
+            "text": "Right...",
+            "kind": "transition"
+          },
+          {
+            "text": "Hmm...",
+            "kind": "thinking"
+          }
+        ],
         "de": [
           {
             "text": "Ähm...",
@@ -1129,7 +1266,8 @@
         ]
       },
       "language_tempo": {
-        "fa": 1.15
+        "fa": 1.15,
+        "en": 1.0
       },
       "speed_floor": 1.0,
       "speed_cap": 1.45
@@ -2746,6 +2884,16 @@
           "seitens",
           "sodann",
           "ebenjene"
+        ],
+        "en": [
+          "moreover",
+          "hence",
+          "thus",
+          "whereby",
+          "therein",
+          "aforementioned",
+          "henceforth",
+          "herewith"
         ]
       },
       "forbidden_procedure": {
@@ -2776,6 +2924,10 @@
         "de": [
           "Ähm...",
           "Äh..."
+        ],
+        "en": [
+          "Um...",
+          "Uh..."
         ]
       },
       "anchor_keyword_share": 0.6,

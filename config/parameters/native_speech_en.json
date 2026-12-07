@@ -1,0 +1,276 @@
+{
+ "native_speech_en": {
+  "provenance_note": "Written by the app's developer from their own knowledge of spoken British English for a London case; no source pages were opened and nothing was checked by a native speaker (every row verified:false).",
+  "sources": [],
+  "register_matrix": "Plain spoken British English in every register; formal means polite and short, never bookish. Officers: calm, short, 'please'. Family: 'Mum', 'Dad', 'love', first names.",
+  "dubbing_guidelines": [
+   "Use contractions (I've, don't, can't) in every spoken line; the narrator too, a hint more careful.",
+   "No report language (remains, deceased, subsequently, whereby); say body, woman, later.",
+   "Hesitation as people really do it: 'um', 'er', 'I mean', restarts, trailing off.",
+   "Condolence: 'I'm so sorry', 'I'm very sorry', never a long formula.",
+   "UK terms for a London case: officer, PC, DI, Mum, flat, mobile, the tape, the park.",
+   "Time as people say it: three weeks ago, last Tuesday, about nine."
+  ],
+  "address_forms": [
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a uniformed officer (UK)",
+    "forms": [
+     "Officer",
+     "Excuse me, officer",
+     "PC (only if the name is known)",
+     "Constable"
+    ],
+    "avoid": [
+     "Sir (to a constable)",
+     "Mr Policeman"
+    ],
+    "note": "UK: 'officer' is the plain form; 'sir/ma'am' for a senior rank",
+    "verified": false
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a detective (UK)",
+    "forms": [
+     "Detective",
+     "Inspector",
+     "Detective Inspector",
+     "Ma'am",
+     "Sir"
+    ],
+    "avoid": [
+     "Agent",
+     "Investigator (as address)"
+    ],
+    "note": "UK ranks: DC, DS, DI, DCI; 'guv' is colleague slang, not for civilians",
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "civilian",
+    "situation": "witness or finder at a scene",
+    "forms": [
+     "Sir",
+     "Madam",
+     "Mr/Ms + surname once known",
+     "Could you step back please"
+    ],
+    "avoid": [],
+    "note": "calm, short, please",
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "bereaved",
+    "situation": "officer speaking to the victim's parents",
+    "forms": [
+     "Mr and Mrs + surname",
+     "I'm so sorry",
+     "I'm very sorry to have to tell you",
+     "May I sit down?"
+    ],
+    "avoid": [
+     "For the record"
+    ],
+    "note": "slow and quiet; 'next of kin' is for forms, not for talking to them",
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "police",
+    "situation": "colleagues",
+    "forms": [
+     "first name",
+     "guv (to a senior, informal)",
+     "ma'am/sir (to a senior, formal)"
+    ],
+    "avoid": [],
+    "note": "",
+    "verified": false
+   },
+   {
+    "speaker": "parent",
+    "addressee": "child",
+    "situation": "parent to a grown daughter",
+    "forms": [
+     "love",
+     "darling",
+     "sweetheart",
+     "first name"
+    ],
+    "avoid": [],
+    "note": "UK 'love' and 'darling'; loving words make the relation clear",
+    "verified": false
+   },
+   {
+    "speaker": "child",
+    "addressee": "parent",
+    "situation": "grown daughter",
+    "forms": [
+     "Mum",
+     "Dad"
+    ],
+    "avoid": [
+     "Mother",
+     "Father"
+    ],
+    "note": "UK 'Mum'",
+    "verified": false
+   },
+   {
+    "speaker": "person",
+    "addressee": "pet",
+    "situation": "owner speaking to a dog",
+    "forms": [
+     "Come here",
+     "Sit",
+     "Leave it",
+     "Good boy",
+     "No, leave it"
+    ],
+    "avoid": [],
+    "note": "short commands",
+    "verified": false
+   }
+  ],
+  "phrase_patterns": [
+   {
+    "situation": "civilian_calls_police",
+    "register": "neutral",
+    "patterns": [
+     {
+      "text": "Hello? I'm in the park, and my dog's dug something up. I think it's a bone. A human bone.",
+      "gloss": "call",
+      "verified": false
+     },
+     {
+      "text": "Can you send someone? Please. I haven't touched anything.",
+      "gloss": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "finding_human_remains_shock",
+    "register": "informal",
+    "patterns": [
+     {
+      "text": "Oh God. Oh my God.",
+      "gloss": "shock",
+      "verified": false
+     },
+     {
+      "text": "Stay back. Don't come any closer.",
+      "gloss": "",
+      "verified": false
+     },
+     {
+      "text": "Right. Nobody touches anything.",
+      "gloss": "mask returns",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "breaking_bad_news",
+    "register": "formal",
+    "patterns": [
+     {
+      "text": "I'm so sorry. We've got a result, and it's your daughter.",
+      "gloss": "",
+      "verified": false
+     },
+     {
+      "text": "Would you like to sit down?",
+      "gloss": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "id_check_and_form",
+    "register": "formal",
+    "patterns": [
+     {
+      "text": "Just for our records, could I see some ID? And your full names?",
+      "gloss": "indirect introduction",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "denial_of_death",
+    "register": "intimate",
+    "patterns": [
+     {
+      "text": "No. No, that can't be right.",
+      "gloss": "",
+      "verified": false
+     },
+     {
+      "text": "There's been a mistake.",
+      "gloss": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "witness_hesitating",
+    "register": "informal",
+    "patterns": [
+     {
+      "text": "Um... I didn't see her face. I just... I saw the coat.",
+      "gloss": "",
+      "verified": false
+     }
+    ]
+   }
+  ],
+  "calques": [
+   {
+    "id": "e01",
+    "bad": "for the record",
+    "pattern": "(?i)\\bfor the record\\b",
+    "good": "(avoid in speech)",
+    "why": "statement-taking phrase"
+   },
+   {
+    "id": "e02",
+    "bad": "I am the owner of this dog",
+    "pattern": "(?i)\\bi(?:'m| am) the (owner|holder) of\\b",
+    "good": "It's my dog.",
+    "why": "form-like self-introduction"
+   },
+   {
+    "id": "e03",
+    "bad": "we have discovered human remains (report style)",
+    "pattern": "(?i)\\bwe have (discovered|located) (human )?remains\\b",
+    "good": "We've found a body.",
+    "why": "report language"
+   },
+   {
+    "id": "e04",
+    "bad": "kindly",
+    "pattern": "(?i)\\bkindly (step|wait|remain|stay)\\b",
+    "good": "please",
+    "why": "stiff"
+   },
+   {
+    "id": "e05",
+    "bad": "Please remain behind the cordon",
+    "pattern": "(?i)\\bplease remain behind the\\b",
+    "good": "Stay behind the tape, please.",
+    "why": "stiff officialese"
+   },
+   {
+    "id": "e06",
+    "bad": "a deceased person",
+    "pattern": "(?i)\\ba deceased (person|female|male)\\b",
+    "good": "a woman / a body",
+    "why": "report language"
+   }
+  ]
+ }
+}
