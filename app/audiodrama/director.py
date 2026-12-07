@@ -20,7 +20,9 @@ from app.audiodrama.cards import (
     merge_raw_cards,
 )
 from app.audiodrama.casting import Casting, CastingAllocator
-from app.audiodrama.plan_review import PlanChecker, PlanFinding, PlanReviewer
+from app.audiodrama.critic import OwnerProxyCritic
+from app.audiodrama.native_speech import native_speech
+from app.audiodrama.plan_review import HARD, WARN, PlanChecker, PlanFinding, PlanReviewer
 from app.audiodrama.source import ActSource, CaseSource
 from app.core.prompts import prompt
 
@@ -82,9 +84,10 @@ class Checkpoint:
 
 
 class Director(Staged):
-    def __init__(self, db=None, case_id: int | None = None, gen=None, reviewer: PlanReviewer | None = None):
+    def __init__(self, db=None, case_id: int | None = None, gen=None, reviewer: PlanReviewer | None = None, critic: OwnerProxyCritic | None = None):
         super().__init__(db, case_id, gen)
         self.reviewer = reviewer or PlanReviewer(db, case_id, self.gen)
+        self.critic = critic            # the owner-proxy critic reads the plan after the reviewer; the plan must pass it before any text is written
 
     # -- what the Director is told ------------------------------------------------------------------
     def _base(self, source: CaseSource, language: str, target_minutes: float) -> dict:
@@ -98,7 +101,7 @@ class Director(Staged):
                       "court": {"gavel_allowed": cfg.court.gavel_allowed, "movements": cfg.court.movements, "required_functions": cfg.court.required_functions, "max_speaking_voices": cfg.court.max_speaking_voices},
                       "spots_per_card": cfg.cards.spots_per_card, "walla_lines": [cfg.cards.walla_lines_min, cfg.cards.walla_lines_max], "grief_states": cfg.cards.grief_states, "past_states": cfg.cards.past_states},
             "locations": {name: list(loc.spots) for name, loc in cfg.sound.locations.items()}, "motifs": {k: m.role for k, m in cfg.music.motifs.items()},
-            "perspectives": list(cfg.space.perspectives), "ladder": cfg.cards.ladder, "transition_types": cfg.cards.transition_types}
+            "address_table": native_speech(language).address_table(), "perspectives": list(cfg.space.perspectives), "ladder": cfg.cards.ladder, "transition_types": cfg.cards.transition_types}
 
     async def _ask(self, label: str, payload: dict, parse, key: str):
         """One Director call, read by `parse`; a JSON the program cannot read is asked for again with what was wrong, `checks.max_fix_rounds` times."""
@@ -163,6 +166,9 @@ class Director(Staged):
             if not checker.hard(findings):
                 findings += await self.reviewer.review(source, cast, cards, language)
                 findings += await self.reviewer.verify_anchors(source, cards, language)
+                if self.critic is not None:
+                    findings += [PlanFinding(str(f.get("scene") or "plan"), f"critic:{f.get('lesson')}", HARD if f.get("severity") == "hard" and round_ < self.cfg.dialogue.craft.plan_critic_hard_rounds else WARN, str(f.get("message") or ""))
+                                 for f in await self.critic.review_plan(cards, cast, language)]
             hard = checker.hard(findings)
             if not hard:
                 return DramaPlanResult(cast, cards, raw_cast, [r for a in source.acts for r in by_act[a.id][1]], findings, round_, CastingAllocator(self.cfg).allocate(cast, cards, self.cfg.pool(language)))
@@ -173,7 +179,7 @@ class Director(Staged):
                 if self._drop_repeating_bridges(hard, by_act, source) or self._cut_repeated_anchors(hard, by_act, source):
                     continue
                 break
-            cast_findings = [f for f in hard if f.card in cast.names() or f.rule in ("casting", "speaking_child", "narrator_role", "cast") or (f.rule == "court" and "lacks the functions" in f.message)]
+            cast_findings = [f for f in hard if f.card in cast.names() or f.rule in ("casting", "speaking_child", "narrator_role", "cast", "intro_address") or (f.rule == "court" and "lacks the functions" in f.message)]
             if cast_findings:
                 cast, raw_cast = await self.make_cast(base, cast_findings, key)
                 kept.save_cast(raw_cast)

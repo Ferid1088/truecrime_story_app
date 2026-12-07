@@ -17,6 +17,7 @@ from pathlib import Path
 from app.audiodrama.agents import DramaWriter, InteractionDirector
 from app.audiodrama.cards import first_cards
 from app.audiodrama.casting import CastingAllocator
+from app.audiodrama.critic import OwnerProxyCritic
 from app.audiodrama.dialogue import (
     DialogueReviewer,
     DialogueWriter,
@@ -62,6 +63,7 @@ async def dialogue(args) -> None:
         bodies = await writer.write_all(cards, cast, casting, source, args.language)
         bodies, left = await writer.repair_reviewed(cards, bodies, cast, casting, source, args.language)
     print(f"reviewer after the repair rounds: {len(left)} findings, {sum(1 for f in left if f.get('severity') == 'hard')} hard")
+    (work / "critic_cues.json").write_text(json.dumps(writer.critic.sound_cues, ensure_ascii=False, indent=1), encoding="utf-8")
     builder = ScreenplayBuilder(cfg, args.language, cast, casting)
     text = builder.build(title, cards, bodies)
     script = ScriptParser(cfg).parse(text, args.language)
@@ -103,6 +105,12 @@ async def check(args) -> None:
     (work / "scene_gain.json").write_text(json.dumps(reviewer.scene_answers, ensure_ascii=False, indent=1), encoding="utf-8")
     (work / "dialogue_review.json").write_text(json.dumps(reviewed, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"reviewer questions: {len(reviewed)} findings, {sum(1 for f in reviewed if f.get('severity') == 'hard')} hard")
+    with SessionLocal() as db:
+        critic = OwnerProxyCritic(db, args.case)
+        judged = await critic.review(script, cards, cast, args.language)
+    (work / "critic_review.json").write_text(json.dumps({"scenes": critic.scene_notes, "findings": judged, "sound_cues": critic.sound_cues}, ensure_ascii=False, indent=1), encoding="utf-8")
+    (work / "critic_cues.json").write_text(json.dumps(critic.sound_cues, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"owner critic: {len(judged)} findings, {sum(1 for f in judged if f.get('severity') == 'hard')} hard, {len(critic.sound_cues)} sound cues")
 
 
 async def perform(args) -> None:
@@ -128,6 +136,10 @@ async def perform(args) -> None:
 
 async def voice(args) -> None:
     cfg, work, *_ = setup(args)
+    verdict = json.loads((work / "critic_review.json").read_text(encoding="utf-8")) if (work / "critic_review.json").exists() else None
+    hard = [f for f in (verdict or {}).get("findings", []) if f.get("severity") == "hard"]
+    if verdict is None or (hard and not args.allow_critic_open):
+        raise SystemExit(f"no voice is paid for: the owner critic has not passed the text ({'not run' if verdict is None else f'{len(hard)} hard findings open'}); repair or use --allow-critic-open and report it")
     script = ScriptParser(cfg).parse((work / "performed.txt").read_text(encoding="utf-8"), args.language)
     dry = await DramaProduction(Path(cfg.work_dir)).prepare(script, work / "review")
     print(f"{len(dry.files)} dry takes in {dry.directory}; {dry.paid_characters} characters voiced")
@@ -142,7 +154,9 @@ async def mix(args) -> None:
     records = json.loads((work / "state_records.json").read_text(encoding="utf-8")) if (work / "state_records.json").exists() else []
     kits = kits_from_cards(cards)
     with SessionLocal() as db:
-        rejected = await SpotPlanner(db, args.case).plan(kits, script, work / "spots.json")
+        planner = SpotPlanner(db, args.case)
+        planner.cues = json.loads((work / "critic_cues.json").read_text(encoding="utf-8")) if (work / "critic_cues.json").exists() else []
+        rejected = await planner.plan(kits, script, work / "spots.json")
         peak = assign_peak(kits, script, records, cfg)
         print(f"spots placed: {sum(len(k.spots) for k in kits.values())}, proposals rejected by the rules: {len(rejected)}; emotional peak at line {peak or 'none'}")
         production = DramaProduction(Path(cfg.work_dir), listener=SoundListener(db, args.case))
@@ -166,6 +180,7 @@ if __name__ == "__main__":
     p.add_argument("--stage", choices=["dialogue", "check", "perform", "voice", "mix"], required=True)
     p.add_argument("--out")
     p.add_argument("--report", default="measure.json")
+    p.add_argument("--allow-critic-open", action="store_true", help="voice although the owner critic still has hard findings (report them)")
     p.add_argument("--test-name", default="audio drama test")
     arguments = p.parse_args()
     sys.exit(asyncio.run({"dialogue": dialogue, "check": check, "perform": perform, "voice": voice, "mix": mix}[arguments.stage](arguments)) or 0)

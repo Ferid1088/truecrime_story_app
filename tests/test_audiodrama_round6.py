@@ -144,3 +144,30 @@ def test_the_craft_profile_gives_hints_with_their_confidence_and_the_native_laye
     assert "[measured]" in text and "words per turn" in text
     block = native_speech("fa").prompt_block(CFG.dialogue.craft.native_prompt_patterns, CFG.dialogue.craft.native_prompt_calques)
     assert "سرکار" in block and "Translationese to avoid" in block
+
+
+def test_the_program_speaks_the_jump_line_before_the_first_voice_of_a_scene_that_opens_a_jump_and_the_repair_path_strips_it_again():
+    from app.audiodrama.dialogue import DialogueWriter, ScreenplayBuilder
+    builder = ScreenplayBuilder(CFG, "fa", None, None)
+    jump = scene_card(narrator_line="سه هفته قبل", transition_in={"type": "to_past", "motif": "past"})
+    body = "keeper  «calm»\n  hello there"
+    narrated = builder.narrated(jump, body)
+    assert narrated.startswith(CFG.narrator_names[0]) and "سه هفته قبل" in narrated.split("\n\n")[0] and narrated.endswith(body)
+    assert DialogueWriter._played_part(jump, narrated, builder) == body
+    assert builder.narrated(scene_card(), body) == body
+
+
+def test_a_police_role_introduced_by_a_civilian_with_the_form_natives_never_use_is_a_plan_finding_that_goes_to_the_cast_plan():
+    from audiodrama_plan_support import card, person
+    from app.audiodrama.cards import cards_from_list
+    people = [person("keeper", "neutral", "neutral", "neutral", True), person("constable", "neutral", "neutral", "neutral", True), person("ferryman", "neutral", "neutral", "neutral", True)]
+    cast = cast_of()
+    cast.role("constable").introduction.tokens, cast.role("constable").introduction.by = ["مأمور"], "keeper"
+    row = card("s-1", "s", "police_office", "present", "before_death", people, "s.s1", "keeper")
+    checker = PlanChecker(CFG, "fa")
+    checker._introductions(cards_from_list([row], CFG)[0], cast)
+    assert [f.rule for f in checker._found] == ["intro_address"]
+    cast.role("constable").introduction.tokens = ["سرکار"]
+    checker = PlanChecker(CFG, "fa")
+    checker._introductions(cards_from_list([row], CFG)[0], cast)
+    assert checker._found == []

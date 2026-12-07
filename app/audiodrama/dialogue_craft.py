@@ -9,7 +9,7 @@ import re
 
 from app.audiodrama.cards import CastPlan, SceneCard
 from app.audiodrama.models import Line
-from app.audiodrama.native_speech import native_speech
+from app.audiodrama.native_speech import native_speech, role_class
 from app.audiodrama.settings import AudioDramaConfig
 
 _WORD = re.compile(r"[\w‌]+")
@@ -228,10 +228,8 @@ class CraftChecker:
 
     def address_avoid(self, card: SceneCard, cast: CastPlan, spoken: list[Line]) -> list[str]:
         """A civilian who addresses a police role with a form the research says civilians never use for them (the layer's `avoid` list for civilian to police)."""
-        classes = self.rules.address_classes
         def kind(role: str) -> str:
-            function = cast.role(role).function.lower() if role in cast.names() else ""
-            return next((k for k, words in classes.items() if any(w.lower() in function for w in words)), "civilian")
+            return role_class(cast.role(role).function if role in cast.names() else "", self.rules.address_classes)
         found = []
         for line in spoken:
             if line.speaker not in cast.names():

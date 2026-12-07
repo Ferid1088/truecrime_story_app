@@ -45,6 +45,10 @@ class NativeSpeech:
         """The forms the research says a speaker of this class never uses to the addressee class."""
         return [f for row in self.data.get("address_forms", []) if row.get("speaker") == speaker and row.get("addressee") == addressee for f in row.get("avoid", []) if "(" not in f]
 
+    def address_table(self) -> list[dict]:
+        """The address rows as the Director sees them (who says what to whom, and what natives never say)."""
+        return [{k: row.get(k) for k in ("speaker", "addressee", "situation", "forms", "avoid", "note") if row.get(k)} for row in self.data.get("address_forms", [])]
+
     def prompt_block(self, max_patterns: int, max_calques: int) -> str:
         """A compact block for the writer's and reviewer's prompt: the address table, `max_patterns` phrase patterns per situation, the guidelines and `max_calques` contrast pairs."""
         if not self.present:
@@ -63,6 +67,12 @@ class NativeSpeech:
         out.append("Translationese to avoid (bad -> what a native says):")
         out += [f"- {c.bad} -> {c.good}" for c in self.calques()[:max_calques]]
         return "\n".join(out)
+
+
+def role_class(function: str, classes: dict[str, list[str]]) -> str:
+    """The address class of a cast function (the config's `dialogue.craft.address_classes`): police, or civilian for any other role."""
+    low = function.lower()
+    return next((k for k, words in classes.items() if any(w.lower() in low for w in words)), "civilian")
 
 
 @cache

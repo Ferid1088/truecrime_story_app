@@ -2409,7 +2409,15 @@
             "بعد",
             "عقب",
             "برمی‌گردیم",
-            "برگشتیم"
+            "برگشتیم",
+            "پس از",
+            "هفته",
+            "ماه",
+            "روز",
+            "سال",
+            "شب",
+            "حالا",
+            "امروز"
           ],
           "en": [
             "earlier",
@@ -2481,7 +2489,8 @@
           ]
         },
         "native_prompt_patterns": 4,
-        "native_prompt_calques": 40
+        "native_prompt_calques": 40,
+        "plan_critic_hard_rounds": 2
       },
       "max_rounds": 5,
       "min_vocatives_words": 100,

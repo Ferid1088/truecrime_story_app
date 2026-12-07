@@ -12,6 +12,7 @@ from app.audiodrama.agents import Staged
 from app.audiodrama.cards import CastPlan, SceneCard
 from app.audiodrama.casting import CastingAllocator
 from app.audiodrama.dialogue_craft import CraftChecker
+from app.audiodrama.native_speech import native_speech, role_class
 from app.audiodrama.settings import AudioDramaConfig
 from app.audiodrama.source import CaseSource, SourceError
 from app.core.ai_config import ai_config
@@ -188,8 +189,17 @@ class PlanChecker:
                     self._add(card.id, "introduction", HARD, f"{person.role} appears for the first time without the exact words that introduce the person")
                 elif intro.by not in card.speaking:
                     self._add(card.id, "introduction", HARD, f"{person.role} is introduced by {intro.by!r}, who is not in the scene")
+                elif self._avoided_address(cast, role, intro):
+                    self._add(card.id, "intro_address", HARD, f"{person.role} is introduced with {intro.tokens}, a form a civilian does not use for this role: use the native-speech address table's form for a civilian speaking to this role")
                 elif intro.by == person.role and intro.method not in ("M2", "M5"):
                     self._add(card.id, "introduction", HARD, f"{person.role} introduces itself but the method is {intro.method}: only a self-introduction (M2) or a role known by its own call (M5) comes from the person; otherwise another person in the scene says the title or name")
+
+    def _avoided_address(self, cast: CastPlan, role, intro) -> bool:
+        classes = self.cfg.dialogue.craft.address_classes
+        if intro.by not in cast.names() or intro.by == role.role:
+            return False
+        target, speaker = role_class(role.function, classes), role_class(cast.role(intro.by).function, classes)
+        return speaker == "civilian" and target != "civilian" and any(t in avoided or avoided in t for t in intro.tokens for avoided in native_speech(self.language).avoided_forms("civilian", target))
 
     # -- the length ---------------------------------------------------------------------------------
     def _runtime(self, cards: list[SceneCard], target_minutes: float) -> None:

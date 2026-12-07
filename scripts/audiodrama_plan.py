@@ -13,6 +13,7 @@ from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
+from app.audiodrama.critic import OwnerProxyCritic
 from app.audiodrama.director import Director
 from app.audiodrama.plan_review import HARD
 from app.audiodrama.source import case_source
@@ -45,7 +46,7 @@ async def main(args) -> None:
         source = case_source(db, args.case, args.plan)
         if args.acts:
             source = replace(source, acts=source.acts[:args.acts])
-        result = await Director(db, args.case).plan(source, args.language, checkpoint=work)
+        result = await Director(db, args.case, critic=OwnerProxyCritic(db, args.case)).plan(source, args.language, checkpoint=work)
     result.save(work)
     report(result, cfg)
     (work / "plan_review.json").write_text(json.dumps([str(f) for f in result.findings], ensure_ascii=False, indent=1), encoding="utf-8")

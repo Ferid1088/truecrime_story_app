@@ -46,7 +46,7 @@ class StatefulPerformer(PerformanceDirector):
     def extra_payload(self, script: Script) -> dict:
         scenes = []
         for scene, card in zip(script.scenes, self.cards, strict=True):
-            scenes.append({"scene": scene.id, "card": card.id, "time_layer": card.time_layer, "phase": card.phase,
+            scenes.append({"scene": scene.id, "card": card.id, "time_layer": card.time_layer, "phase": card.phase, "action": card.action, "turning_point": card.turning_point, "place": card.location,
                            "people": {c.role: {"grief_class": c.grief_class, "entry": c.entry_state, "peak": c.peak, "exit": c.exit_state, "trigger": c.trigger, "overlay": c.overlay,
                                                "start": self._seeds(card)[c.role].as_dict()} for c in card.characters}})
         return {"cards": scenes, "grief_floor": self.cfg.states.grief_floor}
