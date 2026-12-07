@@ -197,3 +197,24 @@ def test_the_jump_line_words_are_matched_without_regard_to_capital_letters_and_a
     from app.audiodrama.director import Director
     with pytest.raises(DirectorError, match="no cast voices"):
         asyncio.run(Director().plan(None, "zz"))
+
+
+def test_a_polite_word_of_address_counts_as_a_title_said_between_people_for_a_role_without_a_name():
+    from app.audiodrama.dialogue_qa import DialogueChecker
+    from app.audiodrama.models import Line
+    checker = DialogueChecker(CFG, "de")
+    card, cast = scene_card(), cast_of()
+    spoken = [Line(id=f"L{n}", speaker="keeper", text=t) for n, t in enumerate(["Herr Kommissar, kommen Sie bitte her, schnell. " * 5, "Frau Doktor, hören Sie mir zu. " * 5, "Herr Wachtmeister, ich war das nicht. " * 5], 1)]
+    assert checker._vocatives(card, cast, spoken, " ".join(i.text for i in spoken)) == []
+    plain = [Line(id="L1", speaker="keeper", text="kommen Sie bitte her und hören Sie mir zu " * 14)]
+    assert checker._vocatives(card, cast, plain, plain[0].text)
+
+
+def test_the_german_native_layer_flags_a_translated_condolence_and_gives_police_forms():
+    layer = native_speech("de")
+    assert layer.present and len(layer.calques()) >= 15
+    from app.audiodrama.dialogue_craft import CraftChecker
+    de = CraftChecker(CFG, "de")
+    found = de.calques(lines(("keeper", "Es tut mir leid für Ihren Verlust."), ("constable", "Mein Beileid, Herr Wachtmeister.")))
+    assert len(found) == 1 and found[0].startswith("L001")
+    assert "Herr Wachtmeister" in native_speech("de").prompt_block(4, 10) and "Offizier" in native_speech("de").avoided_forms("civilian", "police")

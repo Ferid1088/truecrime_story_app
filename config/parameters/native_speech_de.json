@@ -1,0 +1,606 @@
+{
+ "native_speech_de": {
+  "provenance_note": "Written by the app's developer from their own knowledge of spoken German; no source pages were opened and nothing here was checked by a native speaker (every row verified:false). Treat as a starting set that the lessons register and the critic extend.",
+  "sources": [],
+  "register_matrix": "Spoken German with colloquial contractions in every register; the job words and Sie/du carry formality, not bookish grammar. Officials: Sie, short, bitte. Family and friends: du, first names and kinship words, loose sentences.",
+  "dubbing_guidelines": [
+   "Use spoken forms (hab, gibt's, nich) where a person really says them, never in the narrator more than a hint.",
+   "Drop the subject or verb in short answers ('Weiß ich nicht.', 'Gleich.').",
+   "Use modal particles (doch, mal, eben, halt, ja, schon) instead of translating English emphasis.",
+   "Questions often rise with intonation only ('Du kommst mit?').",
+   "No Nominalstil, no passive chains, no 'Es ist wichtig zu ...'.",
+   "Condolence is 'Mein Beileid' or 'Es tut mir sehr leid', never 'für Ihren Verlust'.",
+   "Time as people say it: vor drei Wochen, gestern Abend, gegen Mittag.",
+   "A switch from Sie to du or back means something (anger, closeness); never by accident."
+  ],
+  "address_forms": [
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a uniformed officer on the street or at a scene",
+    "forms": [
+     "Herr Wachtmeister",
+     "Herr Polizist",
+     "Frau Polizistin",
+     "Entschuldigung, Herr Wachtmeister",
+     "Hallo? Polizei!"
+    ],
+    "avoid": [
+     "Offizier",
+     "Herr Offizier",
+     "Beamter (as address)"
+    ],
+    "note": "Sie; 'Herr Wachtmeister' is old fashioned but still said, 'Herr Polizist' is neutral",
+    "verified": false
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a detective or investigator (known as such)",
+    "forms": [
+     "Herr Kommissar",
+     "Frau Kommissarin",
+     "Herr Hauptkommissar"
+    ],
+    "avoid": [
+     "Detektiv",
+     "Ermittler (as address)",
+     "Herr Ermittler"
+    ],
+    "note": "Sie; with family name once it is known",
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "civilian",
+    "situation": "witness or finder at a scene",
+    "forms": [
+     "Sie",
+     "Herr/Frau + family name once known",
+     "Bleiben Sie bitte da",
+     "Treten Sie bitte zurück"
+    ],
+    "avoid": [
+     "du"
+    ],
+    "note": "Sie, short, calm orders with bitte",
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "bereaved",
+    "situation": "officer speaking to the victim's parents",
+    "forms": [
+     "Sie",
+     "Frau/Herr + family name",
+     "Mein Beileid",
+     "Es tut mir sehr leid"
+    ],
+    "avoid": [
+     "Es tut mir leid für Ihren Verlust",
+     "Ich verstehe, was Sie wollen"
+    ],
+    "note": "slow, quiet, short sentences; asks for the identity card 'für die Akten' or 'der Ordnung halber' so names come out indirectly",
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "police",
+    "situation": "colleagues of the same rank",
+    "forms": [
+     "first name",
+     "du",
+     "Kollege/Kollegin",
+     "Chef (to a superior, informal)"
+    ],
+    "avoid": [
+     "Sir"
+    ],
+    "note": "du among colleagues is common; the superior may be 'Chef' or 'Frau/Herr + family name'",
+    "verified": false
+   },
+   {
+    "speaker": "parent",
+    "addressee": "child",
+    "situation": "mother or father to a grown daughter or son",
+    "forms": [
+     "Schatz",
+     "Kind",
+     "mein Mädchen",
+     "first name",
+     "Mama/Papa (children to parents)"
+    ],
+    "avoid": [],
+    "note": "du; loving words make the relation clear to the listener",
+    "verified": false
+   },
+   {
+    "speaker": "child",
+    "addressee": "parent",
+    "situation": "grown daughter or son",
+    "forms": [
+     "Mama",
+     "Papa",
+     "Mami",
+     "Papi"
+    ],
+    "avoid": [
+     "Mutter",
+     "Vater"
+    ],
+    "note": "du",
+    "verified": false
+   },
+   {
+    "speaker": "spouse",
+    "addressee": "spouse",
+    "situation": "husband and wife",
+    "forms": [
+     "first name",
+     "Schatz",
+     "Liebling"
+    ],
+    "avoid": [],
+    "note": "du",
+    "verified": false
+   },
+   {
+    "speaker": "doctor",
+    "addressee": "police",
+    "situation": "pathologist to police",
+    "forms": [
+     "Herr Kommissar",
+     "Frau Kommissarin",
+     "Kollege"
+    ],
+    "avoid": [],
+    "note": "Sie, factual",
+    "verified": false
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "doctor",
+    "situation": "address a doctor",
+    "forms": [
+     "Herr Doktor",
+     "Frau Doktor"
+    ],
+    "avoid": [],
+    "note": "Sie",
+    "verified": false
+   },
+   {
+    "speaker": "judge",
+    "addressee": "lawyer",
+    "situation": "court",
+    "forms": [
+     "Herr Verteidiger",
+     "Frau Staatsanwältin",
+     "Herr Staatsanwalt"
+    ],
+    "avoid": [],
+    "note": "Sie; the judge says 'Das Gericht'",
+    "verified": false
+   },
+   {
+    "speaker": "person",
+    "addressee": "pet",
+    "situation": "owner speaking to a dog",
+    "forms": [
+     "du",
+     "Komm her",
+     "Sitz",
+     "Aus",
+     "Nein, lass das",
+     "Braver Junge",
+     "Hierher"
+    ],
+    "avoid": [],
+    "note": "short commands, du",
+    "verified": false
+   },
+   {
+    "speaker": "narrator",
+    "addressee": "listener",
+    "situation": "storyteller",
+    "forms": [
+     "wir",
+     "plain past tense"
+    ],
+    "avoid": [],
+    "note": "no Nominalstil",
+    "verified": false
+   }
+  ],
+  "phrase_patterns": [
+   {
+    "situation": "civilian_calls_police",
+    "register": "neutral",
+    "patterns": [
+     {
+      "text": "Hallo? Hier ist ... im Park. Mein Hund hat da was ausgegraben, ich glaube, das ist ein Knochen. Ein Menschenknochen.",
+      "gloss": "calling, broken",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Schicken Sie bitte jemanden, schnell.",
+      "gloss": "please send someone",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Ich fass nichts an, ich bleib hier.",
+      "gloss": "I touch nothing, I stay",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "finding_human_remains_shock",
+    "register": "informal",
+    "patterns": [
+     {
+      "text": "Um Gottes willen...",
+      "gloss": "good God",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Das gibt's doch nicht.",
+      "gloss": "this can't be",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Mein Gott, das sind... das sind ja...",
+      "gloss": "unfinished",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Bleiben Sie zurück. Bitte. Nicht näher kommen.",
+      "gloss": "stay back",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "police_to_witness_at_scene",
+    "register": "neutral",
+    "patterns": [
+     {
+      "text": "Haben Sie etwas angefasst?",
+      "gloss": "did you touch anything",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Bleiben Sie bitte hinter dem Band.",
+      "gloss": "stay behind the tape",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Wie lange sind Sie schon hier?",
+      "gloss": "how long",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "breaking_bad_news",
+    "register": "formal",
+    "patterns": [
+     {
+      "text": "Wir haben Gewissheit. Es tut mir sehr leid.",
+      "gloss": "we are certain",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Setzen Sie sich bitte.",
+      "gloss": "sit down please",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Ihre Tochter... wir haben sie gefunden.",
+      "gloss": "your daughter",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "id_check_and_form",
+    "register": "formal",
+    "patterns": [
+     {
+      "text": "Der Ordnung halber: Ihren Ausweis bitte.",
+      "gloss": "for the record, your ID",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Ich muss das für die Akten aufnehmen. Ihr Name?",
+      "gloss": "for the file",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Frau ... und Herr ..., richtig?",
+      "gloss": "names confirmed",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "denial_of_death",
+    "register": "intimate",
+    "patterns": [
+     {
+      "text": "Nein. Nein, das kann nicht sein.",
+      "gloss": "no",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Das ist ein Irrtum. Das muss ein Irrtum sein.",
+      "gloss": "a mistake",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Sie irren sich.",
+      "gloss": "you are wrong",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "parents_worrying_about_missing_child",
+    "register": "intimate",
+    "patterns": [
+     {
+      "text": "Sie hat sich nicht gemeldet. Sie meldet sich doch immer.",
+      "gloss": "she always calls",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Wo kann sie nur sein?",
+      "gloss": "where can she be",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Ruf sie noch mal an.",
+      "gloss": "call her again",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "family_kitchen_talk",
+    "register": "intimate",
+    "patterns": [
+     {
+      "text": "Willst du auch einen Tee, Papa?",
+      "gloss": "tea",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Lass mich doch mal ausreden!",
+      "gloss": "let me finish",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Mama, jetzt hör doch mal zu.",
+      "gloss": "Mum, listen",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "suspect_or_witness_nothing_to_hide",
+    "register": "neutral",
+    "patterns": [
+     {
+      "text": "Ich hab nichts zu verbergen.",
+      "gloss": "I have nothing to hide",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Fragen Sie, was Sie wollen.",
+      "gloss": "ask what you want",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Hier gibt's nichts, was ich vor Ihnen verstecken müsste.",
+      "gloss": "nothing to hide from you",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "condolence",
+    "register": "formal",
+    "patterns": [
+     {
+      "text": "Mein herzliches Beileid.",
+      "gloss": "condolences",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Das tut mir so leid.",
+      "gloss": "so sorry",
+      "use": "",
+      "verified": false
+     },
+     {
+      "text": "Wenn Sie etwas brauchen, wir sind da.",
+      "gloss": "if you need anything",
+      "use": "",
+      "verified": false
+     }
+    ]
+   }
+  ],
+  "calques": [
+   {
+    "id": "d01",
+    "bad": "Es tut mir leid für Ihren Verlust",
+    "pattern": "(?i)tut mir leid für (ihren|deinen|euren) verlust",
+    "good": "Mein Beileid / Es tut mir sehr leid",
+    "why": "English 'I am sorry for your loss'"
+   },
+   {
+    "id": "d02",
+    "bad": "Das macht Sinn",
+    "pattern": "(?i)\\bdas macht (total |absolut )?sinn\\b",
+    "good": "Das leuchtet ein / Das ergibt Sinn",
+    "why": "English 'that makes sense'"
+   },
+   {
+    "id": "d03",
+    "bad": "Ich realisiere",
+    "pattern": "(?i)\\bich realisiere\\b",
+    "good": "Mir wird klar / Ich begreife",
+    "why": "English 'I realize'"
+   },
+   {
+    "id": "d04",
+    "bad": "in zwei Wochen (für 'two weeks ago')",
+    "pattern": "(?i)\\bin (einer|zwei|drei|vier) wochen (zuvor|davor)\\b",
+    "good": "vor zwei Wochen",
+    "why": "English 'two weeks earlier'"
+   },
+   {
+    "id": "d05",
+    "bad": "Ich verstehe, was Sie wollen",
+    "pattern": "(?i)ich verstehe,? was (sie|du|ihr) wollen",
+    "good": "Ich verstehe Sie",
+    "why": "English 'I understand what you want'"
+   },
+   {
+    "id": "d06",
+    "bad": "Kein Problem (for 'you're welcome')",
+    "pattern": "(?i)^kein problem[.!]?$",
+    "good": "Gern geschehen / Schon gut",
+    "why": "English 'no problem'"
+   },
+   {
+    "id": "d07",
+    "bad": "Was meinen Sie mit",
+    "pattern": "(?i)was meinen sie damit\\b",
+    "good": "Wie meinen Sie das?",
+    "why": "English 'what do you mean by'"
+   },
+   {
+    "id": "d08",
+    "bad": "Sie sind willkommen",
+    "pattern": "(?i)\\b(sie|du) (bist|sind) willkommen\\b",
+    "good": "Gern geschehen / Bitte",
+    "why": "English 'you are welcome'"
+   },
+   {
+    "id": "d09",
+    "bad": "Ich werde mich darum kümmern (stacked future)",
+    "pattern": "(?i)ich werde mich darum kümmern",
+    "good": "Ich kümmere mich drum",
+    "why": "English future with 'will'"
+   },
+   {
+    "id": "d10",
+    "bad": "Nehmen Sie sich Ihre Zeit",
+    "pattern": "(?i)nehmen sie sich (ihre|die) zeit",
+    "good": "Lassen Sie sich Zeit",
+    "why": "English 'take your time'"
+   },
+   {
+    "id": "d11",
+    "bad": "Wie halten Sie sich?",
+    "pattern": "(?i)wie halten sie sich\\b",
+    "good": "Wie geht es Ihnen?",
+    "why": "English 'how are you holding up'"
+   },
+   {
+    "id": "d12",
+    "bad": "Sie ist gegangen (for dead)",
+    "pattern": "(?i)\\bsie ist gegangen\\b(?!.*\\b(weg|nach|zu|in|aus)\\b)",
+    "good": "Sie ist gestorben / Sie ist tot",
+    "why": "English 'she is gone'"
+   },
+   {
+    "id": "d13",
+    "bad": "Ich habe keine Antwort, die ich vor Ihnen halte",
+    "pattern": "(?i)keine antwort,? die ich (von|vor) (ihnen|dir) (behalten|halten|zurückhalte)",
+    "good": "Ich hab nichts, was ich vor Ihnen verbergen müsste",
+    "why": "English 'I have no answer I keep from you'"
+   },
+   {
+    "id": "d14",
+    "bad": "Ich bin der Besitzer dieses Hundes (self-introduction)",
+    "pattern": "(?i)ich bin (der|die) (besitzer|besitzerin|halter|halterin) (von|dieses)",
+    "good": "Das ist mein Hund",
+    "why": "form-like self introduction"
+   },
+   {
+    "id": "d15",
+    "bad": "Es wird alles gut werden",
+    "pattern": "(?i)es wird alles gut werden\\b",
+    "good": "Das wird schon wieder",
+    "why": "stiff future reassurance"
+   },
+   {
+    "id": "d16",
+    "bad": "Ich bin dabei zu (progressive)",
+    "pattern": "(?i)\\bich bin dabei,? (zu |nachzusehen)",
+    "good": "Ich seh gerade nach",
+    "why": "English 'I am looking'"
+   },
+   {
+    "id": "d17",
+    "bad": "Ich möchte Sie bitten, zu (stiff)",
+    "pattern": "(?i)ich möchte sie bitten,? (zu |dass)",
+    "good": "Bitte ...",
+    "why": "stiff officialese in a short scene"
+   },
+   {
+    "id": "d18",
+    "bad": "Sie haben mein Wort",
+    "pattern": "(?i)sie haben mein wort\\b",
+    "good": "Das versprech ich Ihnen",
+    "why": "English 'you have my word'"
+   },
+   {
+    "id": "d19",
+    "bad": "Ich bin ein Vater (for 'I am the father')",
+    "pattern": "(?i)\\bich bin (ein|der) vater von\\b",
+    "good": "Das ist meine Tochter",
+    "why": "announcement of a role"
+   },
+   {
+    "id": "d20",
+    "bad": "Wo bist du gewesen?? (formal 'wo sind Sie gewesen')",
+    "pattern": "(?i)wo sind sie gewesen\\b",
+    "good": "Wo waren Sie?",
+    "why": "stiff perfect"
+   }
+  ]
+ }
+}

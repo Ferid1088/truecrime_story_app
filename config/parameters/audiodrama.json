@@ -549,6 +549,14 @@
       "written_words": {
         "fa": [
           "را"
+        ],
+        "de": [
+          "jedoch",
+          "sodann",
+          "alsdann",
+          "hierauf",
+          "hernach",
+          "indes"
         ]
       }
     },
@@ -620,7 +628,112 @@
         }
       ],
       "en": [],
-      "de": [],
+      "de": [
+        {
+          "name": "Daniel",
+          "id": "onwK4e9ZLuTAKqWW03F9",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm broadcaster, even",
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+        },
+        {
+          "name": "Brian",
+          "id": "nPczCjzI2devNBz1zQrb",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, resonant, serious",
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+        },
+        {
+          "name": "Clyde",
+          "id": "2EiwWnXFnvU5JabPnv8n",
+          "gender": "male",
+          "age": "old",
+          "character": "gravelly older man",
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+        },
+        {
+          "name": "Charlie",
+          "id": "IKne3meq5aSn9XLyUdCD",
+          "gender": "male",
+          "age": "young",
+          "character": "casual young man",
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+        },
+        {
+          "name": "Will",
+          "id": "bIHbv24MWmeRgasZH58o",
+          "gender": "male",
+          "age": "young",
+          "character": "relaxed young man",
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+        },
+        {
+          "name": "Eric",
+          "id": "cjVigY5qzO86Huf0OWal",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "smooth, friendly",
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+        },
+        {
+          "name": "Chris",
+          "id": "iP95p4xoKVk53GoZ742B",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "casual everyday man",
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+        },
+        {
+          "name": "Matilda",
+          "id": "XrExE9yKIg1WjnnlVkGX",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "warm, friendly woman",
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+        },
+        {
+          "name": "Sarah",
+          "id": "EXAVITQu4vr4xnSDxMaL",
+          "gender": "female",
+          "age": "young",
+          "character": "soft young woman",
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+        },
+        {
+          "name": "Lily",
+          "id": "pFZP5JQG7iQjIQuC4Bku",
+          "gender": "female",
+          "age": "old",
+          "character": "warm mature woman",
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+        },
+        {
+          "name": "Laura",
+          "id": "FGY2WhTYpPnrIDTdsKH5",
+          "gender": "female",
+          "age": "young",
+          "character": "upbeat young woman",
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+        },
+        {
+          "name": "Jessica",
+          "id": "cgSgspJ2msm6clMCkdW9",
+          "gender": "female",
+          "age": "young",
+          "character": "expressive young woman",
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+        },
+        {
+          "name": "Alice",
+          "id": "Xb7hH8MSUJpSbSDYk0k2",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "confident woman",
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+        }
+      ],
       "ar": [],
       "es": [],
       "it": [],
@@ -942,7 +1055,40 @@
           }
         ],
         "en": [],
-        "de": [],
+        "de": [
+          {
+            "text": "Ähm...",
+            "kind": "thinking"
+          },
+          {
+            "text": "Hm...",
+            "kind": "thinking"
+          },
+          {
+            "text": "Äh...",
+            "kind": "hesitation"
+          },
+          {
+            "text": "Also...",
+            "kind": "transition"
+          },
+          {
+            "text": "Na ja...",
+            "kind": "transition"
+          },
+          {
+            "text": "Ich meine...",
+            "kind": "repair"
+          },
+          {
+            "text": "Hör mal...",
+            "kind": "transition"
+          },
+          {
+            "text": "Hm?",
+            "kind": "reaction"
+          }
+        ],
         "ar": [],
         "es": [],
         "it": [],
@@ -2341,6 +2487,34 @@
             "third",
             "fourth",
             "fifth"
+          ],
+          "de": [
+            "ein",
+            "eins",
+            "zwei",
+            "drei",
+            "vier",
+            "fünf",
+            "sechs",
+            "sieben",
+            "acht",
+            "neun",
+            "zehn",
+            "elf",
+            "zwölf",
+            "fünfzehn",
+            "zwanzig",
+            "dreißig",
+            "vierzig",
+            "fünfzig",
+            "sechzig",
+            "hundert",
+            "tausend",
+            "erste",
+            "zweite",
+            "dritte",
+            "vierte",
+            "fünfte"
           ]
         },
         "max_numbers_per_line": 2,
@@ -2538,6 +2712,19 @@
           "همچنین",
           "نمودن",
           "گردید"
+        ],
+        "de": [
+          "jedoch",
+          "somit",
+          "demzufolge",
+          "hierbei",
+          "diesbezüglich",
+          "dementsprechend",
+          "hiermit",
+          "bezüglich",
+          "seitens",
+          "sodann",
+          "ebenjene"
         ]
       },
       "forbidden_procedure": {
@@ -2564,6 +2751,10 @@
       "filler_starts": {
         "fa": [
           "ام..."
+        ],
+        "de": [
+          "Ähm...",
+          "Äh..."
         ]
       },
       "anchor_keyword_share": 0.6,

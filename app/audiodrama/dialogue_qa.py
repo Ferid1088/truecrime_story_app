@@ -100,7 +100,9 @@ class DialogueChecker:
         if len(text.split()) < self.rules.min_vocatives_words:
             return []
         count = 0
+        generic = {w.lower() for w in self.rules.craft.generic_address.get(self.language, [])}       # a polite word of address (Herr, Frau, sir) is a title said between people, also for a role that is a job description without a name
         for line in spoken:
+            count += len(generic & {w.lower() for w in _WORD.findall(line.text)})
             for other in card.speaking:
                 if other == line.speaker or other not in cast.names():
                     continue
