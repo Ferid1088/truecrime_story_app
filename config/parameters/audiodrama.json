@@ -694,14 +694,6 @@
           "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
         },
         {
-          "name": "Sarah",
-          "id": "EXAVITQu4vr4xnSDxMaL",
-          "gender": "female",
-          "age": "young",
-          "character": "soft young woman",
-          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
-        },
-        {
           "name": "Lily",
           "id": "pFZP5JQG7iQjIQuC4Bku",
           "gender": "female",
