@@ -192,6 +192,7 @@ class DialogueSettings(BaseModel):
     forbidden_procedure: dict[str, list[str]]
     title_forms: dict[str, list[TitleForm]]
     filler_starts: dict[str, list[str]]
+    foreign_marks: dict[str, dict[str, str]] = {}        # per language: marks of another script the models sometimes write (the Arabic comma in a Latin-script text) and what they become
 
 
 class ReportSettings(BaseModel):

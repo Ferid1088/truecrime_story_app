@@ -548,7 +548,7 @@
    {
     "id": "d13",
     "bad": "Ich habe keine Antwort, die ich vor Ihnen halte",
-    "pattern": "(?i)keine antwort,? die ich (von|vor) (ihnen|dir) (behalten|halten|zurückhalte)",
+    "pattern": "(?i)keine antwort,? die ich (von |vor )?(ihnen|dir|euch) ?(behalten|halten|zurückhalte|verschweige|verberge)",
     "good": "Ich hab nichts, was ich vor Ihnen verbergen müsste",
     "why": "English 'I have no answer I keep from you'"
    },

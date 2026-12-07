@@ -252,6 +252,8 @@ class DramaWriter(Staged):
             fixed = line.text
             for form in forms:
                 fixed = re.sub(rf"(?<!\S){re.escape(form.from_)}(?!\S)", form.to, fixed)
+            for wrong, right in self.cfg.dialogue.foreign_marks.get(language, {}).items():
+                fixed = fixed.replace(wrong, right)
             if fixed != line.text:
                 text = replace_line(text, script, line.id, fixed)
                 line.text = fixed

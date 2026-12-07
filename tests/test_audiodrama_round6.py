@@ -218,3 +218,12 @@ def test_the_german_native_layer_flags_a_translated_condolence_and_gives_police_
     found = de.calques(lines(("keeper", "Es tut mir leid für Ihren Verlust."), ("constable", "Mein Beileid, Herr Wachtmeister.")))
     assert len(found) == 1 and found[0].startswith("L001")
     assert "Herr Wachtmeister" in native_speech("de").prompt_block(4, 10) and "Offizier" in native_speech("de").avoided_forms("civilian", "police")
+
+
+def test_an_arabic_comma_in_a_german_line_becomes_a_german_comma_and_a_persian_line_keeps_its_own():
+    from app.audiodrama.agents import DramaWriter
+    from app.audiodrama.parser import ScriptParser
+    text = "Cast\nraconteur  Bill pqHfZKP75CvOlQylNhV4 narrator, plain\nA  Daniel onwK4e9ZLuTAKqWW03F9 male, middle_aged, plain\n\n=====\nScene 1 — x\n=====\n(space: outdoors)\nA  «ruhig»\n  Kind، komm her.\n"
+    script = ScriptParser(CFG).parse(text, "de")
+    fixed = DramaWriter().character_forms(script, "de", text)
+    assert "Kind, komm her." in fixed and "،" not in fixed
