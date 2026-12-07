@@ -115,7 +115,7 @@ def test_first_contact_with_the_shocking_must_shake_the_professional_and_the_mas
     chain = StateChain(CFG)
     calm = [record("L1", 0.3, 0.0, "shock"), record("L2", 0.3, 0.0), record("L3", 0.3, 0.0), record("L4", 0.3, 0.0)]
     assert any("shaken" in p for p in chain._shock(calm))
-    shaken = [record("L1", 0.8, -0.5, "shock"), record("L2", 0.8, -0.4), record("L3", 0.75, -0.3), record("L4", 0.7, -0.2)]
+    shaken = [record("L1", 0.8, -0.5, "shock"), record("L2", 0.8, -0.4), record("L3", 0.78, -0.3), record("L4", 0.75, -0.2)]
     assert any("does not subside" in p for p in chain._shock(shaken))
     good = [record("L1", 0.8, -0.5, "shock"), record("L2", 0.6, -0.4), record("L3", 0.45, -0.2), record("L4", 0.35, -0.1)]
     assert chain._shock(good) == []
@@ -171,3 +171,11 @@ def test_a_police_role_introduced_by_a_civilian_with_the_form_natives_never_use_
     checker = PlanChecker(CFG, "fa")
     checker._introductions(cards_from_list([row], CFG)[0], cast)
     assert checker._found == []
+
+
+def test_the_critic_repairs_only_the_top_hard_findings_by_question_rank_each_round():
+    critic = OwnerProxyCritic()
+    rank = CFG.dialogue.craft.critic_question_rank
+    rows = [{"severity": "hard", "question": q, "scene": "c"} for q in reversed(rank)] + [{"severity": "warn", "question": rank[0], "scene": "c"}]
+    top = critic.top_hard(rows)
+    assert len(top) == CFG.dialogue.craft.critic_max_per_round and [f["question"] for f in top] == rank[:len(top)]

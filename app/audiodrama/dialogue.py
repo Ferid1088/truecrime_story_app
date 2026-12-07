@@ -162,6 +162,8 @@ class DialogueWriter(Staged):
         reviewer = DialogueReviewer(self.db, self.case_id, self.gen)
         critic = OwnerProxyCritic(self.db, self.case_id, self.gen)
         self.critic = critic
+        history: list[int] = []
+        self.open_findings = []
         bodies = list(bodies)
         for round_ in range(self.cfg.dialogue.craft.review_repair_rounds + 1):
             script = ScriptParser(self.cfg).parse(builder.build("x", cards, bodies), language)
@@ -172,8 +174,14 @@ class DialogueWriter(Staged):
                     hard.setdefault(str(f.get("scene")), []).append(f"reviewer ({f.get('question')}) line {f.get('line') or '-'}: {f.get('message')}")
             critic_findings = await critic.review(script, cards, cast, language)
             findings = findings + critic_findings
-            for scene_id, messages in critic.hard(critic_findings).items():
+            for scene_id, messages in critic.hard(critic.top_hard(critic_findings)).items():
                 hard.setdefault(scene_id, []).extend(messages)
+            count = sum(1 for f in findings if f.get("severity") == "hard")
+            history.append(count)
+            stalled = len(history) > self.cfg.dialogue.craft.critic_stall_rounds and min(history[-self.cfg.dialogue.craft.critic_stall_rounds:]) >= min(history[:-self.cfg.dialogue.craft.critic_stall_rounds])
+            if stalled:
+                self.open_findings = [f for f in findings if f.get("severity") == "hard"]
+                return bodies, findings
             if not hard or round_ == self.cfg.dialogue.craft.review_repair_rounds:
                 return bodies, findings
             for index, card in enumerate(cards):

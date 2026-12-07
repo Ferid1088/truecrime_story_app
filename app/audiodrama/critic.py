@@ -54,6 +54,13 @@ class OwnerProxyCritic(Staged):
                    "people": [{"role": p.role, "first_appearance": p.first_appearance, "entry": p.entry_state, "peak": p.peak, "exit": p.exit_state, "relationship": p.relationship} for p in c.characters]} for c in cards]
         return await self._ask("plan", language, cards, cast, scenes)
 
+    def top_hard(self, findings: list[dict]) -> list[dict]:
+        """The `critic_max_per_round` hard findings that matter most (by the config's question rank, then the order given): fixing a few at a time converges, fixing all at once makes the writer lose others."""
+        craft = self.cfg.dialogue.craft
+        rank = {q: n for n, q in enumerate(craft.critic_question_rank)}
+        hard = [f for f in findings if f.get("severity") == "hard"]
+        return sorted(hard, key=lambda f: rank.get(str(f.get("question")), len(rank)))[:craft.critic_max_per_round]
+
     @staticmethod
     def hard(findings: list[dict]) -> dict[str, list[str]]:
         """The hard findings by card id, as messages for the writer's repair (the lesson id first)."""

@@ -1894,10 +1894,10 @@
       ],
       "shock": {
         "min_A": 0.6,
-        "max_V": -0.2,
+        "max_V": -0.1,
         "dA": 0.5,
         "mask_lines": 3,
-        "min_recovery": 0.15
+        "min_recovery": 0.1
       }
     },
     "time_layers": {
@@ -2231,7 +2231,7 @@
         "max_self_introductions": 1,
         "min_scene_voices_words": 250,
         "min_scene_voices": 3,
-        "review_repair_rounds": 4,
+        "review_repair_rounds": 8,
         "generic_address": {
           "fa": [
             "آقا",
@@ -2490,7 +2490,24 @@
         },
         "native_prompt_patterns": 4,
         "native_prompt_calques": 40,
-        "plan_critic_hard_rounds": 2
+        "plan_critic_hard_rounds": 2,
+        "critic_max_per_round": 4,
+        "critic_stall_rounds": 2,
+        "critic_question_rank": [
+          "scene_value",
+          "relations_indirect",
+          "orientation",
+          "flashback_clarity",
+          "emotion_fit",
+          "circular",
+          "repeat",
+          "native",
+          "report_like",
+          "register_by_place",
+          "summarised",
+          "tic",
+          "sound_actions"
+        ]
       },
       "max_rounds": 5,
       "min_vocatives_words": 100,

@@ -166,6 +166,9 @@ class CraftSettings(BaseModel):
     time_jump_words: dict[str, list[str]]                # per language: the relative-time words a jump line must hold ("earlier", "before", "later", "back")
     address_classes: dict[str, list[str]]                # role class -> words of a cast function that put a role in that class (police, ...); any other role is a civilian
     plan_critic_hard_rounds: int = Field(ge=0)           # the owner-proxy critic's hard findings about the plan send the Director back in this many fix rounds; after that they stay in the review as warnings (taste is not endless)
+    critic_max_per_round: int = Field(ge=1)              # the owner-proxy critic's hard findings repaired per round: the top ones by question rank, the rest wait for the next round
+    critic_stall_rounds: int = Field(ge=1)               # rounds without fewer hard findings after which the repair stops and the open findings are recorded
+    critic_question_rank: list[str]                      # the critic's questions, most important first
     native_prompt_patterns: int = Field(ge=0)            # phrase patterns per situation in the writer's prompt
     native_prompt_calques: int = Field(ge=0)             # translationese pairs in the writer's and reviewer's prompt
 
