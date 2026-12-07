@@ -38,17 +38,21 @@ class DramaReport:
         lufs, peak = media.measure_loudness(str(result.path))
         layers = mixer.layer_levels(_with_beds(timeline, "bed"))
         music = mixer.layer_levels(_with_beds(timeline, "music"))
-        rows = [self._metric("master loudness (LUFS)", lufs, f"{self.cfg.loudness.target_lufs - 1:g}..{self.cfg.loudness.target_lufs + 1:g}", verdict(lufs, self.cfg.loudness.target_lufs - 1, self.cfg.loudness.target_lufs + 1)),
+        rows = [self._metric("master loudness (LUFS)", lufs, f"{self.cfg.loudness.target_lufs - self.cfg.report.loudness_tolerance_lu:g}..{self.cfg.loudness.target_lufs + self.cfg.report.loudness_tolerance_lu:g}", verdict(lufs, self.cfg.loudness.target_lufs - self.cfg.report.loudness_tolerance_lu, self.cfg.loudness.target_lufs + self.cfg.report.loudness_tolerance_lu)),
                 self._metric("master true peak (dBTP, file)", peak, f"<= {self.cfg.mix.true_peak_db:g}", verdict(peak, None, self.cfg.mix.true_peak_db + 0.2)),
-                self._metric("ambience beds under voices, ducked (LU)", layers["beds_lu_under_voices"], "-21..-12 (bed -15..-18 plus the 3 dB duck)", verdict(layers["beds_lu_under_voices"], -21, -12)),
-                self._metric("ambience beds under voices, unducked (LU)", layers["beds_unducked_lu_under_voices"], "-18..-12", verdict(layers["beds_unducked_lu_under_voices"], -18, -12)),
-                self._metric("music underscores under voices, ducked (LU)", music["beds_lu_under_voices"], "-17..-10 (underscore -10..-14 plus the duck)", verdict(music["beds_lu_under_voices"], -17, -10)),
+                self._metric("ambience beds under voices, ducked (LU)", layers["beds_lu_under_voices"], self._range(self.cfg.report.ambience_ducked_lu, " (bed -15..-18 plus the 3 dB duck)"), verdict(layers["beds_lu_under_voices"], *self.cfg.report.ambience_ducked_lu)),
+                self._metric("ambience beds under voices, unducked (LU)", layers["beds_unducked_lu_under_voices"], self._range(self.cfg.report.ambience_unducked_lu), verdict(layers["beds_unducked_lu_under_voices"], *self.cfg.report.ambience_unducked_lu)),
+                self._metric("music underscores under voices, ducked (LU)", music["beds_lu_under_voices"], self._range(self.cfg.report.music_ducked_lu, " (underscore -10..-14 plus the duck)"), verdict(music["beds_lu_under_voices"], *self.cfg.report.music_ducked_lu)),
                 self._metric("digital-zero gaps over 0.2 s", len(result.report.digital_gaps), "0", verdict(len(result.report.digital_gaps), None, 0)),
                 self._metric("limited share of samples", result.report.limited_share, f"<= {self.cfg.checks.max_limited_share:g}", verdict(result.report.limited_share, None, self.cfg.checks.max_limited_share))]
         rows += self._words(script, cards, cast)
         rows += self._states(records)
         return {"seconds": timeline.total, "metrics": rows, "scenes": self._scenes(timeline, cards), "layers": layers, "music_layers": music, "qa_findings": [f"{f.kind} {f.line_id or ''}: {f.message}" for f in result.findings],
                 "fixed": [f"{f.kind} {f.line_id or ''}" for f in result.fixed], "paid_characters": result.paid_characters, "not_judgeable": self.not_judgeable()}
+
+    @staticmethod
+    def _range(bounds: tuple[float, float], note: str = "") -> str:
+        return f"{bounds[0]:g}..{bounds[1]:g}{note}"
 
     @staticmethod
     def _metric(name: str, value, threshold: str, result: str, note: str = "") -> dict:

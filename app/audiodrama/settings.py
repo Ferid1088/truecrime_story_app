@@ -16,7 +16,12 @@ from app.audiodrama.card_settings import (
     SceneLimits,
 )
 from app.audiodrama.kit_settings import EndingSettings, EntrySettings, TransitionSettings
-from app.audiodrama.state_settings import DialogueSettings, StateSettings, TimeLayers
+from app.audiodrama.state_settings import (
+    DialogueSettings,
+    ReportSettings,
+    StateSettings,
+    TimeLayers,
+)
 from app.audiodrama.vocab import TRAITS, InteractionType
 
 LAYERS = ("bed", "spot", "music")
@@ -524,6 +529,7 @@ class AudioDramaConfig(BaseModel):
     fillers_by_class: dict[str, float]
     dialogue: DialogueSettings
     calibration: Calibration
+    report: ReportSettings
     loudness: LoudnessSettings
     narrator_style: NarratorStyle
     punctuation: PunctuationRules

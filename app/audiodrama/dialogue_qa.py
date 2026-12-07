@@ -135,7 +135,7 @@ class DialogueChecker:
             if anchor.callback or not anchor.keywords:
                 continue
             hits = sum(1 for k in anchor.keywords if k in text)
-            if hits < math.ceil(0.6 * len(anchor.keywords)):
+            if hits < math.ceil(self.rules.anchor_keyword_share * len(anchor.keywords)):
                 found.append(f"anchor {anchor.id} ({anchor.claim}) is not played: {hits} of its keywords {anchor.keywords} are spoken")
         return found
 
@@ -149,7 +149,7 @@ class DialogueChecker:
 
     def _length(self, card: SceneCard, lines: list[Line]) -> list[str]:
         words = sum(len(i.text.split()) for i in lines)
-        if card.words_target and not 0.5 * card.words_target <= words <= 1.6 * card.words_target:
+        if card.words_target and not self.rules.words_min_share * card.words_target <= words <= self.rules.words_max_share * card.words_target:
             return [f"{words} words against the card's {card.words_target} (a warning: the story takes the time it needs)"]
         return []
 

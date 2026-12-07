@@ -12,7 +12,7 @@ from app.audiodrama.agents import Staged
 from app.audiodrama.cards import CastPlan, SceneCard
 from app.audiodrama.casting import CastingAllocator
 from app.audiodrama.settings import AudioDramaConfig
-from app.audiodrama.source import CaseSource
+from app.audiodrama.source import CaseSource, SourceError
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt
 from app.language_pipeline.riddle import name_leaks
@@ -348,7 +348,7 @@ class PlanReviewer(Staged):
     def _sentence(source: CaseSource, ref: str) -> str:
         try:
             return source.sentence(ref)
-        except Exception:
+        except SourceError:
             return "(no such sentence)"
 
     @staticmethod

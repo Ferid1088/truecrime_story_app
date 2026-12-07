@@ -15,7 +15,7 @@ from app.audiodrama.dialogue_qa import DialogueChecker
 from app.audiodrama.edit import replace_line
 from app.audiodrama.models import Script
 from app.audiodrama.parser import ScriptError, ScriptParser
-from app.audiodrama.source import CaseSource
+from app.audiodrama.source import CaseSource, SourceError
 from app.core.prompts import PromptNotFound, prompt
 from app.documentary.native import corrections_block
 
@@ -68,7 +68,7 @@ class DialogueWriter(Staged):
     def _fact(source: CaseSource, ref: str) -> str:
         try:
             return source.sentence(ref)
-        except Exception:
+        except SourceError:
             return ""
 
     async def write_card(self, card: SceneCard, cast: CastPlan, casting: Casting, source: CaseSource, heard: list[dict], previous: dict | None, language: str) -> str:

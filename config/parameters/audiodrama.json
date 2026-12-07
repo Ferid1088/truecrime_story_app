@@ -1887,7 +1887,10 @@
         "fa": [
           "ام..."
         ]
-      }
+      },
+      "anchor_keyword_share": 0.6,
+      "words_min_share": 0.5,
+      "words_max_share": 1.6
     },
     "transitions": {
       "opening": {
@@ -2036,6 +2039,21 @@
       ],
       "f0_min_hz": 70,
       "f0_max_hz": 400
+    },
+    "report": {
+      "loudness_tolerance_lu": 1.0,
+      "ambience_ducked_lu": [
+        -21.0,
+        -12.0
+      ],
+      "ambience_unducked_lu": [
+        -18.0,
+        -12.0
+      ],
+      "music_ducked_lu": [
+        -17.0,
+        -10.0
+      ]
     }
   }
 }

@@ -95,8 +95,11 @@ def test_two_peaks_closer_than_40_seconds_warn_and_the_in_of_a_line_is_the_previ
 
 def test_a_tempo_jump_between_two_lines_of_a_person_warns_and_fails_by_size():
     quiet, cry, light = State(0.6, 0.2, 0.2, 0.1), State(0.6, 0.7, 0.4, 0.0), State(0.0, 0.0, 0.4, 0.7)
-    _, warn = check([rec("L1", "a", quiet), rec("L2", "a", light, phase="before_death", cls="none")], {"a": quiet})
-    assert any("the tempo jumps" in w for w in warn)
+    hard, _ = check([rec("L1", "a", quiet), rec("L2", "a", light, phase="before_death", cls="none")], {"a": quiet})
+    assert any("the tempo jumps" in w and "fail above" in w for w in hard)
+    mid = State(0.6, 0.2, 0.2, 0.1)
+    _, warn = check([rec("L1", "a", mid), rec("L2", "a", State(0.6, 0.35, 0.2, 0.1))], {"a": mid})
+    assert not [w for w in warn if "fail above" in w]
     assert CHAIN.speed_of(light, "present") - CHAIN.speed_of(cry, "present") > CFG.states.tempo_step_fail
 
 

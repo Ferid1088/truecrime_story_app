@@ -94,7 +94,19 @@ class DialogueSettings(BaseModel):
     fillers_tolerance: float = Field(gt=0)
     max_consecutive_filler_starts: int = Field(ge=1)
     context_lines: int = Field(ge=0)
+    anchor_keyword_share: float = Field(gt=0, le=1)
+    words_min_share: float = Field(gt=0)
+    words_max_share: float = Field(gt=0)
     banned_words: dict[str, list[str]]
     forbidden_procedure: dict[str, list[str]]
     title_forms: dict[str, list[TitleForm]]
     filler_starts: dict[str, list[str]]
+
+
+class ReportSettings(BaseModel):
+    """The ranges the measurement report judges against (LU under the voices; the ducked ranges include the duck of the sound settings)."""
+
+    loudness_tolerance_lu: float = Field(gt=0)
+    ambience_ducked_lu: tuple[float, float]
+    ambience_unducked_lu: tuple[float, float]
+    music_ducked_lu: tuple[float, float]

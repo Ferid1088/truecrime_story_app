@@ -95,7 +95,9 @@ class StateChain:
             for index, r in enumerate(rows):
                 hard += self._line(r, rows[:index], role)
             hard += self._flips(rows)
-            warn += self._tempo(rows)
+            tempo_hard, tempo_warn = self._tempo(rows)
+            hard += tempo_hard
+            warn += tempo_warn
         warn += self._peaks(records, s)
         hard += self._grief_share(records)
         return hard, warn
@@ -143,17 +145,17 @@ class StateChain:
                         break
         return found
 
-    def _tempo(self, rows: list[StateRecord]) -> list[str]:
-        found = []
+    def _tempo(self, rows: list[StateRecord]) -> tuple[list[str], list[str]]:
+        hard, warn = [], []
         speeds = [self.speed_of(r.out, r.layer) for r in rows]
         for a, b, r in zip(speeds, speeds[1:], rows[1:], strict=False):
             if abs(b - a) > self.rules.tempo_step_fail:
-                found.append(f"{r.line} {r.role}: the tempo jumps by {abs(b - a):.2f} between two lines (fail above {self.rules.tempo_step_fail:g})")
+                hard.append(f"{r.line} {r.role}: the tempo jumps by {abs(b - a):.2f} between two lines (fail above {self.rules.tempo_step_fail:g})")
             elif abs(b - a) > self.rules.tempo_step_warn:
-                found.append(f"{r.line} {r.role}: the tempo jumps by {abs(b - a):.2f} between two lines (warn above {self.rules.tempo_step_warn:g})")
+                warn.append(f"{r.line} {r.role}: the tempo jumps by {abs(b - a):.2f} between two lines (warn above {self.rules.tempo_step_warn:g})")
         if len(speeds) > 3 and statistics.pstdev(speeds) < self.rules.tempo_sd_min:
-            found.append(f"{rows[0].role}: the tempo of the person hardly varies (sd {statistics.pstdev(speeds):.3f}, at least {self.rules.tempo_sd_min:g})")
-        return found
+            warn.append(f"{rows[0].role}: the tempo of the person hardly varies (sd {statistics.pstdev(speeds):.3f}, at least {self.rules.tempo_sd_min:g})")
+        return hard, warn
 
     def _peaks(self, records: list[StateRecord], s) -> list[str]:
         found, clock, last = [], 0.0, None
