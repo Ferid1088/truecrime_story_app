@@ -169,6 +169,7 @@ class CraftSettings(BaseModel):
     max_word_run: int = Field(ge=1)                      # a word said this many times in a row inside a line is the most a person repeats ('my daughter, my daughter')
     max_word_in_scene: int = Field(ge=1)                 # a word of `repeat_min_letters` letters or more said by one person this many times in a scene at most
     repeat_min_letters: int = Field(ge=2)
+    max_phrase_in_scene: int = Field(ge=1)               # a two-word phrase one person says this many times in a scene at most
     max_opener_share: float = Field(gt=0, le=1)          # the share of one person's lines that may start with the same word
     opener_min_lines: int = Field(ge=2)
     plan_critic_hard_rounds: int = Field(ge=0)           # the owner-proxy critic's hard findings about the plan send the Director back in this many fix rounds; after that they stay in the review as warnings (taste is not endless)

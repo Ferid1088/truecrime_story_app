@@ -2848,10 +2848,11 @@
         ],
         "min_cast_roles_hard": 3,
         "max_word_run": 2,
-        "max_word_in_scene": 4,
+        "max_word_in_scene": 3,
         "repeat_min_letters": 4,
         "max_opener_share": 0.5,
-        "opener_min_lines": 4
+        "opener_min_lines": 4,
+        "max_phrase_in_scene": 2
       },
       "max_rounds": 5,
       "min_vocatives_words": 100,

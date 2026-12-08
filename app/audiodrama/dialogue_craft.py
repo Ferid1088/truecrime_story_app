@@ -21,6 +21,10 @@ def words_of(text: str) -> list[str]:
     return [w.lower() for w in _WORD.findall(text)]
 
 
+def words_count(words: list[str], gram: tuple[str, ...]) -> int:
+    return sum(1 for k in range(len(words) - len(gram) + 1) if tuple(words[k:k + len(gram)]) == gram)
+
+
 def asks(line: Line) -> bool:
     return line.text.rstrip().endswith(_QUESTION)
 
@@ -228,6 +232,15 @@ class CraftChecker:
             worst = max(counts.items(), key=lambda kv: kv[1], default=("", 0))
             if worst[1] > rules.max_word_in_scene:
                 found.append(f"{role} says {worst[0]!r} {worst[1]} times in this scene, at most {rules.max_word_in_scene}: a person who repeats one word again and again sounds unnatural; use other words, a silence or a different thought")
+            grams: dict[tuple[str, ...], int] = {}
+            for line in mine:
+                words = words_of(line.text)
+                for gram in {tuple(words[k:k + 2]) for k in range(len(words) - 1)}:
+                    if sum(len(w.replace("\u200c", "")) for w in gram) >= 2 * rules.repeat_min_letters - 2:
+                        grams[gram] = grams.get(gram, 0) + words_count(words, gram)
+            phrase = max(grams.items(), key=lambda kv: kv[1], default=((), 0))
+            if phrase[1] > rules.max_phrase_in_scene:
+                found.append(f"{role} says {' '.join(phrase[0])!r} {phrase[1]} times in this scene, at most {rules.max_phrase_in_scene}: a phrase said again and again ('my daughter, my daughter') sounds unnatural; say it once")
             if len(mine) >= rules.opener_min_lines:
                 openers = [words_of(i.text)[0] for i in mine if words_of(i.text)]
                 top = max(set(openers), key=openers.count, default="")
