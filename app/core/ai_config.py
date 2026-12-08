@@ -18,6 +18,7 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.audiodrama.settings import AudioDramaConfig
+from app.engagement.settings import EngagementConfig
 
 # Provider secrets are referenced by env-var NAME in the config below
 # (secret_env). Loading .env here — once, alongside the module that
@@ -5079,6 +5080,7 @@ class AIConfig(BaseModel):
     outro: OutroConfig | None = None
     audiodrama: AudioDramaConfig | None = None
     monitoring: MonitoringConfig | None = None
+    engagement: EngagementConfig | None = None
     main_visual_planner: MainVisualPlannerConfig | None = None
     fill_ways: FillWaysConfig = Field(default_factory=FillWaysConfig)
     shorts_host_led: HostLedShortsConfig = Field(default_factory=HostLedShortsConfig)
@@ -5379,6 +5381,12 @@ class AIConfig(BaseModel):
     def monitoring_settings(self) -> MonitoringConfig:
         """What the Monitoring tab watches (config/parameters/monitoring.json)."""
         if self.monitoring is None:
+    def engagement_settings(self) -> EngagementConfig:
+        """The fixed subscribe call-to-action of every film (config/parameters/engagement.json)."""
+        if self.engagement is None:
+            raise RuntimeError("config/parameters/engagement.json is missing")
+        return self.engagement
+
             raise RuntimeError("config/parameters/monitoring.json is missing")
         return self.monitoring
 

@@ -42,6 +42,7 @@ from app.documentary.render.cards import (
 from app.documentary.render.drawing_layer import DrawingLayer
 from app.documentary.render.logo import LogoBug, _bug, logo_path
 from app.documentary.render.watermark import Watermark
+from app.engagement.overlay import EngagementOverlay
 from app.documentary.visuals.typography import RTL
 from app.documentary.visuals.typography import overlay as text_layer
 
@@ -614,6 +615,7 @@ class VideoRenderer:
         ]
         overlays = Overlays(script, W, H, cfg.burn_subtitles if burn_subtitles is None else burn_subtitles)
         logo = LogoBug(script, W, H)
+        engagement = EngagementOverlay(script, W, H)
         watermark = Watermark(script, W, H)
         drawing = DrawingLayer(script, W, H)
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -645,7 +647,7 @@ class VideoRenderer:
                     frame = (frame.astype(np.float32) * _ease(since / 1.2)).astype(np.uint8)
                 if duration - t < 1.5:  # fade out at the very end
                     frame = (frame.astype(np.float32) * _ease((duration - t) / 1.5)).astype(np.uint8)
-                frame = watermark.apply(overlays.apply(logo.apply(drawing.apply(frame, t), t), t), t)
+                frame = watermark.apply(overlays.apply(engagement.apply(logo.apply(drawing.apply(frame, t), t), t), t), t)
                 proc.stdin.write(np.ascontiguousarray(frame).tobytes())
                 maker.release_clips(t)
                 if progress and f % (fps * 5) == 0:
