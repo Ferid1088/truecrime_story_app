@@ -31,11 +31,12 @@ YEAR = re.compile(r"\b(1[89]\d\d|20\d\d)\b")
 
 
 def package_approval(db: Session, case_id: int) -> str | None:
-    """The time of the owner's recorded approval of the case's picture package when it is approved and unchanged since, else None (read-only)."""
+    """The time of the owner's recorded approval of the case's picture package, else None (read-only). The approval stays with the case when the package changes later
+    (visual_gate), so only that it was given counts here."""
     from app.documentary.mvp import visual_gate
 
     state = visual_gate.status(db, case_id)
-    return state["approved_at"] if state.get("state") == "approved" and not state.get("changed_since_approval") else None
+    return state["approved_at"] if state.get("state") == "approved" else None
 
 
 def asset_views(db: Session, plan: VisualPlan) -> list[AssetView]:

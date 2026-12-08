@@ -274,7 +274,10 @@ def test_generated_asset_is_registered_as_an_owned_illustration_and_offered_to_t
     db_session.add(case)
     db_session.commit()
     d = decision_of(segment(verified_details=[])).as_dict()
-    record = type("Rec", (), {"file_path": "x.png", "id": 7})()
+    from PIL import Image
+
+    Image.new("RGB", (8, 6), (1, 2, 3)).save(tmp_path / "x.png")
+    record = type("Rec", (), {"file_path": str(tmp_path / "x.png"), "id": 7})()
     a = RC.register_asset(db_session, case, record, d["generation_requirements"], d, "prompt text")
     assert a.provider == "generated" and a.rights_status == "owned" and a.asset_role == "illustration" and a.verification_status == "verified"
     meta = json.loads(a.spec_json)["visual_selection"]
@@ -406,3 +409,101 @@ def test_package_approval_releases_only_verified_editorial_pictures():
     assert RG.usable_with_package(news, False) is False and RG.usable_with_package(news, True) is True
     assert RG.usable_with_package(VisualAsset(case_id=1, asset_code="P", rights_status="permission_required", verification_status="verified"), True) is False
     assert RG.usable_with_package(VisualAsset(case_id=1, asset_code="U", rights_status="editorial_review_required", verification_status="unverified"), True) is False
+
+
+def _filled_case(db_session, tmp_path, monkeypatch):
+    from factories import make_blueprint, make_story_version
+
+    from app.core.ai_config import ai_config
+    from app.db.models import VisualPlan
+
+    monkeypatch.setattr(ai_config.documentary, "storage_dir", str(tmp_path / "cases"))
+    case = Case(canonical_title="Fill test", slug=uuid.uuid4().hex, language="en", location="Mill Lane, Testtown, Testshire, Testland")
+    db_session.add(case)
+    db_session.commit()
+    bp = make_blueprint(db_session, case, story_version=make_story_version(db_session, case))
+    bp.blueprint_json = json.dumps({"beats": [{"id": "B01", "purpose": "investigation", "summary": "People work along the river.", "visual_intent": "hold_current",
+                                              "attention": "listen", "words": 100, "reveals": [], "relies_on": []}]})
+    needs = {"entities": [{"key": "jane", "type": "person", "name": "Jane Roe"}], "beats": [{"beat_id": "B01", "requirements": []}]}
+    plan = VisualPlan(case_id=case.id, blueprint_id=bp.id, version=1, status="requirements", requirements_json=json.dumps(needs),
+                      validation_json=json.dumps({"mvp": {"language": None, "reveal_graph_id": None}}))
+    db_session.add(plan)
+    db_session.commit()
+    return case, bp, plan
+
+
+def test_images_needed_follows_the_bare_seconds_of_each_beat():
+    from app.core.ai_config import ai_config
+    from app.documentary.visual_selection.fill import images_needed
+
+    still = ai_config.motion.max_map_seconds
+    gaps = [{"beat": "B1", "start": 0, "end": still * 2.5}, {"beat": "B1", "start": 100, "end": 100 + still}, {"beat": "B2", "start": 0, "end": 1.0}]
+    assert images_needed(gaps) == {"B1": 3 + 1}
+    assert images_needed([{"beat": "B3", "start": 0, "end": 10_000}]) == {"B3": settings()["fill"]["max_images_per_beat"]}
+
+
+def test_gap_fill_generates_labelled_pictures_for_bare_stretches_and_offers_them_to_the_director(db_session, tmp_path, monkeypatch):
+    import asyncio
+
+    from app.db.models import ProviderCall
+    from app.documentary.mvp.direct import approved_items
+    from app.documentary.visual_selection.fill import fill_gaps
+
+    case, bp, plan = _filled_case(db_session, tmp_path, monkeypatch)
+    gaps = [{"beat": "B01", "start": 0.0, "end": 30.0, "said": "They searched along the river."}]
+    fake = FakeImages()
+    report = asyncio.run(fill_gaps(db_session, case, plan, bp, gaps, fake))
+    assert report["generated"] == 3 and report["failures"] == [] and report["ledger_eur"] > 0
+    assert all("Jane Roe" not in p and "river" in p.lower() for p in fake.prompts)
+    assert len(set(fake.prompts)) == 3                                                           # one angle each: no two pictures alike
+    items = approved_items(db_session, plan)["B01"]
+    assert len(items) == 3 and all(i.role == "illustration" and i.asset.provider == "generated" and i.asset.relevance_tier == 5 for i in items)
+    meta = json.loads(items[0].asset.spec_json)["visual_selection"]
+    assert meta["label_key"] in ("illustrative_reconstruction", "ai_reconstruction", "illustration") and meta["continuity_key"]
+    assert db_session.query(ProviderCall).filter(ProviderCall.case_id == case.id, ProviderCall.stage == settings()["cost"]["ledger_stage"]).count() == 3
+    again = asyncio.run(fill_gaps(db_session, case, plan, bp, gaps, FakeImages()))
+    assert again["generated"] == 0 and approved_items(db_session, plan)["B01"].__len__() == 3     # a second run pays for nothing
+
+
+def test_gap_fill_reports_a_failed_picture_and_stops_on_the_budget(db_session, tmp_path, monkeypatch):
+    import asyncio
+
+    from app.documentary.visual_selection.fill import fill_gaps
+    from app.services.budget import BudgetStopped
+
+    case, bp, plan = _filled_case(db_session, tmp_path, monkeypatch)
+
+    class Broken:
+        async def generate(self, *a, **k):
+            from app.providers.image.apimaster import ImageResult
+
+            return ImageResult(ok=False, error="500: down")
+
+    report = asyncio.run(fill_gaps(db_session, case, plan, bp, [{"beat": "B01", "start": 0.0, "end": 10.0, "said": "x"}], Broken()))
+    assert report["generated"] == 0 and report["failures"] and "ImageProviderError" in report["failures"][0]["error"]
+    case.total_cost_cap_eur = 0.5
+    from app.services.budget import BudgetService
+
+    BudgetService(db_session).record(case_id=case.id, stage="x", model=None, units=1, cost_eur=1.0, is_test_data=False)
+    db_session.commit()
+    with pytest.raises(BudgetStopped):
+        asyncio.run(fill_gaps(db_session, case, plan, bp, [{"beat": "B01", "start": 0.0, "end": 10.0, "said": "x"}], FakeImages()))
+
+
+def test_a_reconstruction_carries_its_own_label_on_screen_and_other_illustrations_keep_theirs():
+    from app.documentary.production.script import label_overlays
+
+    shots = [{"role": "illustration", "kind": "image", "start": 0.0, "end": 5.0, "label_key": "illustrative_reconstruction"},
+             {"role": "illustration", "kind": "image", "start": 5.0, "end": 9.0},
+             {"role": "illustration", "kind": "image", "start": 9.0, "end": 12.0}]
+    out = label_overlays(shots, "de", 12.0)
+    assert [o["text"] for o in out] == ["Illustrative Rekonstruktion", "Symbolbild"] and out[1]["end"] == 12.0
+
+
+def test_the_production_flow_asks_for_the_gap_fill_before_it_repeats_pictures():
+    import inspect
+
+    from app.documentary.mvp import pipeline
+
+    source = inspect.getsource(pipeline.stage_direct)
+    assert source.index("VSF.fill_gaps") < source.index("DR.cover_approved(needs_plan)") and "is_reference_film" in source[source.index("VSF.fill_gaps") - 200:source.index("VSF.fill_gaps")]

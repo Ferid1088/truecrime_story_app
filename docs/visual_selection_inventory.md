@@ -47,3 +47,10 @@ ledger as an estimate), used by covers and the opening block; `app/providers/ima
 `app/documentary/visual_selection/`: `decision.py` (hierarchy, speaker order, keep-current, combinations), `rights_gate.py`, `labels.py`, `continuity.py`, `scene.py`, `cost.py`,
 `reconstruct.py`, `inspector.py` (hooked into `production/critics.py` with one added line), `plan.py`, `report.py`; config `config/visual_selection.json`; prompt
 `prompts/documentary/visual_selection/reconstruction_image.md`.
+
+## E. In the production flow (since the gap-fill wiring)
+`mvp/pipeline.py::stage_direct` asks `visual_selection/fill.py::fill_gaps` for the English film's bare stretches (the planner's `gaps`, after the approved pictures, the moment clips
+and the topical matches were tried) and before any picture is repeated from the neighbours. The generated situation pictures (never a person) become approved candidates of their beat on the
+shared needs plan, so the director places them by its own rules and every other language, which shows the English film's material, gets the same pictures. Nothing the planner placed
+(boards, maps, timelines, cards, portraits, documents, authentic photos) is removed. Cost: one picture per `motion.max_map_seconds` of bare time at most `fill.max_images_per_beat` per
+beat, each booked in the case ledger under `image:reconstruction`; a budget stop ends the run cleanly after the finished pictures were attached.

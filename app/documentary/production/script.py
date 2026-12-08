@@ -51,6 +51,7 @@ from app.documentary.mvp.overlays import crop_of
 from app.documentary.production import outro as OUTRO
 from app.documentary.production import picture_rules as PR
 from app.documentary.production import preflight as PF
+from app.documentary.visual_selection import labels as VSL
 from app.documentary.visuals import rights as R
 from app.documentary.visuals import spoilers as SP
 from app.documentary.visuals.generated import LABELS, localize_texts
@@ -146,6 +147,7 @@ def _asset_info(a: VisualAsset) -> dict:
         "asset_id": a.asset_code, "path": a.local_path, "type": a.asset_type,
         "role": a.asset_role, "width": a.width, "height": a.height,
         "highlight": spec.get("highlight"), "marker": spec.get("marker"),
+        "label_key": (spec.get("visual_selection") or {}).get("label_key"),
         "rights": a.rights_status, "credit": a.credit, "credit_due": R.credit_due(a),
         "credit_on_screen": R.credit_on_screen(a),
         "subject_type": a.subject_type or ver.get("subject_type"),
@@ -590,13 +592,13 @@ def _vary_long_holds(shots: list[dict], plan: dict, assets: dict[str, VisualAsse
 def label_overlays(shots: list[dict], language: str, duration: float) -> list[dict]:
     """The 'illustration' label is on screen exactly while an
     illustration (a stand-in) is."""
-    text = LABELS["illustration"].get(language) or LABELS["illustration"].get("en")
     out: list[dict] = []
     for sh in shots:
         if sh.get("role") != "illustration" or sh.get("kind") not in ("image", "video"):
             continue
+        text = VSL.label_text(sh.get("label_key") or "illustration", language) or LABELS["illustration"]["en"]      # a reconstruction carries its own label
         start, end = round(sh["start"], 3), round(min(sh["end"], duration), 3)
-        if out and abs(out[-1]["end"] - start) <= 0.05:
+        if out and abs(out[-1]["end"] - start) <= 0.05 and out[-1]["text"] == text:
             out[-1]["end"] = end
         elif end - start > 0.5:
             out.append({"kind": "label", "text": text, "start": start, "end": end})

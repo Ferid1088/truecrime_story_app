@@ -49,6 +49,7 @@ from app.documentary.mvp import topical as TP
 from app.documentary.mvp import verify as VF
 from app.documentary.mvp import owner_photos as OP
 from app.documentary.mvp.library import build_candidates, build_gap_candidates
+from app.documentary.visual_selection import fill as VSF
 from app.services.budget import BudgetService
 
 log = logging.getLogger(__name__)
@@ -346,8 +347,18 @@ async def stage_direct(db: Session, case: Case, needs_plan: VisualPlan, bp_row: 
             report = await direct(matches)
             report.update(kept_before)
         report["topical"] = {"moments_matched": len(matches), "calls": matcher.calls, "errors": matcher.errors}
+    if report["gaps"] and not REF.is_reference_film(db, needs_plan):      # what no source can fill gets a generated situation picture (visual selection), before any picture is repeated
+        filled = await VSF.fill_gaps(db, case, needs_plan, bp_row, report["gaps"])
+        if filled.get("generated") or filled.get("reused"):
+            overlays = await scan_overlays(db, case, needs_plan)
+            timing = await label_timing(db, case, needs_plan, bp_row)
+            described = await DS.describe_approved(db, case, DS.approved_assets(db, needs_plan) + DS.portrait_assets(db, case.id, needs_plan), every_entity)
+            kept_before = {k: report[k] for k in ("moments", "topical") if k in report}
+            report = await direct(matches)
+            report.update(kept_before)
+        report["visual_selection"] = filled
     if report["gaps"] and DR.cover_approved(needs_plan):    # the very last resort, after every other source was tried
-        kept_before = {k: report[k] for k in ("moments", "topical") if k in report}
+        kept_before = {k: report[k] for k in ("moments", "topical", "visual_selection") if k in report}
         report = await direct(matches, last=True)
         report.update(kept_before)
     report["overlays"], report["timing"], report["described"] = overlays, timing, described
@@ -356,7 +367,7 @@ async def stage_direct(db: Session, case: Case, needs_plan: VisualPlan, bp_row: 
                         "without_photo": inspection.without}
     report["must_use"] = ({"skipped": "the pictures are the English film's"} if REF.is_reference_film(db, needs_plan)
                           else place_must_use(db, case.id, needs_plan, target))
-    kept = {k: report[k] for k in ("moments", "topical", "overlays", "timing", "described", "people", "must_use") if k in report}
+    kept = {k: report[k] for k in ("moments", "topical", "visual_selection", "overlays", "timing", "described", "people", "must_use") if k in report}
     if kept:                   # what the extra passes did stays with the plan (the report above is the plan's own)
         validation = json.loads(target.validation_json or "{}")
         validation.setdefault("plan", {}).update(kept)

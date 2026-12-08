@@ -197,6 +197,17 @@ def _kept(previous: VisualDecision, kept: VisualDecision) -> VisualDecision:
     return kept
 
 
+def decide_fill(segment: Segment, registry: Registry, per_image_eur: float) -> VisualDecision:
+    """The decision for a stretch of the film that has no picture at all: only a generated situation or environment image can fill it (A and E were tried by the
+    existing planners already). Never a person: the segment's intent is an environment."""
+    sensitive = is_sensitive(segment)
+    eligible = [c for c in _eligible(segment, False, None) if c in ("B", "C", "D") and (c == "D" or segment.setting)]
+    category = _order(segment.speaker, eligible)[0]
+    key = continuity_key("place", segment.setting) if segment.setting else None
+    why = _why(category, segment, None, None, None, [category], False) + "; the stretch has no picture from any existing source"
+    return _build(category, segment, None, None, why, sensitive, key, None, "none", None, None, [], None, _cost(category, False, per_image_eur), "still_with_motion", segment.variant)
+
+
 def _why(category: str, segment: Segment, technique: str | None, usable, blocked, order: list[str], reusing: bool) -> str:
     base = {
         "A": "authentic, verified material with established rights explains this best",
@@ -219,7 +230,7 @@ def _generation(category: str, segment: Segment, key: str | None, registry: Regi
     people = segment.people_names
     brief = SC.brief(segment, category, people, segment.region)
     anchor = (registry.anchor(key) if key else None) or new_anchor(segment.period, brief["prompt_setting"], brief["conditions"])
-    return {"category": category, "setting": brief["prompt_setting"], "assumptions": brief["assumptions"], "period": segment.period, "continuity_key": key,
+    return {"category": category, "angle": brief["angle"], "setting": brief["prompt_setting"], "assumptions": brief["assumptions"], "period": segment.period, "continuity_key": key,
             "anchor": anchor, "no_people": True, "indirect_only": sensitive or category in cfg["indirect_only_categories"],
             "verified_details": segment.verified_details[:5], "unknown_details": segment.unknown_details[:5]}
 

@@ -354,20 +354,82 @@
     },
     "scene": {
       "place_descriptors": {
-        "fields": "open public parkland with grass, shrubs and a footpath",
-        "park": "a public park with paths and mature trees",
-        "flat": "a low residential block of flats with a ground-floor entrance",
-        "river": "an urban river bank with a footpath and vegetation",
-        "street": "an ordinary residential street",
-        "avenue": "an ordinary residential street",
-        "road": "an ordinary suburban road",
-        "hospital": "the exterior of a hospital building",
-        "prison": "the exterior wall of a prison",
-        "court": "the exterior of a courthouse",
-        "bailey": "the exterior of a courthouse",
-        "station": "the exterior of a police station",
-        "house": "an ordinary terraced house",
-        "crematorium": "a quiet municipal chapel exterior"
+        "fields": [
+          "open public parkland with grass, shrubs and a footpath",
+          "a quiet corner of a park with a fence and trees",
+          "a muddy footpath beside a wire fence at the edge of a park",
+          "a wide open meadow under an overcast sky, no people",
+          "a park gate and a gravel car park, empty"
+        ],
+        "park": [
+          "a public park with paths and mature trees",
+          "a park bench beside a path",
+          "an empty playground at dusk",
+          "a park path under bare trees"
+        ],
+        "flat": [
+          "a low residential block of flats with a ground-floor entrance",
+          "a ground-floor flat window seen from the pavement",
+          "an empty communal hallway of a block of flats",
+          "a plain kitchen of an ordinary flat, empty and tidy, daylight at the window",
+          "an ordinary living room of a flat, empty, curtains half drawn",
+          "the stairwell of a block of flats, empty",
+          "a row of garages and bins behind a block of flats"
+        ],
+        "river": [
+          "an urban river bank with a footpath and vegetation",
+          "a small river weir with a footbridge",
+          "a concrete river channel in a residential area",
+          "a riverside path under trees, empty"
+        ],
+        "street": [
+          "an ordinary residential street",
+          "a pavement along a row of terraced houses",
+          "a street corner with a lamp post and a bus stop, empty",
+          "a quiet cul-de-sac at dusk"
+        ],
+        "avenue": [
+          "an ordinary residential street",
+          "a tree-lined suburban avenue in the morning"
+        ],
+        "road": [
+          "an ordinary suburban road",
+          "a main road with a bus lane at night, no people",
+          "a roundabout in the suburbs at dusk"
+        ],
+        "hospital": [
+          "the exterior of a hospital building",
+          "an empty hospital corridor with bright light",
+          "a hospital entrance at night"
+        ],
+        "prison": [
+          "the exterior wall of a prison",
+          "a prison gate seen from the car park, closed"
+        ],
+        "court": [
+          "the exterior of a courthouse",
+          "an empty courtroom with wooden benches, no people",
+          "a courthouse entrance steps, empty",
+          "a courthouse corridor with closed doors"
+        ],
+        "bailey": [
+          "the exterior of a courthouse",
+          "an empty courtroom with wooden benches, no people",
+          "a courthouse entrance steps, empty",
+          "a courthouse corridor with closed doors"
+        ],
+        "station": [
+          "the exterior of a police station",
+          "an empty police station front desk, no people"
+        ],
+        "house": [
+          "an ordinary terraced house",
+          "a front garden gate and a doorstep, empty"
+        ],
+        "crematorium": [
+          "a quiet municipal chapel exterior",
+          "a chapel garden path, empty"
+        ]
       },
       "default_place": "an ordinary quiet residential street",
       "time_descriptors": {
@@ -396,7 +458,15 @@
         "a single empty chair beside a window in soft morning daylight, a quiet domestic interior",
         "rain running down a window pane, a blurred quiet street beyond",
         "a closed door at the end of a quiet hallway, light under the door",
-        "an empty bench in a quiet public park at dusk, long shadows"
+        "an empty bench in a quiet public park at dusk, long shadows",
+        "a telephone on a table beside a window, nobody there, afternoon light",
+        "a bicycle leaning against a wall on a quiet street, morning",
+        "a kitchen table with two cups, early morning light, no people",
+        "a clock on a wall in a quiet room, soft daylight",
+        "a row of coats on hooks in an empty hallway",
+        "a quiet staircase with a banister, light from a window above",
+        "a suitcase standing by a door in an empty hallway",
+        "a lit window in an apartment block at dusk seen from the street"
       ]
     },
     "stock_markers": [
@@ -422,6 +492,20 @@
       "torso",
       "cut up",
       "mutilat"
-    ]
+    ],
+    "fill": {
+      "enabled": true,
+      "min_gap_seconds": 2.5,
+      "max_images_per_beat": 10,
+      "angles": [
+        "Wide establishing shot at eye level",
+        "Medium shot from across the road",
+        "Low view along a footpath or wall",
+        "Detail of the surroundings: a gate, a fence, a doorway, no people",
+        "View through a window towards the place",
+        "Higher angle looking down over the area"
+      ],
+      "ledger_note": "gap fill of the English film"
+    }
   }
 }

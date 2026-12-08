@@ -42,6 +42,7 @@ class Segment:
     seconds: float
     entities: list[dict] = field(default_factory=list)       # [{key, type, name, role_needed, need}]
     existing_technique: str | None = None                    # a board card / timeline / map / document / quote the existing planners already give this segment
+    variant: int = 0                                            # which of several pictures of one segment this is (angle, symbol)
     existing_layers: list[str] = field(default_factory=list)  # existing elements that run in this segment (board card, date overlay, map, portrait drawing)
     map_place: str | None = None
     date_text: str | None = None

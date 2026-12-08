@@ -22,16 +22,35 @@ def neutral_setting(setting: str, person_names: list[str]) -> str:
     return re.sub(r"\ba(\s+a)+\b", "a", re.sub(r"\s+", " ", out)).strip(" ,")
 
 
-def place_phrase(setting: str) -> str:
+def place_phrases(setting: str) -> list[str]:
+    """The kinds of picture of this kind of place (the outside, a doorway, an empty room ...): later pictures of the same place take the next one."""
     cfg = settings()["scene"]
     low = setting.lower()
-    return next((phrase for key, phrase in cfg["place_descriptors"].items() if re.search(rf"\b{key}s?\b", low)), cfg["default_place"])
+    return next((phrases for key, phrases in cfg["place_descriptors"].items() if re.search(rf"\b{key}s?\b", low)), [cfg["default_place"]])
+
+
+def place_phrase(setting: str, variant: int = 0) -> str:
+    phrases = place_phrases(setting)
+    return phrases[variant % len(phrases)]
+
+
+def capacity(setting: str | None) -> int:
+    """How many different pictures a place (or, with no place, the symbols) can have before one repeats: every phrase seen from every angle."""
+    cfg = settings()
+    return len(cfg["scene"]["symbols"]) if not setting else len(place_phrases(setting)) * len(cfg["fill"]["angles"])
 
 
 def documented(segment: Segment) -> bool:
     """The evidence itself describes the kind of place (a flat, a park, a river ...), not only names it: the condition of an evidence-based reconstruction."""
     text = " ".join(segment.verified_details).lower().replace((segment.setting or "\0").lower(), " ")
     return any(re.search(rf"\b{key}s?\b", text) for key in settings()["scene"]["place_descriptors"])
+
+
+def mentions_place(text: str) -> str | None:
+    """The kind of place the spoken words name (a flat, a river, a court ...), the first by its place in the text; None when they name none."""
+    low = text.lower()
+    hits = [(m.start(), key) for key in settings()["scene"]["place_descriptors"] if (m := re.search(rf"\b{key}s?\b", low))]
+    return min(hits)[1] if hits else None
 
 
 def region_of(location: str | None) -> str:
@@ -43,7 +62,11 @@ def region_of(location: str | None) -> str:
 def brief(segment: Segment, category: str, person_names: list[str], region: str) -> dict:
     """{prompt_setting, conditions, assumptions}: B names the place; C and D only describe a representative one in the region."""
     cfg = settings()["scene"]
-    phrase = place_phrase(segment.setting or "")
+    phrase = place_phrase(segment.setting or "", segment.variant)
+    angle = None
+    if segment.setting and segment.variant >= len(place_phrases(segment.setting)):
+        angles = settings()["fill"]["angles"]
+        angle = angles[(segment.variant // len(place_phrases(segment.setting))) % len(angles)]
     text = " ".join(segment.verified_details + [segment.summary]).lower()
     time = next((v for k, v in cfg["time_descriptors"].items() if k in text), None)
     found = MONTH.search(f"{segment.date_text or ''} {text}")
@@ -54,11 +77,11 @@ def brief(segment: Segment, category: str, person_names: list[str], region: str)
         assumptions.append(f"season and foliage assumed from the month ({month}); weather unknown")
     if category == "D":
         symbols = cfg["symbols"]
-        place = symbols[int(re.sub(r"\D", "", segment.segment_id) or 0) % len(symbols)]
+        place = symbols[(int(re.sub(r"\D", "", segment.segment_id) or 0) + segment.variant) % len(symbols)]
     elif category == "B":
         named = neutral_setting(segment.setting or "", person_names)
         specific = f" ({named})" if named == segment.setting else ""         # a place named after a person stays unnamed
         place = f"{phrase.capitalize()}{specific} in {region}" if region else phrase.capitalize()
     else:
         place = f"{phrase.capitalize()} in {region}, a representative view, not a specific real place" if region else phrase.capitalize()
-    return {"prompt_setting": place, "conditions": ", ".join(x for x in (time, season) if x) or "overcast, ordinary daylight", "assumptions": assumptions}
+    return {"angle": angle, "prompt_setting": place, "conditions": ", ".join(x for x in (time, season) if x) or "overcast, ordinary daylight", "assumptions": assumptions}
