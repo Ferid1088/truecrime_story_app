@@ -23,6 +23,7 @@ from app.audiodrama.kit_settings import (
 )
 from app.audiodrama.state_settings import (
     DialogueSettings,
+    FixedPartSettings,
     PerspectiveSettings,
     ReportSettings,
     StateSettings,
@@ -575,6 +576,7 @@ class AudioDramaConfig(BaseModel):
     fillers_by_class: dict[str, float]
     dialogue: DialogueSettings
     perspective: PerspectiveSettings
+    fixed_part: FixedPartSettings
     calibration: Calibration
     report: ReportSettings
     loudness: LoudnessSettings

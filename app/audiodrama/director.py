@@ -174,6 +174,11 @@ class Director(Staged):
                     findings += [PlanFinding(str(f.get("scene") or "plan"), f"critic:{f.get('lesson')}", HARD if f.get("severity") == "hard" and round_ < self.cfg.dialogue.craft.plan_critic_hard_rounds else WARN, str(f.get("message") or ""))
                                  for f in await self.critic.review_plan(cards, cast, language)]
             hard = checker.hard(findings)
+            if hard and round_ >= self.cfg.checks.max_fix_rounds:
+                soft = [f for f in hard if f.rule in self.cfg.perspective.open_after_rounds]       # a wish of the story mode that the Director could not meet (a second voice): recorded, not fatal
+                findings = [PlanFinding(f.card, f.rule, WARN, f"OPEN after the fix rounds: {f.message}") if f in soft else f for f in findings]
+                hard = [f for f in hard if f not in soft]
+                code_hard = bool(checker.hard([f for f in findings if f.rule not in ("review",)])) if soft else code_hard
             if hard and not code_hard and round_ >= self.cfg.checks.max_fix_rounds:
                 findings = [PlanFinding(f.card, f.rule, WARN, f"OPEN after the fix rounds: {f.message}") if f.severity == HARD else f for f in findings]       # a model reviewer's hard finding that the Director could not repair is recorded, never hidden
                 hard = []

@@ -329,3 +329,29 @@ def test_a_turn_that_only_repeats_a_feeling_word_is_refused_and_a_concrete_one_p
     loop = en.grief_loops(lines(("keeper", "Broken, I am broken, so broken, that is the word, broken, I am just broken inside, broken.")))
     assert len(loop) == 1 and "repeats the same few words" in loop[0]
     assert en.grief_loops(lines(("keeper", "Every morning I still put her cup on the table, and then I remember there is no need."))) == []
+
+
+def _cards_for_part(*specs):
+    from audiodrama_plan_support import card, person
+    from app.audiodrama.cards import cards_from_list
+    people = [person("keeper", "neutral", "neutral", "neutral", True)]
+    rows = [card(f"a{n}", act, "police_office", layer, "before_death", people, f"{act}.s{n}", "keeper", ending_type=end, transition_in={"type": tr, "motif": "past" if tr == "to_past" else ""}) for n, (act, layer, end, tr) in enumerate(specs, 1)]
+    return cards_from_list(rows, CFG)
+
+
+def test_the_fixed_part_goes_after_the_hook_or_before_act_two_but_never_after_a_cliff_or_inside_a_jump_in_time():
+    from app.audiodrama.fixed_part import FixedPartPlacer, PartPlacementError
+    placer = FixedPartPlacer(CFG)
+    plain = _cards_for_part(("act1", "present", "button", "none"), ("act1", "present", "button", "none"), ("act2", "present", "button", "none"))
+    assert placer.place(plain) == ("after_hook", 1)
+    cliff = _cards_for_part(("act1", "present", "cliff", "none"), ("act1", "present", "button", "none"), ("act2", "present", "button", "none"))
+    assert placer.place(cliff) == ("before_act_2", 2)
+    jump = _cards_for_part(("act1", "present", "button", "none"), ("act1", "past", "button", "to_past"), ("act2", "present", "button", "to_present"))
+    with pytest.raises(PartPlacementError, match="jump in time"):
+        placer.place(jump)
+
+
+def test_the_fixed_part_versions_hold_a_brief_and_roles_and_no_case_name():
+    versions = CFG.fixed_part.versions
+    assert [v.id for v in versions] == [1, 2, 3] and all(v.brief and v.roles for v in versions)
+    assert "fixed_part" in prompt("audiodrama/fixed_part").lower() or "FIXED PART" in prompt("audiodrama/fixed_part")
