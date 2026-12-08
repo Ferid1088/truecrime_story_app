@@ -48,6 +48,10 @@ def problems(text: str, cfg, language: str) -> list[str]:
     return found
 
 
+def screenplay_of(number: int, table: str, body: str) -> str:
+    return f"Fixed part {number}\n{table}\n\n=====================================================================\nScene 1 — Fixed part\n=====================================================================\n(space: none)\n{body}\n"
+
+
 async def write(db, cfg, language: str, version, roles_text: str) -> str:
     gen = get_generation_provider()
     payload = {"language": language, "narrator": cfg.narrator_names[0], "brief": version.brief, "roles": [r.model_dump() for r in version.roles]}
@@ -58,7 +62,13 @@ async def write(db, cfg, language: str, version, roles_text: str) -> str:
         result = await run_agent("audiodrama_dialogue_writer", gen, json.dumps(payload, ensure_ascii=False), system=prompt("audiodrama/fixed_part"), prefix=DialogueWriter._prefix(language))
         text = result.text
         text = re.sub(r"^```\w*\n|\n```$", "", text.strip()).strip()
+        text = re.sub(r"(»)[.:]\s*$", r"\1", text, flags=re.M)         # a stray mark after a tone's closing mark
         found = problems(text, cfg, language)
+        if not found:
+            try:
+                ScriptParser(cfg).parse(screenplay_of(0, roles_text, text), language)
+            except Exception as error:
+                found = [f"the text could not be read: {error}"]
         if not found:
             return text
         last = "; ".join(found)
@@ -75,7 +85,7 @@ async def main(args) -> None:
         with SessionLocal() as db:
             table, _voices = cast_table(cfg, args.language, version.roles)
             body = await write(db, cfg, args.language, version, table)
-            screenplay = f"Fixed part {version.id}\n{table}\n\n=====================================================================\nScene 1 — Fixed part\n=====================================================================\n(space: none)\n{body}\n"
+            screenplay = screenplay_of(version.id, table, body)
             (work / "source.txt").write_text(screenplay, encoding="utf-8")
             parser = ScriptParser(cfg)
             script = parser.parse(screenplay, args.language)
