@@ -30,17 +30,32 @@ from app.documentary.visual_selection.settings import settings
 YEAR = re.compile(r"\b(1[89]\d\d|20\d\d)\b")
 
 
+def package_approval(db: Session, case_id: int) -> str | None:
+    """The time of the owner's recorded approval of the case's picture package when it is approved and unchanged since, else None (read-only)."""
+    from app.documentary.mvp import visual_gate
+
+    state = visual_gate.status(db, case_id)
+    return state["approved_at"] if state.get("state") == "approved" and not state.get("changed_since_approval") else None
+
+
 def asset_views(db: Session, plan: VisualPlan) -> list[AssetView]:
-    out: list[AssetView] = []
-    cands: dict[int, str] = {}
+    approved_at = package_approval(db, plan.case_id)
+    beats: dict[int, tuple[str | None, set[str]]] = {}
     for cand, req in (db.query(MvpCandidate, MvpRequirement).join(MvpRequirement, MvpRequirement.id == MvpCandidate.requirement_id)
-                      .filter(MvpRequirement.visual_plan_id == plan.id, MvpCandidate.final_status == "approved").all()):
-        cands.setdefault(cand.visual_asset_id, req.entity_key)
-    for a in db.query(VisualAsset).filter(VisualAsset.case_id == plan.case_id, VisualAsset.id.in_(list(cands) or [0])).all():
+                      .filter(MvpRequirement.visual_plan_id == plan.id, MvpCandidate.final_status == "approved").order_by(MvpCandidate.id).all()):
+        entity, seen = beats.setdefault(cand.visual_asset_id, (req.entity_key, set()))
+        seen.add(req.beat_id)
+    out: list[AssetView] = []
+    for a in db.query(VisualAsset).filter(VisualAsset.case_id == plan.case_id, VisualAsset.id.in_(list(beats) or [0])).all():
         rec = rights_gate.rights_record(a)
+        entity, seen = beats[a.id]
+        own = rights_gate.usable(a)
+        usable = rights_gate.usable_with_package(a, approved_at is not None)
+        approval = "recorded editorial approval" if a.editorial_approved_at else (f"owner approval of the picture package, {approved_at}" if usable and not own else (f"cleared rights status {a.rights_status}" if usable else "none"))
         out.append(AssetView(code=a.asset_code, kind=a.asset_type if a.asset_type in ("photo", "video") else "photo", subject=a.subject_type, title=a.title or "",
-                             entity=cands[a.id], verified=a.verification_status == "verified", usable=rec["usable"], rights_status=a.rights_status,
-                             rights_note=f"{rec['licence']}; commercial: {rec['commercial_rights']}; editorial approval {'recorded' if rec['editorial_approved'] else 'missing'}"))
+                             entity=entity, verified=a.verification_status == "verified", usable=usable, rights_status=a.rights_status,
+                             rights_note=f"{rec['licence']}; commercial: {rec['commercial_rights']}; {approval}", beats=sorted(seen), draw_priority=a.draw_priority,
+                             source=a.source_name or a.source_url or "", licence=a.license or "unknown (web image search result)", approval=approval))
     return out
 
 
@@ -119,14 +134,16 @@ def build_plan(db: Session, case: Case, blueprint_id: int, first: str, seconds_l
     cost, source = per_image_eur(db, case.id)
     registry = Registry.load(db, case.id)
     decisions: list[VisualDecision] = []
+    used: set[str] = set()
     for i, seg in enumerate(segments):
-        d = decide(seg, registry, decisions[-1] if decisions else None, cost, i)
+        d = decide(seg, registry, decisions[-1] if decisions else None, cost, i, used)
+        used.update(a["id"] for a in d.authentic_assets)
         key = d.continuity_requirements.get("key")
         if d.reconstruction_status == "needs_generation" and key and d.generation_requirements:
             registry.add(key, {"asset_code": f"planned:{seg.segment_id}", "category": d.selected_category, "anchor": d.generation_requirements["anchor"]})
         decisions.append(d)
     dicts = [d.as_dict() for d in decisions]
     people = segments[0].people_names if segments else []
-    return {"case_id": case.id, "blueprint_id": blueprint_id, "needs_plan_id": plan.id, "first_segment": first, "seconds": round(sum(s.seconds for s in segments), 1),
+    return {"case_id": case.id, "blueprint_id": blueprint_id, "needs_plan_id": plan.id, "first_segment": first, "package_approved_at": package_approval(db, case.id), "seconds": round(sum(s.seconds for s in segments), 1),
             "per_image_eur": cost, "per_image_eur_source": source, "segments": [{"segment": s.__dict__ | {"assets": [a.code for a in s.assets if a.entity in {e["key"] for e in s.entities}]}, "decision": d} for s, d in zip(segments, dicts, strict=True)],
             "inspection": inspect_plan(dicts, people, {s.segment_id: s.seconds for s in segments}), "sensitive_segments": [s.segment_id for s in segments if is_sensitive(s)]}

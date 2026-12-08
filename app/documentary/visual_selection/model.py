@@ -19,6 +19,11 @@ class AssetView:
     rights_status: str
     rights_note: str
     generated_category: str | None = None
+    beats: list[str] = field(default_factory=list)    # beats whose requirements this asset was approved for
+    draw_priority: int | None = None                  # the owner's priority order of person photos (the portrait drawing uses the same)
+    source: str = ""
+    licence: str = ""
+    approval: str = ""                                # how its use is approved: the recorded editorial approval or the owner's package approval
     continuity_key: str | None = None
 
 
@@ -74,6 +79,7 @@ class VisualDecision:
     estimated_generation_cost_eur: float
     existing_technique: str | None             # kept unchanged when set
     kept_unchanged: bool
+    authentic_assets: list[dict] = field(default_factory=list)  # the authentic photos used (id, source, licence, approval), as a picture or as the base of a combination
     existing_layers: list[str] = field(default_factory=list)   # kept unchanged
     combination: dict | None = None            # {"base": category, "layers": [...], "mode": ...}
     sensitive: bool = False

@@ -23,13 +23,30 @@ def is_sensitive(segment: Segment) -> bool:
 def _matches(asset: AssetView, segment: Segment) -> bool:
     names = {e["key"] for e in segment.entities}
     focus = (segment.human_focus or "").lower()
-    return bool((asset.entity and asset.entity in names) or (focus and focus in asset.title.lower()))
+    return bool(segment.segment_id in asset.beats or (asset.entity and asset.entity in names) or (focus and asset.subject == "person" and focus in asset.title.lower()))
 
 
-def _authentic(segment: Segment, wanted: set[str]) -> tuple[AssetView | None, AssetView | None]:
-    """(a usable verified authentic asset of the wanted subjects that fits the segment, a fitting one whose rights are not established)."""
-    fitting = [a for a in segment.assets if a.kind != "generated" and (a.subject in wanted) and _matches(a, segment)]
-    usable = next((a for a in fitting if a.usable and a.verified), None)
+def _unfit(asset: AssetView, segment: Segment) -> bool:
+    """A picture is left out of category A when its caption marks it as a stock-library image (rights cannot be established) or, for a person picture, names another
+    person of the case than the segment's focus (a suspect's photo is never the victim's introduction)."""
+    low = asset.title.lower()
+    if any(m in low for m in settings()["stock_markers"]):
+        return True
+    focus = (segment.human_focus or "").lower()
+    if asset.subject == "person" and any(t in low for t in settings()["graphic_caption_terms"]):
+        return True                                      # a portrait whose caption is about the injury is not the calm picture of the person
+    if asset.subject == "person" and focus:
+        others = [n.lower() for n in segment.people_names if n.lower() != focus]
+        return any(n in low for n in others) and focus not in low
+    return False
+
+
+def _authentic(segment: Segment, wanted: set[str], used: set[str] | None = None) -> tuple[AssetView | None, AssetView | None]:
+    """(the best usable verified authentic asset of the wanted subjects that fits the segment, a fitting one whose rights are not established). Best: approved for
+    this very beat, then the owner's photo priority, then a picture not shown earlier in the plan."""
+    fitting = [a for a in segment.assets if a.kind != "generated" and (a.subject in wanted) and _matches(a, segment) and not _unfit(a, segment)]
+    rank = lambda a: (segment.segment_id not in a.beats, a.code in (used or set()), a.draw_priority if a.draw_priority is not None else 99)  # noqa: E731
+    usable = next(iter(sorted((a for a in fitting if a.usable and a.verified), key=rank)), None)
     blocked = next((a for a in fitting if not a.usable), None)
     return usable, blocked
 
@@ -90,12 +107,12 @@ def _cost(category: str, reusing: bool, per_image: float) -> float:
     return 0.0 if reusing or category not in ("B", "C", "D") else per_image
 
 
-def decide(segment: Segment, registry: Registry, previous: VisualDecision | None, per_image_eur: float, index: int = 0) -> VisualDecision:
+def decide(segment: Segment, registry: Registry, previous: VisualDecision | None, per_image_eur: float, index: int = 0, used: set[str] | None = None) -> VisualDecision:
     cfg = settings()
     sensitive = is_sensitive(segment)
     technique = _technique(segment)
     wanted = {"person"} if segment.visual_intent in cfg["person_intents"] else {"place", "building", "object", "document", "memorial", "footage", "cctv"}
-    usable, blocked = _authentic(segment, wanted)
+    usable, blocked = _authentic(segment, wanted, used)
     warnings: list[str] = []
     if blocked:
         warnings.append(f"authentic asset {blocked.code} fits but its rights are not established ({blocked.rights_status}): next category used")
@@ -133,6 +150,8 @@ def decide(segment: Segment, registry: Registry, previous: VisualDecision | None
     decision = _build(category, segment, technique if category == "E" else None, usable, why, sensitive, key, reusable if reusing else None, availability, usable, blocked, warnings, asset_code if (reusing or usable) else None, cost, step, index)
 
     decision.existing_layers = list(segment.existing_layers)
+    if category == "A" and usable:
+        decision.authentic_assets = [_provenance(usable)]
     overlays, cards = _split_layers(segment.existing_layers)
     long_enough = segment.seconds >= cfg["combination_min_seconds"]
     if category in ("A", "B", "C", "D") and long_enough and (overlays or cards):
@@ -140,9 +159,15 @@ def decide(segment: Segment, registry: Registry, previous: VisualDecision | None
         decision.combination = {"base": category, "mode": "overlay" if overlays and not cards else "base_then_card", "layers": overlays + cards,
                                 "note": "the existing layers keep their timing, reveal and animation; the base gives them a setting"}
     elif category == "E" and technique in cfg["combinable_techniques"] and long_enough:
-        base = "A" if usable else next((c for c in order if c in ("B", "C")), None)
+        portrait = _authentic(segment, {"person"}, used)[0] if segment.human_focus and segment.visual_intent in cfg["portrait_hold_intents"] else None
+        base_asset = portrait or usable
+        base = "A" if base_asset else next((c for c in order if c in ("B", "C")), None)
         if base:
-            decision.combination = {"base": base, "mode": "lead_in", "layers": [technique, *cards], "overlay_layers": overlays,
+            if base_asset:
+                decision.authentic_assets = [_provenance(base_asset)]
+                decision.source_references = [base_asset.code]
+                decision.existing_reusable_asset, decision.cost_step, decision.estimated_generation_cost_eur = base_asset.code, "reuse_existing_asset", 0.0
+            decision.combination = {"base": base, "base_asset": base_asset.code if base_asset else None, "mode": "lead_in", "layers": [technique, *cards], "overlay_layers": overlays,
                                     "note": "the base shows the place while the narration sets the scene; the existing card then follows unchanged with its own timing and reveal"}
             if base != "A" and reusable is not None:
                 decision.existing_reusable_asset, decision.reconstruction_status, decision.cost_step = reusable["asset_code"], "reuse_existing", "reuse_existing_asset"
@@ -152,6 +177,10 @@ def decide(segment: Segment, registry: Registry, previous: VisualDecision | None
                 decision.generation_requirements = _generation(base, segment, key, registry, sensitive)
                 decision.reconstruction_status, decision.cost_step = "needs_generation", "still_with_motion"
     return decision
+
+
+def _provenance(a: AssetView) -> dict:
+    return {"id": a.code, "source": a.source, "licence": a.licence, "rights_status": a.rights_status, "approval": a.approval, "subject": a.subject, "title": a.title[:100]}
 
 
 def _split_layers(layers: list[str]) -> tuple[list[str], list[str]]:
@@ -206,7 +235,7 @@ def _build(category: str, segment: Segment, technique: str | None, asset: AssetV
         status = "reuse_existing" if reusable else "needs_generation"
         gen = None if reusable else _generation(category, segment, key, Registry(), sensitive)
     rights = (asset.rights_status if asset else ("owned (generated by the app)" if generated else "n/a"))
-    copyright_status = (f"{rights}: established" if asset else
+    copyright_status = (f"{rights}: established ({asset.approval})" if asset else
                         ("generated by the app, no third-party material is reproduced" if generated else
                          "app-made graphic from case facts" if category == "E" else "n/a"))
     ref = [asset.code] if asset else ([blocked.code] if blocked else [])

@@ -44,3 +44,9 @@ def usable(asset) -> bool:
     """A picture goes into a film only when its rights are established and it was verified as the right picture. Anything else falls through to the
     next category of the hierarchy."""
     return established(asset) and asset.verification_status == "verified"
+
+
+def usable_with_package(asset, package_approved: bool) -> bool:
+    """`usable`, or: the owner approved the case's whole picture package (mvp/visual_gate, recorded and unchanged since) and this editorial-review picture
+    is verified and part of it. The package approval is the owner's editorial decision for the pictures he released; it never covers permission_required or do_not_use."""
+    return usable(asset) or (package_approved and asset.rights_status == "editorial_review_required" and asset.verification_status == "verified")

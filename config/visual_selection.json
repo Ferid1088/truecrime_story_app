@@ -398,6 +398,30 @@
         "a closed door at the end of a quiet hallway, light under the door",
         "an empty bench in a quiet public park at dusk, long shadows"
       ]
-    }
+    },
+    "stock_markers": [
+      "shutterstock",
+      "getty images",
+      "alamy",
+      "istock",
+      "adobe stock",
+      "depositphotos"
+    ],
+    "portrait_hold_intents": [
+      "document",
+      "typography",
+      "evidence_object",
+      "person"
+    ],
+    "graphic_caption_terms": [
+      "body parts",
+      "remains",
+      "dismember",
+      "severed",
+      "limbs",
+      "torso",
+      "cut up",
+      "mutilat"
+    ]
   }
 }

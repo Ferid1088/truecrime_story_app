@@ -364,3 +364,45 @@ def test_plan_is_built_from_the_blueprint_the_needs_plan_the_assets_and_the_boar
     assert second["selected_category"] == "E" and second["existing_technique"] == "timeline_or_date_card"
     assert any("detective_board card 'The date'" in layer for layer in second["existing_layers"])
     assert result["per_image_eur_source"].startswith("configured fallback")
+
+
+def photo(code, title, subject="place", usable=True, beats=("B01",), priority=None, entity="mill_lane"):
+    return AssetView(code=code, kind="photo", subject=subject, title=title, entity=entity, verified=True, usable=usable, rights_status="editorial_review_required", rights_note="",
+                     beats=list(beats), draw_priority=priority, source="example.org", licence="unknown", approval="owner approval of the picture package")
+
+
+def test_released_photo_is_used_with_its_provenance_and_picks_the_best_fit():
+    seg = segment(entities=[{"key": "mill_lane", "type": "place", "name": "Mill Lane", "role_needed": "evidence", "need": ""}],
+                  assets=[photo("VIS_S", "Stock photo, Shutterstock ID 1"), photo("VIS_A", "Mill Lane at dusk")])
+    d = decision_of(seg)
+    assert d.selected_category == "A" and d.existing_reusable_asset == "VIS_A" and d.authentic_assets[0]["approval"].startswith("owner approval")
+    assert d.estimated_generation_cost_eur == 0.0
+
+
+def test_person_photo_follows_the_owner_priority_and_never_shows_another_person():
+    ents = [{"key": "jane", "type": "person", "name": "Jane Roe", "role_needed": "evidence", "need": ""}]
+    seg = segment(visual_intent="person", human_focus="Jane Roe", setting=None, entities=ents, people_names=["Jane Roe", "Max Doe"], assets=[
+        photo("VIS_1", "Max Doe, 44, pictured after the arrest", "person", priority=1, entity="jane"), photo("VIS_2", "Jane Roe smiling", "person", priority=3, entity="jane"),
+        photo("VIS_3", "Body parts found, Jane Roe", "person", priority=2, entity="jane"), photo("VIS_4", "Jane Roe at home", "person", priority=2, entity="jane")])
+    assert decision_of(seg).existing_reusable_asset == "VIS_4"
+
+
+def test_document_segment_keeps_its_card_and_gets_a_portrait_hold_from_a_released_photo():
+    ents = [{"key": "jane", "type": "person", "name": "Jane Roe", "role_needed": "evidence", "need": ""}]
+    seg = segment(visual_intent="document", human_focus="Jane Roe", setting=None, entities=ents + [{"key": "report", "type": "document", "name": "Report", "role_needed": "evidence", "need": ""}],
+                  people_names=["Jane Roe"], seconds=50, assets=[photo("VIS_2", "Jane Roe smiling", "person", entity="jane")])
+    d = decision_of(seg)
+    assert d.selected_category == "E" and d.existing_technique == "document_card" and d.combination["base"] == "A" and d.combination["base_asset"] == "VIS_2"
+
+
+def test_variety_a_photo_shown_earlier_is_not_the_first_choice():
+    ents = [{"key": "mill_lane", "type": "place", "name": "Mill Lane", "role_needed": "evidence", "need": ""}]
+    seg = segment(entities=ents, assets=[photo("VIS_A", "Mill Lane 1"), photo("VIS_B", "Mill Lane 2")])
+    assert decide(seg, Registry(), None, 0.03, 0, {"VIS_A"}).existing_reusable_asset == "VIS_B"
+
+
+def test_package_approval_releases_only_verified_editorial_pictures():
+    news = VisualAsset(case_id=1, asset_code="N", rights_status="editorial_review_required", verification_status="verified")
+    assert RG.usable_with_package(news, False) is False and RG.usable_with_package(news, True) is True
+    assert RG.usable_with_package(VisualAsset(case_id=1, asset_code="P", rights_status="permission_required", verification_status="verified"), True) is False
+    assert RG.usable_with_package(VisualAsset(case_id=1, asset_code="U", rights_status="editorial_review_required", verification_status="unverified"), True) is False

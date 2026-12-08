@@ -23,6 +23,7 @@ def render_text(plan: dict, title: str) -> str:
                   f"  Visual: {d['visual_description']}",
                   f"  Why: {d['selection_rationale']}",
                   f"  Authentic material: {d['authentic_availability']}  {', '.join(d['source_references']) or '-'}  |  copyright: {d['copyright_status']}",
+                  *[f"  PHOTO USED: {a['id']} ({a['subject']}) source {a['source']}; licence {a['licence']}; rights {a['rights_status']}; approval: {a['approval']}" for a in d.get("authentic_assets") or []],
                   f"  Label: {d['required_disclosure']['labels'].get('en') or 'none'}  |  AI disclosure: {'yes' if d['required_disclosure']['ai_disclosure'] else 'no'}",
                   f"  Verified: {'; '.join(d['verified_details']) or '-'}",
                   f"  Unknown/assumed: {'; '.join(d['unknown_details'] + ((d['generation_requirements'] or {}).get('assumptions') or [])) or '-'}",
