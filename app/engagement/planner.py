@@ -7,6 +7,7 @@ Every line there that fails a rule (a tension peak, a cliffhanger, the build-up 
 is refused, and the best-scoring line left wins: a natural transition (a transition beat, a chapter break, the end of an act) after a calm beat,
 near the centre of the window. With no allowed line the window widens a minute at a time inside its limits; if still none, the film gets no
 call-to-action and the plan says why. It is never forced.
+The call-to-action also keeps out of the logo sequence and of every detective board appearance (`busy`), so it never meets either.
 """
 
 from __future__ import annotations
@@ -47,6 +48,14 @@ class Moment:
 
 
 @dataclass
+class Busy:
+    """A stretch of the film the call-to-action keeps out of: the logo sequence with its music, a detective board appearance."""
+    start: float
+    end: float
+    what: str
+
+
+@dataclass
 class Plan:
     film_seconds: float
     moment: Moment | None = None
@@ -71,6 +80,16 @@ def beats_from_blueprint(blueprint: dict, words_per_minute: float, cues: dict[st
         clock = beat.end + pauses.get(beat.beat_id, 0.0)
         beats.append(beat)
     return beats
+
+
+def busy_stretches(beats: list[Beat], board_cards: list[dict] | None, logo_end: float | None, min_gap_after_logo: float) -> list[Busy]:
+    """The logo sequence (from the start to `logo_end` plus the board's gap after it) and the detective board appearances, scheduled exactly as the
+    production script pins them."""
+    from app.documentary.detective_board import board_schedule
+
+    busy = [Busy(0.0, logo_end + min_gap_after_logo, "logo sequence")] if logo_end is not None else []
+    spans = [{"beat_id": b.beat_id, "start": b.start, "end": b.end} for b in beats]
+    return busy + [Busy(a["start"], a["end"], "detective board") for a in board_schedule(board_cards or [], spans, logo_end)]
 
 
 class EngagementPlanner:
@@ -121,7 +140,7 @@ class EngagementPlanner:
         s += r.centre_of_window * centre_closeness
         return s, why
 
-    def plan(self, beats: list[Beat], language: str) -> Plan:
+    def plan(self, beats: list[Beat], language: str, busy: list[Busy] | None = None) -> Plan:
         film = beats[-1].end
         out = Plan(film_seconds=film)
         w = self.cfg.window
@@ -130,12 +149,12 @@ class EngagementPlanner:
         elif film / 60.0 < w.min_film_minutes:
             out.warnings.append(f"the film is {film / 60:.1f} min, shorter than {w.min_film_minutes:g} min: it gets no call-to-action")
         else:
-            out.moment = self._place(beats, film, out)
+            out.moment = self._place(beats, film, out, busy or [])
             if out.moment is None:
                 out.warnings.append("no allowed line between beats in or near the window; the film gets no call-to-action, it is never forced")
         return out
 
-    def _place(self, beats: list[Beat], film: float, out: Plan) -> Moment | None:
+    def _place(self, beats: list[Beat], film: float, out: Plan, busy: list[Busy]) -> Moment | None:
         w = self.cfg.window
         floor, ceiling = w.widen_limits_minutes[0] * 60.0, min(w.widen_limits_minutes[1] * 60.0, film - self.cfg.min_distance_from_end_seconds)
         step, widen = max(w.widen_step_minutes * 60.0, 1.0), 0.0
@@ -148,7 +167,7 @@ class EngagementPlanner:
                 after, t = beats[i + 1], before.end
                 if not lo <= t <= hi:
                     continue
-                why_not = self.refusal(before, after)
+                why_not = self.refusal(before, after) or next((f"the {b.what} is on from {b.start:.0f}s to {b.end:.0f}s" for b in busy if b.start <= t <= b.end), None)
                 if why_not:
                     entry = {"after_beat": before.beat_id, "time": round(t, 1), "reason": why_not}
                     if entry not in out.refused:
@@ -165,7 +184,7 @@ class EngagementPlanner:
                 return None
             widen += step
 
-    def check(self, plan: Plan, beats: list[Beat]) -> list[str]:
+    def check(self, plan: Plan, beats: list[Beat], busy: list[Busy] | None = None) -> list[str]:
         """The placed moment tested again against the rules (a plan on a story that changed since)."""
         m = plan.moment
         if m is None:
@@ -173,5 +192,6 @@ class EngagementPlanner:
         index = {b.beat_id: i for i, b in enumerate(beats)}.get(m.after_beat)
         if index is None or index + 1 >= len(beats):
             return [f"no line after beat {m.after_beat}"]
-        why_not = self.refusal(beats[index], beats[index + 1])
+        t = beats[index].end
+        why_not = self.refusal(beats[index], beats[index + 1]) or next((f"the {b.what} is on from {b.start:.0f}s to {b.end:.0f}s" for b in busy or [] if b.start <= t <= b.end), None)
         return [f"after {m.after_beat}: {why_not}"] if why_not else []

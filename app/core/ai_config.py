@@ -2916,6 +2916,8 @@ class DetectiveBoardConfig(BaseModel):
     # time (same spirit as fill_ways/coverage caps)
     max_share: float = Field(default=0.15, ge=0.0, le=1.0)
     min_card_seconds: float = Field(default=12.0, ge=0.5, le=30.0)
+    # the board never appears before the channel logo sequence (its music included) has ended, and not sooner than this after it
+    min_gap_after_logo_seconds: float = Field(default=2.0, ge=0.0, le=30.0)
     # cards per row on the cork board; the note's size as a fraction of W/H
     cards_per_row: int = Field(default=4, ge=2, le=12)
     card_width_fraction: float = Field(default=0.215, ge=0.05, le=0.4)

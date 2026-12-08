@@ -306,9 +306,11 @@ def appearances(cards: list[dict], room: dict[str, float]) -> list[dict]:
     return out
 
 
-def board_schedule(cards: list[dict], spans: list[dict]) -> list[dict]:
+def board_schedule(cards: list[dict], spans: list[dict], logo_end: float | None = None) -> list[dict]:
     """When the board is on screen: each appearance starts where its beat has been spoken and holds long enough to read
-    the new notes, within the room until the next one is due and the share of the film the board may take. Pure: the
+    the new notes, within the room until the next one is due and the share of the film the board may take. The board never
+    comes before the channel logo sequence (its music included) has ended: an appearance due before `logo_end` plus
+    `min_gap_after_logo_seconds` is skipped and its notes join the next one. Pure: the
     production script pins the board where this says, and the toolkit's film timeline keeps its cards out of these
     moments. Returns [{beat_id, start, end, new_card_ids, cumulative_card_ids}]."""
     cfg = ai_config.detective_board
@@ -324,6 +326,8 @@ def board_schedule(cards: list[dict], spans: list[dict]) -> list[dict]:
     for app in appearances(cards, room):
         start = by[app["beat_id"]]["end"]
         hold = min(app["hold_seconds"], room[app["beat_id"]])
+        if logo_end is not None and start < logo_end + cfg.min_gap_after_logo_seconds:
+            continue                       # the logo and its music come first
         if hold < cfg.min_card_seconds or used + hold > budget:
             continue                       # no usable room yet: the notes join the next appearance
         used += hold

@@ -161,4 +161,18 @@ def board_windows(db, graph_id: int, windows: list[dict], language: str) -> list
     if not cards:
         return []
     spans = [{"beat_id": w["beat_id"], "start": w["start"], "end": w["end"]} for w in windows]
-    return board_schedule(cards, spans)
+    return board_schedule(cards, spans, _logo_end_after_cold_open(db, graph.blueprint_id, windows, language))
+
+
+def _logo_end_after_cold_open(db, blueprint_id: int, windows: list[dict], language: str) -> float | None:
+    """The earliest the logo sequence can end: after a cold open it plays in the gap after the first beat (title card with the intro's
+    music, then the logo's still); otherwise it plays before the first word or after the host's opening, never inside the story."""
+    from app.core.ai_config import ai_config
+    from app.documentary.chapters import cards_for, latest_chapter_plan
+    from app.documentary.intros import intro_seconds
+
+    cards = cards_for(latest_chapter_plan(db, blueprint_id), language)
+    seconds = intro_seconds(language)
+    if not (cards.get("cold_open") and seconds and windows):
+        return None
+    return windows[0]["end"] + seconds + ai_config.chapters.logo_hold_seconds

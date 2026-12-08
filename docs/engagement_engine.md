@@ -52,6 +52,20 @@ fade in and out (1.4 s), a 10 px rise while it fades in, no other movement, no s
 height (headline 6.2 %, about 67 px at 1080p). The renderer reads `script["engagement"]["windows"]` = `[{start, end}]` (the CTA's start and its end); without it nothing is drawn.
 Mirrored for right-to-left languages. It is composited into the frames (no separate alpha file), so there is no extra delivery step.
 
+## Order with the logo sequence and the detective board
+
+Rule (owner, 2026-12-08): the detective board never comes before the channel logo sequence (title card with the intro's music, intro video, logo still) has ended.
+
+- Cause: a board appearance starts where its beat has been spoken. When a card sits on the cold-open beat (the first beat), its appearance starts exactly where the
+  cold open ends, which is where the title card and the logo are placed, and `_carve` put the board over them (shown with a what-if card on case 448's first beat: the
+  board started at 44.0 s, the title card at 45.1 s and the logo sequence ended at 53.1 s).
+- Fix (generic, deterministic): `board_schedule(cards, spans, logo_end)` skips an appearance due before `logo_end` plus `detective_board.min_gap_after_logo_seconds`
+  (config, 2 s); its notes join the next appearance. The production script passes `logo_sequence_end(shots, intro)`, the toolkit's film timeline passes the same
+  limit (an estimate from the first beat's end), and the script stops with an error if a later repair ever breaks the order (`board_before_logo`).
+  A film whose logo plays before the first word or after a host opening is not affected: everything of the story comes after it.
+- The call-to-action keeps out of both: `busy_stretches` lists the logo sequence and every board appearance (scheduled as the script pins them) and the planner
+  refuses a line inside one; `check` refuses an old plan against them.
+
 ## Not wired yet (what is missing, exactly)
 
 The renderer already draws `script["engagement"]["windows"]`. Missing, because each needs live proof and a restart of API and worker between renders:

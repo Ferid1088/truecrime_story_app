@@ -855,8 +855,26 @@ def insert_chapter_cards(shots: list[dict], cards: dict | None, spans: list[dict
     return skipped, intro
 
 
+def logo_sequence_end(shots: list[dict], intro: dict | None) -> float | None:
+    """When the channel logo sequence (the title card that carries the intro's music, the intro video, the logo's still) has ended;
+    None when the film has none inside its story (no logo, or the logo plays before the first word)."""
+    ends = [sh["end"] for sh in shots if sh.get("kind") == "intro"]
+    if intro and intro.get("mode") == "gap":
+        ends.append(intro["start"] + intro["seconds"])
+    return max(ends) if ends else None
+
+
+def board_before_logo(shots: list[dict], intro: dict | None) -> list[str]:
+    """The detective board must never come before the logo sequence has ended: what is wrong if it does (empty: nothing)."""
+    end = logo_sequence_end(shots, intro)
+    if end is None:
+        return []
+    return [f"the detective board starts at {sh['start']:.1f}s, before the logo sequence has ended at {end:.1f}s"
+            for sh in shots if sh.get("kind") == "detective_board" and sh["start"] < end - 1e-6]
+
+
 def insert_detective_board_cards(shots: list[dict], board: dict | None, spans: list[dict],
-                                 overlays: list[dict], language: str) -> list[dict]:
+                                 overlays: list[dict], language: str, logo_end: float | None = None) -> list[dict]:
     """The detective board: each new note flies onto the cork board the
     moment its beat has been spoken and the board stays up long enough to
     read it — over the narration that follows (the narrator's pace is
@@ -875,7 +893,7 @@ def insert_detective_board_cards(shots: list[dict], board: dict | None, spans: l
     cards = [c for c in cards if c["beat_id"] in by]
     by_id = {c["id"]: c for c in cards}
     placed: list[dict] = []
-    for app in board_schedule(cards, spans):
+    for app in board_schedule(cards, spans, logo_end):
         start, end = app["start"], app["end"]
         if any(zoom_seconds(sh) and sh["start"] < end and sh["end"] > start for sh in shots):
             continue  # a zoom map is never covered: the card joins the next appearance
@@ -1291,7 +1309,7 @@ def compose(manifest: dict, plan: dict, assets: dict[str, VisualAsset],
     final = _vary_long_holds(shots, plan, assets, order, guard, starts, tracker, named_sents)
     picture_fixes = _picture_rules(final, manifest, spans, plan, assets, order, guard, person_hints, names)
     cards_left_out, intro = insert_chapter_cards(final, cards, spans, overlays)
-    board_appearances = insert_detective_board_cards(final, board, spans, overlays, language)
+    board_appearances = insert_detective_board_cards(final, board, spans, overlays, language, logo_sequence_end(final, intro))
     detective_graphics = []
     if detective_actions:
         from app.documentary.detective.dispatch import place_detective_graphics
@@ -1303,6 +1321,8 @@ def compose(manifest: dict, plan: dict, assets: dict[str, VisualAsset],
     graphics_dropped = finalize_graphics(final, language)
     if graphics_dropped:                   # a card that no longer fits leaves a stretch no shot covers: the timeline is made sound again
         picture_fixes["after_dropped_graphics"] = PF.repair(final, duration, board_appearances)
+    if order_errors := board_before_logo(final, intro):          # the order is guaranteed by the schedule; a repair that broke it stops the film
+        raise RuntimeError("The film's order is wrong: " + "; ".join(order_errors))
     for n, sh in enumerate(final):
         sh["index"] = n
         if n == 0:
