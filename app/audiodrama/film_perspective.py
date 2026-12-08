@@ -10,6 +10,7 @@ the craft checks (`CraftChecker`: calendar dates, calques, repeated words, grief
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass
 
@@ -86,7 +87,14 @@ class FilmPerspective(Staged):
         names = {_fold(w): digits(entry.get("reveal_act")) or 99 for entry in withheld for w in re.findall(r"[\w']+", str(entry.get("name") or "")) if len(w) >= 3}
         row = db.get(EditorialBlueprint, struct.get("blueprint_id") or -1)
         beats = json.loads(row.blueprint_json or "{}").get("beats") or [] if row else []
-        return names, {b["id"]: digits(b.get("act_id")) for b in beats if b.get("id")}
+        master = db.get(StoryVersion, struct.get("source_version_id") or -1)
+        paragraphs = [p for s in (stored_sections(master) or []) for p in _paragraphs(s["text"])] if master else []
+        act_at, current = [], 0
+        for para in paragraphs:                    # the story's acts are marked in its text ([[ACT:act3]]): the act of a paragraph is the last marker before it
+            marker = re.search(r"\[\[ACT:\s*([^\]]+)\]\]", para)
+            current = digits(marker.group(1)) if marker else current
+            act_at.append(current)
+        return names, {b["id"]: (act_at[b["paragraphs"][0] - 1] if 0 < b["paragraphs"][0] <= len(act_at) else digits(b.get("act_id"))) for b in beats if b.get("id")}
 
     # -- the model's plan, chunk by chunk ---------------------------------------------------------------------------
     async def _plan(self, sections: list[dict], paras: dict[str, list[str]], language: str) -> tuple[dict[str, dict], list[Turn], list[str]]:
@@ -176,6 +184,9 @@ class FilmPerspective(Staged):
         experts = [t for t in turns if roles.get(t.role, {}).get("filler_class") in rules.expert_classes]
         if len(turns) >= 2 and len(experts) / len(turns) > rules.max_expert_turn_share:
             found.append(("roles", f"{len(experts)} of {len(turns)} turns are by officers, examiners or judges, at most {rules.max_expert_turn_share:.0%}: the finders, witnesses and relatives the story shows speak too (or fewer turns)"))
+        need = math.ceil(rules.min_turn_share_of_beats * len(allowed))
+        if len(turns) < need:
+            found.append(("turns", f"{len(turns)} turns for {len(allowed)} beats, at least {need}: look again for the people who WERE there in these beats (the officers who found or searched, the detective who examined, the examiner who could or could not say, relatives, neighbours, finders) and give each a short turn of what he or she saw, did or felt, built only from the facts the paragraph already states"))
         if len(roles) > rules.max_roles:
             found.append(("roles", f"{len(roles)} people, at most {rules.max_roles} in all"))
         has, window = {t.beat for t in turns} | in_row, rules.max_consecutive_beats_with_turn + 1

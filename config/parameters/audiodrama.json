@@ -3273,7 +3273,7 @@
         "pathologist",
         "judge"
       ],
-      "max_expert_turn_share": 0.5,
+      "max_expert_turn_share": 0.7,
       "avg_sentence_words": {
         "family": 10.0,
         "witness": 14.0,
@@ -3306,7 +3306,8 @@
           "offender",
           "culprit"
         ]
-      }
+      },
+      "min_turn_share_of_beats": 0.2
     }
   }
 }

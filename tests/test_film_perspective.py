@@ -197,3 +197,11 @@ def test_a_culprits_name_in_a_lead_in_or_a_turn_before_its_act_is_refused_and_af
     early = fp._named_early(Turn("B03", 2, "the officer", "Sansom was the killer.", "I saw the road."))
     assert early == [("sansom", 6)] and fp._named_early(Turn("B40", 2, "the officer", "Sansom was the killer.", "I saw the road.")) == []
     assert fp._named_early(Turn("B03", 2, "the officer", "He says it.", "I saw the road.")) == []
+
+
+def test_a_chunk_with_too_few_turns_is_sent_back_so_the_film_has_a_rhythm_of_voices():
+    fp = FilmPerspective(None, None, object())
+    paras = {f"B{n:02d}": ["one", "two", "three"] for n in range(1, 11)}
+    ids = list(paras)
+    found = fp._problems([], {}, paras, ids, ids, set(), "en")
+    assert any(where == "turns" and "at least 2" in why for where, why in found)
