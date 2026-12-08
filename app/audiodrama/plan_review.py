@@ -108,6 +108,8 @@ class PlanChecker:
             self._add(card.id, "scene_words", WARN, f"{card.words_target} words, under {scenes.min_words}")
         if card.words_target > scenes.max_words_non_court and card.function != "court":
             self._add(card.id, "scene_words", WARN, f"{card.words_target} words, over {scenes.max_words_non_court}")
+        if self.mode and card.words_target >= self.cfg.perspective.min_two_voices_words and len(roles) < 2:
+            self._add(card.id, "two_voices", HARD, f"a story segment of {card.words_target} words has {len(roles)} character voice(s), at least 2: a second person who lived it (a colleague, a relative, a witness) adds a view; or make the segment shorter")
         self._arrival(card)
         self._introductions(card, cast)
         self._jump(card)

@@ -242,8 +242,9 @@ def test_the_multiperspective_inspector_demands_a_narrator_backbone_short_first_
     from app.audiodrama.perspective import PerspectiveChecker
     n = CFG.narrator_names[0]
     cast, card = cast_of(), scene_card()
+    card.characters = [c for c in card.characters if c.role == "keeper"]
     checker = PerspectiveChecker(CFG, "en")
-    good = _story([(n, "The keeper of the lighthouse saw the boat first. He tells it like this."), ("keeper", "I saw a lamp on the water, far out, and then it was gone. I stood a long while."), (n, "By morning the ferryman had the same story from the other side of the bay and a different ending to it.")])
+    good = _story([(n, "The keeper of the lighthouse saw the boat first. He tells it like this."), ("keeper", "I saw a lamp on the water, far out, and then it was gone. I stood a long while."), (n, "By morning the ferryman had the same story from the other side of the bay and a different ending to it."), ("keeper", "I never told him what I saw, and he never asked me about the lamp.")])
     assert checker.scene(good.scenes[0], good, card, cast) == []
     talky = _story([("keeper", "I saw it. " * 40), ("constable", "And I came later and wrote it down carefully. " * 3), (n, "Short.")])
     problems = " ".join(checker.scene(talky.scenes[0], talky, card, cast))
@@ -308,3 +309,16 @@ def test_the_hiss_band_of_a_layer_is_measured_and_rolling_off_the_top_lowers_it(
 
 def test_an_underscore_and_a_stinger_are_staged_when_the_config_asks_for_them():
     assert CFG.staging.music.underscore and CFG.staging.music.sting_functions and CFG.music.cues_per_5_min_max >= 10
+
+
+def test_the_story_inspector_refuses_a_long_narrator_summary_a_read_out_date_and_a_silent_person_of_the_card():
+    from app.audiodrama.perspective import PerspectiveChecker
+    n = CFG.narrator_names[0]
+    cast, card = cast_of(), scene_card()
+    checker = PerspectiveChecker(CFG, "en")
+    long_summary = " ".join(["The keeper counted the lamps of the bay and the boats that were out on the water that night."] * 6)
+    story = _story([(n, long_summary), ("keeper", "I saw a lamp on the water, far out, and then it was gone.")])
+    problems = " ".join(checker.scene(story.scenes[0], story, card, cast))
+    assert "narrator speech of" in problems and "never speak" in problems
+    dated = _story([(n, "On the second of April the keeper walked the cliff path early."), ("keeper", "I saw a lamp on the water, far out, and then it was gone.")])
+    assert "calendar date" in " ".join(checker.scene(dated.scenes[0], dated, card, cast))

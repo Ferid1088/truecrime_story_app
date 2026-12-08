@@ -32,6 +32,13 @@ class PerspectiveChecker:
         if stray:
             hard.append(f"speakers that are not in the card: {sorted(stray)}")
         hard += self._balance(narrator, spoken)
+        hard += [f"{i.id}: a narrator speech of {len(i.text.split())} words, at most {self.rules.narrator_max_turn_words}: a long summary is cut into parts with a character's turn between, or told shorter; no list of facts" for i in narrator if len(i.text.split()) > self.rules.narrator_max_turn_words]
+        hard += self.craft.months(narrator)
+        silent = [r for r in card.speaking if not any(i.speaker == r for i in spoken)]
+        if silent:
+            hard.append(f"people of the card who never speak: {silent}: every person the plan gives a voice speaks in the card (a role with no turn is cut from the card, not left silent)")
+        if card.words_target >= self.rules.min_turns_words and len(spoken) < self.rules.min_turns_per_card:
+            hard.append(f"{len(spoken)} first-person turns in a card of {card.words_target} words, at least {self.rules.min_turns_per_card}: hand over to the people who lived it where their view adds more than narration")
         hard += self._turns(lines, script, spoken)
         hard += self._pattern(lines, script)
         hard += self._identified(lines, script, card, cast)

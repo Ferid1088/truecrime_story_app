@@ -3180,7 +3180,7 @@
     },
     "perspective": {
       "narrator_min_share": 0.3,
-      "narrator_max_share": 0.9,
+      "narrator_max_share": 0.8,
       "max_character_turn_words": 70,
       "min_character_turn_words": 6,
       "max_consecutive_character_turns": 2,
@@ -3194,7 +3194,11 @@
         "de": "Diese Erzählung beruht auf einem wahren Fall; Teile davon sind nachgestellt und gesprochen.",
         "en": "This story is based on a real case; parts of it are reconstructed and performed."
       },
-      "filler_min_words": 15
+      "filler_min_words": 15,
+      "narrator_max_turn_words": 60,
+      "min_turns_per_card": 2,
+      "min_turns_words": 150,
+      "min_two_voices_words": 200
     }
   }
 }

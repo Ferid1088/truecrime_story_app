@@ -211,6 +211,12 @@ class CraftChecker:
         return [f"{', '.join(i.id for i in group)}: the same question is asked {len(group)} times (at most {self.rules.max_circular_questions}): the scene goes in a circle; the second time the answer or the situation must have changed, or the person must do something else" for group in self._clusters([i for i in spoken if asks(i)])
                 if len(group) > self.rules.max_circular_questions]
 
+    def months(self, lines: list[Line]) -> list[str]:
+        """A month name in a line (a calendar date read out): said by a narrator too it reads like a note."""
+        words = self.rules.date_recital.get(self.language)
+        return [f"{i.id}: a calendar date is read out (a month name): say 'that morning', 'a few weeks later', 'the next day'; a story is not a note" for i in lines
+                if words is not None and any(m.lower() in words_of(i.text) for m in words.months)]
+
     def self_repeats(self, spoken: list[Line]) -> list[str]:
         """A person who repeats herself unnaturally: the same word more than `max_word_run` times in a row inside a line ("my daughter, my daughter, my daughter"), a word of `repeat_min_letters` letters or more said more
         than `max_word_in_scene` times by one speaker in the scene, or the same first word starting more than `max_opener_share` of a speaker's lines (from `opener_min_lines`)."""
