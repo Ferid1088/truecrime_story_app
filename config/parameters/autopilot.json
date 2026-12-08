@@ -18,6 +18,7 @@
     ],
     "owner_approval_languages": [],
     "automatic_approver": "autopilot (automatic)",
+    "english_film_hold_message": "Paused: waiting for the owner to review the English film",
     "tick_seconds": 3,
     "render_profile": "publish",
     "schedule": {

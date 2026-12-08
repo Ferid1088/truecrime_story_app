@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { API_BASE } from "@/lib/config";
 import { authApi } from "@/lib/api";
 import { EmergencyStop } from "@/components/global-stop";
+import { EnglishFilmHoldBanner } from "@/components/english-film-hold";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -220,6 +221,7 @@ export function Sidebar() {
         </div>
         <NavLinks />
         <div className="space-y-2 border-t border-border p-3">
+          <EnglishFilmHoldBanner />
           <EmergencyStop />
           <ApiStatus />
           <ThemeToggle />
@@ -266,7 +268,8 @@ export function Sidebar() {
             </div>
             <NavLinks onNavigate={() => setMobileOpen(false)} />
             <div className="space-y-2 border-t border-border p-3">
-              <EmergencyStop />
+              <EnglishFilmHoldBanner />
+          <EmergencyStop />
               <ApiStatus />
               <ThemeToggle />
               <SignOut />

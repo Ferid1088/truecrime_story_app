@@ -2800,6 +2800,7 @@ class AutopilotConfig(BaseModel):
     languages: list[str] = Field(min_length=1)
     platforms: list[str] = Field(min_length=1)
     automatic_approver: str = Field(min_length=1)
+    english_film_hold_message: str = Field(min_length=1)       # what the owner sees while the one-time hold after the English film is on
     tick_seconds: float = Field(gt=0)
     # A paid phase call (research, texts, titles) is tried at most this often per run; after
     # that the owner decides, the autopilot does not keep paying for the same failure.

@@ -1074,6 +1074,10 @@ async def run_job(job_id: int, session_factory=None):
             job.completed_at = utc_now()
             job.updated_at = utc_now()
             db.commit()
+            if job.status in ("completed", "completed_warnings"):
+                from app.services import english_hold
+
+                english_hold.trip(db, job.case_id, job.id, json.loads(job.languages_json or "[]"))          # the owner's one-time hold: this film is the one he wants to watch first
             # Post-film Shorts are durable queue work with their own error
             # boundary.  A failure here must never alter the completed film.
             if job.status in ("completed", "completed_warnings"):

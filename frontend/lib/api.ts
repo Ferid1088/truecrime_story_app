@@ -911,6 +911,8 @@ export const api = {
   caseControlEvents: (caseId: number) =>
     request<CaseControlEvent[]>(`/api/cases/${caseId}/control/events`),
   globalStop: () => request<GlobalStopState>("/api/control/global"),
+  englishFilmHold: () => request<EnglishFilmHold>("/api/control/english-film-hold"),
+  releaseEnglishFilmHold: () => post<EnglishFilmHold>("/api/control/english-film-hold/release", {}),
   setGlobalStop: (active: boolean) =>
     post<GlobalStopState>("/api/control/global", { active }),
   controlTombstones: () => request<CaseTombstone[]>("/api/control/tombstones"),
@@ -1736,3 +1738,5 @@ export const youtubeApi = {
   upload: (publicationId: number, confirm: string) => post<{ started: boolean }>(`/api/youtube-publishing/publications/${publicationId}/upload`, { confirm }),
   checkProcessing: (publicationId: number) => post<{ session: YouTubeSession | null }>(`/api/youtube-publishing/publications/${publicationId}/check-processing`),
 };
+
+export type EnglishFilmHold = { state: "armed" | "held" | "released" | null; holding: boolean; message: string | null; case_id?: number; job_id?: number; held_at?: string };

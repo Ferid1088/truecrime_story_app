@@ -814,9 +814,10 @@ class PublicationRegistry:
         return reasons
 
     def _stopped(self) -> bool:
+        from app.services import english_hold
         from app.services.case_control import global_stop_active
 
-        return global_stop_active(self.db)
+        return global_stop_active(self.db) or english_hold.holding(self.db)
 
     def overview(self, case_id: int) -> list[dict]:
         """One compact row per publication of the case, every language: the Studio's lamps (published, waiting for its time, failed, uncertain, not scheduled). Nothing is changed."""

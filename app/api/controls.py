@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_case_or_404
 from app.db.base import get_db
 from app.db.models import CaseEvent
-from app.services import case_control
+from app.services import case_control, english_hold
 
 router = APIRouter()
 
@@ -102,6 +102,40 @@ def case_events(case_id: int, db: Session = Depends(get_db)):
              "reason": r.reason, "state_before": r.state_before, "state_after": r.state_after,
              "cost_eur_at_event": r.cost_eur_at_event, "created_at": r.created_at,
              "detail": json.loads(r.detail_json or "{}")} for r in rows]
+
+
+class HoldRequest(BaseModel):
+    actor: str = "owner"
+
+
+@router.get("/api/control/english-film-hold")
+def english_hold_state(db: Session = Depends(get_db)):
+    return english_hold.status(db)
+
+
+@router.post("/api/control/english-film-hold/arm")
+def english_hold_arm(payload: HoldRequest, db: Session = Depends(get_db)):
+    try:
+        return english_hold.arm(db, payload.actor)
+    except english_hold.HoldError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/api/control/english-film-hold/release")
+def english_hold_release(payload: HoldRequest, db: Session = Depends(get_db)):
+    """One call: the hold is used up and everything that was held goes on."""
+    try:
+        return english_hold.release(db, payload.actor)
+    except english_hold.HoldError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/api/control/english-film-hold/disarm")
+def english_hold_disarm(payload: HoldRequest, db: Session = Depends(get_db)):
+    try:
+        return english_hold.disarm(db, payload.actor)
+    except english_hold.HoldError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.get("/api/control/global")

@@ -575,9 +575,9 @@ def enqueue_for_finished_job(db: Session, job_id: int, language: str | None = No
 
 def claim_next_short_job(db: Session, worker_id: str, *, lease_seconds: float = SHORT_QUEUE_LEASE_SECONDS,
                          film_job_id: int | None = None) -> int | None:
-    from app.services import case_control
+    from app.services import case_control, english_hold
 
-    if case_control.global_stop_active(db):
+    if case_control.global_stop_active(db) or english_hold.holding(db):
         return None
     held = case_control.held_case_ids(db)
     now = utc_now()

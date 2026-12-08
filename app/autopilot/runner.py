@@ -209,6 +209,10 @@ class AutopilotRunner:
 
     async def advance(self, db: Session, run: AutopilotRun) -> bool:
         """One pass over the phases. True when the run is complete."""
+        from app.services import english_hold
+
+        if english_hold.holding(db):
+            return False                       # the owner's one-time hold after the English film: no new phase, no new job, until he releases it
         case = db.get(Case, run.case_id)
         assert case is not None
         planned = self._still_selectable(json.loads(run.languages_json))

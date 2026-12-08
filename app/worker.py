@@ -43,9 +43,9 @@ def claim_next_job(db: Session, worker_id: str) -> int | None:
     """Take the oldest queued job nobody holds. Returns its id, or None.
     Held cases (paused/stopped/trashed) and the global emergency stop hold
     their queue entries unclaimed — held, never deleted."""
-    from app.services import case_control
+    from app.services import case_control, english_hold
 
-    if case_control.global_stop_active(db):
+    if case_control.global_stop_active(db) or english_hold.holding(db):
         return None
     held = case_control.held_case_ids(db)
     now = utc_now()
@@ -221,9 +221,9 @@ class Worker:
         """Every autopilot run that has not finished is driven by this worker, once. A run is
         resumable from the database, so a restarted worker simply picks it up again."""
         from app.autopilot.service import resume_active_runs
-        from app.services import case_control
+        from app.services import case_control, english_hold
 
-        if case_control.global_stop_active(db):
+        if case_control.global_stop_active(db) or english_hold.holding(db):
             return
         held = case_control.held_case_ids(db)
         self.autopilot_tasks = {i: t for i, t in self.autopilot_tasks.items() if not t.done()}
