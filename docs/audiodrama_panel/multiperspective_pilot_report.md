@@ -1,4 +1,4 @@
-# Multi-perspective pilots: Persian Test 1-3, English Test 1, fixed part (2026-12-07/08)
+# Multi-perspective pilots: Persian Test 1-3, English Test 1 (2026-12-07/08)
 
 Spec: `multiperspective_spec.md`. All pieces are tests of case 448 made through the app (plan, text, owner critic and the story inspector, performance, voices, mix, listener, measurements); nothing is approved for the owner. Desktop files are named `Fall 448 - Hoerspiel 5 Minuten (...)`.
 
