@@ -1,4 +1,4 @@
-# Multi-perspective pilots: Persian Test 1-3, English Test 1 (2026-12-07/08)
+# Multi-perspective pilots: Persian Test 1-2, English Test 1 (2026-12-07/08)
 
 Spec: `multiperspective_spec.md`. All pieces are tests of case 448 made through the app (plan, text, owner critic and the story inspector, performance, voices, mix, listener, measurements); nothing is approved for the owner. Desktop files are named `Fall 448 - Hoerspiel 5 Minuten (...)`.
 
@@ -30,7 +30,7 @@ Inspector checks (code): narrator share of the words between 0.3 and 0.8, a narr
 | audio-first identification | narrator names the role before each first turn (code-checked) | same |
 | narrator-only stretch | yes (a bridge card and the opening) | yes |
 | important revelation | the identification scene | same |
-| avoid long narrator paragraphs and dates | NOT met in Test 1/2/English (a narrator paragraph over 100 words; a date read out); the new checks refuse both and only Test 3 was written under them | not met; 8 findings from the new checks on the old text |
+| avoid long narrator paragraphs and dates | NOT met in Test 1/2/English (a narrator paragraph over 100 words; a date read out); the new checks refuse both and a Test 3 under the new checks was started and CANCELLED by the owner (Persian stops; English is the path; other languages derive from English), so no text exists that was written under them | not met; 8 findings from the new checks on the old text |
 | emotional variation | mother's grief, witness unease, officer controlled | similar |
 | authentic vs reconstructed | no authentic audio exists; a disclosure line is the first sentence; critic question `misleading_audio` | same |
 | factual reliability | anchors from the plan; the critic checks unsupported knowledge | same |
@@ -40,3 +40,9 @@ Inspector checks (code): narrator share of the words between 0.3 and 0.8, a narr
 - Persian text still sounds partly written; the native layer is a draft.
 - The performance variety rules (distances, delivery runs) can end as recorded open findings.
 - `two_voices` and the wish for more turns depend on what the Director delivers; a story with few characters in the sources gives few voices.
+
+## Test 3 (Persian): cancelled
+Test 3 was meant to rerun the Persian pilot under the tightened checks (narrator speech length, dates, two voices, grief loops, repetition). The plan passed; its dialogue stage twice failed on a writer slip (a read-out month, a person speaking twice in a row) and the owner then stopped Persian work. No Test 3 file exists. Everything said above about those checks rests on unit tests and on flagging the old texts, not on a new piece.
+
+## The English path (what matters now)
+English pilot: `~/Desktop/Fall 448 - Hoerspiel 5 Minuten (Multiperspektive Englisch Test 1).mp3` / `.txt` / `.json` (324 s, 3 cards). Measured: master -20.2 LUFS, true peak -2.4 dBTP, hiss band in pauses -62.6 dBFS (pass, by 0.6 dB), music 41 % of the runtime, narrator 73 % of the words; fillers dog walker 1 of 1 lines, mother 1 of 1, search officer 0 of 3. Open: monotone speed (0.051 against 0.06), and 8 findings of the checks added after the text was written (a narrator speech over 60 words, a read-out date such as "the second of April, twenty twenty-four", too few turns). The English text was not rewritten under them. English voices are premade voices (Daniel, Brian, Matilda, Lily, Clyde, Charlie, ...), never heard by a person; the English native layer is a draft; the tempo is 1.0.
