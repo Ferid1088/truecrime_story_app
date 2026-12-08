@@ -87,7 +87,8 @@ class Mixer:
     # -- one clip ---------------------------------------------------------------------------------
     def signal(self, clip: Clip) -> np.ndarray:
         """The clip alone: mono, cut, ducked, at its level (a voice is put in its space by `voice`). It starts at clip.at."""
-        data = self._file(clip.path)
+        hz = self.sound.spot_lowpass_hz
+        data = self._soft_top(clip.path, hz) if hz and clip.kind == "sfx" else self._file(clip.path)
         first = int(clip.offset * self.rate)
         length = clip.cut_after if clip.cut_after is not None else clip.length
         out = data[first:first + int(length * self.rate)].copy()

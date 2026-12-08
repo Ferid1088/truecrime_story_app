@@ -413,6 +413,7 @@ class SoundSettings(BaseModel):
     locations: dict[str, Location] = {}
     spot_seconds: float = Field(default=4.0, gt=0, le=22)
     bed_lowpass_hz: float = Field(default=0.0, ge=0)           # a bed's top is rolled off above this (0 = not) when it is mixed: wind and room noise read as tape hiss
+    spot_lowpass_hz: float = Field(default=0.0, ge=0)          # a spot's top is rolled off above this (0 = not): breath, sniffing and rustle sounds are broadband noise that reads as hiss in a pause
     forbidden_bed_words: list[str] = []                         # words no bed or music prompt may hold (a prompt that asks for tape or cassette sound makes it)
     listener: ListenerSettings
 

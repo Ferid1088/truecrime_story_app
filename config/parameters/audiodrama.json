@@ -1727,7 +1727,8 @@
         "vinyl",
         "crackle",
         "static"
-      ]
+      ],
+      "spot_lowpass_hz": 7000.0
     },
     "matching": {
       "enabled": true,
