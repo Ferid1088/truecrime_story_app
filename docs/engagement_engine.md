@@ -66,13 +66,21 @@ Rule (owner, 2026-12-08): the detective board never comes before the channel log
 - The call-to-action keeps out of both: `busy_stretches` lists the logo sequence and every board appearance (scheduled as the script pins them) and the planner
   refuses a line inside one; `check` refuses an old plan against them.
 
-## Not wired yet (what is missing, exactly)
+## Wired into the film (2026-12-08)
 
-The renderer already draws `script["engagement"]["windows"]`. Missing, because each needs live proof and a restart of API and worker between renders:
+- **Wording:** English is approved by the owner (config `wording.en.status: approved`): "We make these films slowly, and with care. If you would like to see more of them,
+  subscribe to ClueVera. It costs nothing, and it helps us more than you might think." The card says "Subscribe to {brand}" / "It costs nothing". The other seven production languages are derived
+  from it (`derive.py`, `scripts/engagement_languages.py`: the native writer role `opening_native_writer` with `prompts/engagement/native_cta.md`, then a back-translation by a second call
+  that never sees the English) and stored as `derived_pending_owner_check`; each names its own channel (Fallspur, Tras la Pista, ...), not ClueVera. A film uses a derived text only when the owner sets
+  its status to `approved` (or `allow_unapproved_wording` is true); until then that film has no CTA.
+- **Voice stage** (`VoiceRenderer.render`, whole films only): after the blocks are assembled, `EngagementStage.insert` reads the story's blueprint (or its master's), the audio plan cues and the board plan,
+  plans the moment (the planner's rules, the logo sequence and the board appearances as busy stretches), splices the cached CTA wav after the pause that follows the chosen beat's last block, moves
+  every later block, word, sentence and beat back by its length and writes `manifest["engagement"]` (placed, start, end, text, why, or the reason it was left out). A voicing that had to be paid is booked to the case (`tts:cta:<lang>`).
+- **Script:** `script["engagement"]["windows"]` comes from the manifest; the opening block and the host opening move it with everything else; the renderer draws the card there.
+- **Pictures:** a beat's window runs to the next beat's start (`beat_windows`), so the pictures of the beat before the CTA are held through it, with the existing 20 s limit on a still.
 
-1. Voice stage (`VoiceRenderer`, the assembly loop of `voice_render.py`): load the story version's editorial blueprint and audio plan, run `EngagementPlanner`, render the wording with `CtaVoice` (cached, paid once), insert the wav after the chosen beat's last block with `timeline.place`, and write `manifest["engagement"]` (moment, wording, audio start and end).
-2. Production script (`production/script.py`, next to `script["logo"]`): copy `manifest["engagement"]` into `script["engagement"]["windows"]`.
-3. The picture plan (`mvp/moments.py` and `direct.py`) must treat the inserted block as a hold of the pictures running before it (it has no story words, so it would otherwise be a bare moment).
-4. Which wording a film gets (A, B, C): a rotation by case, to be decided.
+## Not done / not verified
 
-Also not verified: how the animation looks on a real TV.
+- The music mix is made from the manifest's beat times after the CTA is in; a cue placed in the pause after that beat (a sting, a bridge) could sound under the CTA's first seconds. The mixer does not yet keep the CTA window free.
+- No real film was assembled with it yet: it was run on the real timeline of case 448's English narration (read only, cached voice) and in unit tests. A render is needed to see and hear it.
+- The derived texts need the owner's check. How the card looks on a real TV is not verified.

@@ -38,9 +38,8 @@ def _brand(language: str) -> str:
 def build_card(language: str, W: int, H: int, anim: Animation | None = None) -> _Card:
     cfg = ai_config.engagement_settings()
     anim = anim or cfg.animation
-    words = cfg.wording_for(language).visual
-    headline = words.headline.format(brand=_brand(language))
-    subline = words.subline
+    words = cfg.wording_for(language)
+    headline, subline = words.headline.format(brand=_brand(language)), words.subline
     rtl = language in RTL
     fh, fs = font(language, "serif", "bold", round(H * anim.headline_height_fraction)), font(language, "sans", "regular", round(H * anim.subline_height_fraction))
     hw, sw = text_width(headline, fh, language), text_width(subline, fs, language)

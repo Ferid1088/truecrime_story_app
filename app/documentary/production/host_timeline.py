@@ -99,6 +99,7 @@ def insert_host(script: dict, items: list[dict], intro_seconds: float | None = N
         for key in ("shots", "beats", "voice", "subtitles", "overlays", "silences", "sentence_entities", "board"):      # the board appearances too: a later repair restores each card to its window
             _shift(script.get(key) or [], t, d + logo)
         _shift(script.get("music") or [], t, d + logo, keys=("start",))
+        _shift((script.get("engagement") or {}).get("windows") or [], t, d + logo)
         if script.get("intro") and script["intro"].get("start") is not None \
                 and script["intro"]["start"] >= t - _EPS:
             script["intro"]["start"] = round(script["intro"]["start"] + d, 3)

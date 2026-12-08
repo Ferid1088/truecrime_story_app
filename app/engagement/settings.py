@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field, model_validator
 
 
@@ -17,19 +19,14 @@ class Narrator(BaseModel):
     tail_silence_s: float = Field(ge=0.0)
 
 
-class Wording(BaseModel):
-    id: str
+class LanguageWording(BaseModel):
+    """The call-to-action of a language: the spoken text and the two lines of the card. English is approved by the owner; the other languages are derived
+    from it by the native writer and wait for the owner's check."""
+    status: Literal["approved", "derived_pending_owner_check"]
     text: str
-
-
-class VisualWording(BaseModel):
     headline: str
     subline: str
-
-
-class LanguageWording(BaseModel):
-    spoken: list[Wording] = Field(min_length=1)
-    visual: VisualWording
+    back_translation: str | None = None          # of a derived text, made without seeing the English: what the owner checks it against
 
 
 class Window(BaseModel):
@@ -104,6 +101,7 @@ class Preview(BaseModel):
 
 class EngagementConfig(BaseModel):
     enabled: bool
+    allow_unapproved_wording: bool
     narrator: Narrator
     wording: dict[str, LanguageWording]
     window: Window
@@ -111,6 +109,11 @@ class EngagementConfig(BaseModel):
     rules: Rules
     animation: Animation
     preview: Preview
+
+    def usable_wording(self, language: str) -> LanguageWording | None:
+        """The wording a film of this language may use: an approved one, or a derived one only while the config allows it (None: the film gets no call-to-action)."""
+        w = self.wording.get(language)
+        return w if w is not None and (w.status == "approved" or self.allow_unapproved_wording) else None
 
     def wording_for(self, language: str) -> LanguageWording:
         if language not in self.wording:

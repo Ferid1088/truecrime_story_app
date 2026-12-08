@@ -56,6 +56,7 @@ def insert_opening(script: dict, item: dict) -> dict:
     for key in ("shots", "beats", "voice", "subtitles", "overlays", "silences", "sentence_entities", "board"):
         _shift(script.get(key) or [], 0.0, d)
     _shift(script.get("music") or [], 0.0, d, keys=("start",))
+    _shift((script.get("engagement") or {}).get("windows") or [], 0.0, d)
     _shift(script.get("host") or [], 0.0, d)
     if script.get("intro") and script["intro"].get("start") is not None:
         script["intro"]["start"] = round(script["intro"]["start"] + d, 3)

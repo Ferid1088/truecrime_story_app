@@ -62,6 +62,7 @@ from app.documentary.visuals.usage import (
     record_media_usage,
 )
 from app.documentary.zoom_map.shot import zoom_shot
+from app.engagement.stage import engagement_windows
 from app.services.video_rights import TRUE_CRIME_CHANNEL
 
 IMAGE_COMMANDS = {"NEW_IMAGE", "ATMOSPHERIC_BROLL", "CROP_EXISTING", "ZOOM_EXISTING"}
@@ -1371,6 +1372,7 @@ def compose(manifest: dict, plan: dict, assets: dict[str, VisualAsset],
         # chapter / title cards that found no room (the gap was too short)
         "cards_left_out": cards_left_out,
         "board": board_appearances,
+        "engagement": engagement_windows(manifest),         # the subscribe card the voice stage made room for
         # what the planner's check of the cards' times changed
         "card_audit": card_fixes,
         # what the checks of the pictures changed (people shown, repeats that did not fit the text, pictures held too long)

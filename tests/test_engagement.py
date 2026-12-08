@@ -10,7 +10,6 @@ import pytest
 from app.core.ai_config import ai_config
 from app.engagement.overlay import EngagementOverlay, build_card
 from app.engagement.planner import Beat, EngagementPlanner, beats_from_blueprint
-from app.engagement.timeline import place
 from app.engagement.voice import CtaVoice
 from app.providers.voice import VoiceRenderResult
 
@@ -114,42 +113,6 @@ def test_beat_times_come_from_the_timeline_when_it_exists():
     assert (b[1].start, b[1].end) == (12.0, 30.0)
 
 
-def blocks():
-    out, t = [], 0.0
-    for beat_no in (1, 2, 3):
-        for g in (1, 2):
-            out.append({"block_id": f"X_B0{beat_no}_g{g}", "section_id": f"B0{beat_no}.g0{g}", "start": t, "end": t + 10.0})
-            t += 10.0
-    return out
-
-
-def moment(time, after):
-    from app.engagement.planner import Moment
-    return Moment(time, after, 9.0, 1.0, [])
-
-
-def test_the_spoken_cta_shifts_everything_after_it_and_nothing_overlaps():
-    placed = place(blocks(), moment(40.0, "B02"), 10.4, "A", 4.0)
-    assert [b["start"] for b in placed.blocks][:4] == [0.0, 10.0, 20.0, 30.0]
-    assert placed.item.start == 40.0 and placed.blocks[4]["start"] == pytest.approx(50.4) and placed.blocks[5]["end"] == pytest.approx(70.4)
-    assert placed.film_seconds == pytest.approx(70.4) and placed.item.wording_id == "A"
-
-
-def test_a_short_cta_still_gets_a_window_long_enough_for_the_fades():
-    placed = place(blocks(), moment(40.0, "B02"), 2.0, "A", 4.0)
-    assert placed.item.end - placed.item.start == 4.0
-
-
-def test_no_moment_leaves_the_narration_alone():
-    placed = place(blocks(), None, 10.0, "A", 4.0)
-    assert placed.item is None and [b["start"] for b in placed.blocks] == [b["start"] for b in blocks()]
-
-
-def test_a_moment_without_a_block_end_is_an_error():
-    with pytest.raises(ValueError):
-        place(blocks(), moment(5.0, "B09"), 9.0, "A", 4.0)
-
-
 def test_config_rejects_a_window_outside_its_limits():
     raw = json.loads(CFG.model_dump_json())
     raw["window"]["from_minutes"] = 30.0
@@ -157,9 +120,16 @@ def test_config_rejects_a_window_outside_its_limits():
         type(CFG).model_validate(raw)
 
 
-def test_other_languages_wait_for_the_approved_english():
+def test_the_approved_english_is_the_one_wording_and_a_derived_text_waits_for_the_owner():
+    en = CFG.wording_for("en")
+    assert en.status == "approved" and en.text.startswith("We make these films slowly, and with care.") and "ClueVera" in en.text
+    assert CFG.usable_wording("en") is en
+    derived = {code: w for code, w in CFG.wording.items() if code != "en"}
+    assert derived and all(w.status == "derived_pending_owner_check" and ai_config.channels[code].name in w.text and w.headline.count("{brand}") == 1
+                           for code, w in derived.items())
+    assert CFG.allow_unapproved_wording is False and all(CFG.usable_wording(code) is None for code in derived)
     with pytest.raises(KeyError):
-        CFG.wording_for("de")
+        CFG.wording_for("fa")
 
 
 def test_overlay_is_invisible_outside_its_window_and_fades_slowly():
@@ -180,7 +150,7 @@ def test_card_text_is_large_and_the_brand_is_the_channels():
     card = build_card("en", 1920, 1080)
     assert card.box[2] - card.box[0] > 1920 * 0.3 and card.box[0] >= 0 and card.box[2] <= 1920
     assert CFG.animation.headline_height_fraction * 1080 >= 56          # large enough for a television
-    assert "{brand}" in CFG.wording_for("en").visual.headline and ai_config.channels["en"].name == "ClueVera"
+    assert "{brand}" in CFG.wording_for("en").headline and ai_config.channels["en"].name == "ClueVera"
 
 
 class FakeProvider:
@@ -199,10 +169,113 @@ def test_the_spoken_cta_is_paid_once_and_then_read_from_disk(tmp_path, monkeypat
     provider = FakeProvider(mp3.read_bytes())
     voice = CtaVoice(provider)
     monkeypatch.setattr(voice.cfg.narrator, "cache_dir", str(tmp_path / "cache"))
-    first = asyncio.run(voice.render_async("en", "A", "Hello there."))
-    second = asyncio.run(voice.render_async("en", "A", "Hello there."))
+    first = asyncio.run(voice.render_async("en", "Hello there."))
+    second = asyncio.run(voice.render_async("en", "Hello there."))
     assert provider.calls == 1 and first.paid and not second.paid and first.wav == second.wav
     assert first.seconds == pytest.approx(2.0 + CFG.narrator.lead_silence_s + CFG.narrator.tail_silence_s, abs=0.1)
-    asyncio.run(voice.render_async("en", "A", "Another text."))
+    asyncio.run(voice.render_async("en", "Another text."))
     assert provider.calls == 2                                      # a changed text is a new take
     assert voice.request("en", "x").voice_id == ai_config.voice.languages["en"].voice_id
+
+
+# --- the voice stage -------------------------------------------------------------------------------------------------------------------
+
+class FakeVoice:
+    def __init__(self, seconds=10.0):
+        self.seconds, self.calls = seconds, 0
+
+    async def render_async(self, language, text=None):
+        from pathlib import Path
+
+        from app.engagement.voice import SpokenCta
+        self.calls += 1
+        return SpokenCta(language, "t", Path("/cta.wav"), Path("/cta.mp3"), self.seconds, 70, paid=self.calls == 1)
+
+
+def narration(beats=30):
+    """Two blocks per beat, 40 s each, a 1.2 s pause after each block: the structures the voice stage has built before it concatenates."""
+    blocks, words, sentences, spans, pieces, after, t = [], [], [], {}, [], [], 0.0
+    for beat in range(1, beats + 1):
+        for g in (1, 2):
+            blocks.append({"block_id": f"EN_B{beat:02d}_g0{g}", "section_id": f"B{beat:02d}.g0{g}", "start": t, "end": t + 40.0, "pause_after_ms": 1200})
+            words.append({"start": t + 1.0, "end": t + 1.5})
+            sentences.append({"start": t, "end": t + 40.0})
+            pieces += [f"b{beat}{g}.wav", "gap.wav"]
+            after.append(len(pieces))
+            spans.setdefault(f"B{beat:02d}", {"beat_id": f"B{beat:02d}", "start": t, "end": 0.0})["end"] = t + 40.0
+            t += 41.2
+    return blocks, words, sentences, spans, pieces, after
+
+
+def run_stage(monkeypatch, language="en", voice=None, blueprint=True, narr=None):
+    from app.engagement import stage
+    blocks, words, sentences, spans, pieces, after = narr or narration()
+    raw = story_raw()
+    raw["beats"] = [b for b in raw["beats"] if b["id"] in spans]
+    story = stage.StoryMap(beats_from_blueprint(raw, 150.0, timeline={f"B{n:02d}": (s["start"], s["end"]) for n, s in enumerate(spans.values(), 1)}), [], 7)
+    monkeypatch.setattr(stage, "story_map", lambda *a: story if blueprint else None)
+    monkeypatch.setattr(stage, "logo_end_after_cold_open", lambda *a: None)
+    voice = voice or FakeVoice()
+    info = asyncio.run(stage.EngagementStage(object(), voice).insert(language=language, story_version_id=1, pieces=pieces, after_block=after, timeline_blocks=blocks,
+                                                                     words=words, sentences=sentences, beat_spans=spans, sample_rate=44100))
+    return info, blocks, words, sentences, spans, pieces
+
+
+def story_raw():
+    raw = story(30)
+    for b in raw["beats"]:
+        b["words"] = 400
+    return raw
+
+
+def test_the_voice_stage_splices_the_cta_after_the_pause_and_moves_everything_after_it(monkeypatch):
+    before = narration()
+    info, blocks, words, sentences, spans, pieces = run_stage(monkeypatch)
+    assert info["placed"] and 600 <= info["start"] <= 1200 and info["seconds"] == 10.0
+    index = next(i for i, b in enumerate(blocks) if b["block_id"] == info["after_block"])
+    old = before[0]
+    assert blocks[index]["end"] == old[index]["end"] and info["start"] == pytest.approx(old[index]["end"] + 1.2)
+    assert blocks[index + 1]["start"] == pytest.approx(old[index + 1]["start"] + 10.0) and blocks[-1]["end"] == pytest.approx(old[-1]["end"] + 10.0)
+    assert all(b["start"] == o["start"] for b, o in zip(blocks[:index + 1], old[:index + 1], strict=True))
+    assert words[-1]["end"] == pytest.approx(before[1][-1]["end"] + 10.0) and sentences[0]["start"] == 0.0
+    assert pieces.index("/cta.wav") == before[5][index]                                      # after the block and its pause, before the next block
+    assert len(pieces) == len(before[4]) + 1 and info["end"] - info["start"] >= 10.0
+
+
+def test_a_language_without_an_approved_wording_or_a_story_map_or_a_pilot_gets_none(monkeypatch):
+    voice = FakeVoice()
+    info, *_ = run_stage(monkeypatch, language="de", voice=voice)
+    assert not info["placed"] and "approved" in info["why"] and voice.calls == 0
+    info, blocks, *_ = run_stage(monkeypatch, blueprint=False)
+    assert not info["placed"] and "blueprint" in info["why"]
+    assert blocks[-1]["end"] == narration()[0][-1]["end"]
+
+
+def test_a_short_film_is_left_alone(monkeypatch):
+    blocks, words, sentences, spans, pieces, after = narration(beats=8)
+    info, out, *_ = run_stage(monkeypatch, narr=(blocks, words, sentences, spans, pieces, after))
+    assert not info["placed"] and "shorter than" in info["why"]
+
+
+def test_the_script_carries_the_window_for_the_renderer():
+    from app.engagement.stage import engagement_windows
+    assert engagement_windows({"engagement": {"placed": True, "start": 757.5, "end": 768.9}}) == {"windows": [{"start": 757.5, "end": 768.9}]}
+    assert engagement_windows({"engagement": {"placed": False, "why": "x"}}) == {"windows": []} and engagement_windows({}) == {"windows": []}
+
+
+def test_the_card_window_moves_with_the_opening_block_and_the_host_opening():
+    from app.documentary.production import host_timeline as HT
+    from app.documentary.production import opening_timeline as OT
+    rows = [{"start": 100.0, "end": 111.4}]
+    HT._shift(rows, 0.0, 30.0)
+    OT._shift(rows, 0.0, 50.0)
+    assert rows == [{"start": 180.0, "end": 191.4}]
+
+
+def test_the_pictures_of_the_beat_are_held_through_the_cta(monkeypatch):
+    from app.documentary.mvp.direct import beat_windows
+    info, blocks, words, sentences, spans, pieces = run_stage(monkeypatch)
+    manifest = {"duration_seconds": blocks[-1]["end"], "timeline": {"blocks": blocks, "beats": sorted(spans.values(), key=lambda b: b["start"]), "sentences": sentences}}
+    windows = beat_windows(manifest)
+    k = next(i for i, w in enumerate(windows) if w["beat_id"] == info["after_beat"])
+    assert windows[k]["end"] == windows[k + 1]["start"] and windows[k]["start"] < info["start"] and windows[k]["end"] >= info["end"] - 1.0

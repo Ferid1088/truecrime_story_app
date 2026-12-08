@@ -1,7 +1,7 @@
-"""The spoken call-to-action, in the main narrator's voice, made once per language and wording and kept.
+"""The spoken call-to-action, in the main narrator's voice, made once per language and kept.
 
 The voice, model and style come from the narration's own config (audio.json: the language's voice, `engagement.narrator.voice_style`), the
-loudness is the narration's (-16 LUFS, two-pass), so it sits in the film like any other block. A wording that is on disk is never paid again:
+loudness is the narration's (-16 LUFS, two-pass), so it sits in the film like any other block. The text of a language that is on disk is never paid again:
 the take's name carries a hash of the text, the voice, the model, the settings and the seed.
 """
 
@@ -25,7 +25,6 @@ ROOT = Path(__file__).resolve().parents[2]
 @dataclass
 class SpokenCta:
     language: str
-    wording_id: str
     text: str
     wav: Path
     mp3: Path
@@ -54,18 +53,20 @@ class CtaVoice:
                               "seed": req.seed, "lufs": n.target_lufs, "lead": n.lead_silence_s, "tail": n.tail_silence_s}, sort_keys=True, ensure_ascii=False)
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
-    def render(self, language: str, wording_id: str, text: str) -> SpokenCta:
-        return asyncio.run(self.render_async(language, wording_id, text))
+    def render(self, language: str, text: str | None = None) -> SpokenCta:
+        return asyncio.run(self.render_async(language, text))
 
-    async def render_async(self, language: str, wording_id: str, text: str) -> SpokenCta:
+    async def render_async(self, language: str, text: str | None = None) -> SpokenCta:
+        """The language's call-to-action (`text` only to make another text, as the tests do)."""
         n = self.cfg.narrator
+        text = text if text is not None else self.cfg.wording_for(language).text
         req = self.request(language, text)
-        stem = f"{wording_id}__{self.key(req)}"
+        stem = f"cta__{self.key(req)}"
         folder = self.cache_dir(language)
         wav, mp3, meta = folder / f"{stem}.wav", folder / f"{stem}.mp3", folder / f"{stem}.json"
         if wav.exists() and mp3.exists() and meta.exists():
             info = json.loads(meta.read_text(encoding="utf-8"))
-            return SpokenCta(language, wording_id, text, wav, mp3, info["seconds"], info["characters"], paid=False)
+            return SpokenCta(language, text, wav, mp3, info["seconds"], info["characters"], paid=False)
         provider = self.provider or get_voice_provider()
         res = await provider.synthesize(req)
         raw = folder / f"{stem}.raw.mp3"
@@ -76,8 +77,8 @@ class CtaVoice:
             loudness = A.normalize_loudness(padded, wav, n.target_lufs, n.true_peak_db, n.lra, n.sample_rate)
         A.encode_mp3(wav, mp3)
         seconds = A.probe_duration(wav)
-        storage.write_atomic(meta, json.dumps({"language": language, "wording_id": wording_id, "text": text, "voice_id": res.voice_id,
+        storage.write_atomic(meta, json.dumps({"language": language, "text": text, "voice_id": res.voice_id,
                                                "model_id": res.model_id, "settings": req.settings, "seed": req.seed, "request_id": res.request_id,
                                                "characters": res.character_cost or len(text), "seconds": seconds, "loudness_before": loudness},
                                               ensure_ascii=False))
-        return SpokenCta(language, wording_id, text, wav, mp3, seconds, res.character_cost or len(text), paid=True)
+        return SpokenCta(language, text, wav, mp3, seconds, res.character_cost or len(text), paid=True)

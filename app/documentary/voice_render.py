@@ -430,6 +430,27 @@ class VoiceRenderer:
     # whole plan
     # ------------------------------------------------------------------
 
+    async def insert_call_to_action(self, max_seconds: float | None, language: str, story_version_id: int, pieces: list[str], after_block: list[int],
+                                    timeline_blocks: list[dict], words: list[dict], sentences: list[dict], beat_spans: dict[str, dict], sample_rate: int,
+                                    case_id: int) -> dict:
+        """The channel's subscribe call-to-action, spoken in the narrator's voice at the planned line of a whole film (a pilot has none). What it cost
+        when it had to be voiced is booked to the case."""
+        if max_seconds is not None:
+            return {"placed": False, "why": "a pilot film has no call-to-action"}
+        from app.engagement.stage import EngagementStage
+
+        info = await EngagementStage(self.db).insert(language=language, story_version_id=story_version_id, pieces=pieces, after_block=after_block,
+                                                     timeline_blocks=timeline_blocks, words=words, sentences=sentences, beat_spans=beat_spans,
+                                                     sample_rate=sample_rate)
+        if info.get("characters_paid") and self.db is not None:
+            from app.services.budget import BudgetService
+            from app.services.cost_model import load_pricing
+
+            price = float(load_pricing()["tts"]["eleven_v4"]["eur_per_1m_characters"])
+            BudgetService(self.db).record(case_id=case_id, stage=f"tts:cta:{language}", model=self.cfg.for_language(language).model_id, units=info["characters_paid"],
+                                          cost_eur=info["characters_paid"] / 1_000_000 * price, estimated=False, documentary_job_id=self.documentary_job_id)
+        return info
+
     def check_joins(self, language: str, results: list[dict], timeline: list[dict]) -> dict:
         """Every join of the assembled narration measured and checked (config voice.joins.check): the silence between the last sound of a block and the
         first sound of the next, a block that begins or ends hard (no silence around its sound), a join with more silence than allowed. A language that is
@@ -542,6 +563,7 @@ class VoiceRenderer:
         words_global: list[dict] = []
         sentences_global: list[dict] = []
         beat_spans: dict[str, dict] = {}
+        after_block: list[int] = []          # how many pieces there are once each block and its pause are in (where a call-to-action can be spliced)
         t = 0.0
         sr = self.loud.sample_rate
         for i, r in enumerate(results):
@@ -594,6 +616,10 @@ class VoiceRenderer:
                         await asyncio.to_thread(A.silence_wav, gap, gap_ms / 1000, sr)
                     pieces.append(str(gap))
                     t += gap_ms / 1000
+            after_block.append(len(pieces))
+
+        engagement = await self.insert_call_to_action(max_seconds, language, story_version_id, pieces, after_block, timeline_blocks,
+                                                      words_global, sentences_global, beat_spans, sr, case_id)
 
         raw_mix = dest / "narration_unnormalized.wav"
         final_wav = dest / "narration.wav"
@@ -719,6 +745,7 @@ class VoiceRenderer:
                    if eq_report.get("applied") else {}),
             },
             "blocks": qa_blocks,
+            "engagement": engagement,
             "timeline": {
                 "blocks": timeline_blocks,
                 "beats": sorted(beat_spans.values(), key=lambda x: x["start"]),

@@ -22,15 +22,10 @@ from app.engagement.voice import CtaVoice  # noqa: E402
 
 
 def audio(language: str, out: Path) -> None:
-    cfg = ai_config.engagement_settings()
-    voice, characters = CtaVoice(), 0
-    for number, wording in enumerate(cfg.wording_for(language).spoken, start=1):
-        cta = voice.render(language, wording.id, wording.text)
-        characters += cta.characters if cta.paid else 0
-        target = out / f"CTA {language.upper()} - Audio Version {number}.mp3"
-        shutil.copyfile(cta.mp3, target)
-        print(f"{target.name}: wording {wording.id}, {cta.seconds:.1f} s, {'paid ' + str(cta.characters) + ' characters' if cta.paid else 'from cache'}")
-    print("characters paid in this run:", characters)
+    cta = CtaVoice().render(language)
+    target = out / f"CTA {language.upper()} - Audio.mp3"
+    shutil.copyfile(cta.mp3, target)
+    print(f"{target.name}: {cta.seconds:.1f} s, {'paid ' + str(cta.characters) + ' characters' if cta.paid else 'from cache'}")
 
 
 def placement(language: str, blueprint: Path, out: Path, audio_plan: Path | None) -> None:
