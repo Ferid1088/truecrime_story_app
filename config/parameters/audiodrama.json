@@ -3224,9 +3224,9 @@
       "min_character_word_share": 0.06,
       "max_character_word_share": 0.3,
       "max_consecutive_beats_with_turn": 2,
-      "skip_first_beats": 2,
+      "skip_first_beats": 0,
       "skip_last_beats": 1,
-      "max_roles": 6,
+      "max_roles": 8,
       "max_rounds": 4,
       "handover_pause_ms": 350,
       "character_style": "host_conversational",
@@ -3278,6 +3278,34 @@
         "family": 10.0,
         "witness": 14.0,
         "child": 8.0
+      },
+      "blocked_statements": {
+        "en": [
+          "\\b(?:i(?:'m| am| feel| felt| was)|we(?:'re| are))\\b(?:[^.!?]|\\.\\.\\.){0,40}?\\b(?:broken|shattered|crushed|destroyed|devastated)\\b",
+          "\\b(?:i|we)(?:'d| had|'ve| have)?\\s+(?:stabbed|killed|murdered|strangled|raped|cut (?:his|her|their) throat)\\b",
+          "\\bsex(?:ual|ually)?\\b|\\brap(?:e|ed|ist)\\b|\\bmolest"
+        ]
+      },
+      "blocked_standings": [
+        "perpetrator",
+        "defendant",
+        "suspect",
+        "convicted",
+        "killer",
+        "accused"
+      ],
+      "blocked_role_words": {
+        "en": [
+          "killer",
+          "murderer",
+          "perpetrator",
+          "defendant",
+          "convict",
+          "accused",
+          "suspect",
+          "offender",
+          "culprit"
+        ]
       }
     }
   }

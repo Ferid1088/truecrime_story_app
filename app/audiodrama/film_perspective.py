@@ -27,7 +27,7 @@ from app.audiodrama.models import Line
 from app.audiodrama.performance import count_fillers
 from app.core.prompts import prompt
 from app.db.models import Case, StoryVersion
-from app.documentary.spoken import lost_names
+from app.documentary.spoken import _fold, lost_names
 
 _DIGIT = re.compile(r"\d")
 KEPT = ("blueprint_id", "source_version_id", "beat_sections", "pilot_seconds", "pilot_beat_ids", "evidence_fingerprint")      # what a spoken version's structure carries besides the text
@@ -43,6 +43,9 @@ class Turn:
 
 
 class FilmPerspective(Staged):
+    culprits: dict[str, int] = {}          # the withheld names of the story (folded) -> the number of the act that reveals them
+    beat_acts: dict[str, int] = {}         # a beat id -> the number of its act
+
     async def apply(self, db, case: Case, master: StoryVersion, version: StoryVersion, language: str) -> StoryVersion:
         """The spoken version with its first-person turns: `version` itself when it has them already or the language is not in the config, else a new spoken version saved from it."""
         rules = self.cfg.film_perspective
@@ -51,6 +54,7 @@ class FilmPerspective(Staged):
         if language not in rules.languages or struct.get("perspective") or not sections:
             return version
         paras = {s["id"]: _paragraphs(s["text"]) for s in sections}
+        self.culprits, self.beat_acts = self._poirot(db, case, struct)
         roles, turns, open_findings = await self._plan(sections, paras, language)
         voices = self._voices(roles, turns, language)
         turns = [t for t in turns if t.role in voices]
@@ -67,6 +71,22 @@ class FilmPerspective(Staged):
             writer_prompt="audiodrama/film_perspective", master_version_id=master.id, native_quality_score=version.native_quality_score,
             semantic_consistency_score=version.semantic_consistency_score, factual_consistency_score=version.factual_consistency_score,
             extra_structure={**{k: struct[k] for k in KEPT if k in struct}, "perspective": meta, "perspective_source_version_id": version.id})
+
+    @staticmethod
+    def _poirot(db, case: Case, struct: dict) -> tuple[dict[str, int], dict[str, int]]:
+        """(the withheld names of the case, each name word of three letters or more -> the act that reveals it; a beat -> its act) from the case's story plan and the spoken version's editorial blueprint."""
+        from app.audiodrama.source import SourceError, case_source
+        from app.db.models import EditorialBlueprint
+
+        digits = lambda text: int(re.sub(r"\D", "", str(text)) or 0)           # noqa: E731
+        try:
+            withheld = case_source(db, case.id).withheld_names
+        except SourceError:
+            withheld = []
+        names = {_fold(w): digits(entry.get("reveal_act")) or 99 for entry in withheld for w in re.findall(r"[\w']+", str(entry.get("name") or "")) if len(w) >= 3}
+        row = db.get(EditorialBlueprint, struct.get("blueprint_id") or -1)
+        beats = json.loads(row.blueprint_json or "{}").get("beats") or [] if row else []
+        return names, {b["id"]: digits(b.get("act_id")) for b in beats if b.get("id")}
 
     # -- the model's plan, chunk by chunk ---------------------------------------------------------------------------
     async def _plan(self, sections: list[dict], paras: dict[str, list[str]], language: str) -> tuple[dict[str, dict], list[Turn], list[str]]:
@@ -123,7 +143,7 @@ class FilmPerspective(Staged):
         for r in (data.get("roles") if isinstance(data, dict) else None) or []:
             if isinstance(r, dict) and str(r.get("role") or "").strip():
                 roles[self._marks(str(r["role"]).strip(), language)] = {"gender": str(r.get("gender") or "male"), "age": str(r.get("age") or "middle_aged"), "filler_class": str(r.get("filler_class") or "witness"),
-                                                 "hesitation": float(r.get("hesitation") or 0.5), "who": self._marks(str(r.get("who") or ""), language)}
+                                                 "hesitation": float(r.get("hesitation") or 0.5), "who": self._marks(str(r.get("who") or ""), language), "standing": str(r.get("standing") or "").lower()}
         turns = []
         for t in (data.get("turns") if isinstance(data, dict) else None) or []:
             try:
@@ -152,7 +172,7 @@ class FilmPerspective(Staged):
             if t.role not in roles:
                 found.append((where, f"the role {t.role!r} is not in roles or cast_so_far"))
                 continue
-            found += [(where, why) for why in self._turn_problems(t, roles[t.role], paras, craft, language)]
+            found += [(where, why) for why in self._turn_problems(t, roles[t.role], paras, craft, language, t.role)]
         experts = [t for t in turns if roles.get(t.role, {}).get("filler_class") in rules.expert_classes]
         if len(turns) >= 2 and len(experts) / len(turns) > rules.max_expert_turn_share:
             found.append(("roles", f"{len(experts)} of {len(turns)} turns are by officers, examiners or judges, at most {rules.max_expert_turn_share:.0%}: the finders, witnesses and relatives the story shows speak too (or fewer turns)"))
@@ -164,8 +184,15 @@ class FilmPerspective(Staged):
                 found.append((ids[k + window - 1], f"more than {rules.max_consecutive_beats_with_turn} beats in a row with a turn"))
         return found
 
-    def _turn_problems(self, t: Turn, role: dict, paras: dict[str, list[str]], craft: CraftChecker, language: str) -> list[str]:
+    def _turn_problems(self, t: Turn, role: dict, paras: dict[str, list[str]], craft: CraftChecker, language: str, title: str = "") -> list[str]:
         rules, why = self.cfg.film_perspective, []
+        blocked_words = [w for w in rules.blocked_role_words.get(language, []) if re.search(rf"\b{re.escape(w)}", f"{title} {role.get('who', '')}".lower())]
+        if role.get("standing") in rules.blocked_standings or blocked_words:
+            why.append("a convicted person, a defendant or a suspect never speaks in a voice of his or her own (the narrator keeps the paragraph; a documented written quote stays a quote of the narrator)")
+        statements = [p for p in rules.blocked_statements.get(language, []) if re.search(p, t.text, re.IGNORECASE)]
+        if statements:
+            why.append("this says what no voice may say: a grief label such as 'I am broken', a confession in a killer's voice, or sexual violence")
+        why += [f"{name} is named before the story reveals the culprits' names (act {act}) or a culprit is named in a person's turn" for name, act in self._named_early(t)]
         words = len(t.text.split())
         if not rules.min_turn_words <= words <= rules.max_turn_words:
             why.append(f"{words} words, between {rules.min_turn_words} and {rules.max_turn_words}")
@@ -199,6 +226,12 @@ class FilmPerspective(Staged):
         if witness and words >= self.cfg.film_perspective.min_filler_role_words and not count_fillers(t.text, self.cfg, language):
             why.append("a witness or relative of this kind has a hesitation (an «Um...», «Er...», a restart) in a turn of this length")
         return why
+
+    def _named_early(self, t: Turn) -> list[tuple[str, int]]:
+        """The withheld names (culprits) that the turn, its lead-in or its role title say in a beat that comes before the act that reveals them (the Poirot rule holds for everything that is spoken); a beat whose act is unknown counts as before."""
+        beat_act = self.beat_acts.get(t.beat, 0)
+        said = {_fold(w) for w in re.findall(r"[\w']+", f"{t.text} {t.lead_in} {t.role}")}
+        return [(name, reveal) for name, reveal in self.culprits.items() if name in said and beat_act < reveal]
 
     # -- voices ------------------------------------------------------------------------------------------------------------
     def _voices(self, roles: dict[str, dict], turns: list[Turn], language: str) -> dict[str, dict]:

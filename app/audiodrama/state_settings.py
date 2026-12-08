@@ -266,4 +266,7 @@ class FilmPerspectiveSettings(BaseModel):
     personal_words: dict[str, list[str]]                   # per language: the first person singular (I, my, me): a turn holds at least one
     expert_classes: list[str]                              # filler classes of officers, examiners and judges
     max_expert_turn_share: float = Field(gt=0, le=1)       # of the turns of a chunk (from two turns) at most this share by those roles: the people who lived it (finders, witnesses, relatives) speak too
+    blocked_statements: dict[str, list[str]]               # per language, regular expressions of what no first-person turn may say: a grief label the owner removed ("I am broken"), a confession in a killer's voice, sexual violence
+    blocked_standings: list[str]                           # roles whose standing the model gives as one of these (a perpetrator, a defendant, a suspect) get no turn: convicted persons never speak in a voice of their own
+    blocked_role_words: dict[str, list[str]]               # per language, words that make a role title a perpetrator's or defendant's
     avg_sentence_words: dict[str, float]                   # filler class -> the longest average sentence of its turns (grief and fear speak in short, broken sentences)

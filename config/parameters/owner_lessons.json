@@ -659,6 +659,28 @@
       },
       "bad": "Mother: 'I am broken. That one word is it. Broken. I am broken.'",
       "good": "She says one concrete thing (a habit, an object), or stays silent while the narrator tells it."
+    },
+    {
+      "id": "L61",
+      "source": "Film multi-perspective, owner (2026-12-09)",
+      "rule": "No first-person turn may say 'I am broken' or any paraphrase of that grief label (the owner removed it from the story); a relative says one concrete thing or stays silent and the narrator keeps the paragraph.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.film_perspective:FilmPerspective._turn_problems"
+      },
+      "bad": "Mother: 'I'm... um, broken. That's the word for how I feel.'",
+      "good": "Mother: 'I still lay her place at the table. I do it before I think.'"
+    },
+    {
+      "id": "L62",
+      "source": "Film multi-perspective, owner (2026-12-09)",
+      "rule": "A convicted person, a defendant or a suspect never speaks in a voice of his or her own, no one speaks a confession or sexual violence, and a withheld culprit's name is not said in a lead-in or turn before its act (the Poirot rule).",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.film_perspective:FilmPerspective._named_early"
+      },
+      "bad": "A first-person turn in a killer's voice built from his messages; a lead-in naming the killer in act 3.",
+      "good": "The narrator keeps those paragraphs; a documented written quote stays a quote of the narrator."
     }
   ]
 }

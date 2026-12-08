@@ -27,6 +27,7 @@ async def main(args) -> None:
         fp = FilmPerspective(db, args.case)
         if args.dry:
             sections = stored_sections(spoken)
+            fp.culprits, fp.beat_acts = fp._poirot(db, case, json.loads(spoken.narrative_structure or "{}"))
             paras = {s["id"]: _paragraphs(s["text"]) for s in sections}
             roles, turns, open_findings = await fp._plan(sections, paras, args.language)
             print(json.dumps({"roles": roles, "turns": [t.__dict__ for t in turns], "open_findings": open_findings}, ensure_ascii=False, indent=1))

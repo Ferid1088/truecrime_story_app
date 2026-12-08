@@ -173,3 +173,27 @@ def test_a_turn_that_restates_the_record_or_speaks_as_we_or_runs_on_in_long_sent
     turns = [Turn("B03", 2, "the detective", "He says it.", "I saw it."), Turn("B04", 2, "the detective", "He says it.", "I saw it.")]
     found = fp._problems(turns, roles, paras, list(paras), list(paras)[2:5], set(), "en")
     assert any(where == "roles" and "officers, examiners or judges" in why for where, why in found)
+
+
+def test_no_turn_may_say_i_am_broken_confess_a_killing_or_name_sexual_violence_and_a_perpetrator_or_defendant_never_speaks():
+    fp = FilmPerspective(None, None, object())
+    paras = {"B03": ["one", "two", "three"]}
+    craft = __import__("app.audiodrama.dialogue_craft", fromlist=["CraftChecker"]).CraftChecker(CFG, "en")
+    mother = {"gender": "female", "age": "old", "filler_class": "family", "hesitation": 0.6, "who": "the mother", "standing": "family"}
+    for said in ("I'm... um, broken. That's the word for how I feel.", "I am shattered, I cannot say more.", "I'd stabbed him and cut his throat.", "I wrote about those violent sex games."):
+        why = " ".join(fp._turn_problems(Turn("B03", 2, "the mother", "She says it.", said), mother, paras, craft, "en", "the mother"))
+        assert "what no voice may say" in why, said
+    clean = fp._turn_problems(Turn("B03", 2, "the mother", "She says it.", "Um... I still lay her place at the table. I do it before I think."), mother, paras, craft, "en", "the mother")
+    assert not any("no voice may say" in w for w in clean)
+    killer = {"gender": "male", "age": "middle_aged", "filler_class": "witness", "hesitation": 0.5, "who": "the man who killed the driver", "standing": "perpetrator"}
+    assert any("never speaks in a voice of his or her own" in w for w in fp._turn_problems(Turn("B03", 2, "the man", "He says it.", "I was there that night."), killer, paras, craft, "en", "the man"))
+    defendant = dict(killer, who="a witness", standing="witness")
+    assert any("never speaks" in w for w in fp._turn_problems(Turn("B03", 2, "the defendant", "He says it.", "I was there that night."), defendant, paras, craft, "en", "the defendant"))
+
+
+def test_a_culprits_name_in_a_lead_in_or_a_turn_before_its_act_is_refused_and_after_it_is_allowed():
+    fp = FilmPerspective(None, None, object())
+    fp.culprits, fp.beat_acts = {"sansom": 6}, {"B03": 3, "B40": 6}
+    early = fp._named_early(Turn("B03", 2, "the officer", "Sansom was the killer.", "I saw the road."))
+    assert early == [("sansom", 6)] and fp._named_early(Turn("B40", 2, "the officer", "Sansom was the killer.", "I saw the road.")) == []
+    assert fp._named_early(Turn("B03", 2, "the officer", "He says it.", "I saw the road.")) == []
