@@ -120,25 +120,30 @@ class FilmPerspective(Staged):
                    "rules": {"turn_words": [rules.min_turn_words, rules.max_turn_words], "max_roles_in_all": rules.max_roles, "roles_so_far": len(roles),
                              "beats_in_a_row_with_a_turn_at_most": rules.max_consecutive_beats_with_turn}}
         last_beats = {t.beat for t in before}
-        refused: list[str] = []
-        turns: list[Turn] = []
+        accepted: dict[str, Turn] = {}          # the turns that passed, kept from round to round: a later round only adds
         new_roles: dict[str, dict] = {}
+        refused: list[str] = []
         for _ in range(rules.max_rounds + 1):
-            if refused:
-                payload = {**payload, "your_last_answer_was_refused_fix_this": refused}
+            payload = {**payload, "accepted_turns": [{"beat": t.beat, "paragraph": t.paragraph, "role": t.role} for t in accepted.values()],
+                       "your_last_answer_was_refused_fix_this": refused}
             user = json.dumps(payload, ensure_ascii=False)
             data, _ = await self._run(f"Film perspective {chunk[0]}-{chunk[-1]}", lambda user=user: run_agent(
                 "audiodrama_director", self.gen, user, system=prompt("audiodrama/film_perspective"), prefix=DialogueWriter._prefix(language),
                 cache_key=f"film{self.case_id or ''}:perspective:{language}"), "drama_writer")
-            new_roles, turns = self._read(data, language)
-            problems = self._problems(turns, {**roles, **new_roles}, paras, ids, allowed, last_beats, language)
-            if not problems:
-                return turns, new_roles, []
-            refused = [f"{where}: {why}" for where, why in problems]
-            payload = {**payload, "your_last_answer": data}
-        bad = {where for where, _ in problems}
-        kept = [t for t in turns if f"{t.beat}:{t.paragraph}" not in bad and t.beat not in bad]
-        return kept, new_roles, [f"dropped {where}: {why}" for where, why in problems]       # a turn the model could not make right stays the narrator's paragraph; the film goes on and the record shows it
+            round_roles, turns = self._read(data, language)
+            known = {**roles, **new_roles, **round_roles}
+            held = last_beats | set(accepted)
+            bad = self._turn_level([t for t in turns if t.beat not in accepted], known, paras, allowed, held, language)
+            wrong = {where for where, _ in bad}
+            for t in turns:
+                if t.beat not in accepted and t.beat not in wrong and f"{t.beat}:{t.paragraph}" not in wrong:
+                    accepted[t.beat] = t
+            new_roles.update({r: v for r, v in round_roles.items() if any(t.role == r for t in accepted.values())})
+            short = self._chunk_level(list(accepted.values()), {**roles, **new_roles}, ids, allowed, last_beats)
+            if not short:
+                return list(accepted.values()), new_roles, []
+            refused = [f"{where}: {why}" for where, why in bad + short]
+        return list(accepted.values()), new_roles, [f"open {where}: {why}" for where, why in short]       # what the model could not make right stays the narrator's; the film goes on and the record shows it
 
     def _marks(self, text: str, language: str) -> str:
         """A mark of another script that a model wrote into the language's text becomes the language's own (config dialogue.foreign_marks)."""
@@ -162,14 +167,17 @@ class FilmPerspective(Staged):
 
     # -- the checks (deterministic) ---------------------------------------------------------------------------------------
     def _problems(self, turns: list[Turn], roles: dict[str, dict], paras: dict[str, list[str]], ids: list[str], allowed: list[str], last_beats: set[str], language: str) -> list[tuple[str, str]]:
+        return self._turn_level(turns, roles, paras, allowed, last_beats, language) + self._chunk_level(turns, roles, ids, allowed, last_beats)
+
+    def _turn_level(self, turns: list[Turn], roles: dict[str, dict], paras: dict[str, list[str]], allowed: list[str], held: set[str], language: str) -> list[tuple[str, str]]:
+        """What is wrong with each single turn (`held`: beats that already have a turn, which a beat may not get twice)."""
         rules, found = self.cfg.film_perspective, []
         craft = CraftChecker(self.cfg, language)
         seen: set[str] = set()
-        in_row = {b for b in last_beats}
         for t in turns:
             where = f"{t.beat}:{t.paragraph}"
             if t.beat not in paras or t.beat not in allowed:
-                found.append((t.beat, "no turn is allowed in this beat (the first beats, the last beat and beats outside the chunk keep the narrator)"))
+                found.append((t.beat, "no turn is allowed in this beat (the last beat and beats outside the chunk keep the narrator)"))
                 continue
             if t.beat in seen:
                 found.append((where, "one turn per beat at most"))
@@ -181,18 +189,24 @@ class FilmPerspective(Staged):
                 found.append((where, f"the role {t.role!r} is not in roles or cast_so_far"))
                 continue
             found += [(where, why) for why in self._turn_problems(t, roles[t.role], paras, craft, language, t.role)]
+        has, window = {t.beat for t in turns} | held, rules.max_consecutive_beats_with_turn + 1
+        ids = list(paras)
+        for k in range(len(ids) - window + 1):
+            if all(ids[k + j] in has for j in range(window)) and ids[k + window - 1] in {t.beat for t in turns}:
+                found.append((ids[k + window - 1], f"more than {rules.max_consecutive_beats_with_turn} beats in a row with a turn"))
+        return found
+
+    def _chunk_level(self, turns: list[Turn], roles: dict[str, dict], ids: list[str], allowed: list[str], last_beats: set[str]) -> list[tuple[str, str]]:
+        """What is wrong with the chunk as a whole: the share of experts, the number of people and the number of turns."""
+        rules, found = self.cfg.film_perspective, []
         experts = [t for t in turns if roles.get(t.role, {}).get("filler_class") in rules.expert_classes]
         if len(turns) >= 2 and len(experts) / len(turns) > rules.max_expert_turn_share:
             found.append(("roles", f"{len(experts)} of {len(turns)} turns are by officers, examiners or judges, at most {rules.max_expert_turn_share:.0%}: the finders, witnesses and relatives the story shows speak too (or fewer turns)"))
         need = math.ceil(rules.min_turn_share_of_beats * len(allowed))
         if len(turns) < need:
-            found.append(("turns", f"{len(turns)} turns for {len(allowed)} beats, at least {need}: look again for the people who WERE there in these beats (the officers who found or searched, the detective who examined, the examiner who could or could not say, relatives, neighbours, finders) and give each a short turn of what he or she saw, did or felt, built only from the facts the paragraph already states"))
+            found.append(("turns", f"{len(turns)} turns for {len(allowed)} beats, at least {need}: ADD turns (the accepted ones stay) for the people who WERE there in these beats (the officers who found or searched, the detective who examined, the examiner who could or could not say, relatives, neighbours, finders), each a short turn of what he or she saw, did or felt, built only from the facts the paragraph already states"))
         if len(roles) > rules.max_roles:
             found.append(("roles", f"{len(roles)} people, at most {rules.max_roles} in all"))
-        has, window = {t.beat for t in turns} | in_row, rules.max_consecutive_beats_with_turn + 1
-        for k in range(len(ids) - window + 1):
-            if all(ids[k + j] in has for j in range(window)):
-                found.append((ids[k + window - 1], f"more than {rules.max_consecutive_beats_with_turn} beats in a row with a turn"))
         return found
 
     def _turn_problems(self, t: Turn, role: dict, paras: dict[str, list[str]], craft: CraftChecker, language: str, title: str = "") -> list[str]:
