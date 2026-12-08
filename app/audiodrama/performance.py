@@ -145,7 +145,11 @@ def filler_pattern(cfg: AudioDramaConfig, language: str) -> re.Pattern | None:
     fillers = cfg.performance.fillers.get(language, [])
     if not fillers:
         return None
-    return re.compile("(?<![\\w\u200c])(?:" + "|".join(re.escape(_ELLIPSIS.sub("...", f.text)) for f in fillers) + ")")
+    def form(text: str) -> str:
+        text = _ELLIPSIS.sub("...", text)
+        return re.escape(text[:-3]) + r"(?:\.\.\.|,)" if text.endswith("...") else re.escape(text)        # a filler is spoken the same with its dots or its comma
+
+    return re.compile("(?<![\\w\u200c])(?:" + "|".join(form(f.text) for f in fillers) + ")", re.IGNORECASE)
 
 
 def count_fillers(text: str, cfg: AudioDramaConfig, language: str) -> int:
