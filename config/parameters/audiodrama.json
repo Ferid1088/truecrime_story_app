@@ -3178,7 +3178,7 @@
     },
     "perspective": {
       "narrator_min_share": 0.3,
-      "narrator_max_share": 0.85,
+      "narrator_max_share": 0.9,
       "max_character_turn_words": 70,
       "min_character_turn_words": 6,
       "max_consecutive_character_turns": 2,
