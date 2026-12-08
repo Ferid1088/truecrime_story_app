@@ -193,7 +193,7 @@ def test_one_person_talking_most_of_an_act_and_an_act_far_below_its_length_are_r
 
 
 def test_the_street_voice_block_of_the_language_reaches_the_writer_prompt_and_the_narrator_is_the_only_formal_voice():
-    persian, german = drama_prefix("fa"), drama_prefix("de")
+    persian, german = drama_prefix("fa"), drama_prefix("it")         # a language with no voice block of its own gets the plain one
     assert "می‌خوام" in persian and "لذا" in persian and "NATIVE CORRECTIONS" in persian and "THE LANGUAGE OF THE STREET" not in persian
     assert "THE LANGUAGE OF THE STREET" in german and "می‌خوام" not in german
     assert "The narrator is a storyteller talking to a friend" in persian and "سپس" in persian and len(prompt("audiodrama/drama_writer").split()) < 1050

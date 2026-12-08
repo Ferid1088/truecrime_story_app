@@ -36,6 +36,8 @@ S = CFG.matching
 def settings(**stages):
     """A copy of the config in which the named stages are switched on or off (`dereverb=False`)."""
     cfg = CFG.model_copy(deep=True)
+    cfg.mix.noise_floor_db = -55.0
+    cfg.mix.noise_floor_lowpass_hz = 0.0         # the fixture's voices have a flat hiss floor: the shared floor they are matched to is the plain pink one here (the app's own floor is rolled off at the top)
     for name, on in stages.items():
         getattr(cfg.matching, name).enabled = on
     return cfg

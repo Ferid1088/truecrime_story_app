@@ -56,7 +56,7 @@ def test_every_language_has_its_own_pool_and_the_narrator_is_not_in_it():
     from app.audiodrama.agents import cast_pool
 
     assert [v["name"] for v in cast_pool("fa")] == [v.name for v in CFG.pool("fa")]
-    assert cast_pool("de") == [] and set(CFG.voices_by_language) >= {"fa", "de", "en"}
+    assert cast_pool("it") == [] and [v["name"] for v in cast_pool("de")] == [v.name for v in CFG.pool("de")] and "Bill" not in [v["name"] for v in cast_pool("en")] and set(CFG.voices_by_language) >= {"fa", "de", "en"}
 
 
 def cast_script(roles):
