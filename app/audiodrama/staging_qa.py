@@ -25,7 +25,7 @@ class StagingChecker:
             window = mark.start + self.cfg.entry.first_scene_s
             if mark.bed_start is None:
                 found.append(Finding("kit_bed", None, f"{scene_id} ({kit.card_id}): no bed under the scene", "none"))
-            elif mark.first_voice - mark.bed_start < recipe.bed_lead_s - 0.01:
+            elif mark.first_voice - mark.bed_start < min(recipe.bed_lead_s, self.cfg.mix.min_bed_lead_s) - 0.01:
                 found.append(Finding("kit_bed", None, f"{scene_id}: the bed starts {mark.first_voice - mark.bed_start:.1f} s before the first voice, the transition {kit.transition} asks {recipe.bed_lead_s:g}", "none"))
             found += self.spots(scene_id, kit, mark, previous)
             if (kit.walla or not kit.walla_reason) and not any(t <= window for t in mark.walla):

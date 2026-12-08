@@ -95,8 +95,13 @@ class DramaReport:
                 at_line = voice.at - rules.before_s - 0.1 <= m.at <= voice.end + 0.1
                 motivated += bool(reasoned and at_line and len(plain(m.quote)) >= rules.min_quote_chars)
         speech = Mixer.speech_intervals(timeline)
-        music = sorted((b.start, b.end) for b in timeline.beds if b.kind == "music")
-        under = sum(max(0.0, min(b, e) - max(a, s)) for a, b in speech for s, e in music)
+        music_spans: list[list[float]] = []
+        for a, b in sorted((b.start, b.end) for b in timeline.beds if b.kind == "music"):
+            if music_spans and a <= music_spans[-1][1]:
+                music_spans[-1][1] = max(music_spans[-1][1], b)
+            else:
+                music_spans.append([a, b])
+        under = sum(max(0.0, min(b, e) - max(a, s)) for a, b in speech for s, e in music_spans)
         talk = sum(b - a for a, b in speech)
         share = under / talk if talk else 0.0
         spans = sorted((a, b) for m in timeline.marks.values() for _, a, b in m.music)

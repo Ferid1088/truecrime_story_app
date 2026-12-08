@@ -339,7 +339,8 @@
         "to_present",
         "act_end"
       ],
-      "noise_floor_lowpass_hz": 3000.0
+      "noise_floor_lowpass_hz": 3000.0,
+      "min_bed_lead_s": 0.3
     },
     "checks": {
       "max_planned_deviation_s": 0.12,
@@ -3129,7 +3130,7 @@
       "max_spots_per_scene": 4,
       "max_spot_repeats": 0,
       "min_motivated_spot_share": 1.0,
-      "max_music_share_under_speech": 0.95,
+      "max_music_share_under_speech": 0.8,
       "music_under_speech_max_lu": -20.0
     },
     "staging": {
@@ -3170,7 +3171,8 @@
         "sting_functions": [
           "reveal",
           "discovery"
-        ]
+        ],
+        "underscore_max_s": 40.0
       },
       "murmur_offset_db": -8.0
     },

@@ -95,6 +95,7 @@ class MixSettings(BaseModel):
     # or after an act (`marked_transitions`), which may pause on purpose. The QA reports a longer one.
     max_scene_gap_s: float = Field(default=1.0, gt=0)
     max_marked_scene_gap_s: float = Field(default=2.5, gt=0)
+    min_bed_lead_s: float = Field(default=0.3, ge=0)            # a scene's bed starts at least this long before its first voice, however short the gap is capped
     marked_transitions: list[str] = ["to_past", "to_present", "act_end"]
     long_line_words: int = Field(default=30, ge=1)
     long_line_gap_extra_s: float = Field(default=0.5, ge=0)

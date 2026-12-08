@@ -86,6 +86,7 @@ class MusicStaging(BaseModel):
     underscore: bool = False
     underscore_lu: float = Field(default=-24.0, le=0)
     underscore_fade_s: float = Field(default=2.0, ge=0)
+    underscore_max_s: float = Field(default=45.0, gt=0)            # the underscore plays at most this long from the start of a scene (music comes in with the scene and gives way to the voices), so music is not one carpet under everything
     underscore_default: str = "present"
     underscore_past_default: str = "past"
     sting_motif: str = "sting"

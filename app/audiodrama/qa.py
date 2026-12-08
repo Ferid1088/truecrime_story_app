@@ -153,7 +153,7 @@ class QualityChecker:
         mix, marks = self.cfg.mix, list(timeline.marks.values())
         for before, after in zip(marks, marks[1:], strict=False):
             heard = after.first_voice - before.end            # from the last voice of a scene to the first voice of the next
-            cap = mix.max_marked_scene_gap_s if after.transition in mix.marked_transitions else mix.max_scene_gap_s
+            cap = timeline.scene_caps.get(after.scene_id, mix.max_scene_gap_s)
             if heard > cap + 0.05:
                 found.append(Finding("long_scene_gap", None, f"{after.scene_id}: {heard:.1f} s from the last voice before it to its first voice, at most {cap:g} s (owner: silences between scenes are too long)", "none"))
         return found
@@ -161,6 +161,8 @@ class QualityChecker:
     def _interruptions(self, script: Script, plan: DramaPlan) -> list[Finding]:
         """A drama people talk in has people cutting each other off: fewer planned interruptions per 100 lines than the config asks for is reported."""
         lines = len(script.lines())
+        if not any(a.unfinished and a.speaker != b.speaker for a, b in zip(script.lines(), script.lines()[1:], strict=False)):
+            return []                     # nobody cuts anybody off in this text (a story told in turns, not a conversation): there is nothing to interrupt
         planned = sum(1 for i in plan.interactions.values() if i.type in INTERRUPTIONS)
         need = self.cfg.checks.min_interruptions_per_100_lines
         if lines and planned * 100 / lines < need:

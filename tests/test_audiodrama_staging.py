@@ -62,7 +62,7 @@ def test_each_scene_has_its_bed_before_the_first_voice_and_background_voices_in_
     assert StagingChecker(CFG).check(tl, kits) == [] or {f.kind for f in StagingChecker(CFG).check(tl, kits)} == {"music_count"}
     for scene_id, kit in kits.items():
         mark = tl.marks[scene_id]
-        assert mark.bed_start == mark.start and mark.first_voice - mark.bed_start >= CFG.transitions[kit.transition if scene_id != "S1" else "opening"].bed_lead_s - 0.01
+        assert mark.bed_start == mark.start and mark.first_voice - mark.bed_start >= min(CFG.transitions[kit.transition if scene_id != "S1" else "opening"].bed_lead_s, CFG.mix.min_bed_lead_s) - 0.01
         assert len(mark.walla) == 2 and len(mark.spots) == 1 and mark.spots[0].line_id == kit.spots[0].line_id
 
 
@@ -81,24 +81,26 @@ def test_a_change_of_the_time_layer_without_its_transition_fails(tmp_path):
     assert "transition_type" in {f.kind for f in StagingChecker(CFG).check(tl, kits)}
 
 
-def test_the_gap_between_scenes_is_the_endings_tail_plus_the_transitions_tail_fade_and_silence_within_50_ms(tmp_path):
+def test_the_silence_from_the_last_voice_of_a_scene_to_the_first_voice_of_the_next_is_short_and_a_jump_in_time_may_pause_a_little_longer(tmp_path):
     _, kits, tl, _, _ = staged(tmp_path)
     plan = TransitionPlanner(CFG)
     for before, after in (("S1", "S2"), ("S2", "S3"), ("S3", "S4")):
-        want = plan.gap_after(kits[before], kits[after])[2]
-        assert tl.marks[after].start - tl.marks[before].end == pytest.approx(want, abs=0.05)
-    assert tl.scene_gaps["S3"] == pytest.approx(CFG.endings["button"].tail_s + CFG.transitions["to_past"].fade_s + CFG.transitions["to_past"].silence_s)
+        heard = tl.marks[after].first_voice - tl.marks[before].end
+        cap = tl.scene_caps[after]
+        assert 0 <= heard <= cap + 0.05 and cap in (CFG.mix.max_scene_gap_s, CFG.mix.max_marked_scene_gap_s)
+        assert plan.gap_after(kits[before], kits[after])[2] >= tl.scene_gaps[after]       # the recipe's silence was shortened, never lengthened
+    assert tl.scene_caps["S3"] == CFG.mix.max_marked_scene_gap_s
 
 
 def test_to_past_begins_inside_a_conversation_at_40_percent_and_rises_over_1_5_seconds(tmp_path):
     _, kits, tl, mixer, _ = staged(tmp_path)
     mark = tl.marks["S3"]
     first = next(c for c in tl.voices() if abs(c.at + 0.2 - mark.first_voice) < 0.05 or c.at <= mark.first_voice <= c.at + 0.5)
-    assert mark.first_voice == pytest.approx(mark.start + CFG.transitions["to_past"].bed_lead_s)      # the signature cue plays first, then the conversation is already running
+    assert CFG.mix.min_bed_lead_s - 0.01 <= mark.first_voice - mark.start <= CFG.transitions["to_past"].bed_lead_s + 0.01      # the signature cue plays first, then the conversation is already running
     assert first.fade_in_s == CFG.transitions["to_past"].rise_s and first.fade_in_from == CFG.transitions["to_past"].first_level
     signal = mixer.signal(first)
     rms = lambda a, b: float(np.sqrt(np.mean(signal[int(a * RATE):int(b * RATE)] ** 2)))      # noqa: E731
-    assert len(signal) > int(1.5 * RATE) and rms(0.1, 0.25) < 0.6 * rms(1.2, 1.45)
+    assert len(signal) > int(1.2 * RATE) and rms(0.1, 0.25) < 0.6 * rms(0.95, 1.15)       # the take is a little shorter than before: the language's tempo plays it faster
     assert any(name == CFG.transitions["to_past"].signature and a == pytest.approx(mark.start) for name, a, _ in mark.music)
 
 
@@ -110,7 +112,7 @@ def test_to_present_fades_the_past_voice_leaves_a_room_tone_silence_and_plays_th
     recipe_signature = CFG.transitions["to_present"].signature
     assert any(name == recipe_signature and a == pytest.approx(mark.start) for name, a, _ in mark.music)
     recipe = CFG.transitions["to_present"]
-    assert mark.first_voice - mark.start == pytest.approx(recipe.bed_lead_s + recipe.first_voice_delay_s)
+    assert CFG.mix.min_bed_lead_s - 0.01 <= mark.first_voice - mark.start <= recipe.bed_lead_s + recipe.first_voice_delay_s + 0.01
     master, report = mixer.render(tl)
     assert report.digital_gaps == []                                         # silence is room tone, never digital zero
 

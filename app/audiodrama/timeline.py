@@ -111,6 +111,7 @@ class Timeline:
     placements: list[Placement] = field(default_factory=list)
     silences: list[tuple[float, float]] = field(default_factory=list)       # pauses the script asked for and the gaps between scenes
     scene_gaps: dict[str, float] = field(default_factory=dict)              # scene id -> the silence put before it
+    scene_caps: dict[str, float] = field(default_factory=dict)              # scene id -> the longest silence from the last voice before it to its first voice that was allowed (marked jumps may pause longer)
     events: list[tuple[float, float]] = field(default_factory=list)         # sounds that hold the story
     marks: dict[str, SceneMark] = field(default_factory=dict)               # scene id -> its place and kit (only for a drama made from scene cards)
     total: float = 0.0
@@ -167,6 +168,7 @@ class TimelineBuilder:
             if kit and scene_index and gap + lead > 0:
                 marked = kit.transition in mix.marked_transitions or kits[script.scenes[scene_index - 1].id].act_end
                 cap = mix.max_marked_scene_gap_s if marked else mix.max_scene_gap_s       # the silence from the last voice to the next scene's first voice is short unless the story pauses on purpose
+                tl.scene_caps[scene.id] = cap
                 if gap + lead > cap:
                     gap, lead = gap * cap / (gap + lead), lead * cap / (gap + lead)
             if scene_index and prev is not None:
@@ -409,6 +411,7 @@ class SceneStager:
             mark.music.append((staging.sting_motif, s, s + sting.duration))
         if f"motif:{name}" not in sounds:
             return
+        end = min(end, s + staging.underscore_max_s)
         tl.beds.append(Bed(cue_id=f"underscore:{mark.scene_id}", path=sounds[f"motif:{name}"].path, start=s, end=end, gain_db=self.level("music", staging.underscore_lu), duck_db=self.cfg.sound.duck.db, kind="music",
                            fade_in_s=staging.underscore_fade_s, fade_out_s=staging.underscore_fade_s))
         mark.music.append((name, s, end))
