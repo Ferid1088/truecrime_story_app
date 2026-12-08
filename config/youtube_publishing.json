@@ -101,6 +101,7 @@
     "load_wait_ms": 8000,
     "step_wait_ms": 3000,
     "click_timeout_ms": 10000,
+    "video_card_selector": "ytcp-entity-card",
     "labels": {
       "end_screen": "Abspann",
       "edit": "Bearbeiten",

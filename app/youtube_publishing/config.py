@@ -113,6 +113,7 @@ class EndScreenSettings(BaseModel):
     load_wait_ms: int = Field(gt=0)
     step_wait_ms: int = Field(gt=0)
     click_timeout_ms: int = Field(gt=0)
+    video_card_selector: str                          # a video's card in the related-video dialog (measured on Studio 2026-12-08: the title also sits in hidden page text and in the Short's description)
     editor_wait_ms: int = Field(gt=0)                 # how long the editor may take to show its entries
     labels: EndScreenLabels
     template_card_above_label_px: int = Field(gt=0)

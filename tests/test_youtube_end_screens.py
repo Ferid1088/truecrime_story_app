@@ -220,3 +220,47 @@ def test_the_studio_driver_works_in_a_tab_of_its_own_and_closes_it():
     studio = _studio(page)
     studio.close()
     assert page.log == ["close"]
+
+
+class FakeDialogPage:
+    """The related-video dialog as Studio shows it: a lookup over the whole page finds the film's title first in hidden text (no box), the card of the dialog shows it."""
+
+    def __init__(self, card_box):
+        self.card_box, self.clicks, self.typed = card_box, [], []
+        self.keyboard = type("Keyboard", (), {"press": lambda self_, key: None})()
+        self.mouse = type("Mouse", (), {"click": lambda self_, x, y: self.clicks.append((x, y))})()
+
+    def set_viewport_size(self, size):
+        pass
+
+    def wait_for_timeout(self, ms):
+        pass
+
+    def get_by_text(self, text, exact=False):
+        hidden = type("Hidden", (), {"bounding_box": lambda self_: None, "click": lambda self_, timeout=None: None})()
+        return type("Found", (), {"first": hidden})()
+
+    def get_by_placeholder(self, text):
+        field = type("Field", (), {"fill": lambda self_, value: self.typed.append(value)})()
+        return type("Found", (), {"first": field})()
+
+    def locator(self, selector):
+        box = self.card_box if selector == youtube_config().end_screen.video_card_selector else None
+        card = type("Card", (), {"bounding_box": lambda self_: box})()
+        return type("Scope", (), {"get_by_text": lambda self_, text, exact=False: type("Found", (), {"first": card})()})()
+
+
+FILM = "Sara Graham: il furgone c’è, lei dov’è?"
+
+
+def test_the_film_is_picked_from_its_card_even_when_the_title_is_also_in_hidden_text_of_the_page():
+    page = FakeDialogPage({"x": 451.0, "y": 401.0, "width": 120.0, "height": 46.0})
+    _studio(page).choose_related_video("Ähnliches Video", "Deine Videos durchsuchen", FILM)
+    assert page.typed == [FILM[:40]]
+    assert page.clicks == [(491.0, 371.0)], "the click lands on the picture above the title on the card"
+
+
+def test_a_film_whose_card_is_not_in_the_dialog_is_reported():
+    with pytest.raises(EndScreenError) as caught:
+        _studio(FakeDialogPage(None)).choose_related_video("Ähnliches Video", "Deine Videos durchsuchen", FILM)
+    assert caught.value.reason == "film_not_offered"

@@ -183,7 +183,7 @@ class ChromeStudio:
         self.page.get_by_placeholder(search).first.fill(title[:40])
         self.page.keyboard.press("Enter")
         self.page.wait_for_timeout(self.cfg.step_wait_ms)
-        box = self.page.get_by_text(title[:30], exact=False).first.bounding_box()
+        box = self.page.locator(self.cfg.video_card_selector).get_by_text(title[:30], exact=False).first.bounding_box()      # the card only: the Short's own description can name the film too
         if box is None:
             raise EndScreenError("film_not_offered", f"the dialog of the related video does not offer {title!r}")
         self.page.mouse.click(box["x"] + 40, box["y"] - 30)          # the picture above the title is the clickable part of the card
