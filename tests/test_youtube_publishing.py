@@ -352,6 +352,7 @@ def test_the_film_gets_its_chapters_and_its_subtitle_file(world, google, monkeyp
     from test_publication_safeguards import meet_every_film_requirement
 
     meet_every_film_requirement(world, monkeypatch)
+    google.cfg.upload.caption_languages = [*google.cfg.upload.caption_languages, "fa"]      # this test world is Persian; production has no Persian captions
     connect(google)
     planned(world)
     film = pub(world, "youtube", "film", f"V{world.film.id}")

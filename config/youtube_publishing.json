@@ -75,7 +75,6 @@
     "processing_max_wait_seconds": 1800,
     "session_max_age_hours": 168,
     "caption_languages": [
-      "fa",
       "en",
       "de",
       "ar",
