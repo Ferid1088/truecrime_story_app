@@ -28,6 +28,7 @@ import hashlib
 import math
 
 from app.agents.story import _paragraphs
+from app.audiodrama.film_perspective import speakers_of
 from app.core.ai_config import PerformanceConfig, ai_config
 from app.documentary.voice_blocks import plan_voice_blocks
 
@@ -228,6 +229,18 @@ def build_performance(
     }
 
 
+def speaker_runs(paras: list[str], first: int, speakers: dict[str, str]) -> list[tuple[str | None, list[str]]]:
+    """The paragraphs of a beat (the first is paragraph number `first` of its section) in runs of one speaker: (the role of a person's first-person turn or None for the narrator, its paragraphs)."""
+    runs: list[tuple[str | None, list[str]]] = []
+    for offset, para in enumerate(paras):
+        who = speakers.get(str(first + offset))
+        if runs and runs[-1][0] == who:
+            runs[-1][1].append(para)
+        else:
+            runs.append((who, [para]))
+    return runs
+
+
 def _paragraph_groups(paras: list[str], wpm: int, min_seconds: float) -> list[list[str]]:
     """Paragraphs of one beat as breath groups: a very short paragraph
     joins the next one (a breath after two lines sounds mechanical)."""
@@ -289,7 +302,7 @@ def attach_speech(blocks: list[dict], records: list[dict], use_tags: bool
 def build_directed_performance(
     sections: list[dict], language: str, blueprint: dict, audio_plan: dict,
     words_per_minute: int | None = None, speech: dict | None = None,
-    use_tags: bool = False,
+    use_tags: bool = False, perspective: dict | None = None,
 ) -> dict:
     """Performance script driven by the audio director's plan: a breath
     between paragraphs, and after every beat the planned transition
@@ -299,7 +312,9 @@ def build_directed_performance(
 
     speech: {beat_id: paragraphs of sentence records} from the voice
     performance director (tts with audio tags, display text, level) —
-    the level sets the block's voice style and lengthens breaths."""
+    the level sets the block's voice style and lengthens breaths.
+
+    perspective: the speaker metadata of a film with first-person turns (`FilmPerspective`): the paragraphs of a person's turn are blocks of their own, voiced by that person's voice."""
     perf = ai_config.performance
     voice = ai_config.voice
     direction = ai_config.audio_direction
@@ -317,11 +332,13 @@ def build_directed_performance(
         paras = act_paras[b["act_id"]][first - 1:last]
         pb = plan_by_beat.get(b["id"], {})
         style = perf.style_for_intent.get(b.get("audio_intent"), voice.default_style)
-        parts = _paragraph_groups(paras, wpm, min_seconds=8.0)
+        speakers = ((perspective or {}).get("paragraphs") or {}).get(b["act_id"], {})
+        voices = (perspective or {}).get("roles") or {}
+        parts = [(who, part) for who, run in speaker_runs(paras, first, speakers) for part in _paragraph_groups(run, wpm, min_seconds=8.0)]
         # records are stored per section (= beat for spoken versions)
         beat_recs = speech.get(b["act_id"]) or []
         p0 = first - 1
-        for gi, part in enumerate(parts, 1):
+        for gi, (who, part) in enumerate(parts, 1):
             recs = [r for para in beat_recs[p0:p0 + len(part)] for r in para]
             p0 += len(part)
             groups.append({
@@ -331,7 +348,7 @@ def build_directed_performance(
                 "last_in_beat": gi == len(parts),
                 "breath": pb.get("paragraph_breath", "normal"),
                 "after": pb.get("after") or {"type": "breath", "seconds": 1.0},
-                "records": recs,
+                "records": recs, "speaker": who, "voice_id": (voices.get(who) or {}).get("voice_id") if who else None,
             })
 
     plan = plan_voice_blocks(
@@ -367,6 +384,8 @@ def build_directed_performance(
                     base *= 1 + vp.breath_per_level * level
                 kind = "paragraph"
                 ms = int(round(base * _jitter(g["id"], perf.pause_jitter)))
+                if groups[gi + 1]["speaker"] != g["speaker"]:
+                    ms = ai_config.audiodrama_settings().film_perspective.handover_pause_ms       # one speaker hands over to another: a short beat, not a breath
                 after = None
             else:
                 after = dict(g["after"])
@@ -382,7 +401,7 @@ def build_directed_performance(
             text_len = len(blk.get("tts_text") or blk["text"])
             blocks.append({
                 **blk, "act_id": g["act_id"], "segment_id": g["id"],
-                "style": style,
+                "style": style, "speaker": g["speaker"], "voice_id": g["voice_id"],
                 "beats": [{"beat_id": g["beat_id"], "start_char": 0,
                            "end_char": text_len}],
                 "pause_after_kind": kind, "pause_after_ms": int(ms),
@@ -443,9 +462,10 @@ def performance_for_version(db, version) -> dict:
     audio plan when one exists, else blueprint styles/pauses, else
     default style with act-level pacing."""
     from app.documentary.blueprint import version_sections
-
     from app.documentary.voice_performance import (
-        latest_performance, performance_records, speech_structure,
+        latest_performance,
+        performance_records,
+        speech_structure,
     )
 
     blueprint, audio_plan = blueprint_and_plan_for_version(db, version)
@@ -462,9 +482,11 @@ def performance_for_version(db, version) -> dict:
             and lang_cfg.model_id in ai_config.voice.elevenlabs.audio_tag_models)
         script = build_directed_performance(
             version_sections(version), language, blueprint, audio_plan,
-            speech=speech, use_tags=use_tags)
+            speech=speech, use_tags=use_tags, perspective=speakers_of(version))
         script["voice_performance_id"] = row.id if row else None
     else:
+        if speakers_of(version):
+            raise ValueError("a film with first-person turns needs the directed performance (a blueprint and an audio plan for this exact text): the plain performance has one voice")
         script = build_performance(version_sections(version), language, blueprint)
         script["directed"] = False
     script["story_version_id"] = version.id

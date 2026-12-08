@@ -408,7 +408,7 @@ class VoiceRenderer:
         asr_retakes = asr_cfg.auto_retakes if asr_cfg.mode == "strict" and listened else 0
         for attempt in range(1 + asr_retakes):
             req = VoiceRequest(
-                text=text, voice_id=lang_cfg.voice_id,
+                text=text, voice_id=b.get("voice_id") or lang_cfg.voice_id,
                 model_id=lang_cfg.model_id, settings=settings,
                 previous_text=b.get("previous_text") or "",
                 next_text=b.get("next_text") or "",
@@ -508,6 +508,8 @@ class VoiceRenderer:
         force = set(force_block_ids or [])
 
         def block_style(b: dict) -> str:
+            if b.get("voice_id"):          # a person's first-person turn (the film's multi-perspective mode): the person's own voice style
+                return ai_config.audiodrama_settings().film_perspective.character_style
             return style or b.get("style") or self.cfg.default_style
 
         out = self.out_dir(case_id, language, story_version_id)

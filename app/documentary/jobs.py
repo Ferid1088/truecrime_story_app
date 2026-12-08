@@ -470,12 +470,17 @@ class DocumentaryPipeline(StageRunner):
                     raise SpokenRejected(
                         f"spoken version not approved after {outcome.attempts - 1} redo(s): "
                         + ", ".join(map(str, outcome.reasons)))
+                if lang in ai_config.audiodrama_settings().film_perspective.languages:      # owner order 2026-12-09: the film is told by a narrator who hands over to the people who lived it
+                    from app.audiodrama.film_perspective import FilmPerspective
+
+                    current = await FilmPerspective(db, case.id).apply(db, case, master, current, lang)
                 v = current
                 gates = json.loads(v.critic_notes or "{}").get("quality_gates") or {}
                 result = {"version_id": v.id, "status": v.status,
                           "verdict": "approved" if outcome.status == "approved" else "degraded",
                           "redos": len(history), "rejected_before": history,
-                          "failures": gates.get("failures", [])}
+                          "failures": gates.get("failures", []),
+                          "perspective": {k: (json.loads(v.narrative_structure or "{}").get("perspective") or {}).get(k) for k in ("turns", "open_findings")}}
                 if outcome.status == "degraded":      # written once, as configured: the version goes on with its open findings on record
                     result["degraded"] = "the spoken version has open findings: " + ", ".join(map(str, outcome.reasons))
                 return result

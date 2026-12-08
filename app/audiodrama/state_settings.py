@@ -238,3 +238,27 @@ class PerspectiveSettings(BaseModel):
     min_two_voices_words: int = Field(ge=1)             # a played card of at least this many words (plan) has two character voices
     open_after_rounds: list[str] = []                   # plan findings of the story mode that become recorded warnings when the Director could not meet them in the fix rounds
     filler_min_words: int = Field(ge=1)                 # a character's first-person turns are short and few: the fillers the traits ask for are checked from this many words of one person (the drama's limit is higher)
+
+
+class FilmPerspectiveSettings(BaseModel):
+    """The multi-perspective mode of a production film (owner order 2026-12-09: mandatory in every film, English first): a central narrator (the language's voice) hands over to people who lived the story, in the
+    first person, replacing selected paragraphs of the spoken text. `languages` that get it; `chunk_beats` beats per model call; a turn is `min_turn_words`..`max_turn_words` long; the people's words are
+    `min_character_word_share`..`max_character_word_share` of the film; no turn in the first `skip_first_beats` or the last beat, at most `max_consecutive_beats_with_turn` beats in a row with one, at most
+    `max_roles` people; `max_rounds` repair rounds; `handover_pause_ms` between two speakers inside a beat; a person's blocks are voiced in `character_style` (a voice style of `voice.styles`); at most
+    `max_fillers_per_turn` hesitation sounds in one turn and the fillers a person's traits ask for are checked from `min_filler_role_words` words."""
+
+    languages: list[str]
+    chunk_beats: int = Field(ge=2)
+    min_turn_words: int = Field(ge=1)
+    max_turn_words: int = Field(ge=10)
+    min_character_word_share: float = Field(ge=0, lt=1)
+    max_character_word_share: float = Field(gt=0, le=1)
+    max_consecutive_beats_with_turn: int = Field(ge=1)
+    skip_first_beats: int = Field(ge=0)
+    skip_last_beats: int = Field(ge=0)
+    max_roles: int = Field(ge=1)
+    max_rounds: int = Field(ge=0)
+    handover_pause_ms: int = Field(ge=0)
+    character_style: str
+    max_fillers_per_turn: int = Field(ge=0)
+    min_filler_role_words: int = Field(ge=1)

@@ -3204,6 +3204,25 @@
       "open_after_rounds": [
         "two_voices"
       ]
+    },
+    "film_perspective": {
+      "languages": [
+        "en"
+      ],
+      "chunk_beats": 10,
+      "min_turn_words": 8,
+      "max_turn_words": 70,
+      "min_character_word_share": 0.06,
+      "max_character_word_share": 0.3,
+      "max_consecutive_beats_with_turn": 2,
+      "skip_first_beats": 2,
+      "skip_last_beats": 1,
+      "max_roles": 6,
+      "max_rounds": 4,
+      "handover_pause_ms": 350,
+      "character_style": "host_conversational",
+      "max_fillers_per_turn": 2,
+      "min_filler_role_words": 20
     }
   }
 }

@@ -1,0 +1,218 @@
+"""The multi-perspective mode of a production film (owner order 2026-12-09): the film's spoken text is told by the central narrator, who hands over briefly to the people who lived the story, in the first person.
+It runs once per language after the spoken version is approved and before everything that reads the spoken text (the editorial plan, the voice performance, the voices): selected paragraphs of the spoken
+version are replaced by a person's first-person turn (the paragraph count of a beat stays, so the blueprint, the pictures and the beats are untouched), the narrator's paragraph before it gets one plain sentence
+that introduces the person, and the result is saved as a new spoken version that carries the speaker of every replaced paragraph and the voice of every person (`narrative_structure["perspective"]`). The voice stage
+voices a person's paragraphs with that person's voice (`performance.build_directed_performance`, `VoiceRenderer.speak_block`).
+
+Reused, not rebuilt: the Director agent (`audiodrama_director`, model role `drama_writer`) with its own prompt `prompts/audiodrama/film_perspective.md`, the language's voice rules and native layer (`DialogueWriter._prefix`),
+the craft checks (`CraftChecker`: calendar dates, calques, repeated words, grief loops, cited documents), the filler table of the performance settings, the language's voice pool of the audio drama."""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+
+from app.agents.runner import run_agent
+from app.agents.story import (
+    _paragraphs,
+    save_story_version,
+    stored_sections,
+    structure_without_text,
+)
+from app.audiodrama.agents import Staged
+from app.audiodrama.dialogue import DialogueWriter
+from app.audiodrama.dialogue_craft import CraftChecker
+from app.audiodrama.models import Line
+from app.audiodrama.performance import count_fillers
+from app.core.prompts import prompt
+from app.db.models import Case, StoryVersion
+from app.documentary.spoken import lost_names
+
+_DIGIT = re.compile(r"\d")
+KEPT = ("blueprint_id", "source_version_id", "beat_sections", "pilot_seconds", "pilot_beat_ids", "evidence_fingerprint")      # what a spoken version's structure carries besides the text
+
+
+@dataclass
+class Turn:
+    beat: str
+    paragraph: int            # 1-based, at least 2
+    role: str
+    lead_in: str
+    text: str
+
+
+class FilmPerspective(Staged):
+    async def apply(self, db, case: Case, master: StoryVersion, version: StoryVersion, language: str) -> StoryVersion:
+        """The spoken version with its first-person turns: `version` itself when it has them already or the language is not in the config, else a new spoken version saved from it."""
+        rules = self.cfg.film_perspective
+        struct = json.loads(version.narrative_structure or "{}")
+        sections = stored_sections(version)
+        if language not in rules.languages or struct.get("perspective") or not sections:
+            return version
+        paras = {s["id"]: _paragraphs(s["text"]) for s in sections}
+        roles, turns, open_findings = await self._plan(sections, paras, language)
+        voices = self._voices(roles, turns, language)
+        turns = [t for t in turns if t.role in voices]
+        if not turns:
+            return version
+        new = self._rewrite(sections, paras, turns)
+        meta = {"roles": {r: {**roles[r], **voices[r]} for r in sorted({t.role for t in turns})},
+                "paragraphs": {sid: {str(t.paragraph): t.role for t in turns if t.beat == sid} for sid in paras if any(t.beat == sid for t in turns)},
+                "turns": len(turns), "open_findings": open_findings, "language": language}
+        critique = json.loads(version.critic_notes or "{}")
+        plan = structure_without_text(json.loads(master.narrative_structure or "{}"))
+        return save_story_version(
+            db, case, plan, new, "\n\n".join(s["text"] for s in new), 0.0, None, "not_evaluated", critique, language, None, kind="spoken",
+            writer_prompt="audiodrama/film_perspective", master_version_id=master.id, native_quality_score=version.native_quality_score,
+            semantic_consistency_score=version.semantic_consistency_score, factual_consistency_score=version.factual_consistency_score,
+            extra_structure={**{k: struct[k] for k in KEPT if k in struct}, "perspective": meta, "perspective_source_version_id": version.id})
+
+    # -- the model's plan, chunk by chunk ---------------------------------------------------------------------------
+    async def _plan(self, sections: list[dict], paras: dict[str, list[str]], language: str) -> tuple[dict[str, dict], list[Turn], list[str]]:
+        rules = self.cfg.film_perspective
+        roles: dict[str, dict] = {}
+        turns: list[Turn] = []
+        open_findings: list[str] = []
+        ids = [s["id"] for s in sections]
+        for first in range(0, len(ids), rules.chunk_beats):
+            chunk = ids[first:first + rules.chunk_beats]
+            allowed = [b for b in chunk if rules.skip_first_beats <= ids.index(b) < len(ids) - rules.skip_last_beats]
+            kept, new_roles, left = await self._chunk(chunk, allowed, paras, roles, turns, ids, language)
+            roles.update(new_roles)
+            turns += kept
+            open_findings += left
+        return roles, turns, open_findings
+
+    async def _chunk(self, chunk: list[str], allowed: list[str], paras: dict[str, list[str]], roles: dict[str, dict], before: list[Turn], ids: list[str], language: str
+                     ) -> tuple[list[Turn], dict[str, dict], list[str]]:
+        rules = self.cfg.film_perspective
+        payload = {"language": language, "narrator": self.cfg.narrator_names[0], "beats": [{"id": b, "paragraphs": {str(i): p for i, p in enumerate(paras[b], 1)}, "may_have_a_turn": b in allowed} for b in chunk],
+                   "cast_so_far": {r: {"gender": v["gender"], "age": v["age"], "who": v.get("who", "")} for r, v in roles.items()},
+                   "rules": {"turn_words": [rules.min_turn_words, rules.max_turn_words], "max_roles_in_all": rules.max_roles, "roles_so_far": len(roles),
+                             "beats_in_a_row_with_a_turn_at_most": rules.max_consecutive_beats_with_turn}}
+        last_beats = {t.beat for t in before}
+        refused: list[str] = []
+        turns: list[Turn] = []
+        new_roles: dict[str, dict] = {}
+        for _ in range(rules.max_rounds + 1):
+            if refused:
+                payload = {**payload, "your_last_answer_was_refused_fix_this": refused}
+            user = json.dumps(payload, ensure_ascii=False)
+            data, _ = await self._run(f"Film perspective {chunk[0]}-{chunk[-1]}", lambda user=user: run_agent(
+                "audiodrama_director", self.gen, user, system=prompt("audiodrama/film_perspective"), prefix=DialogueWriter._prefix(language),
+                cache_key=f"film{self.case_id or ''}:perspective:{language}"), "drama_writer")
+            new_roles, turns = self._read(data, roles)
+            problems = self._problems(turns, {**roles, **new_roles}, paras, ids, allowed, last_beats, language)
+            if not problems:
+                return turns, new_roles, []
+            refused = [f"{where}: {why}" for where, why in problems]
+            payload = {**payload, "your_last_answer": data}
+        bad = {where for where, _ in problems}
+        kept = [t for t in turns if f"{t.beat}:{t.paragraph}" not in bad and t.beat not in bad]
+        return kept, new_roles, [f"dropped {where}: {why}" for where, why in problems]       # a turn the model could not make right stays the narrator's paragraph; the film goes on and the record shows it
+
+    @staticmethod
+    def _read(data, known: dict[str, dict]) -> tuple[dict[str, dict], list[Turn]]:
+        roles: dict[str, dict] = {}
+        for r in (data.get("roles") if isinstance(data, dict) else None) or []:
+            if isinstance(r, dict) and str(r.get("role") or "").strip():
+                roles[str(r["role"]).strip()] = {"gender": str(r.get("gender") or "male"), "age": str(r.get("age") or "middle_aged"), "filler_class": str(r.get("filler_class") or "witness"),
+                                                 "hesitation": float(r.get("hesitation") or 0.5), "who": str(r.get("who") or "")}
+        turns = []
+        for t in (data.get("turns") if isinstance(data, dict) else None) or []:
+            try:
+                turns.append(Turn(str(t["beat"]), int(t["paragraph"]), str(t["role"]).strip(), str(t.get("lead_in") or "").strip(), str(t["text"]).strip()))
+            except (KeyError, TypeError, ValueError):
+                continue
+        return roles, turns
+
+    # -- the checks (deterministic) ---------------------------------------------------------------------------------------
+    def _problems(self, turns: list[Turn], roles: dict[str, dict], paras: dict[str, list[str]], ids: list[str], allowed: list[str], last_beats: set[str], language: str) -> list[tuple[str, str]]:
+        rules, found = self.cfg.film_perspective, []
+        craft = CraftChecker(self.cfg, language)
+        seen: set[str] = set()
+        in_row = {b for b in last_beats}
+        for t in turns:
+            where = f"{t.beat}:{t.paragraph}"
+            if t.beat not in paras or t.beat not in allowed:
+                found.append((t.beat, "no turn is allowed in this beat (the first beats, the last beat and beats outside the chunk keep the narrator)"))
+                continue
+            if t.beat in seen:
+                found.append((where, "one turn per beat at most"))
+            seen.add(t.beat)
+            if not 2 <= t.paragraph <= len(paras[t.beat]):
+                found.append((where, "the paragraph must be at least 2 and inside the beat: the narrator's paragraph before it carries the lead_in"))
+                continue
+            if t.role not in roles:
+                found.append((where, f"the role {t.role!r} is not in roles or cast_so_far"))
+                continue
+            found += [(where, why) for why in self._turn_problems(t, roles[t.role], paras, craft, language)]
+        if len(roles) > rules.max_roles:
+            found.append(("roles", f"{len(roles)} people, at most {rules.max_roles} in all"))
+        has, window = {t.beat for t in turns} | in_row, rules.max_consecutive_beats_with_turn + 1
+        for k in range(len(ids) - window + 1):
+            if all(ids[k + j] in has for j in range(window)):
+                found.append((ids[k + window - 1], f"more than {rules.max_consecutive_beats_with_turn} beats in a row with a turn"))
+        return found
+
+    def _turn_problems(self, t: Turn, role: dict, paras: dict[str, list[str]], craft: CraftChecker, language: str) -> list[str]:
+        rules, why = self.cfg.film_perspective, []
+        words = len(t.text.split())
+        if not rules.min_turn_words <= words <= rules.max_turn_words:
+            why.append(f"{words} words, between {rules.min_turn_words} and {rules.max_turn_words}")
+        if _DIGIT.search(t.text) or _DIGIT.search(t.lead_in):
+            why.append("digits: numbers are written in words")
+        if "?" in t.text:
+            why.append("a question: a person tells, never asks the listener")
+        if not t.lead_in or len(t.lead_in.split()) > 25 or len(re.findall(r"[.!?]", t.lead_in)) > 2:
+            why.append("the lead_in is one plain sentence (at most 25 words) of the narrator that names the role and hands over")
+        line = Line(id="T", speaker=t.role, text=t.text)
+        why += [m.split(": ", 1)[-1] for m in craft.months([line]) + craft.sources([line]) + craft.calques([line]) + craft.self_repeats([line]) + craft.grief_loops([line])]
+        if count_fillers(t.text, self.cfg, language) > rules.max_fillers_per_turn:
+            why.append(f"more than {rules.max_fillers_per_turn} hesitation sounds in one turn: a tic")
+        original = paras[t.beat][t.paragraph - 1]
+        rest = " ".join(p for i, p in enumerate(paras[t.beat], 1) if i != t.paragraph)
+        lost = lost_names(original, f"{t.text} {t.lead_in} {rest}")
+        if lost:
+            why.append(f"the facts of the paragraph must still be said: missing {', '.join(lost)}")
+        witness = role["filler_class"] in ("witness", "family", "child") and role["hesitation"] >= 0.4
+        if witness and words >= self.cfg.film_perspective.min_filler_role_words and not count_fillers(t.text, self.cfg, language):
+            why.append("a witness or relative of this kind has a hesitation (an «Um...», «Er...», a restart) in a turn of this length")
+        return why
+
+    # -- voices ------------------------------------------------------------------------------------------------------------
+    def _voices(self, roles: dict[str, dict], turns: list[Turn], language: str) -> dict[str, dict]:
+        """One own voice of the language's drama pool per role that has a turn (gender and age as the plan says; the narrator's voice is never in the pool)."""
+        pool, used, out = self.cfg.pool(language), {self.cfg.narrator_voice_id}, {}
+        for role in dict.fromkeys(t.role for t in turns):
+            spec = roles.get(role)
+            if spec is None:
+                continue
+            free = [v for v in pool if v.gender == spec["gender"] and v.id not in used]
+            if not free:
+                continue
+            voice = next((v for v in free if v.age == spec["age"]), free[0])
+            used.add(voice.id)
+            out[role] = {"voice_id": voice.id, "voice_name": voice.name}
+        return out
+
+    # -- the new text -------------------------------------------------------------------------------------------------------
+    @staticmethod
+    def _rewrite(sections: list[dict], paras: dict[str, list[str]], turns: list[Turn]) -> list[dict]:
+        by_beat = {t.beat: t for t in turns}
+        out = []
+        for s in sections:
+            rows = list(paras[s["id"]])
+            t = by_beat.get(s["id"])
+            if t is not None:
+                rows[t.paragraph - 2] = f"{rows[t.paragraph - 2].rstrip()} {t.lead_in.strip()}"
+                rows[t.paragraph - 1] = t.text.strip()
+            out.append({"id": s["id"], "text": "\n\n".join(rows)})
+        return out
+
+
+def speakers_of(version: StoryVersion) -> dict:
+    """The speaker metadata a spoken version carries ({} for a film told by the narrator alone)."""
+    struct = json.loads(version.narrative_structure or "{}")
+    return struct.get("perspective") or {}

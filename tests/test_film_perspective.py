@@ -1,0 +1,148 @@
+"""The multi-perspective mode of a production film: first-person turns replace selected paragraphs of the spoken version, the speaker of each is kept with the version, the voice plan makes a turn a block of its own
+with the person's voice and style, and the voice stage speaks it with that voice. The cases are invented (a lighthouse, a ferry); no real case."""
+
+import asyncio
+import json
+from datetime import UTC, datetime
+
+import pytest
+from test_blueprint_performance import _story
+from test_spoken_audio import SECTIONS, _bp, _plan_item
+from test_voice_render import FakeASR, FakeTTS, workdir  # noqa: F401
+
+from app.agents.story import stored_sections
+from app.audiodrama.film_perspective import FilmPerspective, Turn, speakers_of
+from app.core.ai_config import ai_config
+from app.db.models import StoryVersion
+from app.documentary.performance import build_directed_performance
+from app.documentary.voice_render import VoiceRenderer
+from app.providers.generation.base import GenerationResult
+
+CFG = ai_config.audiodrama_settings()
+OFFICER = "O" * 20
+
+
+def beats(count=6):
+    names = {2: " Arlo watched the lamp of Marsh Light go out over the water."}
+    return [{"id": f"B{n:02d}", "text": "\n\n".join(f"Paragraph {k} of beat {n}: the night was calm and the boats were out.{names.get(k, '')}" for k in (1, 2, 3))} for n in range(1, count + 1)]
+
+
+class ScriptedGen:
+    def __init__(self, answers):
+        self.answers, self.calls = list(answers), []
+
+    async def generate_structured(self, role, system, user, **extra):
+        self.calls.append(json.loads(user))
+        data = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+        return data, GenerationResult(text=json.dumps(data), model="fake", provider="fake")
+
+
+def good_answer():
+    return {"roles": [{"role": "the keeper", "gender": "male", "age": "old", "filler_class": "witness", "hesitation": 0.6, "who": "the man who tended the light and saw it go out"}],
+            "turns": [{"beat": "B03", "paragraph": 2, "role": "the keeper", "lead_in": "The keeper remembers that night like this.",
+                       "text": "Um... I was on the gallery, Arlo they call me, and the lamp of Marsh Light just went out over the water. I stood a long while, I did."}]}
+
+
+def master_and_spoken(db):
+    case, master = _story(db)
+    sections = beats()
+    struct = {"sections": [dict(s, words=len(s["text"].split())) for s in sections], "blueprint_id": 5, "beat_sections": True, "source_version_id": master.id}
+    spoken = StoryVersion(case_id=case.id, version=2, kind="spoken", language="en", master_version_id=master.id, narrative_angle="{}", narrative_structure=json.dumps(struct),
+                          story_text="\n\n".join(s["text"] for s in sections), text_hash="h2", engagement_score=0.0, status="ready", critic_notes=json.dumps({"quality_gates": {"pass": True}}),
+                          approved_by="test", approved_at=datetime(2026, 1, 1, tzinfo=UTC))
+    db.add(spoken)
+    db.commit()
+    db.refresh(spoken)
+    return case, master, spoken
+
+
+def test_a_turn_replaces_its_paragraph_the_narrator_before_it_gets_the_lead_in_and_the_speaker_is_kept_with_the_new_version(db_session):
+    case, master, spoken = master_and_spoken(db_session)
+    gen = ScriptedGen([good_answer()])
+    new = asyncio.run(FilmPerspective(db_session, case.id, gen).apply(db_session, case, master, spoken, "en"))
+    assert new.id != spoken.id and new.kind == "spoken" and new.master_version_id == master.id
+    paragraphs = {s["id"]: s["text"].split("\n\n") for s in stored_sections(new)}
+    assert len(paragraphs["B03"]) == 3 and paragraphs["B03"][1].startswith("Um... I was on the gallery")
+    assert paragraphs["B03"][0].endswith("The keeper remembers that night like this.") and paragraphs["B02"] == [p for p in beats()[1]["text"].split("\n\n")]
+    meta = speakers_of(new)
+    assert meta["paragraphs"] == {"B03": {"2": "the keeper"}} and meta["roles"]["the keeper"]["voice_id"] != CFG.narrator_voice_id and meta["turns"] == 1
+    again = asyncio.run(FilmPerspective(db_session, case.id, gen).apply(db_session, case, master, new, "en"))
+    assert again.id == new.id and len(gen.calls) == 1
+
+
+def test_a_language_that_is_not_configured_keeps_its_narrator_alone(db_session):
+    case, master, spoken = master_and_spoken(db_session)
+    gen = ScriptedGen([good_answer()])
+    assert asyncio.run(FilmPerspective(db_session, case.id, gen).apply(db_session, case, master, spoken, "de")).id == spoken.id and gen.calls == []
+
+
+def test_a_turn_with_a_lost_fact_digits_a_question_a_date_or_a_repeat_is_refused_and_a_turn_that_cannot_be_repaired_is_dropped_and_recorded(db_session):
+    case, master, spoken = master_and_spoken(db_session)
+    bad = good_answer()
+    bad["turns"][0]["text"] = "Um... I saw 3 lamps go out on the second of April, lamp, lamp, lamp? Who knows."
+    gen = ScriptedGen([bad])
+    new = asyncio.run(FilmPerspective(db_session, case.id, gen).apply(db_session, case, master, spoken, "en"))
+    assert new.id == spoken.id and len(gen.calls) == CFG.film_perspective.max_rounds + 1
+    refusal = " ".join(gen.calls[1]["your_last_answer_was_refused_fix_this"])
+    assert "digits" in refusal and "question" in refusal and "calendar date" in refusal and "missing" in refusal
+
+
+def test_the_paragraph_rules_keep_the_first_beats_the_last_beat_and_a_run_of_beats_with_turns_for_the_narrator():
+    fp = FilmPerspective(None, None, object())
+    paras = {f"B{n:02d}": ["one", "two", "three"] for n in range(1, 7)}
+    ids = list(paras)
+    turn = lambda beat, role="the keeper": Turn(beat, 2, role, "The keeper tells it.", "Um... two three")           # noqa: E731
+    roles = {"the keeper": {"gender": "male", "age": "old", "filler_class": "witness", "hesitation": 0.6}}
+    allowed = ids[2:5]
+    found = fp._problems([turn("B01"), turn("B03"), turn("B04"), turn("B05")], roles, paras, ids, allowed, set(), "en")
+    why = " ".join(w for _, w in found)
+    assert "no turn is allowed" in why and "beats in a row" in why
+
+
+def test_every_role_with_a_turn_gets_its_own_voice_of_the_pool_that_is_never_the_narrators():
+    fp = FilmPerspective(None, None, object())
+    roles = {"the officer": {"gender": "male", "age": "middle_aged"}, "the mother": {"gender": "female", "age": "old"}, "the finder": {"gender": "male", "age": "young"}}
+    turns = [Turn("B03", 2, r, "x", "y") for r in roles]
+    voices = fp._voices(roles, turns, "en")
+    assert len({v["voice_id"] for v in voices.values()}) == 3 and CFG.narrator_voice_id not in {v["voice_id"] for v in voices.values()}
+    pool = {v.id: v for v in CFG.pool("en")}
+    assert pool[voices["the mother"]["voice_id"]].gender == "female" and pool[voices["the officer"]["voice_id"]].gender == "male"
+
+
+def directed(perspective):
+    plan = {"beats": [_plan_item("B01", "breath", 0.5), _plan_item("B02", "breath", 1.2), _plan_item("B03", "breath", 1.2), _plan_item("B04", "breath", 1.2), _plan_item("B05", "end")]}
+    return build_directed_performance(SECTIONS, "en", _bp(), plan, perspective=perspective)
+
+
+def test_a_persons_paragraph_is_a_block_of_its_own_with_the_persons_voice_and_a_short_handover_pause():
+    plain = directed(None)
+    assert all(b["speaker"] is None and b["voice_id"] is None for b in plain["blocks"])
+    paragraph = SECTIONS[0]["text"].split("\n\n")[1]
+    script = directed({"paragraphs": {"act1": {"2": "the officer"}}, "roles": {"the officer": {"voice_id": OFFICER}}})
+    speaking = [b for b in script["blocks"] if b["speaker"] == "the officer"]
+    assert len(speaking) == 1 and speaking[0]["voice_id"] == OFFICER and speaking[0]["text"] == paragraph
+    assert all(OFFICER not in (b["text"], ) and (b["voice_id"] is None) == (b["speaker"] is None) for b in script["blocks"])
+    assert speaking[0]["pause_after_kind"] == "paragraph" and speaking[0]["pause_after_ms"] == CFG.film_perspective.handover_pause_ms        # the person hands back to the narrator inside the beat: a short beat
+    index = script["blocks"].index(speaking[0])
+    assert script["blocks"][index + 1]["speaker"] is None and script["blocks"][index + 1]["text"].startswith("a3")
+
+
+
+def test_the_voice_stage_speaks_a_persons_block_with_the_persons_voice_and_the_character_style(workdir):
+    script = directed({"paragraphs": {"act1": {"2": "the officer"}}, "roles": {"the officer": {"voice_id": OFFICER}}})
+    tts = FakeTTS()
+    asyncio.run(VoiceRenderer(provider=tts, asr=FakeASR()).render(script, case_id=9, story_version_id=1))
+    paragraph = SECTIONS[0]["text"].split("\n\n")[1]
+    spoken = [r for r in tts.requests if paragraph.split()[0] in r.text.split()[:2] and r.voice_id == OFFICER]
+    assert spoken and spoken[0].settings == ai_config.voice.settings_for(CFG.film_perspective.character_style, "en")
+    assert {r.voice_id for r in tts.requests} == {OFFICER, ai_config.voice.for_language("en").voice_id}
+
+
+def test_a_film_with_turns_refuses_the_plain_performance_that_has_one_voice(db_session):
+    from app.documentary.performance import performance_for_version
+
+    case, master, spoken = master_and_spoken(db_session)
+    spoken.narrative_structure = json.dumps({**json.loads(spoken.narrative_structure), "perspective": {"paragraphs": {"B03": {"2": "x"}}, "roles": {}}})
+    db_session.commit()
+    with pytest.raises(ValueError, match="one voice"):
+        performance_for_version(db_session, spoken)

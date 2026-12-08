@@ -271,13 +271,17 @@ def named_anchors(text: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def lost_names(source: str, spoken: str) -> list[str]:
+    """The names (capitalized words that do not open a sentence) of `source` that `spoken` does not hold, in any language."""
+    have = {_fold(w) for w in _WORD.findall(spoken or "")}
+    return [n for n in named_anchors(source) if n not in have]
+
+
 def missing_anchors(source: str, spoken: str, language: str) -> tuple[list[str], int]:
     """(the names of the source the narration does not hold, how many names the source has), for the languages that are checked."""
     if language not in ai_config.spoken.anchor_languages:
         return [], 0
-    names = named_anchors(source)
-    have = {_fold(w) for w in _WORD.findall(spoken or "")}
-    return [n for n in names if n not in have], len(names)
+    return lost_names(source, spoken), len(named_anchors(source))
 
 
 def read_aloud_metrics(text: str, language: str) -> dict:
