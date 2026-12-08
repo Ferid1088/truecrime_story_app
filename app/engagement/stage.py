@@ -124,6 +124,8 @@ class EngagementStage:
         pieces.insert(after_block[index], str(spoken.wav))
         for rows in (timeline_blocks, words, sentences, list(beat_spans.values())):
             _shift(rows, start, d)
+        sentences.append({"speech": wording.text, "display": wording.text, "level": None, "start": start, "end": round(start + d, 3), "block_id": "cta"})       # the subtitles are made from the sentences: the spoken call-to-action is read too
+        sentences.sort(key=lambda sentence: sentence["start"])
         window = max(d, self.cfg.animation.fade_in_seconds + self.cfg.animation.fade_out_seconds + 1.0)       # the card is on at least as long as its fades need
         return {"placed": True, "after_beat": plan.moment.after_beat, "after_block": block["block_id"], "start": start, "end": round(start + window, 3), "seconds": d,
                 "score": plan.moment.score, "why": plan.moment.why, "text": wording.text, "status": wording.status, "wav": str(spoken.wav),

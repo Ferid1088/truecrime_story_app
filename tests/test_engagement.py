@@ -279,3 +279,10 @@ def test_the_pictures_of_the_beat_are_held_through_the_cta(monkeypatch):
     windows = beat_windows(manifest)
     k = next(i for i, w in enumerate(windows) if w["beat_id"] == info["after_beat"])
     assert windows[k]["end"] == windows[k + 1]["start"] and windows[k]["start"] < info["start"] and windows[k]["end"] >= info["end"] - 1.0
+
+
+def test_the_spoken_cta_is_a_sentence_of_the_narration_so_the_subtitles_show_it(monkeypatch):
+    info, _blocks, _words, sentences, _spans, _pieces = run_stage(monkeypatch)
+    cta = [s for s in sentences if s.get("block_id") == "cta"]
+    assert len(cta) == 1 and cta[0]["start"] == info["start"] and cta[0]["end"] == pytest.approx(info["start"] + info["seconds"]) and cta[0]["display"] == info["text"]
+    assert [s["start"] for s in sentences] == sorted(s["start"] for s in sentences)
