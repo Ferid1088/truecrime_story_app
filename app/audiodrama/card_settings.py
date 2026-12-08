@@ -82,6 +82,7 @@ class CardVocabulary(BaseModel):
     phases: list[str]
     anchor_classes: list[str]
     children: list[str]
+    plain_ending: str = "button"          # the ending the program gives a scene whose cliff ending the Director could not place (a cliff belongs to the last scene of an act)
     spots_per_card: int = Field(ge=1)
     walla_lines_min: int = Field(ge=0)
     walla_lines_max: int = Field(ge=0)

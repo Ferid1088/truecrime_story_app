@@ -183,7 +183,7 @@ class Director(Staged):
                 if any(f.rule == "merge" for f in hard) and merged_by_code < self.cfg.cards.max_code_merges:
                     merged_by_code += self._merge_adjacent(hard, by_act, source)
                     continue
-                if self._drop_repeating_bridges(hard, by_act, source) or self._cut_repeated_anchors(hard, by_act, source):
+                if self._drop_repeating_bridges(hard, by_act, source) or self._cut_repeated_anchors(hard, by_act, source) or self._soften_endings(hard, by_act, source):
                     continue
                 break
             cast_findings = [f for f in hard if f.card in cast.names() or f.rule in ("casting", "speaking_child", "narrator_role", "cast", "intro_address") or (f.rule == "court" and "lacks the functions" in f.message)]
@@ -231,6 +231,19 @@ class Director(Staged):
                     by_act[act.id] = (cards_from_list(raw, self.cfg), raw)
                     dropped += 1
         return dropped
+
+    def _soften_endings(self, hard: list[PlanFinding], by_act: dict, source: CaseSource) -> int:
+        """A cliff ending on a scene that does not end an act (the Director kept it after the fix rounds): the program makes it the config's plain ending (`cards.plain_ending`). Returns how many."""
+        done = 0
+        for finding in [f for f in hard if f.rule == "ending" and "cliff" in f.message]:
+            for act in source.acts:
+                cards, raw = by_act[act.id]
+                index = next((i for i, c in enumerate(cards) if c.id == finding.card), None)
+                if index is not None:
+                    raw[index]["ending_type"] = self.cfg.cards.plain_ending
+                    by_act[act.id] = (cards_from_list(raw, self.cfg), raw)
+                    done += 1
+        return done
 
     def _cut_repeated_anchors(self, hard: list[PlanFinding], by_act: dict, source: CaseSource) -> int:
         """A fact that a later card still points at after the fix rounds, although an earlier card plays it: the program cuts the sentence from that anchor (the anchor itself when it has no other sentence), as the
