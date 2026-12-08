@@ -3204,66 +3204,6 @@
       "open_after_rounds": [
         "two_voices"
       ]
-    },
-    "fixed_part": {
-      "positions": [
-        "after_hook",
-        "before_act_2"
-      ],
-      "forbid_after_endings": [
-        "cliff"
-      ],
-      "forbid_inside_time_jump": true,
-      "max_runtime_share": 0.12,
-      "max_seconds": 60.0,
-      "versions": [
-        {
-          "id": 1,
-          "name": "narrator-led framing",
-          "brief": "The central narrator frames it in his own plain words: every story in this series is told by the people who were there; he will hand over to them briefly, and he says that it is based on a real case and that parts are reconstructed and performed. Then he hands over once to a short first-person voice (a person who was at the scene) with one or two sentences about what it is like to be the first to see something, and takes the thread back. Two voices at most.",
-          "roles": [
-            {
-              "role": "first officer",
-              "gender": "male",
-              "age": "middle_aged"
-            },
-            {
-              "role": "neighbour",
-              "gender": "female",
-              "age": "middle_aged"
-            }
-          ]
-        },
-        {
-          "id": 2,
-          "name": "voices first",
-          "brief": "It opens with a short first-person voice (no name, a person who was there) in two or three sentences about how a story like this begins with someone who saw something, then the central narrator answers and says that this is how the story is told: through the people who lived it, with him as the thread, and that it is based on a real case with performed and reconstructed parts. A second short voice (a relative) may close with one sentence, then the narrator hands to the story. Three voices at most.",
-          "roles": [
-            {
-              "role": "witness",
-              "gender": "female",
-              "age": "young"
-            },
-            {
-              "role": "relative",
-              "gender": "male",
-              "age": "old"
-            }
-          ]
-        },
-        {
-          "id": 3,
-          "name": "minimal",
-          "brief": "Very short, about twenty to thirty seconds of speech: the narrator says in two or three sentences how the story is told (the people who were there tell their part, he joins it together) and that it is based on a real case with performed parts; one short first-person line of a witness in the middle; the narrator ends with a plain line that leads into the story. One voice besides the narrator.",
-          "roles": [
-            {
-              "role": "witness",
-              "gender": "male",
-              "age": "middle_aged"
-            }
-          ]
-        }
-      ]
     }
   }
 }

@@ -238,30 +238,3 @@ class PerspectiveSettings(BaseModel):
     min_two_voices_words: int = Field(ge=1)             # a played card of at least this many words (plan) has two character voices
     open_after_rounds: list[str] = []                   # plan findings of the story mode that become recorded warnings when the Director could not meet them in the fix rounds
     filler_min_words: int = Field(ge=1)                 # a character's first-person turns are short and few: the fillers the traits ask for are checked from this many words of one person (the drama's limit is higher)
-
-
-class FixedPartRole(BaseModel):
-    role: str
-    gender: str
-    age: str
-
-
-class FixedPartVersion(BaseModel):
-    id: int
-    name: str
-    brief: str
-    roles: list[FixedPartRole]
-
-
-class FixedPartSettings(BaseModel):
-    """The fixed part (owner, 2026-12-08): ONE segment per language, made once and reused in every video, that frames the multi-perspective way of telling (the central narrator hands over briefly to the people who
-    were there; the story is based on a real case and parts are performed). It holds no case fact. The plan chooses where it goes: `positions` in the order of preference (`after_hook` = after the first card,
-    `before_act_2` = before the first card of the second act); a position is refused when it would cut a jump in time or follow a cliff ending (`forbid_*`); the part is at most `max_seconds` and `max_runtime_share`
-    of the runtime. `versions` are the briefs of the candidate versions the owner chooses from."""
-
-    positions: list[str]
-    forbid_after_endings: list[str]
-    forbid_inside_time_jump: bool
-    max_runtime_share: float = Field(gt=0, le=1)
-    max_seconds: float = Field(gt=0)
-    versions: list[FixedPartVersion]
