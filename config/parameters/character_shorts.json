@@ -1,0 +1,78 @@
+{
+  "character_shorts": {
+    "count": 5,
+    "languages": ["en", "de", "es", "tr", "fr", "it", "pt", "ar"],
+    "seconds": {"min": 20.0, "max": 60.0, "lead": 0.35, "tail": 0.6, "fade": 0.12, "cta_gap": 0.35},
+    "min_character_words": 8,
+    "score": {
+      "weights": {
+        "hook_strength": 0.14,
+        "character_contribution": 0.16,
+        "narrative_engagement": 0.10,
+        "independent_comprehensibility": 0.12,
+        "emotional_authenticity": 0.08,
+        "suspense": 0.08,
+        "factual_reliability": 0.14,
+        "visual_potential": 0.06,
+        "differentiation": 0.06,
+        "full_film_pull": 0.06
+      },
+      "min_total": 0.6,
+      "floors": {"character_contribution": 0.5, "factual_reliability": 0.7, "independent_comprehensibility": 0.4, "hook_strength": 0.35},
+      "visual_cap_without_timeline": 0.6,
+      "max_single_turn_share": 0.75,
+      "mechanical_run": 5
+    },
+    "differentiation": {"min": 0.45, "same_opening_kind": 0.2, "same_speakers": 0.2, "same_words": 0.6},
+    "signals": {
+      "generic_openers": ["^this story is based", "^welcome", "^in this (video|story|documentary)", "^today", "^have you ever", "^what if"],
+      "first_person": ["i", "we", "my", "our", "me", "us", "i'd", "i've", "i'm", "we'd", "we've", "we're"],
+      "value_words": ["found", "discovered", "uncovered", "recognized", "confirmed", "identified", "dna", "evidence", "bone", "body", "saw", "heard", "noticed", "told", "name", "searched", "searching", "missing", "lost", "broken", "afraid", "frightened", "knew", "remember", "lied", "admitted", "denied", "argued", "arrested", "interviewed", "examined", "sentenced", "testified"],
+      "emotion_words": ["oh god", "broken", "lost", "afraid", "frightened", "crying", "shock", "terrified", "heart", "grief", "miss", "sorry", "angry", "scared"],
+      "dependency_phrases": ["that morning", "that day", "that night", "in our telling", "the account", "still to come", "as we heard", "as mentioned", "earlier", "returns to", "once again", "takes up the story", "takes up the account"],
+      "handover_phrases": ["described", "takes up", "returns to", "tried to put", "explained what", "spoke about", "told us"],
+      "open_words": ["still", "hadn't", "didn't", "couldn't", "wasn't", "nobody", "unanswered", "missing", "unknown", "never", "yet"],
+      "resolution_words": ["convicted", "guilty", "sentenced to", "life in prison", "solved", "confessed", "the killer was"],
+      "visual_words": ["field", "house", "car", "road", "river", "phone", "camera", "photo", "letter", "map", "scene", "room", "door", "window", "knife", "sheet", "bag", "clothes", "dog", "head", "arms"],
+      "neutral_tones": ["neutral", "calm", "steady", "deliberate"]
+    },
+    "source_types": {
+      "narration": {"reliability": 1.0, "label": null},
+      "performed_reading": {"reliability": 0.9, "label": "performed"},
+      "authentic_recording": {"reliability": 1.0, "label": "authentic"}
+    },
+    "labels": {
+      "performed": {
+        "en": "Performed reading", "de": "Gesprochene Wiedergabe", "es": "Lectura interpretada", "tr": "Seslendirilmiş okuma",
+        "fr": "Lecture interprétée", "it": "Lettura interpretata", "pt": "Leitura interpretada", "ar": "قراءة مؤداة", "fa": "بازخوانی اجراشده"
+      },
+      "disclosure": {
+        "en": "Based on a real case. Voices are reconstructed and performed.",
+        "de": "Nach einem realen Fall. Die Stimmen sind rekonstruiert und gesprochen.",
+        "es": "Basado en un caso real. Las voces son reconstruidas e interpretadas.",
+        "tr": "Gerçek bir vakaya dayanır. Sesler yeniden kurgulanmış ve seslendirilmiştir.",
+        "fr": "D'après une affaire réelle. Les voix sont reconstituées et interprétées.",
+        "it": "Basato su un caso reale. Le voci sono ricostruite e interpretate.",
+        "pt": "Baseado em um caso real. As vozes são reconstruídas e interpretadas.",
+        "ar": "مبني على قضية حقيقية. الأصوات معاد بناؤها ومؤداة.",
+        "fa": "بر اساس یک پرونده واقعی. صداها بازسازی و اجرا شده‌اند."
+      },
+      "narrator": {
+        "en": "Narrator", "de": "Erzähler", "es": "Narrador", "tr": "Anlatıcı", "fr": "Narrateur", "it": "Narratore", "pt": "Narrador", "ar": "الراوي", "fa": "راوی"
+      }
+    },
+    "cta": {
+      "en": "Discover the full story in our documentary.",
+      "de": "Entdecke die ganze Geschichte in unserer Dokumentation.",
+      "es": "Descubre la historia completa en nuestro documental.",
+      "tr": "Tüm hikâyeyi belgeselimizde keşfedin.",
+      "fr": "Découvrez toute l'histoire dans notre documentaire.",
+      "it": "Scopri la storia completa nel nostro documentario.",
+      "pt": "Descubra a história completa no nosso documentário.",
+      "ar": "اكتشف القصة كاملة في وثائقيّنا.",
+      "fa": "داستان کامل را در مستند ما ببینید."
+    },
+    "video": {"background": "#0d0f14", "label_center_y": 0.2, "disclosure_seconds": 3.0, "caption_words": 4, "label_scale": 0.55},
+    "narrator_key": "راوی"
+  }
+}
