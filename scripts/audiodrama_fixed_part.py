@@ -62,7 +62,9 @@ async def write(db, cfg, language: str, version, roles_text: str) -> str:
         result = await run_agent("audiodrama_dialogue_writer", gen, json.dumps(payload, ensure_ascii=False), system=prompt("audiodrama/fixed_part"), prefix=DialogueWriter._prefix(language))
         text = result.text
         text = re.sub(r"^```\w*\n|\n```$", "", text.strip()).strip()
-        text = re.sub(r"(»)[.:]\s*$", r"\1", text, flags=re.M)         # a stray mark after a tone's closing mark
+        text = re.sub(r"(»)[.:]\s*$", r"\1", text, flags=re.M)
+        for wrong, right in cfg.dialogue.foreign_marks.get(language, {}).items():
+            text = text.replace(wrong, right)         # a stray mark after a tone's closing mark
         found = problems(text, cfg, language)
         if not found:
             try:
