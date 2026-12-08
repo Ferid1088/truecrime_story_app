@@ -37,6 +37,19 @@
       "wash_mask_blur": 25.0,
       "wash_strength": 0.85,
       "wash_start": 0.62
+    },
+    "dual": {
+      "enabled": true,
+      "min_difference": 0.2,
+      "pace_spread": 0.25,
+      "detail_blur": 1.7,
+      "detail_edge_low": 45,
+      "detail_edge_high": 115,
+      "look_width": 16,
+      "look_height": 20,
+      "background_scale": 8,
+      "background_blur": 25.0,
+      "background_lift": 2
     }
   }
 }

@@ -5,13 +5,17 @@ A portrait is drawn in `base_seconds` of drawing time at normal speed; the plann
 `gap_full_seconds` or more; over a card, the board or a map it is hidden and waits. A gap is never left without a portrait: a
 portrait may only start once its person has been named in the film (no spoiler), so for each gap the planner takes the first
 photo, in the owner's priority order, that is allowed at that moment. A gap that no photo of the pool may cover is returned, not
-dropped: the run stops and asks the owner."""
+dropped: the run stops and asks the owner.
+
+Dual mode (`drawing.dual`, an addition: see `docs/dual_portrait.md`): where two usable photos of one person exist, the planner starts them
+together as one pair (`pairing.choose`), each with its own pace and finish; a photo with no partner is drawn alone, exactly as before."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
 from app.core.ai_config import ai_config
+from app.documentary.drawing import pairing
 
 
 @dataclass
@@ -20,6 +24,10 @@ class Portrait:
     priority: int
     earned_from: float = 0.0              # the first moment the film may show this person (their name has been spoken)
     refused: str | None = None            # why the photo cannot be drawn at all (injury, nothing to draw), if so
+    person: str | None = None             # the one person the photo shows (a photo of several people has none)
+    pairable: bool = False                # its rights allow the render and need no credit on screen: it may be drawn beside another photo
+    look: tuple[float, ...] | None = None  # a small normalised grey look at the drawing window (see pairing.look_of)
+    detail: float | None = None           # how much there is to draw in it (see pairing.detail_of)
 
 
 @dataclass
@@ -71,22 +79,39 @@ def intervals_of(shots: list[dict]) -> list[Interval]:
     return merged
 
 
+def _unit(usable: list[Portrait], done: set[str], used: set[str], t: float, started: int, limit: int) -> list[Portrait]:
+    """The portraits to start at `t`: the first photo in priority order that is not drawn yet and may be shown, with a partner of the same
+    person when the dual mode finds one (`pairing.choose`); with no unused photo left, the dual mode may draw a pair again. Empty when none."""
+    if started >= limit:
+        return []
+    shown = [p for p in usable if p.earned_from <= t + 1e-6]
+    anchor = next((p for p in shown if p.code not in done), None)
+    if ai_config.drawing_settings().dual.enabled:
+        pair = pairing.choose(shown, used, anchor)
+        if pair is not None:
+            return list(pair)
+    return [anchor] if anchor is not None else []
+
+
 def _simulate(intervals: list[Interval], pool: list[Portrait], speed: float, limit: int) -> DrawingPlan:
-    """The drawing over the film at `speed` with at most `limit` portraits started, each started when the film may show it."""
+    """The drawing over the film at `speed` with at most `limit` portraits (a pair counts as one) started, each started when the film may show it."""
     cfg = ai_config.drawing_settings()
     plan = DrawingPlan(speed=speed)
     usable = sorted((p for p in pool if p.refused is None), key=lambda p: p.priority)
     done: set[str] = set()
-    current: Portrait | None = None
-    progress = 0.0                                          # drawing seconds already drawn of the current portrait
+    used: set[str] = set()
+    unit: list[Portrait] = []                               # the portrait being drawn, or the two of a pair
+    entries: list[dict] = []                                # their records in plan.portraits
+    paces: list[float] = []
+    progress: list[float] = []                              # drawing seconds already drawn of each
     started = 0
     for item in intervals:
         t = item.start
         while t < item.end - 1e-6:
-            if current is None:
-                waiting = [p for p in usable if p.code not in done] if started < limit else []
-                current = next((p for p in waiting if p.earned_from <= t + 1e-6), None)
-                if current is None:
+            if not unit:
+                unit = _unit(usable, done, used, t, started, limit)
+                if not unit:
+                    waiting = [p for p in usable if p.code not in done] if started < limit else []
                     later = min((p.earned_from for p in waiting if p.earned_from < item.end), default=None)
                     resume = item.end if later is None else later    # until a portrait may be shown: nothing to draw
                     if item.mode == "full":
@@ -95,17 +120,28 @@ def _simulate(intervals: list[Interval], pool: list[Portrait], speed: float, lim
                         break
                     t = later
                     continue
-                progress, started = 0.0, started + 1
-                plan.portraits.append({"code": current.code, "started": round(t, 3), "finished": None})
-            take = min(item.end - t, (cfg.base_seconds - progress) / speed)
-            plan.segments.append({"start": round(t, 3), "end": round(t + take, 3), "mode": item.mode,
-                                  "portrait": current.code, "from": round(progress, 3), "speed": speed})
-            progress += take * speed
+                paces = pairing.paces(unit)
+                progress, started = [0.0] * len(unit), started + 1
+                entries = [{"code": p.code, "started": round(t, 3), "finished": None} for p in unit]
+                plan.portraits.extend(entries)
+            speeds = [speed / pace for pace in paces]
+            take = min(item.end - t, max((cfg.base_seconds - pr) / sp for pr, sp in zip(progress, speeds, strict=True)))
+            segment = {"start": round(t, 3), "end": round(t + take, 3), "mode": item.mode,
+                       "portrait": unit[0].code, "from": round(progress[0], 3), "speed": speeds[0]}
+            if len(unit) == 2:
+                segment["second"] = {"portrait": unit[1].code, "from": round(progress[1], 3), "speed": speeds[1]}
+            plan.segments.append(segment)
+            for i, portrait in enumerate(unit):
+                if entries[i]["finished"] is None and progress[i] < cfg.base_seconds - 1e-6:
+                    left = (cfg.base_seconds - progress[i]) / speeds[i]
+                    if left <= take + 1e-6:                  # this one completes inside the piece, at its own moment
+                        entries[i]["finished"] = round(t + (left if left < take - 1e-6 else take), 3)
+                        done.add(portrait.code)
+                        used.add(portrait.code)
+                progress[i] = min(progress[i] + take * speeds[i], cfg.base_seconds)
             t += take
-            if progress >= cfg.base_seconds - 1e-6:
-                plan.portraits[-1]["finished"] = round(t, 3)
-                done.add(current.code)
-                current = None
+            if all(entry["finished"] is not None for entry in entries):
+                unit = []
     return plan
 
 

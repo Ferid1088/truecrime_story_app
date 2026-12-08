@@ -1,13 +1,14 @@
 """The pencil drawing in the film: a window in the corner at the start of the reading direction (top-left for English, top-right for
 Persian and Arabic), flush with the frame's edge, 60 % visible over the pictures; over a gap it grows to the whole screen at 100 %
-(the sides filled with a blurred copy, the portrait never stretched), and shrinks again after it. Over a card it is hidden and its
+(the sides filled with a blurred copy, the portrait never stretched), and shrinks again after it. A segment with a `second` portrait (the dual
+mode, `drawing.dual`) shows two portraits side by side, each with its own progress: two windows in the corner, and over a gap one half of the
+screen each; a finished one stays on screen at its last frame, with its pencil put down, until the other is finished. Over a card it is hidden and its
 progress waits. The portraits are the progress videos made once for each photo (`drawing/portrait.py`); this layer only picks the
 frame the planned progress asks for and puts the tiny pencil where the file says the pencil is."""
 
 from __future__ import annotations
 
 import bisect
-from pathlib import Path
 
 import cv2
 import numpy as np
@@ -118,25 +119,22 @@ class DrawingLayer:
             v = min(v, _ease((seg["end"] - t) / f))
         return v
 
-    def apply(self, frame: np.ndarray, t: float) -> np.ndarray:
-        seg = self.segment_at(t)
-        if seg is None:
-            return frame
-        code, meta = seg["portrait"], self.portraits[seg["portrait"]]
-        progress = (seg["from"] + (t - seg["start"]) * seg["speed"]) / self.cfg.base_seconds       # how far the drawing has come, 0 to 1
-        index = int(progress * float(meta.get("seconds") or self.cfg.base_seconds) * float(meta["fps"]))
-        paper = self._frame(code, index)
-        k = self._grow(seg, t)
-        small_x = self.W - self.win_w if self.rtl else 0
-        x = round(small_x * (1 - k))
-        y = 0
-        w = round(self.win_w + (self.W - self.win_w) * k)
-        h = round(self.win_h + (self.H - self.win_h) * k)
-        alpha = (self.cfg.window_opacity + (self.cfg.full_opacity - self.cfg.window_opacity) * k) * self._visibility(seg, t)
-        ph = h
-        pw = round(ph * paper.shape[1] / paper.shape[0])
-        if pw > w:                                            # the window is narrower than the portrait: the portrait fits it
-            pw, ph = w, round(w * paper.shape[0] / paper.shape[1])
+    def _progress(self, member: dict, seg: dict, t: float) -> float:
+        """How far one portrait's drawing has come, 0 to 1 (a finished one stays at 1)."""
+        return min((member["from"] + (t - seg["start"]) * member["speed"]) / self.cfg.base_seconds, 1.0)
+
+    def _index(self, code: str, progress: float) -> int:
+        meta = self.portraits[code]
+        return int(progress * float(meta.get("seconds") or self.cfg.base_seconds) * float(meta["fps"]))
+
+    @staticmethod
+    def _fit(paper: np.ndarray, w: int, h: int) -> tuple[int, int]:
+        """The size the paper takes in a w by h cell: as high as the cell, narrower if the cell is too narrow for it; never stretched."""
+        pw = round(h * paper.shape[1] / paper.shape[0])
+        return (w, round(w * paper.shape[0] / paper.shape[1])) if pw > w else (pw, h)
+
+    def _single_tile(self, paper: np.ndarray, w: int, h: int) -> tuple[np.ndarray, int, int]:
+        pw, ph = self._fit(paper, w, h)
         tile = np.empty((h, w, 3), np.uint8)
         if (pw, ph) == (w, h):
             tile[:] = cv2.resize(paper, (w, h), interpolation=cv2.INTER_AREA)
@@ -147,13 +145,58 @@ class DrawingLayer:
             tile[:] = cv2.resize(back, (w, h)) if back.shape[:2] != (h, w) else back
             ox = (w - pw) // 2
             tile[:, ox:ox + pw] = cv2.resize(paper, (pw, ph), interpolation=cv2.INTER_AREA)[:h]
+        return tile, pw, ph
+
+    def _dual_tile(self, papers: list[np.ndarray], w: int, h: int) -> tuple[np.ndarray, list[tuple[int, int, int, int]]]:
+        """Two papers side by side across the whole tile, each in its own half, never stretched. Behind them one soft background of both papers'
+        own paper tone runs across the whole width, so there is no empty strip and no seam in the middle. Returns the tile and, for each paper,
+        (left edge, top edge, width, height of the paper in the tile)."""
+        cell = w // 2
+        fits = [self._fit(p, cell, h) for p in papers]
+        scale = self.cfg.dual.background_scale
+        small_w, small_h = max(w // scale, 1), max(h // scale, 1)
+        strip = np.hstack([cv2.resize(p, (small_w // 2, small_h), interpolation=cv2.INTER_AREA) for p in papers])
+        clean = cv2.dilate(strip, np.ones((3, 3), np.uint8), iterations=self.cfg.dual.background_lift)      # the paper's own tone: strokes thinner than the lift vanish
+        back = cv2.resize(cv2.GaussianBlur(clean, (0, 0), self.cfg.dual.background_blur / scale), (w, h), interpolation=cv2.INTER_LINEAR)
+        tile = back.copy()
+        boxes = []
+        for i, (paper, (pw, ph)) in enumerate(zip(papers, fits, strict=True)):
+            ox, oy = i * cell + (cell - pw) // 2, (h - ph) // 2
+            tile[oy:oy + ph, ox:ox + pw] = cv2.resize(paper, (pw, ph), interpolation=cv2.INTER_AREA)
+            boxes.append((ox, oy, pw, ph))
+        return tile, boxes
+
+    def apply(self, frame: np.ndarray, t: float) -> np.ndarray:
+        seg = self.segment_at(t)
+        if seg is None:
+            return frame
+        members = [seg, seg["second"]] if "second" in seg else [seg]
+        if self.rtl:
+            members = members[::-1]                            # the first portrait is on the side the reading starts from
+        shares = [self._progress(m, seg, t) for m in members]
+        indexes = [self._index(m["portrait"], share) for m, share in zip(members, shares, strict=True)]
+        papers = [self._frame(m["portrait"], index) for m, index in zip(members, indexes, strict=True)]
+        k = self._grow(seg, t)
+        window_w = self.win_w * len(members)
+        small_x = self.W - window_w if self.rtl else 0
+        x = round(small_x * (1 - k))
+        y = 0
+        w = round(window_w + (self.W - window_w) * k)
+        h = round(self.win_h + (self.H - self.win_h) * k)
+        alpha = (self.cfg.window_opacity + (self.cfg.full_opacity - self.cfg.window_opacity) * k) * self._visibility(seg, t)
+        if len(members) == 1:
+            tile, pw, ph = self._single_tile(papers[0], w, h)
+            boxes = [((w - pw) // 2, 0, pw, ph)]
+        else:
+            tile, boxes = self._dual_tile(papers, w, h)
         out = frame.copy()
         region = out[y:y + h, x:x + w].astype(np.float32)
         out[y:y + h, x:x + w] = (region * (1 - alpha) + tile.astype(np.float32) * alpha).astype(np.uint8)
-        pen = self._pen[code][max(0, min(index, len(self._pen[code]) - 1))]
-        if pen[1] >= 0:
-            scale = ph / paper.shape[0]
-            self._paste_pencil(out, x + (w - pw) // 2 + pen[0] * scale, y + pen[1] * scale, alpha, (x, y, w, h))
+        for m, paper, index, share, (ox, oy, _, ph) in zip(members, papers, indexes, shares, boxes, strict=True):
+            pen = self._pen[m["portrait"]][max(0, min(index, len(self._pen[m["portrait"]]) - 1))]
+            if pen[1] >= 0 and not (len(members) == 2 and share >= 1.0):      # a finished portrait's pencil is put down
+                scale = ph / paper.shape[0]
+                self._paste_pencil(out, x + ox + pen[0] * scale, y + oy + pen[1] * scale, alpha, (x, y, w, h))
         return out
 
     def _paste_pencil(self, frame: np.ndarray, px: float, py: float, alpha: float, box: tuple[int, int, int, int]) -> None:

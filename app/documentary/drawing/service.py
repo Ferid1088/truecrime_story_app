@@ -111,6 +111,7 @@ def check(db: Session, case_id: int, order: bool = True) -> dict:
     photo of the owner's priority list and the check runs again when that one is made. When no chosen photo is left, the owner is
     told to choose more. The answer is kept with the planner's record."""
     from app.documentary.drawing import plan as DP
+    from app.documentary.drawing import portraits as DRP
     holder = next((p for p in db.query(VisualPlan).filter_by(case_id=case_id).order_by(VisualPlan.id.desc()).all()
                    if (json.loads(p.validation_json or "{}").get("mvp") or {}).get("portraits")), None)
     if holder is None:
@@ -123,8 +124,7 @@ def check(db: Session, case_id: int, order: bool = True) -> dict:
     shots = DP.estimated_shots(estimate["duration"], estimate["gaps"], estimate["card_seconds"])
     chosen = usable_pool(db, case_id, record)
     priority = {a.asset_code: a.draw_priority for a in chosen}                      # the owner's current priorities, the planner's moments
-    pool = [DP.Portrait(o["code"], priority[o["code"]], float("inf") if o["earned_from"] is None else o["earned_from"], o["refused"])
-            for o in record.get("pool") or [] if o["code"] in priority]
+    pool = [DRP.from_record(o, priority[o["code"]]) for o in record.get("pool") or [] if o["code"] in priority]
     made = [p for p in pool if p.code in {a.asset_code for a in chosen if state_of(a)["status"] == "ready"}]
     plan = DP.plan_drawing(shots, made) if made else DP.DrawingPlan()
     waiting = [a for a in chosen if state_of(a)["status"] == "drawing"]

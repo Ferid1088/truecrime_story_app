@@ -3513,6 +3513,30 @@ class DrawingColourConfig(BaseModel):
     wash_start: float = Field(ge=0.0, lt=1.0)
 
 
+class DrawingDualConfig(BaseModel):
+    """Two portraits of the same person drawn side by side at the same time (an addition: one portrait is the fallback).
+
+    A pair is made of two photos of one person that may be drawn at all (their rights allow the render and need no credit on screen,
+    which the drawing does not carry). Two photos whose `difference` (0 identical, 1 nothing in common, from a small grey look at each
+    photo's drawing window, `look_width` by `look_height`) is below `min_difference` are the same picture and never a pair. Each
+    portrait is paced by its own detail (how far the pencil travels in its drawing): the more detailed portrait of a pair takes the unit's whole time
+    and the other finishes earlier by its own detail, by at most `pace_spread` of it (it is never held back to match)."""
+
+    enabled: bool
+    min_difference: float = Field(ge=0.0, le=1.0)
+    pace_spread: float = Field(ge=0.0, lt=1.0)
+    # How the detail of a photo is measured (`pairing.detail_of`): the share of edge pixels (Canny with these two thresholds after a blur of `detail_blur`).
+    detail_blur: float = Field(gt=0.0)
+    detail_edge_low: int = Field(ge=0)
+    detail_edge_high: int = Field(gt=0)
+    look_width: int = Field(gt=1)
+    look_height: int = Field(gt=1)
+    # The background behind the two papers is one soft blur of both (blurred at 1/`background_scale` of the size, sigma `background_blur` in pixels).
+    background_scale: int = Field(ge=1)
+    background_blur: float = Field(gt=0.0)
+    background_lift: int = Field(ge=0)       # passes of a 3 by 3 "lightest pixel" filter on that small copy: the pencil strokes vanish, the paper's tone stays
+
+
 class DrawingConfig(BaseModel):
     """The pencil drawing of a portrait (config/parameters/drawing.json): one portrait is drawn in `base_seconds` of drawing time
     at normal speed; the planner runs it between `min_speed` and `max_speed`, shows it in a corner window over the pictures
@@ -3542,6 +3566,7 @@ class DrawingConfig(BaseModel):
     pencil: DrawingPencilConfig
     # Every portrait is drawn in coloured pencil (the photo's colours), once per photo, for the films of every language.
     colour: DrawingColourConfig
+    dual: DrawingDualConfig
 
     @model_validator(mode="after")
     def _speeds(self):

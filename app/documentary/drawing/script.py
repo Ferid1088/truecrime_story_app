@@ -51,7 +51,7 @@ def build(db: Session, case: Case, plan_row: VisualPlan, script: dict, language:
             f"Awaiting portrait choice: the film shows the drawing for {visible / 60:.0f} minutes, and the {usable} photo(s) you chose cannot cover "
             f"that even at the slowest speed ({ai_config.drawing_settings().min_speed}x). Open Review pictures and give more approved photos of "
             "people a drawing priority.")
-    codes = [p["code"] for p in plan.portraits]
+    codes = list(dict.fromkeys(p["code"] for p in plan.portraits))        # a photo drawn again (a pair may reuse one) is made once
     missing = not_made(db, case.id, codes)
     if missing:
         raise awaiting_creation(missing, len(codes), S.order(db, case.id, missing))     # the planner orders what is missing
@@ -72,9 +72,10 @@ def build(db: Session, case: Case, plan_row: VisualPlan, script: dict, language:
                          "grow_in": not same_gap_before, "grow_out": not same_gap_after})
     cfg = ai_config.drawing_settings()
     fraction = cfg.window.width / cfg.window.reference_width
-    for overlay in script.get("overlays") or []:                       # the "illustration" label goes beside the window
-        if overlay["kind"] == "label" and any(s["start"] < overlay["end"] and s["end"] > overlay["start"] for s in segments):
-            overlay["offset_fraction"] = round(fraction, 4)
+    for overlay in script.get("overlays") or []:                       # the "illustration" label goes beside the window (two windows of a pair)
+        over = [s for s in segments if s["start"] < overlay["end"] and s["end"] > overlay["start"]]
+        if overlay["kind"] == "label" and over:
+            overlay["offset_fraction"] = round(fraction * (2 if any("second" in s for s in over) else 1), 4)
     return {"language": language, "rtl": language in RTL, "portraits": portraits, "segments": segments,
             "speed": round(plan.speed, 3), "order": plan.portraits}
 
