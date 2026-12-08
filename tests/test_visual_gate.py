@@ -61,6 +61,19 @@ def test_a_changed_package_does_not_close_the_gate_the_owner_approves_once(db_se
     VG.guard(db_session, case.id, "de")                                            # no second approval is asked for
 
 
+def test_a_new_picture_plan_keeps_the_owners_approval(db_session):
+    from app.db.models import VisualPlan
+    case, first = _film(db_session, "en", [100, 100])
+    VG.approve(db_session, case.id)
+    second = VisualPlan(case_id=case.id, blueprint_id=first.blueprint_id, version=2, requirements_json="{}", validation_json=json.dumps({"mvp": {"reviews": 0}}))
+    db_session.add(second)
+    db_session.commit()                                                              # the film re-planned its pictures: a newer plan without a record
+    state = VG.status(db_session, case.id)
+    assert state["plan_id"] == second.id and state["state"] == "approved" and state["open"]
+    VG.guard(db_session, case.id, "en")
+    assert VG.withdraw(db_session, case.id)["state"] == "awaiting_owner"
+
+
 def test_a_picture_the_owner_rejects_after_approving_does_not_close_the_gate_either(db_session):
     from app.db.models import MvpCandidate
 

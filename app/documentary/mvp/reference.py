@@ -30,13 +30,18 @@ def is_reference_film(db: Session, plan: VisualPlan) -> bool:
     return language is not None and language != draft_language()
 
 
-def english_needs_plan(db: Session, case_id: int) -> VisualPlan | None:
-    """The English film's needs plan: the newest plan of a blueprint made for an English story (not a language row of it)."""
+def english_needs_plans(db: Session, case_id: int) -> list[VisualPlan]:
+    """The English film's needs plans, newest first: plans of a blueprint made for an English story (not a language row of it)."""
     rows = (db.query(VisualPlan).join(EditorialBlueprint, EditorialBlueprint.id == VisualPlan.blueprint_id)
             .join(StoryVersion, StoryVersion.id == EditorialBlueprint.story_version_id)
             .filter(VisualPlan.case_id == case_id, StoryVersion.language == draft_language())
             .order_by(VisualPlan.id.desc()).all())
-    return next((r for r in rows if "needs_plan_id" not in (json.loads(r.validation_json or "{}").get("mvp") or {})), None)
+    return [r for r in rows if "needs_plan_id" not in (json.loads(r.validation_json or "{}").get("mvp") or {})]
+
+
+def english_needs_plan(db: Session, case_id: int) -> VisualPlan | None:
+    """The newest English needs plan."""
+    return next(iter(english_needs_plans(db, case_id)), None)
 
 
 def beat_spans(blueprint_json: str | None) -> dict[str, tuple[float, float]]:

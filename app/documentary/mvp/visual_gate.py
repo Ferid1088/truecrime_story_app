@@ -31,8 +31,13 @@ def package_sha(db: Session, plan: VisualPlan) -> str:
     return hashlib.sha256(json.dumps(sorted((str(k), int(a)) for k, a in rows)).encode()).hexdigest()
 
 
-def _record(plan: VisualPlan) -> dict | None:
-    return (json.loads(plan.validation_json or "{}").get("mvp") or {}).get("owner_visual_approval")
+def _record(db: Session, case_id: int) -> dict | None:
+    """The owner's approval stays with the case: the newest English plan that carries one counts, also after a re-plan made a newer plan."""
+    for plan in REF.english_needs_plans(db, case_id):
+        record = (json.loads(plan.validation_json or "{}").get("mvp") or {}).get("owner_visual_approval")
+        if record:
+            return record
+    return None
 
 
 def status(db: Session, case_id: int) -> dict:
@@ -40,7 +45,7 @@ def status(db: Session, case_id: int) -> dict:
     plan = REF.english_needs_plan(db, case_id)
     if plan is None:
         return {"state": "none", "open": False, "reason": "The English picture plan is not made yet."}
-    sha, record = package_sha(db, plan), _record(plan)
+    sha, record = package_sha(db, plan), _record(db, case_id)
     if record is None:
         return {"state": "awaiting_owner", "open": False, "plan_id": plan.id, "package_sha256": sha, "reason": "The owner has not approved the case's pictures and videos."}
     return {"state": "approved", "open": True, "plan_id": plan.id, "package_sha256": sha, "approved_at": record.get("approved_at"), "note": record.get("note"),
@@ -62,12 +67,11 @@ def approve(db: Session, case_id: int, note: str | None = None) -> dict:
 
 
 def withdraw(db: Session, case_id: int) -> dict:
-    plan = REF.english_needs_plan(db, case_id)
-    if plan is not None:
+    for plan in REF.english_needs_plans(db, case_id):
         validation = json.loads(plan.validation_json or "{}")
-        (validation.get("mvp") or {}).pop("owner_visual_approval", None)
-        plan.validation_json = json.dumps(validation, ensure_ascii=False)
-        db.commit()
+        if (validation.get("mvp") or {}).pop("owner_visual_approval", None) is not None:
+            plan.validation_json = json.dumps(validation, ensure_ascii=False)
+    db.commit()
     return status(db, case_id)
 
 
