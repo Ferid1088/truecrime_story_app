@@ -348,7 +348,7 @@ def build_directed_performance(
                 "last_in_beat": gi == len(parts),
                 "breath": pb.get("paragraph_breath", "normal"),
                 "after": pb.get("after") or {"type": "breath", "seconds": 1.0},
-                "records": recs, "speaker": who, "voice_id": (voices.get(who) or {}).get("voice_id") if who else None,
+                "records": recs, "speaker": who, "voice_id": (voices.get(who) or {}).get("voice_id") if who else None, "person": voices.get(who) if who else None,
             })
 
     plan = plan_voice_blocks(
@@ -401,7 +401,7 @@ def build_directed_performance(
             text_len = len(blk.get("tts_text") or blk["text"])
             blocks.append({
                 **blk, "act_id": g["act_id"], "segment_id": g["id"],
-                "style": style, "speaker": g["speaker"], "voice_id": g["voice_id"],
+                "style": style, "speaker": g["speaker"], "voice_id": g["voice_id"], "person": g["person"],
                 "beats": [{"beat_id": g["beat_id"], "start_char": 0,
                            "end_char": text_len}],
                 "pause_after_kind": kind, "pause_after_ms": int(ms),

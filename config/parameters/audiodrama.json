@@ -660,7 +660,8 @@
           "gender": "male",
           "age": "middle_aged",
           "character": "calm broadcaster, even",
-          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked",
+          "tone": "neutral"
         },
         {
           "name": "Brian",
@@ -668,7 +669,8 @@
           "gender": "male",
           "age": "middle_aged",
           "character": "deep, resonant, serious",
-          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked",
+          "tone": "neutral"
         },
         {
           "name": "Clyde",
@@ -676,7 +678,8 @@
           "gender": "male",
           "age": "old",
           "character": "gravelly older man",
-          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked",
+          "tone": "subdued"
         },
         {
           "name": "Charlie",
@@ -684,7 +687,8 @@
           "gender": "male",
           "age": "young",
           "character": "casual young man",
-          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked",
+          "tone": "subdued"
         },
         {
           "name": "Will",
@@ -692,7 +696,8 @@
           "gender": "male",
           "age": "young",
           "character": "relaxed young man",
-          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked",
+          "tone": "neutral"
         },
         {
           "name": "Eric",
@@ -700,7 +705,8 @@
           "gender": "male",
           "age": "middle_aged",
           "character": "smooth, friendly",
-          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked",
+          "tone": "neutral"
         },
         {
           "name": "Chris",
@@ -708,7 +714,8 @@
           "gender": "male",
           "age": "middle_aged",
           "character": "casual everyday man",
-          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked",
+          "tone": "subdued"
         },
         {
           "name": "Matilda",
@@ -716,7 +723,8 @@
           "gender": "female",
           "age": "middle_aged",
           "character": "warm, friendly woman",
-          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked",
+          "tone": "bright"
         },
         {
           "name": "Lily",
@@ -724,7 +732,8 @@
           "gender": "female",
           "age": "old",
           "character": "warm mature woman",
-          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked",
+          "tone": "subdued"
         },
         {
           "name": "Laura",
@@ -732,7 +741,8 @@
           "gender": "female",
           "age": "young",
           "character": "upbeat young woman",
-          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked",
+          "tone": "bright"
         },
         {
           "name": "Jessica",
@@ -740,7 +750,8 @@
           "gender": "female",
           "age": "young",
           "character": "expressive young woman",
-          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked",
+          "tone": "neutral"
         },
         {
           "name": "Alice",
@@ -748,7 +759,8 @@
           "gender": "female",
           "age": "middle_aged",
           "character": "confident woman",
-          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked"
+          "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked",
+          "tone": "neutral"
         }
       ],
       "de": [
@@ -758,7 +770,8 @@
           "gender": "male",
           "age": "middle_aged",
           "character": "calm broadcaster, even",
-          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)",
+          "tone": "neutral"
         },
         {
           "name": "Brian",
@@ -766,7 +779,8 @@
           "gender": "male",
           "age": "middle_aged",
           "character": "deep, resonant, serious",
-          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)",
+          "tone": "neutral"
         },
         {
           "name": "Clyde",
@@ -774,7 +788,8 @@
           "gender": "male",
           "age": "old",
           "character": "gravelly older man",
-          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)",
+          "tone": "subdued"
         },
         {
           "name": "Charlie",
@@ -782,7 +797,8 @@
           "gender": "male",
           "age": "young",
           "character": "casual young man",
-          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)",
+          "tone": "subdued"
         },
         {
           "name": "Will",
@@ -790,7 +806,8 @@
           "gender": "male",
           "age": "young",
           "character": "relaxed young man",
-          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)",
+          "tone": "neutral"
         },
         {
           "name": "Eric",
@@ -798,7 +815,8 @@
           "gender": "male",
           "age": "middle_aged",
           "character": "smooth, friendly",
-          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)",
+          "tone": "neutral"
         },
         {
           "name": "Chris",
@@ -806,7 +824,8 @@
           "gender": "male",
           "age": "middle_aged",
           "character": "casual everyday man",
-          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)",
+          "tone": "subdued"
         },
         {
           "name": "Matilda",
@@ -814,7 +833,8 @@
           "gender": "female",
           "age": "middle_aged",
           "character": "warm, friendly woman",
-          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)",
+          "tone": "bright"
         },
         {
           "name": "Lily",
@@ -822,7 +842,8 @@
           "gender": "female",
           "age": "old",
           "character": "warm mature woman",
-          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)",
+          "tone": "subdued"
         },
         {
           "name": "Laura",
@@ -830,7 +851,8 @@
           "gender": "female",
           "age": "young",
           "character": "upbeat young woman",
-          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)",
+          "tone": "bright"
         },
         {
           "name": "Jessica",
@@ -838,7 +860,8 @@
           "gender": "female",
           "age": "young",
           "character": "expressive young woman",
-          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)",
+          "tone": "neutral"
         },
         {
           "name": "Alice",
@@ -846,7 +869,8 @@
           "gender": "female",
           "age": "middle_aged",
           "character": "confident woman",
-          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)"
+          "label_source": "ElevenLabs premade voice; gender, age and character from the developer's knowledge of the voice; a German TTS sample with language_code de on 2026-12-07 was heard by the listener model as natural native German (not checked by a human native)",
+          "tone": "neutral"
         }
       ],
       "ar": [],
@@ -3229,7 +3253,6 @@
       "max_roles": 8,
       "max_rounds": 4,
       "handover_pause_ms": 350,
-      "character_style": "host_conversational",
       "max_fillers_per_turn": 2,
       "min_filler_role_words": 20,
       "record_phrases": {
@@ -3307,7 +3330,58 @@
           "culprit"
         ]
       },
-      "min_turn_share_of_beats": 0.2
+      "min_turn_share_of_beats": 0.2,
+      "voice_tones": {
+        "family": [
+          "subdued"
+        ],
+        "witness": [
+          "subdued",
+          "neutral"
+        ],
+        "officer": [
+          "neutral",
+          "subdued"
+        ],
+        "pathologist": [
+          "neutral",
+          "subdued"
+        ],
+        "judge": [
+          "neutral"
+        ],
+        "child": [
+          "neutral",
+          "subdued"
+        ]
+      },
+      "person_state": {
+        "family": {
+          "grief_class": "close_family",
+          "state": "sad"
+        },
+        "witness": {
+          "grief_class": "stranger",
+          "state": "uneasy"
+        },
+        "officer": {
+          "grief_class": "professional",
+          "state": "neutral"
+        },
+        "pathologist": {
+          "grief_class": "professional",
+          "state": "neutral"
+        },
+        "judge": {
+          "grief_class": "professional",
+          "state": "neutral"
+        },
+        "child": {
+          "grief_class": "close_family",
+          "state": "sad"
+        }
+      },
+      "person_register": "Plain everyday speech in the drama language; a first-person account of what the person lived, as the person would say it aloud."
     }
   }
 }

@@ -23,8 +23,9 @@ class Casting:
 
 
 class CastingAllocator:
-    def __init__(self, cfg: AudioDramaConfig):
+    def __init__(self, cfg: AudioDramaConfig, tones: dict[str, list[str]] | None = None):
         self.cfg = cfg
+        self.tones = tones or {}          # filler class -> the tones of voice (CastVoice.tone) fit for it, best first; a class not named takes any voice (the film's grieving relatives get a subdued voice)
 
     def allocate(self, plan: CastPlan, cards: list[SceneCard], pool: list[CastVoice]) -> Casting:
         pool = [v for v in pool if v.id != self.cfg.narrator_voice_id]
@@ -62,13 +63,16 @@ class CastingAllocator:
             distance = self._band_distance(role, voice)
             if voice.gender != role.gender or distance is None or distance > self.cfg.casting.max_age_distance:
                 continue
+            fit = self.tones.get(role.filler_class)
+            if fit is not None and voice.tone not in fit:
+                continue
             if role.kind == "walla":
                 heard_with = [r for r, v in result.voices.items() if v.id == voice.id and scenes[r] & scenes[role.role]]
                 shared = sum(1 for r, v in result.voices.items() if v.id == voice.id and plan.role(r).kind == "walla")
                 if not heard_with:
                     out.append(((shared, distance, position), voice))
             elif voice.id not in speaking_taken:
-                out.append(((distance, position), voice))
+                out.append(((distance, fit.index(voice.tone) if fit else 0, position), voice))
         return out
 
     def _why(self, role: CastRole, pool: list[CastVoice]) -> str:

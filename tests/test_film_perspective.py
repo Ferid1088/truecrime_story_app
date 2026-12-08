@@ -128,16 +128,6 @@ def test_a_persons_paragraph_is_a_block_of_its_own_with_the_persons_voice_and_a_
 
 
 
-def test_the_voice_stage_speaks_a_persons_block_with_the_persons_voice_and_the_character_style(workdir):
-    script = directed({"paragraphs": {"act1": {"2": "the officer"}}, "roles": {"the officer": {"voice_id": OFFICER}}})
-    tts = FakeTTS()
-    asyncio.run(VoiceRenderer(provider=tts, asr=FakeASR()).render(script, case_id=9, story_version_id=1))
-    paragraph = SECTIONS[0]["text"].split("\n\n")[1]
-    spoken = [r for r in tts.requests if paragraph.split()[0] in r.text.split()[:2] and r.voice_id == OFFICER]
-    assert spoken and spoken[0].settings == ai_config.voice.settings_for(CFG.film_perspective.character_style, "en")
-    assert {r.voice_id for r in tts.requests} == {OFFICER, ai_config.voice.for_language("en").voice_id}
-
-
 def test_a_film_with_turns_refuses_the_plain_performance_that_has_one_voice(db_session):
     from app.documentary.performance import performance_for_version
 
@@ -205,3 +195,46 @@ def test_a_chunk_with_too_few_turns_is_sent_back_so_the_film_has_a_rhythm_of_voi
     ids = list(paras)
     found = fp._problems([], {}, paras, ids, ids, set(), "en")
     assert any(where == "turns" and "at least 2" in why for where, why in found)
+
+
+def test_a_grieving_relative_is_cast_with_a_subdued_voice_never_a_bright_one_and_an_officer_with_an_even_one():
+    from app.audiodrama.film_voices import cast_film
+
+    roles = {"the mother": {"gender": "female", "age": "middle_aged", "filler_class": "family"}, "the father": {"gender": "male", "age": "old", "filler_class": "family"},
+             "the officer": {"gender": "male", "age": "middle_aged", "filler_class": "officer"}}
+    casting = cast_film(roles, "en", CFG)
+    assert not casting.unresolved
+    assert casting.voices["the mother"].tone == "subdued" and casting.voices["the father"].tone == "subdued" and casting.voices["the officer"].tone == "neutral"
+    assert len({v.id for v in casting.voices.values()}) == 3 and CFG.narrator_voice_id not in {v.id for v in casting.voices.values()}
+
+
+def test_the_voice_stage_voices_a_turn_through_the_audio_drama_stack_and_books_it(workdir):
+    from app.audiodrama.film_voices import FilmVoices
+    from app.audiodrama.models import Take
+
+    script = directed({"paragraphs": {"act1": {"2": "the officer"}}, "roles": {"the officer": {"voice_id": OFFICER, "voice_name": "Daniel", "gender": "male", "age": "middle_aged", "filler_class": "officer"}}})
+    turn = next(b for b in script["blocks"] if b["speaker"] == "the officer")
+    sound = workdir / "turn.mp3"
+    asyncio.run(_silence(sound))
+
+    class FakePeople(FilmVoices):
+        async def prepare(self, blocks):
+            self.script = None
+
+        async def take(self, block):
+            from app.audiodrama.models import WordTime
+            from app.documentary.audio import probe_duration
+
+            return Take(line_id=block["block_id"], path=str(sound), words=[WordTime("I", 0.1, 0.3), WordTime("was", 0.3, 0.6)], duration=probe_duration(sound), voice_id=OFFICER, voiced_end=0.6)
+
+    renderer = VoiceRenderer(provider=FakeTTS(), asr=None)
+    people = FakePeople(None, 9, "en", {"the officer": turn["person"]}, workdir / "people", studio=type("S", (), {"paid_characters": 0})())
+    took = asyncio.run(renderer.person_take(turn, people, "en"))
+    assert [w["word"] for w in took["words"]] == ["I", "was"] and took["wav_path"].endswith(".wav") and len(took["sentences"]) == len(turn.get("sentences") or [])
+
+
+async def _silence(path):
+    from app.documentary.audio import silence_wav
+
+    silence_wav(path.with_suffix(".wav"), 1.0, 24000)
+    path.with_suffix(".wav").rename(path)

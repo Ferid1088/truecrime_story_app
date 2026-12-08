@@ -30,9 +30,9 @@ from app.core.ai_config import ai_config
 from app.core.concurrency import slot
 from app.documentary import audio as A
 from app.documentary import storage
+from app.documentary.asr import ASRUnavailable, compare_transcript, get_asr
 from app.documentary.persian_pronunciation import fix_may
 from app.documentary.spoken_numbers import LanguageNumbers, reader_for
-from app.documentary.asr import ASRUnavailable, compare_transcript, get_asr
 from app.documentary.voice_performance import scrub_forbidden
 from app.providers.voice import VoiceProvider, VoiceRequest, get_voice_provider
 
@@ -393,6 +393,56 @@ class VoiceRenderer:
             return (0, 0.0)
         return (0 if asr["passed"] else 1, asr["word_error_rate"])
 
+    async def _prepare_people(self, plan: dict, language: str, case_id: int, story_version_id: int):
+        """The film's people (turn blocks): their performance pass, once for all their turns (the audio drama's stateful performer: feeling, deliveries, hesitations); None when the film has none."""
+        turns = [b for b in plan["blocks"] if b.get("speaker")]
+        if not turns:
+            return None
+        from app.audiodrama.film_voices import FilmVoices
+
+        roles = {b["speaker"]: b["person"] for b in turns}
+        people = FilmVoices(self.db, case_id, language, roles, self.out_dir(case_id, language, story_version_id) / "people")
+        await people.prepare(turns)
+        return people
+
+    async def person_take(self, b: dict, people, language: str) -> dict:
+        """One turn voiced by the audio-drama take studio (segments with their own delivery settings, the person's nonverbal sounds, the language's tempo), as the take dict the assembly reads. Its spoken
+        words are the performed text (the person's fillers included); the subtitle sentences are the block's own sentences spread over the spoken time by their words."""
+        before = people.studio.paid_characters
+        take = await people.take(b)
+        sr = self.loud.sample_rate
+        wav = Path(take.path).with_suffix(".wav")
+        t0, t1 = max(0.0, take.speech_start - self.cfg.lead_pad_ms / 1000), min(take.duration, take.speech_end + self.cfg.tail_pad_ms / 1000)
+        await asyncio.to_thread(A.to_wav, take.path, wav, sr, t0, t1)
+        words = [{"word": w.text, "start": round(w.start - t0, 3), "end": round(w.end - t0, 3)} for w in take.words]
+        duration = await asyncio.to_thread(A.probe_duration, wav)
+        span = (words[0]["start"], words[-1]["end"]) if words else (0.0, duration)
+        sentences = b.get("sentences") or []
+        weights = [max(1, len(sn["speech"].split())) for sn in sentences]
+        cursor, spread = span[0], []
+        for sn, weight in zip(sentences, weights, strict=True):
+            end = cursor + (span[1] - span[0]) * weight / sum(weights)
+            spread.append({"speech": sn["speech"], "display": sn.get("display") or sn["speech"], "level": sn.get("level"), "start": round(cursor, 3), "end": round(end, 3)})
+            cursor = end
+        asr = None
+        if self.asr is not None and ai_config.listens_after_voice(language):
+            async with slot("asr"):
+                heard = await asyncio.to_thread(self.asr.transcribe, str(wav), language)
+            asr = compare_transcript(" ".join(w["word"] for w in words), heard["text"], language, self.asr_cfg)
+            asr["heard_text"] = heard["text"]
+        paid = people.studio.paid_characters - before
+        if paid and self.db is not None and self.budget_case_id is not None:
+            from app.services.budget import BudgetService
+            from app.services.cost_model import load_pricing
+
+            price = float(load_pricing()["tts"]["eleven_v4"]["eur_per_1m_characters"])
+            BudgetService(self.db).record(case_id=self.budget_case_id, stage=self.budget_stage or f"tts:{language}", model=people.cfg.model_id, units=paid, cost_eur=paid / 1_000_000 * price,
+                                          estimated=False, documentary_job_id=self.documentary_job_id)
+        return {"cache_key": Path(take.path).stem, "cache_hit": paid == 0, "seed": people.cfg.seed, "raw_path": take.path, "wav_path": str(wav), "raw_duration": round(take.duration, 3),
+                "trimmed": {"start": round(t0, 3), "end": round(t1, 3)}, "duration": round(duration, 3), "words": words,
+                "beats": [{"beat_id": bt["beat_id"], "start": span[0], "end": span[1]} for bt in (b.get("beats") or [])], "sentences": spread,
+                "character_cost": paid or None, "request_id": None, "asr": asr, "text": " ".join(w["word"] for w in words), "alignment": None, "edges": None}
+
     async def speak_block(self, b: dict, language: str, lang_cfg, settings: dict, seed: int,
                           blocks_dir: Path) -> dict:
         """Takes of one block: a failed Whisper check gets a take with another seed. The story's
@@ -506,10 +556,9 @@ class VoiceRenderer:
             if name and name not in self.cfg.styles:
                 raise ValueError(f"Unknown voice style {name!r}")
         force = set(force_block_ids or [])
+        people = await self._prepare_people(plan, language, case_id, story_version_id)
 
         def block_style(b: dict) -> str:
-            if b.get("voice_id"):          # a person's first-person turn (the film's multi-perspective mode): the person's own voice style
-                return ai_config.audiodrama_settings().film_perspective.character_style
             return style or b.get("style") or self.cfg.default_style
 
         out = self.out_dir(case_id, language, story_version_id)
@@ -520,6 +569,9 @@ class VoiceRenderer:
         chosen = select_blocks(plan["blocks"], max_seconds)
 
         async def one_block(b: dict) -> dict:
+            if people is not None and b.get("speaker"):          # a person's first-person turn: voiced by the audio-drama stack, not by the narrator's single request
+                take = await self.person_take(b, people, language)
+                return {"block": b, "take": take, "attempts": 1, "takes": [take], "fixes": []}
             if fixed_requests and b["block_id"] in fixed_requests:
                 take = await self._take(b, fixed_requests[b["block_id"]], blocks_dir, language)
                 return {"block": b, "take": take, "attempts": 1, "takes": [take], "fixes": []}

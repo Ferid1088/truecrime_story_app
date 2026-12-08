@@ -240,11 +240,16 @@ class PerspectiveSettings(BaseModel):
     filler_min_words: int = Field(ge=1)                 # a character's first-person turns are short and few: the fillers the traits ask for are checked from this many words of one person (the drama's limit is higher)
 
 
+class PersonState(BaseModel):
+    grief_class: str
+    state: str
+
+
 class FilmPerspectiveSettings(BaseModel):
     """The multi-perspective mode of a production film (owner order 2026-12-09: mandatory in every film, English first): a central narrator (the language's voice) hands over to people who lived the story, in the
     first person, replacing selected paragraphs of the spoken text. `languages` that get it; `chunk_beats` beats per model call; a turn is `min_turn_words`..`max_turn_words` long; the people's words are
     `min_character_word_share`..`max_character_word_share` of the film; no turn in the first `skip_first_beats` or the last beat, at most `max_consecutive_beats_with_turn` beats in a row with one, at most
-    `max_roles` people; `max_rounds` repair rounds; `handover_pause_ms` between two speakers inside a beat; a person's blocks are voiced in `character_style` (a voice style of `voice.styles`); at most
+    `max_roles` people; `max_rounds` repair rounds; `handover_pause_ms` between two speakers inside a beat; a person's blocks are voiced by the audio-drama stack (`app/audiodrama/film_voices.py`); at most
     `max_fillers_per_turn` hesitation sounds in one turn and the fillers a person's traits ask for are checked from `min_filler_role_words` words."""
 
     languages: list[str]
@@ -259,9 +264,11 @@ class FilmPerspectiveSettings(BaseModel):
     max_roles: int = Field(ge=1)
     max_rounds: int = Field(ge=0)
     handover_pause_ms: int = Field(ge=0)
-    character_style: str
     max_fillers_per_turn: int = Field(ge=0)
     min_filler_role_words: int = Field(ge=1)
+    voice_tones: dict[str, list[str]]                      # filler class -> the tones of voice (CastVoice.tone) fit for it, best first: a grieving relative gets a subdued voice, never a bright one
+    person_state: dict[str, "PersonState"]                 # filler class -> the grief class and the starting feeling the performer is told for a person of that kind
+    person_register: str                                   # the register line of every person's card
     record_phrases: dict[str, list[str]]                   # per language: phrases of a record, a court or a press release; a turn that holds one restates the record instead of telling what a person lived
     personal_words: dict[str, list[str]]                   # per language: the first person singular (I, my, me): a turn holds at least one
     expert_classes: list[str]                              # filler classes of officers, examiners and judges

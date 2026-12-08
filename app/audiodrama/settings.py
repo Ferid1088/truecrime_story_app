@@ -149,6 +149,7 @@ class CastVoice(BaseModel):
     age: str
     character: str
     label_source: str
+    tone: str = "neutral"           # "subdued" (quiet, tired, no brightness: fit for a grieving relative), "neutral" (calm, even: officers, examiners) or "bright" (warm, friendly, lively), as a listening test of the voice in a quiet delivery found it
 
 
 class ToneTag(BaseModel):

@@ -24,6 +24,7 @@ from app.agents.story import (
 from app.audiodrama.agents import Staged
 from app.audiodrama.dialogue import DialogueWriter
 from app.audiodrama.dialogue_craft import CraftChecker
+from app.audiodrama.film_voices import cast_film
 from app.audiodrama.models import Line
 from app.audiodrama.performance import count_fillers
 from app.core.prompts import prompt
@@ -52,7 +53,9 @@ class FilmPerspective(Staged):
         rules = self.cfg.film_perspective
         struct = json.loads(version.narrative_structure or "{}")
         sections = stored_sections(version)
-        if language not in rules.languages or struct.get("perspective") or not sections:
+        if language in rules.languages and struct.get("perspective"):
+            return self._refresh(db, version, struct, language)           # the turns stay; the voices follow today's config (a grieving relative's voice and style)
+        if language not in rules.languages or not sections:
             return version
         paras = {s["id"]: _paragraphs(s["text"]) for s in sections}
         self.culprits, self.beat_acts = self._poirot(db, case, struct)
@@ -95,6 +98,22 @@ class FilmPerspective(Staged):
             current = digits(marker.group(1)) if marker else current
             act_at.append(current)
         return names, {b["id"]: (act_at[b["paragraphs"][0] - 1] if 0 < b["paragraphs"][0] <= len(act_at) else digits(b.get("act_id"))) for b in beats if b.get("id")}
+
+    def _refresh(self, db, version: StoryVersion, struct: dict, language: str) -> StoryVersion:
+        """The version's voices and voice styles allotted again from its saved people and turns (the text and the speakers do not change); saved in place when they changed."""
+        meta = struct["perspective"]
+        roles = {r: x for r, x in meta["roles"].items()}
+        turns = [Turn(beat, int(n), role, "", "") for beat, paras in meta["paragraphs"].items() for n, role in paras.items()]
+        voices = self._voices(roles, turns, language)
+        changed = False
+        for role, voice in voices.items():
+            if any(meta["roles"][role].get(k) != v for k, v in voice.items()):
+                meta["roles"][role].update(voice)
+                changed = True
+        if changed:
+            version.narrative_structure = json.dumps(struct, ensure_ascii=False)
+            db.commit()
+        return version
 
     # -- the model's plan, chunk by chunk ---------------------------------------------------------------------------
     async def _plan(self, sections: list[dict], paras: dict[str, list[str]], language: str) -> tuple[dict[str, dict], list[Turn], list[str]]:
@@ -260,19 +279,11 @@ class FilmPerspective(Staged):
 
     # -- voices ------------------------------------------------------------------------------------------------------------
     def _voices(self, roles: dict[str, dict], turns: list[Turn], language: str) -> dict[str, dict]:
-        """One own voice of the language's drama pool per role that has a turn (gender and age as the plan says; the narrator's voice is never in the pool)."""
-        pool, used, out = self.cfg.pool(language), {self.cfg.narrator_voice_id}, {}
-        for role in dict.fromkeys(t.role for t in turns):
-            spec = roles.get(role)
-            if spec is None:
-                continue
-            free = [v for v in pool if v.gender == spec["gender"] and v.id not in used]
-            if not free:
-                continue
-            voice = next((v for v in free if v.age == spec["age"]), free[0])
-            used.add(voice.id)
-            out[role] = {"voice_id": voice.id, "voice_name": voice.name}
-        return out
+        """One own voice of the language's drama pool per role that has a turn, cast by the audio-drama casting allocator (gender, age band, and the tone that fits the kind of person: a grieving relative gets
+        a subdued voice, never a bright one); the narrator's voice is never cast. A role no voice fits is reported by the allocator and left without a turn."""
+        spoken = {r: roles[r] for r in dict.fromkeys(t.role for t in turns) if r in roles}
+        casting = cast_film(spoken, language, self.cfg)
+        return {role: {"voice_id": v.id, "voice_name": v.name, "voice_tone": v.tone} for role, v in casting.voices.items()}
 
     # -- the new text -------------------------------------------------------------------------------------------------------
     @staticmethod
