@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
-
 from pydantic import BaseModel, Field, model_validator
-
-SlotKind = Literal["visual", "spoken", "closing"]
 
 
 class Narrator(BaseModel):
@@ -29,31 +25,28 @@ class Wording(BaseModel):
 class VisualWording(BaseModel):
     headline: str
     subline: str
-    closing_subline: str
 
 
 class LanguageWording(BaseModel):
     spoken: list[Wording] = Field(min_length=1)
-    closing: list[Wording] = Field(min_length=1)
     visual: VisualWording
 
 
-class LengthTier(BaseModel):
-    min_minutes: float
-    max_minutes: float
-    slots: list[str]
-
-
-class Slot(BaseModel):
-    kind: SlotKind
+class Window(BaseModel):
+    """The one call-to-action of a film: it goes between `from_minutes` and `to_minutes` of the film. If no line there is allowed the window widens a
+    minute at a time, never beyond `widen_limits_minutes`. A film shorter than `min_film_minutes` gets none."""
+    from_minutes: float = Field(gt=0.0)
+    to_minutes: float = Field(gt=0.0)
+    widen_limits_minutes: tuple[float, float]
+    widen_step_minutes: float = Field(ge=0.0)
+    min_film_minutes: float = Field(ge=0.0)
     seconds: float = Field(gt=0.0)
-    from_fraction: float | None = Field(default=None, ge=0.0, le=1.0)
-    to_fraction: float | None = Field(default=None, ge=0.0, le=1.0)
 
     @model_validator(mode="after")
-    def _window(self):
-        if self.kind != "closing" and (self.from_fraction is None or self.to_fraction is None or self.from_fraction >= self.to_fraction):
-            raise ValueError("a visual or spoken slot needs from_fraction < to_fraction")
+    def _ordered(self):
+        lo, hi = self.widen_limits_minutes
+        if not lo <= self.from_minutes < self.to_minutes <= hi:
+            raise ValueError("the window must lie inside widen_limits_minutes")
         return self
 
 
@@ -74,9 +67,9 @@ class Rules(BaseModel):
     refuse_before_purposes: list[str]
     refuse_after_purposes: list[str]
     refuse_high_mystery_before_open_loop: bool
-    refuse_high_emotion_for_spoken: bool
+    refuse_high_emotion: bool
     refuse_pause_after: list[str]
-    visual_refuse_high_emotion_and_high_mystery: bool
+    refuse_tension_peak: bool
     natural_purposes: list[str]
     natural_cue_kinds: list[str]
     score: Score
@@ -113,29 +106,11 @@ class EngagementConfig(BaseModel):
     enabled: bool
     narrator: Narrator
     wording: dict[str, LanguageWording]
-    length_tiers: list[LengthTier] = Field(min_length=1)
-    slots: dict[str, Slot]
-    widen_fraction_step: float = Field(ge=0.0)
-    widen_steps: int = Field(ge=0)
-    min_gap_seconds: float = Field(ge=0.0)
+    window: Window
     min_distance_from_end_seconds: float = Field(ge=0.0)
     rules: Rules
     animation: Animation
     preview: Preview
-
-    @model_validator(mode="after")
-    def _tiers_use_known_slots(self):
-        for tier in self.length_tiers:
-            for name in tier.slots:
-                if name not in self.slots:
-                    raise ValueError(f"length tier names the unknown slot {name!r}")
-        return self
-
-    def tier_for(self, minutes: float) -> LengthTier:
-        for tier in self.length_tiers:
-            if tier.min_minutes <= minutes < tier.max_minutes:
-                return tier
-        raise ValueError(f"no length tier covers {minutes} minutes")
 
     def wording_for(self, language: str) -> LanguageWording:
         if language not in self.wording:

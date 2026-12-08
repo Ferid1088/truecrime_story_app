@@ -35,12 +35,12 @@ def _brand(language: str) -> str:
     return ai_config.channels[language].name
 
 
-def build_card(language: str, kind: str, W: int, H: int, anim: Animation | None = None) -> _Card:
+def build_card(language: str, W: int, H: int, anim: Animation | None = None) -> _Card:
     cfg = ai_config.engagement_settings()
     anim = anim or cfg.animation
     words = cfg.wording_for(language).visual
     headline = words.headline.format(brand=_brand(language))
-    subline = words.closing_subline if kind == "closing" else words.subline
+    subline = words.subline
     rtl = language in RTL
     fh, fs = font(language, "serif", "bold", round(H * anim.headline_height_fraction)), font(language, "sans", "regular", round(H * anim.subline_height_fraction))
     hw, sw = text_width(headline, fh, language), text_width(subline, fs, language)
@@ -100,7 +100,7 @@ def _blend(frame: np.ndarray, rgb: np.ndarray, alpha: np.ndarray, x: int, y: int
 
 
 class EngagementOverlay:
-    """Composites the planned cards into frames. `script["engagement"]["windows"]`: [{start, end, kind}] in film seconds (timeline.Placed)."""
+    """Composites the planned cards into frames. `script["engagement"]["windows"]`: [{start, end}] in film seconds (timeline.Placed)."""
 
     def __init__(self, script: dict, W: int, H: int):
         self.cfg = ai_config.engagement_settings()
@@ -108,29 +108,26 @@ class EngagementOverlay:
         self.W, self.H = W, H
         self.language = script.get("language") or "en"
         windows = (script.get("engagement") or {}).get("windows") or []
-        self.windows = sorted(((float(w["start"]), float(w["end"]), w["kind"]) for w in windows), key=lambda w: w[0]) if self.cfg.enabled else []
-        self.cards: dict[str, _Card] = {}
-
-    def card(self, kind: str) -> _Card:
-        if kind not in self.cards:
-            self.cards[kind] = build_card(self.language, kind, self.W, self.H)
-        return self.cards[kind]
+        self.windows = sorted(((float(w["start"]), float(w["end"])) for w in windows), key=lambda w: w[0]) if self.cfg.enabled else []
+        self.card: _Card | None = None
 
     def fade(self, t: float, start: float, end: float) -> float:
         a = self.anim
         return ease(min(1.0, max(0.0, (t - start) / a.fade_in_seconds), max(0.0, (end - t) / a.fade_out_seconds))) if start <= t < end else 0.0
 
     def apply(self, frame: np.ndarray, t: float) -> np.ndarray:
-        for start, end, kind in self.windows:
+        for start, end in self.windows:
             if start > t:
                 break
             fade = self.fade(t, start, end)
             if fade > 0.0:
-                return self.draw(frame, kind, fade, t - start)
+                return self.draw(frame, fade, t - start)
         return frame
 
-    def draw(self, frame: np.ndarray, kind: str, fade: float, since: float) -> np.ndarray:
-        a, card = self.anim, self.card(kind)
+    def draw(self, frame: np.ndarray, fade: float, since: float) -> np.ndarray:
+        if self.card is None:
+            self.card = build_card(self.language, self.W, self.H)
+        a, card = self.anim, self.card
         out = frame.copy()
         x0, y0, _, _ = card.box
         pad_x, pad_y = (card.scrim.shape[1] - card.alpha.shape[1]) // 2, (card.scrim.shape[0] - card.alpha.shape[0]) // 2

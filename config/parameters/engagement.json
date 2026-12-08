@@ -15,45 +15,51 @@
     "wording": {
       "en": {
         "spoken": [
-          {"id": "A", "text": "If you enjoy carefully researched true crime documentaries, consider subscribing to ClueVera. Your support helps us bring more real stories to light."},
-          {"id": "B", "text": "Before we continue, if you'd like to join us for more real criminal investigations, simply subscribe to ClueVera. It's free, and your support means a great deal to us."},
-          {"id": "C", "text": "We make these films slowly, and with care. If you would like to see more of them, subscribe to ClueVera. It costs nothing, and it helps us more than you might think."}
-        ],
-        "closing": [
-          {"id": "X", "text": "Thank you for watching to the end. If these stories matter to you, subscribe to ClueVera. It's free, and it helps us bring you the next one. Another film is waiting for you right here."},
-          {"id": "Y", "text": "That is where the record ends. If you'd like to follow more real investigations, subscribe to ClueVera. It's free, and your support means a great deal to us. We hope to see you in the next film."}
+          {
+            "id": "A",
+            "text": "If you enjoy carefully researched true crime documentaries, consider subscribing to ClueVera. Your support helps us bring more real stories to light."
+          },
+          {
+            "id": "B",
+            "text": "Before we continue, if you'd like to join us for more real criminal investigations, simply subscribe to ClueVera. It's free, and your support means a great deal to us."
+          },
+          {
+            "id": "C",
+            "text": "We make these films slowly, and with care. If you would like to see more of them, subscribe to ClueVera. It costs nothing, and it helps us more than you might think."
+          }
         ],
         "visual": {
           "headline": "Subscribe to {brand}",
-          "subline": "It's free",
-          "closing_subline": "Your next film is waiting"
+          "subline": "It's free"
         }
       }
     },
-    "length_tiers": [
-      {"min_minutes": 0, "max_minutes": 12, "slots": ["closing"]},
-      {"min_minutes": 12, "max_minutes": 35, "slots": ["spoken_mid", "closing"]},
-      {"min_minutes": 35, "max_minutes": 1000, "slots": ["visual_early", "spoken_mid", "visual_late", "closing"]}
-    ],
-    "slots": {
-      "visual_early": {"kind": "visual", "from_fraction": 0.075, "to_fraction": 0.125, "seconds": 5.0},
-      "spoken_mid": {"kind": "spoken", "from_fraction": 0.23, "to_fraction": 0.38, "seconds": 9.0},
-      "visual_late": {"kind": "visual", "from_fraction": 0.62, "to_fraction": 0.77, "seconds": 5.0},
-      "closing": {"kind": "closing", "seconds": 15.0}
-    },
-    "widen_fraction_step": 0.03,
-    "widen_steps": 3,
-    "min_gap_seconds": 420.0,
     "min_distance_from_end_seconds": 240.0,
     "rules": {
-      "refuse_before_purposes": ["hook", "reveal", "timeline", "chapter_end"],
-      "refuse_after_purposes": ["reveal", "timeline"],
+      "refuse_before_purposes": [
+        "hook",
+        "reveal",
+        "timeline",
+        "chapter_end"
+      ],
+      "refuse_after_purposes": [
+        "reveal",
+        "timeline"
+      ],
       "refuse_high_mystery_before_open_loop": true,
-      "refuse_high_emotion_for_spoken": true,
-      "refuse_pause_after": ["dramatic", "silence"],
-      "visual_refuse_high_emotion_and_high_mystery": true,
-      "natural_purposes": ["transition", "chapter_break"],
-      "natural_cue_kinds": ["chapter_break"],
+      "refuse_high_emotion": true,
+      "refuse_pause_after": [
+        "dramatic",
+        "silence"
+      ],
+      "refuse_tension_peak": true,
+      "natural_purposes": [
+        "transition",
+        "chapter_break"
+      ],
+      "natural_cue_kinds": [
+        "chapter_break"
+      ],
       "score": {
         "natural_purpose": 3.0,
         "chapter_cue": 3.0,
@@ -73,14 +79,22 @@
       "rise_pixels": 10,
       "line_draw_seconds": 1.8,
       "anchor_x_fraction": 0.06,
-      "anchor_y_fraction": 0.60,
+      "anchor_y_fraction": 0.6,
       "logo_height_fraction": 0.17,
       "headline_height_fraction": 0.062,
-      "subline_height_fraction": 0.040,
+      "subline_height_fraction": 0.04,
       "scrim_alpha": 0.55,
       "scrim_feather_fraction": 0.09,
-      "text_colour": [246, 243, 235],
-      "accent_colour": [214, 178, 106],
+      "text_colour": [
+        246,
+        243,
+        235
+      ],
+      "accent_colour": [
+        214,
+        178,
+        106
+      ],
       "opacity": 0.96
     },
     "preview": {
@@ -89,8 +103,27 @@
       "fps": 25,
       "width": 1920,
       "height": 1080,
-      "ground_top": [70, 78, 90],
-      "ground_bottom": [30, 34, 40]
+      "ground_top": [
+        70,
+        78,
+        90
+      ],
+      "ground_bottom": [
+        30,
+        34,
+        40
+      ]
+    },
+    "window": {
+      "from_minutes": 10.0,
+      "to_minutes": 20.0,
+      "widen_limits_minutes": [
+        8.0,
+        22.0
+      ],
+      "widen_step_minutes": 1.0,
+      "min_film_minutes": 12.0,
+      "seconds": 9.0
     }
   }
 }

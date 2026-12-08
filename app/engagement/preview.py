@@ -21,11 +21,11 @@ def neutral_ground(W: int, H: int, top: tuple[int, int, int], bottom: tuple[int,
     return np.clip(img * (1.0 - 0.25 * np.clip(d - 0.4, 0.0, 1.0))[..., None], 0, 255).astype(np.uint8)
 
 
-def render_preview(language: str, kind: str, out: Path) -> dict:
+def render_preview(language: str, out: Path) -> dict:
     cfg = ai_config.engagement_settings()
     pv = cfg.preview
     lead = (pv.seconds - pv.animation_seconds) / 2
-    script = {"language": language, "engagement": {"windows": [{"start": lead, "end": lead + pv.animation_seconds, "kind": kind}]}}
+    script = {"language": language, "engagement": {"windows": [{"start": lead, "end": lead + pv.animation_seconds}]}}
     overlay = EngagementOverlay(script, pv.width, pv.height)
     ground = neutral_ground(pv.width, pv.height, pv.ground_top, pv.ground_bottom)
     render = ai_config.render

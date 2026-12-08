@@ -36,24 +36,29 @@ def beats_of(raw):
     return beats_from_blueprint(raw, 150.0)
 
 
-def test_planner_uses_the_tier_of_the_film_length():
-    short = EngagementPlanner(CFG).plan(beats_of(story(10)), "en")                # 10 x 200 words at 150 wpm: 13 min
-    assert [m.slot for m in short.moments] == ["spoken_mid", "closing"]
-    long = EngagementPlanner(CFG).plan(beats_of(story(60)), "en")                 # 80 min
-    assert [m.slot for m in long.moments] == ["visual_early", "spoken_mid", "visual_late", "closing"]
-    tiny = EngagementPlanner(CFG).plan(beats_of(story(5)), "en")                  # 6.7 min
-    assert [m.slot for m in tiny.moments] == ["closing"]
+def test_one_cta_in_the_window_and_none_for_a_short_film():
+    plan = EngagementPlanner(CFG).plan(beats_of(story(60)), "en")                 # 80 min
+    w = CFG.window
+    assert w.from_minutes * 60 <= plan.moment.time <= w.to_minutes * 60 and plan.moment.seconds == w.seconds
+    short = EngagementPlanner(CFG).plan(beats_of(story(12)), "en")                # 16 min: the window is cut to the film
+    assert short.moment is not None and short.moment.time <= short.film_seconds - CFG.min_distance_from_end_seconds
+    tiny = EngagementPlanner(CFG).plan(beats_of(story(8)), "en")                  # 10.7 min
+    assert tiny.moment is None and "shorter than" in tiny.warnings[0]
 
 
-def test_moments_fall_inside_their_windows_and_apart():
-    plan = EngagementPlanner(CFG).plan(beats_of(story(60)), "en")
-    by = {m.slot: m for m in plan.moments}
-    for name in ("visual_early", "spoken_mid", "visual_late"):
-        slot = CFG.slots[name]
-        assert slot.from_fraction * plan.film_seconds <= by[name].time <= slot.to_fraction * plan.film_seconds
-    times = sorted(m.time for m in plan.moments)
-    assert all(b - a >= CFG.min_gap_seconds for a, b in zip(times, times[1:], strict=False))
-    assert plan.film_seconds - by["visual_late"].time >= CFG.min_distance_from_end_seconds
+def test_widening_stays_inside_its_limits():
+    low, high = CFG.window.widen_limits_minutes
+    hostile = {i: {"purpose": "reveal"} for i in range(1, 80)}
+    plan = EngagementPlanner(CFG).plan(beats_of(story(60, hostile)), "en")
+    assert plan.moment is None and "never forced" in plan.warnings[0]
+    assert all(low * 60 <= r["time"] <= high * 60 for r in plan.refused)
+    only_late = {i: {"purpose": "reveal"} for i in range(1, 80) if i != 50}   # beat 50 ends at 66 min: outside the limits
+    assert EngagementPlanner(CFG).plan(beats_of(story(60, only_late)), "en").moment is None
+    below = {i: {"purpose": "reveal"} for i in range(1, 80) if i not in (6, 7)}   # beats 6 and 7 end at 8.0 and 9.3 min: below the window
+    widened = EngagementPlanner(CFG).plan(beats_of(story(60, below)), "en").moment
+    assert widened.after_beat in ("B06", "B07") and any("widened" in w for w in widened.why)
+    too_low = {i: {"purpose": "reveal"} for i in range(1, 80) if i not in (4, 5)}  # beats 4 and 5 end at 5.3 and 6.7 min: below the limit
+    assert EngagementPlanner(CFG).plan(beats_of(story(60, too_low)), "en").moment is None
 
 
 @pytest.mark.parametrize("before,after,reason", [
@@ -69,26 +74,22 @@ def test_moments_fall_inside_their_windows_and_apart():
 def test_refuses_tension_cliffs_time_jumps_emotion_and_pauses(before, after, reason):
     raw = story(3, {1: before, 2: after})
     b = beats_of(raw)
-    why = EngagementPlanner(CFG).refusal(b[0], b[1], "spoken")
+    why = EngagementPlanner(CFG).refusal(b[0], b[1])
     assert why and reason in why
 
 
-def test_a_visual_reminder_may_follow_an_emotional_beat_but_not_a_tension_peak():
-    planner = EngagementPlanner(CFG)
-    emotional = beats_of(story(3, {1: {"emotional_load": "high"}}))
-    peak = beats_of(story(3, {1: {"emotional_load": "high", "mystery_intensity": "high"}}))
-    assert planner.refusal(emotional[0], emotional[1], "visual") is None
-    assert "tension peak" in planner.refusal(peak[0], peak[1], "visual")
+def test_a_tension_peak_is_refused():
+    peak = beats_of(story(3, {1: {"emotional_load": "medium", "mystery_intensity": "high"}}))
+    assert "tension peak" in EngagementPlanner(CFG).refusal(peak[0], peak[1])
 
 
 def test_the_best_line_is_a_natural_transition_and_a_refusing_story_leaves_the_slot_out():
     raw = story(30, {9: {"purpose": "transition"}})
     plan = EngagementPlanner(CFG).plan(beats_of(raw), "en")
-    spoken = next(m for m in plan.moments if m.slot == "spoken_mid")
-    assert spoken.after_beat == "B09" and any("transition" in w for w in spoken.why)
+    assert plan.moment.after_beat == "B09" and any("transition" in w for w in plan.moment.why)
     hostile = story(30, {i: {"purpose": "reveal"} for i in range(1, 31)})
     plan = EngagementPlanner(CFG).plan(beats_of(hostile), "en")
-    assert [m.slot for m in plan.moments] == ["closing"] and plan.warnings and "never forced" in plan.warnings[0]
+    assert plan.moment is None and "never forced" in plan.warnings[0]
 
 
 def test_the_check_refuses_a_moment_that_the_story_no_longer_allows():
@@ -122,37 +123,36 @@ def blocks():
     return out
 
 
-def moment(slot, kind, time, after, seconds=9.0):
+def moment(time, after):
     from app.engagement.planner import Moment
-    return Moment(slot, kind, time, after, seconds, 1.0, [])
+    return Moment(time, after, 9.0, 1.0, [])
 
 
-def test_a_spoken_cta_shifts_everything_after_it_and_nothing_overlaps():
-    moments = [moment("spoken_mid", "spoken", 40.0, "B02"), moment("visual_late", "visual", 60.0, "B03", 5.0)]
-    placed = place(blocks(), moments, {"spoken_mid": 10.4}, {"spoken_mid": "A"}, 60.0, 4.0)
-    starts = [b["start"] for b in placed.blocks]
-    assert starts[:4] == [0.0, 10.0, 20.0, 30.0] and starts[4] == pytest.approx(50.4)
-    cta = next(i for i in placed.items if i.kind == "spoken")
-    assert cta.start == 40.0 and placed.blocks[4]["start"] == pytest.approx(cta.start + 10.4)
-    late = next(i for i in placed.items if i.slot == "visual_late")
-    assert late.start == pytest.approx(60.0 + 10.4)
-    assert placed.film_seconds == pytest.approx(60.0 + 10.4)
+def test_the_spoken_cta_shifts_everything_after_it_and_nothing_overlaps():
+    placed = place(blocks(), moment(40.0, "B02"), 10.4, "A", 4.0)
+    assert [b["start"] for b in placed.blocks][:4] == [0.0, 10.0, 20.0, 30.0]
+    assert placed.item.start == 40.0 and placed.blocks[4]["start"] == pytest.approx(50.4) and placed.blocks[5]["end"] == pytest.approx(70.4)
+    assert placed.film_seconds == pytest.approx(70.4) and placed.item.wording_id == "A"
 
 
-def test_the_closing_cta_goes_after_the_last_block():
-    placed = place(blocks(), [moment("closing", "closing", 60.0, "B03", 15.0)], {"closing": 12.0}, {"closing": "X"}, 60.0, 4.0)
-    closing = placed.items[-1]
-    assert closing.start == 60.0 and closing.end == 75.0 and placed.film_seconds == 72.0
+def test_a_short_cta_still_gets_a_window_long_enough_for_the_fades():
+    placed = place(blocks(), moment(40.0, "B02"), 2.0, "A", 4.0)
+    assert placed.item.end - placed.item.start == 4.0
 
 
-def test_a_spoken_moment_without_a_block_end_is_an_error():
+def test_no_moment_leaves_the_narration_alone():
+    placed = place(blocks(), None, 10.0, "A", 4.0)
+    assert placed.item is None and [b["start"] for b in placed.blocks] == [b["start"] for b in blocks()]
+
+
+def test_a_moment_without_a_block_end_is_an_error():
     with pytest.raises(ValueError):
-        place(blocks(), [moment("spoken_mid", "spoken", 5.0, "B09")], {"spoken_mid": 9.0}, {"spoken_mid": "A"}, 60.0, 4.0)
+        place(blocks(), moment(5.0, "B09"), 9.0, "A", 4.0)
 
 
-def test_config_rejects_an_unknown_slot_in_a_tier():
+def test_config_rejects_a_window_outside_its_limits():
     raw = json.loads(CFG.model_dump_json())
-    raw["length_tiers"][0]["slots"] = ["nonsense"]
+    raw["window"]["from_minutes"] = 30.0
     with pytest.raises(ValueError):
         type(CFG).model_validate(raw)
 
@@ -164,12 +164,12 @@ def test_other_languages_wait_for_the_approved_english():
 
 def test_overlay_is_invisible_outside_its_window_and_fades_slowly():
     frame = np.full((1080, 1920, 3), 90, np.uint8)
-    o = EngagementOverlay({"language": "en", "engagement": {"windows": [{"start": 10.0, "end": 18.0, "kind": "spoken"}]}}, 1920, 1080)
+    o = EngagementOverlay({"language": "en", "engagement": {"windows": [{"start": 10.0, "end": 18.0}]}}, 1920, 1080)
     assert o.apply(frame, 9.9) is frame and o.apply(frame, 18.0) is frame
     assert o.fade(10.0, 10.0, 18.0) == 0.0 and 0.0 < o.fade(10.7, 10.0, 18.0) < 1.0 and o.fade(14.0, 10.0, 18.0) == 1.0
     changed = lambda t: int((o.apply(frame, t) != frame).any(axis=2).sum())      # noqa: E731
     assert changed(10.1) < changed(12.0)
-    x0, y0, x1, y1 = o.card("spoken").box
+    x0, y0, x1, y1 = o.card.box
     out = o.apply(frame, 14.0)
     outside = np.ones(frame.shape[:2], bool)
     outside[max(y0 - 300, 0):y1 + 300, max(x0 - 300, 0):x1 + 300] = False
@@ -177,7 +177,7 @@ def test_overlay_is_invisible_outside_its_window_and_fades_slowly():
 
 
 def test_card_text_is_large_and_the_brand_is_the_channels():
-    card = build_card("en", "visual", 1920, 1080)
+    card = build_card("en", 1920, 1080)
     assert card.box[2] - card.box[0] > 1920 * 0.3 and card.box[0] >= 0 and card.box[2] <= 1920
     assert CFG.animation.headline_height_fraction * 1080 >= 56          # large enough for a television
     assert "{brand}" in CFG.wording_for("en").visual.headline and ai_config.channels["en"].name == "ClueVera"
