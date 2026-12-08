@@ -648,6 +648,17 @@
       },
       "bad": "Every turn starts with the same «ام...».",
       "good": "A few well-placed hesitations that follow the feeling."
+    },
+    {
+      "id": "L60",
+      "source": "Multiperspective pilot, owner (2026-12-08)",
+      "rule": "A family member whose only content is a grief word repeated ('I am broken, broken, broken') does not belong in the story: a person who grieves says one concrete thing, or the narrator tells it.",
+      "check": {
+        "kind": "code",
+        "ref": "app.audiodrama.dialogue_craft:CraftChecker.grief_loops"
+      },
+      "bad": "Mother: 'I am broken. That one word is it. Broken. I am broken.'",
+      "good": "She says one concrete thing (a habit, an object), or stays silent while the narrator tells it."
     }
   ]
 }

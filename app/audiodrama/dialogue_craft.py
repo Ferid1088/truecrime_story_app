@@ -51,6 +51,7 @@ class CraftChecker:
         hard += self.repeats([(card.id, spoken)])
         hard += self.circular(spoken)
         hard += self.self_repeats(spoken)
+        hard += self.grief_loops(spoken)
         hard += self.calques(spoken)
         hard += self.address_avoid(card, cast, spoken)
         if self.language == self.rules.source_language:
@@ -216,6 +217,16 @@ class CraftChecker:
         words = self.rules.date_recital.get(self.language)
         return [f"{i.id}: a calendar date is read out (a month name): say 'that morning', 'a few weeks later', 'the next day'; a story is not a note" for i in lines
                 if words is not None and any(m.lower() in words_of(i.text) for m in words.months)]
+
+    def grief_loops(self, spoken: list[Line]) -> list[str]:
+        """A turn that is only one feeling word said again and again ("I am broken, broken, that is the one word"): a turn of `diversity_min_words` words or more whose distinct words are fewer than `min_turn_diversity` of
+        its words says almost nothing; a person who grieves says one concrete thing (a habit, an object, a question), or the narrator tells it."""
+        found = []
+        for line in spoken:
+            words = [w for w in words_of(line.text) if len(w.replace("\u200c", "")) >= self.rules.repeat_min_letters - 1]
+            if len(words) >= self.rules.diversity_min_words and len(set(words)) / len(words) < self.rules.min_turn_diversity:
+                found.append(f"{line.id}: this turn repeats the same few words ({len(set(words))} different of {len(words)}): a person who grieves says one concrete thing (a habit, an object, what she cannot do), never just the feeling word again and again; or the narrator tells it and the person is silent")
+        return found
 
     def self_repeats(self, spoken: list[Line]) -> list[str]:
         """A person who repeats herself unnaturally: the same word more than `max_word_run` times in a row inside a line ("my daughter, my daughter, my daughter"), a word of `repeat_min_letters` letters or more said more

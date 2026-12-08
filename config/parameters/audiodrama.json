@@ -2852,7 +2852,9 @@
         "repeat_min_letters": 4,
         "max_opener_share": 0.5,
         "opener_min_lines": 4,
-        "max_phrase_in_scene": 2
+        "max_phrase_in_scene": 2,
+        "min_turn_diversity": 0.6,
+        "diversity_min_words": 8
       },
       "max_rounds": 5,
       "min_vocatives_words": 100,

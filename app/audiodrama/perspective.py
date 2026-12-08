@@ -42,7 +42,7 @@ class PerspectiveChecker:
         hard += self._turns(lines, script, spoken)
         hard += self._pattern(lines, script)
         hard += self._identified(lines, script, card, cast)
-        hard += self.craft.sources(spoken) + self.craft.dates(spoken) + self.craft.repeats([(card.id, lines)]) + self.craft.circular(spoken) + self.craft.self_repeats(spoken) + self.craft.calques(lines) + self.craft.address_avoid(card, cast, spoken)
+        hard += self.craft.sources(spoken) + self.craft.dates(spoken) + self.craft.repeats([(card.id, lines)]) + self.craft.circular(spoken) + self.craft.self_repeats(spoken) + self.craft.grief_loops(spoken) + self.craft.calques(lines) + self.craft.address_avoid(card, cast, spoken)
         return hard
 
     def _balance(self, narrator: list[Line], spoken: list[Line]) -> list[str]:

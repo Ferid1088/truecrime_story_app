@@ -169,6 +169,8 @@ class CraftSettings(BaseModel):
     max_word_run: int = Field(ge=1)                      # a word said this many times in a row inside a line is the most a person repeats ('my daughter, my daughter')
     max_word_in_scene: int = Field(ge=1)                 # a word of `repeat_min_letters` letters or more said by one person this many times in a scene at most
     repeat_min_letters: int = Field(ge=2)
+    min_turn_diversity: float = Field(gt=0, le=1)        # distinct words over all words of a turn: below this a turn only repeats a feeling word
+    diversity_min_words: int = Field(ge=4)
     max_phrase_in_scene: int = Field(ge=1)               # a two-word phrase one person says this many times in a scene at most
     max_opener_share: float = Field(gt=0, le=1)          # the share of one person's lines that may start with the same word
     opener_min_lines: int = Field(ge=2)

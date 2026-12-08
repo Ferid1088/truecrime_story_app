@@ -322,3 +322,10 @@ def test_the_story_inspector_refuses_a_long_narrator_summary_a_read_out_date_and
     assert "narrator speech of" in problems and "never speak" in problems
     dated = _story([(n, "On the second of April the keeper walked the cliff path early."), ("keeper", "I saw a lamp on the water, far out, and then it was gone.")])
     assert "calendar date" in " ".join(checker.scene(dated.scenes[0], dated, card, cast))
+
+
+def test_a_turn_that_only_repeats_a_feeling_word_is_refused_and_a_concrete_one_passes():
+    en = CraftChecker_en()
+    loop = en.grief_loops(lines(("keeper", "Broken, I am broken, so broken, that is the word, broken, I am just broken inside, broken.")))
+    assert len(loop) == 1 and "repeats the same few words" in loop[0]
+    assert en.grief_loops(lines(("keeper", "Every morning I still put her cup on the table, and then I remember there is no need."))) == []
