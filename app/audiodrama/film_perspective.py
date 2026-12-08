@@ -102,7 +102,7 @@ class FilmPerspective(Staged):
             data, _ = await self._run(f"Film perspective {chunk[0]}-{chunk[-1]}", lambda user=user: run_agent(
                 "audiodrama_director", self.gen, user, system=prompt("audiodrama/film_perspective"), prefix=DialogueWriter._prefix(language),
                 cache_key=f"film{self.case_id or ''}:perspective:{language}"), "drama_writer")
-            new_roles, turns = self._read(data, roles)
+            new_roles, turns = self._read(data, language)
             problems = self._problems(turns, {**roles, **new_roles}, paras, ids, allowed, last_beats, language)
             if not problems:
                 return turns, new_roles, []
@@ -112,17 +112,22 @@ class FilmPerspective(Staged):
         kept = [t for t in turns if f"{t.beat}:{t.paragraph}" not in bad and t.beat not in bad]
         return kept, new_roles, [f"dropped {where}: {why}" for where, why in problems]       # a turn the model could not make right stays the narrator's paragraph; the film goes on and the record shows it
 
-    @staticmethod
-    def _read(data, known: dict[str, dict]) -> tuple[dict[str, dict], list[Turn]]:
+    def _marks(self, text: str, language: str) -> str:
+        """A mark of another script that a model wrote into the language's text becomes the language's own (config dialogue.foreign_marks)."""
+        for wrong, right in self.cfg.dialogue.foreign_marks.get(language, {}).items():
+            text = text.replace(wrong, right)
+        return text
+
+    def _read(self, data, language: str) -> tuple[dict[str, dict], list[Turn]]:
         roles: dict[str, dict] = {}
         for r in (data.get("roles") if isinstance(data, dict) else None) or []:
             if isinstance(r, dict) and str(r.get("role") or "").strip():
-                roles[str(r["role"]).strip()] = {"gender": str(r.get("gender") or "male"), "age": str(r.get("age") or "middle_aged"), "filler_class": str(r.get("filler_class") or "witness"),
-                                                 "hesitation": float(r.get("hesitation") or 0.5), "who": str(r.get("who") or "")}
+                roles[self._marks(str(r["role"]).strip(), language)] = {"gender": str(r.get("gender") or "male"), "age": str(r.get("age") or "middle_aged"), "filler_class": str(r.get("filler_class") or "witness"),
+                                                 "hesitation": float(r.get("hesitation") or 0.5), "who": self._marks(str(r.get("who") or ""), language)}
         turns = []
         for t in (data.get("turns") if isinstance(data, dict) else None) or []:
             try:
-                turns.append(Turn(str(t["beat"]), int(t["paragraph"]), str(t["role"]).strip(), str(t.get("lead_in") or "").strip(), str(t["text"]).strip()))
+                turns.append(Turn(str(t["beat"]), int(t["paragraph"]), self._marks(str(t["role"]).strip(), language), self._marks(str(t.get("lead_in") or "").strip(), language), self._marks(str(t["text"]).strip(), language)))
             except (KeyError, TypeError, ValueError):
                 continue
         return roles, turns
@@ -148,6 +153,9 @@ class FilmPerspective(Staged):
                 found.append((where, f"the role {t.role!r} is not in roles or cast_so_far"))
                 continue
             found += [(where, why) for why in self._turn_problems(t, roles[t.role], paras, craft, language)]
+        experts = [t for t in turns if roles.get(t.role, {}).get("filler_class") in rules.expert_classes]
+        if len(turns) >= 2 and len(experts) / len(turns) > rules.max_expert_turn_share:
+            found.append(("roles", f"{len(experts)} of {len(turns)} turns are by officers, examiners or judges, at most {rules.max_expert_turn_share:.0%}: the finders, witnesses and relatives the story shows speak too (or fewer turns)"))
         if len(roles) > rules.max_roles:
             found.append(("roles", f"{len(roles)} people, at most {rules.max_roles} in all"))
         has, window = {t.beat for t in turns} | in_row, rules.max_consecutive_beats_with_turn + 1
@@ -176,6 +184,17 @@ class FilmPerspective(Staged):
         lost = lost_names(original, f"{t.text} {t.lead_in} {rest}")
         if lost:
             why.append(f"the facts of the paragraph must still be said: missing {', '.join(lost)}")
+        low = t.text.lower()
+        record = [p for p in rules.record_phrases.get(language, []) if re.search(rf"\b{re.escape(p)}\b", low)]
+        if record:
+            why.append(f"this restates a record, a court or a press release ({', '.join(record)}): a person tells only what he or she saw, did, found, felt or knew by being there; a role that only repeats the record gets no voice, the narrator keeps the paragraph")
+        pronouns = {w.lower() for w in rules.personal_words.get(language, [])}
+        if pronouns and not (pronouns & set(re.findall(r"[a-z']+", low))):
+            why.append("no first person singular (I, my, me): a turn is what this one person lived, not what 'we' or the record says")
+        limit = rules.avg_sentence_words.get(role["filler_class"])
+        sentences = [x for x in re.split(r"(?<=[.!?…])\s+", t.text) if x.strip()]
+        if limit and sentences and len(t.text.split()) / len(sentences) > limit:
+            why.append(f"sentences of {len(t.text.split()) / len(sentences):.0f} words on average, at most {limit:g} for this kind of person: broken, short, concrete sentences")
         witness = role["filler_class"] in ("witness", "family", "child") and role["hesitation"] >= 0.4
         if witness and words >= self.cfg.film_perspective.min_filler_role_words and not count_fillers(t.text, self.cfg, language):
             why.append("a witness or relative of this kind has a hesitation (an «Um...», «Er...», a restart) in a turn of this length")

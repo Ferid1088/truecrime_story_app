@@ -44,7 +44,7 @@ def drama_prefix(language: str) -> str:
         block = prompt(voices)
     except PromptNotFound:
         block = prompt("audiodrama/voices_plain")
-    return prompt("audiodrama/drama_writer") + block + punctuation_block() + tones_block() + corrections_block(language)
+    return prompt("audiodrama/drama_writer") + block + punctuation_block(language) + tones_block() + corrections_block(language)
 
 
 def cast_pool(language: str) -> list[dict]:
@@ -52,10 +52,12 @@ def cast_pool(language: str) -> list[dict]:
     return [{"name": v.name, "id": v.id, "gender": v.gender, "age": v.age, "character": v.character} for v in ai_config.audiodrama_settings().pool(language)]
 
 
-def punctuation_block() -> str:
-    """The punctuation rule of the config, as the writer reads it: the voice takes its rhythm from the marks."""
+def punctuation_block(language: str) -> str:
+    """The punctuation rule of the config, as the writer reads it: the voice takes its rhythm from the marks, and the marks are the language's own (never the Arabic comma in a Latin-script text)."""
     rules = ai_config.audiodrama_settings().punctuation
-    return prompt("audiodrama/punctuation").format(terminal=" ".join(rules.terminal), words=rules.max_words_without_comma)
+    arabic = language in rules.arabic_script_languages
+    return prompt("audiodrama/punctuation").format(terminal=" ".join(rules.terminal if arabic else rules.latin_terminal), comma=rules.comma if arabic else rules.latin_comma,
+                                                   question=rules.question if arabic else rules.latin_question, words=rules.max_words_without_comma)
 
 
 def tones_block() -> str:

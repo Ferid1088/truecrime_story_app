@@ -146,3 +146,30 @@ def test_a_film_with_turns_refuses_the_plain_performance_that_has_one_voice(db_s
     db_session.commit()
     with pytest.raises(ValueError, match="one voice"):
         performance_for_version(db_session, spoken)
+
+
+def test_the_punctuation_the_writer_is_told_is_the_languages_own_and_a_stray_arabic_comma_is_made_a_comma():
+    from app.audiodrama.agents import punctuation_block
+
+    english, persian = punctuation_block("en"), punctuation_block("fa")
+    assert "،" not in english and "؟" not in english and "(,)" in english and "?" in english
+    assert "(،)" in persian and "؟" in persian
+    fp = FilmPerspective(None, None, object())
+    roles, turns = fp._read({"roles": [{"role": "the keeper", "who": "He's the keeper، and he saw it."}], "turns": [{"beat": "B03", "paragraph": 2, "role": "the keeper", "lead_in": "He says، softly.", "text": "Um… it was dark، and quiet."}]}, "en")
+    assert "،" not in roles["the keeper"]["who"] and turns[0].text == "Um… it was dark, and quiet." and turns[0].lead_in == "He says, softly."
+
+
+def test_a_turn_that_restates_the_record_or_speaks_as_we_or_runs_on_in_long_sentences_is_refused_and_experts_do_not_take_all_the_turns():
+    fp = FilmPerspective(None, None, object())
+    paras = {f"B{n:02d}": ["one", "two", "three"] for n in range(1, 7)}
+    craft = __import__("app.audiodrama.dialogue_craft", fromlist=["CraftChecker"]).CraftChecker(CFG, "en")
+    expert = {"gender": "male", "age": "middle_aged", "filler_class": "officer", "hesitation": 0.1}
+    mother = {"gender": "female", "age": "old", "filler_class": "family", "hesitation": 0.6}
+    record = fp._turn_problems(Turn("B03", 2, "the detective", "He says it.", "We had confirmed that the remains were hers and the police announced it at noon."), expert, paras, craft, "en")
+    assert any("restates a record" in w for w in record) and any("first person singular" in w for w in record)
+    long_grief = fp._turn_problems(Turn("B03", 2, "the mother", "She says it.", "Um... I remember that she always came home late on the bus and rang me from the corner of the street every single evening without fail."), mother, paras, craft, "en")
+    assert any("sentences of" in w for w in long_grief)
+    roles = {"the detective": expert, "the mother": mother}
+    turns = [Turn("B03", 2, "the detective", "He says it.", "I saw it."), Turn("B04", 2, "the detective", "He says it.", "I saw it.")]
+    found = fp._problems(turns, roles, paras, list(paras), list(paras)[2:5], set(), "en")
+    assert any(where == "roles" and "officers, examiners or judges" in why for where, why in found)

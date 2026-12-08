@@ -262,3 +262,8 @@ class FilmPerspectiveSettings(BaseModel):
     character_style: str
     max_fillers_per_turn: int = Field(ge=0)
     min_filler_role_words: int = Field(ge=1)
+    record_phrases: dict[str, list[str]]                   # per language: phrases of a record, a court or a press release; a turn that holds one restates the record instead of telling what a person lived
+    personal_words: dict[str, list[str]]                   # per language: the first person singular (I, my, me): a turn holds at least one
+    expert_classes: list[str]                              # filler classes of officers, examiners and judges
+    max_expert_turn_share: float = Field(gt=0, le=1)       # of the turns of a chunk (from two turns) at most this share by those roles: the people who lived it (finders, witnesses, relatives) speak too
+    avg_sentence_words: dict[str, float]                   # filler class -> the longest average sentence of its turns (grief and fear speak in short, broken sentences)

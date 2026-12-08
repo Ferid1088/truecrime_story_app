@@ -112,7 +112,7 @@ class DialogueWriter(Staged):
         except PromptNotFound:
             voices = prompt("audiodrama/voices_plain")
         craft = ai_config.audiodrama_settings().dialogue.craft
-        return voices + punctuation_block() + corrections_block(language) + "\n\n" + native_speech(language).prompt_block(craft.native_prompt_patterns, craft.native_prompt_calques) + "\n\n" + hints(language, ("turn_length", "interruption_overlap", "fillers", "orientation_without_narrator", "flashback_signature", "address_forms", "exposition_in_dialogue", "emotional_arc"))
+        return voices + punctuation_block(language) + corrections_block(language) + "\n\n" + native_speech(language).prompt_block(craft.native_prompt_patterns, craft.native_prompt_calques) + "\n\n" + hints(language, ("turn_length", "interruption_overlap", "fillers", "orientation_without_narrator", "flashback_signature", "address_forms", "exposition_in_dialogue", "emotional_arc"))
 
     @staticmethod
     def _clean(text: str) -> str:

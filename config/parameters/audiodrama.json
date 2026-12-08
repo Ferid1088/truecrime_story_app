@@ -486,7 +486,16 @@
     "punctuation": {
       "terminal": ".؟!…—?",
       "max_words_without_comma": 14,
-      "max_lines_without_terminal": 0
+      "max_lines_without_terminal": 0,
+      "comma": "،",
+      "question": "؟",
+      "latin_terminal": ".?!…—",
+      "latin_comma": ",",
+      "latin_question": "?",
+      "arabic_script_languages": [
+        "fa",
+        "ar"
+      ]
     },
     "min_cutoffs_per_act_per_100_lines": 4,
     "loudness": {
@@ -3222,7 +3231,54 @@
       "handover_pause_ms": 350,
       "character_style": "host_conversational",
       "max_fillers_per_turn": 2,
-      "min_filler_role_words": 20
+      "min_filler_role_words": 20,
+      "record_phrases": {
+        "en": [
+          "announced",
+          "concluded",
+          "the court",
+          "the judge",
+          "the prosecution",
+          "the prosecutor",
+          "was charged",
+          "were charged",
+          "according to",
+          "the report",
+          "stated that",
+          "the police said",
+          "police said",
+          "it was said",
+          "the hearing",
+          "pleaded",
+          "was sentenced",
+          "were sentenced",
+          "the review"
+        ]
+      },
+      "personal_words": {
+        "en": [
+          "i",
+          "i'd",
+          "i'm",
+          "i've",
+          "i'll",
+          "my",
+          "me",
+          "myself",
+          "mine"
+        ]
+      },
+      "expert_classes": [
+        "officer",
+        "pathologist",
+        "judge"
+      ],
+      "max_expert_turn_share": 0.5,
+      "avg_sentence_words": {
+        "family": 10.0,
+        "witness": 14.0,
+        "child": 8.0
+      }
     }
   }
 }

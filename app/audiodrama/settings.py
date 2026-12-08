@@ -173,7 +173,16 @@ class AudioTags(BaseModel):
 
 
 class PunctuationRules(BaseModel):
+    """The punctuation the writer is told: the Arabic-script languages (`arabic_script_languages`) use `terminal`, the Arabic comma and question mark; every other language the Latin marks (`latin_*`). A prompt that
+    names the Arabic comma to an English writer makes the text hold it (it reached the voice and the subtitles)."""
+
     terminal: str
+    comma: str
+    question: str
+    latin_terminal: str
+    latin_comma: str
+    latin_question: str
+    arabic_script_languages: list[str]
     max_words_without_comma: int = Field(ge=4)
     max_lines_without_terminal: int = Field(ge=0)
 
