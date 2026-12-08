@@ -33,7 +33,7 @@ class PerspectiveChecker:
             hard.append(f"speakers that are not in the card: {sorted(stray)}")
         hard += self._balance(narrator, spoken)
         hard += [f"{i.id}: a narrator speech of {len(i.text.split())} words, at most {self.rules.narrator_max_turn_words}: a long summary is cut into parts with a character's turn between, or told shorter; no list of facts" for i in narrator if len(i.text.split()) > self.rules.narrator_max_turn_words]
-        hard += self.craft.months(narrator)
+        hard += [] if card.date_said_aloud.strip() else self.craft.months(narrator)         # a card that says its date aloud on purpose (a jump over days) may name the month
         silent = [r for r in card.speaking if not any(i.speaker == r for i in spoken)]
         if silent:
             hard.append(f"people of the card who never speak: {silent}: every person the plan gives a voice speaks in the card (a role with no turn is cut from the card, not left silent)")
