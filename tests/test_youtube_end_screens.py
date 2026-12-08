@@ -246,7 +246,11 @@ class FakeDialogPage:
 
     def locator(self, selector):
         box = self.card_box if selector == youtube_config().end_screen.video_card_selector else None
-        card = type("Card", (), {"bounding_box": lambda self_: box})()
+        def wait_for(self_, state=None, timeout=None):
+            if box is None:
+                raise TimeoutError("no card")
+
+        card = type("Card", (), {"bounding_box": lambda self_: box, "wait_for": wait_for})()
         return type("Scope", (), {"get_by_text": lambda self_, text, exact=False: type("Found", (), {"first": card})()})()
 
 
