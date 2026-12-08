@@ -23,7 +23,7 @@ def test_a_misspelled_option_is_refused_and_not_ignored():
 
 def test_every_producible_language_has_a_number_reader_so_no_voice_is_given_a_digit():
     """Owner request 2026-12-05: numbers, digits and dates are read in words, in every language."""
-    assert set(ai_config.voice.number_words) == set(ai_config.multilingual.producible_languages)
+    assert set(ai_config.voice.number_words) >= set(ai_config.multilingual.producible_languages)          # Persian keeps its reader for the cases that exist
     for language in ai_config.multilingual.producible_languages:
         reader = reader_for(language, ai_config.voice.number_words[language], ai_config.voice.number_max)
         assert not any(c.isdigit() for c in reader.text("On 8 March 2024, at 12:15, 38 people, 15%, 1,500 pounds."))

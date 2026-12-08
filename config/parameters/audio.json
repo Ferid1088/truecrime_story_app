@@ -161,18 +161,10 @@
     "between_blocks_ms": 200,
     "between_sections_ms": 1400,
     "work_dir": "data/cases",
-    "review_languages": [
-      "fa"
-    ],
-    "host_review_languages": [
-      "fa"
-    ],
-    "opening_review_languages": [
-      "fa"
-    ],
-    "clip_review_languages": [
-      "fa"
-    ],
+    "review_languages": [],
+    "host_review_languages": [],
+    "opening_review_languages": [],
+    "clip_review_languages": [],
     "post_speed": {
       "fa": 1.055,
       "ar": 1.05,

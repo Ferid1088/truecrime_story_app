@@ -24,6 +24,12 @@ SCRIPT = {"hook": "یه نفر اومده تو خونه‌م.", "context": "نص
           "reaction": "این فقط روایتِ خودشه. تو اول به چی گوش می‌دی؟", "cta": "ماجرای کامل رو ببین."}
 
 
+@pytest.fixture(autouse=True)
+def review_is_switched_on(monkeypatch):
+    """No language has this review in the configuration (Persian, the only one, is off); the review itself is generic per language and is switched on here for the language these tests use."""
+    monkeypatch.setattr(ai_config.voice, "clip_review_languages", ["fa"])
+
+
 def script_of(key: str) -> dict:
     """The script of a clip: the second clip says the same things in other words (the voice provider keeps what it was asked for once)."""
     return SCRIPT if key == "C1" else {k: v.replace(".", " دوم.", 1) if v.endswith(".") else v.replace("؟", " دوم؟") for k, v in SCRIPT.items()}

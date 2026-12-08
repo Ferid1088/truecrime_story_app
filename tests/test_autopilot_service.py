@@ -8,7 +8,7 @@ from app.autopilot import state as S
 from app.core.ai_config import ai_config
 from app.db.models import AutopilotRun, Case, DocumentaryJob, StoryVersion
 
-LANGS = ["en", "de", "fa", "ar"]
+LANGS = ["en", "de", "tr", "ar"]
 
 
 @pytest.fixture
@@ -39,10 +39,12 @@ def test_the_estimate_is_printed_for_the_chosen_languages_of_a_case(db_session, 
 
 def test_english_is_required_and_unknown_languages_are_refused():
     with pytest.raises(SV.StartError, match="English is required"):
-        SV.check_languages(["de", "fa"])
+        SV.check_languages(["de", "tr"])
     with pytest.raises(SV.StartError, match="Not a language"):
         SV.check_languages(["en", "xx"])
-    assert SV.check_languages(["tr", "en", "fa"]) == ["en", "fa", "tr"]
+    with pytest.raises(SV.StartError, match="Not a language of the autopilot: fa"):
+        SV.check_languages(["en", "fa"])                              # Persian is off
+    assert SV.check_languages(["tr", "en", "de"]) == ["en", "de", "tr"]
 
 
 def test_the_runs_steps_are_the_case_opening_and_every_phase(db_session, case):
@@ -95,5 +97,5 @@ def test_the_texts_step_detail_is_recomputed_live_not_frozen_at_the_last_autopil
     texts_step = next(s for s in SV.run_view(db_session, run)["steps"] if s["name"] == "texts")
     assert "stale detail" not in texts_step["detail"]
     assert "invented detail" in texts_step["detail"]
-    for lang in ("de", "fa", "ar"):
+    for lang in ("de", "tr", "ar"):
         assert f"{lang}: not yet approved" in texts_step["detail"]

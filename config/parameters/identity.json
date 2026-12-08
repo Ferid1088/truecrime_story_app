@@ -600,7 +600,6 @@
   },
   "creative_pack": {
     "languages": [
-      "fa",
       "en",
       "de",
       "es",
@@ -610,7 +609,7 @@
       "pt",
       "ar"
     ],
-    "source_language": "fa",
+    "source_language": "en",
     "name_check_languages": [
       "en",
       "es",

@@ -163,12 +163,12 @@ def test_a_language_with_no_approved_english_base_says_why_instead_of_looking_bl
     round and the open-item count."""
     gen = FakeGen()
     gen.review_severity = "high"
-    out = run(gen, setup, ("en", "fa"))
+    out = run(gen, setup, ("en", "tr"))
     assert out["languages"][0]["status"] == "open"
     assert out["languages"][1]["status"] == "failed"               # fa never started: no base to re-tell from
 
     state = case_state(db_session, setup.id)
-    fa = next(b for b in state["languages"] if b["language"] == "fa")
+    fa = next(b for b in state["languages"] if b["language"] == "tr")
     assert fa["stages"] == {}
     english_final = rows(db_session, setup, kind=FINAL, language="en")[-1]
     assert fa["waiting_reason"] == (
@@ -191,16 +191,16 @@ def test_markers_and_length_alone_no_longer_approve_a_text(setup, db_session, mo
 # ------------------------------------------------------------------------------ every other language
 def test_a_language_is_re_told_from_the_approved_english_final_and_checked_against_it(setup, db_session):
     gen = FakeGen()
-    out = run(gen, setup, ("en", "fa"))
+    out = run(gen, setup, ("en", "tr"))
     assert [lg["status"] for lg in out["languages"]] == ["done", "done"]
     english = next(f for f in rows(db_session, setup, kind=FINAL) if f.language == "en")
-    rewrite_call = next(c for c in gen.calls if c["role"] == "language_rewrite_writer" and c["user"]["language"] == "fa")
+    rewrite_call = next(c for c in gen.calls if c["role"] == "language_rewrite_writer" and c["user"]["language"] == "tr")
     assert rewrite_call["user"]["english_master"] == english.story_text
     check = next(c for c in gen.calls if c["role"] == "english_evidence_auditor" and "story" in c["user"])
     assert list(check["user"]) == ["language", "english_master", "story"]         # two texts; no evidence
     assert check["user"]["english_master"] == english.story_text
     assert "evidence" not in json.dumps(check["user"])
-    (fa_final,) = [f for f in rows(db_session, setup, kind=FINAL) if f.language == "fa"]
+    (fa_final,) = [f for f in rows(db_session, setup, kind=FINAL) if f.language == "tr"]
     derived = json.loads(fa_final.narrative_structure)["pipeline"]["derived_from"]
     assert (derived["id"], derived["kind"], derived["text_hash"]) == (english.id, "final", english.text_hash)
     assert fa_final.draft_version_id == english.id
@@ -209,10 +209,10 @@ def test_a_language_is_re_told_from_the_approved_english_final_and_checked_again
 def test_a_language_does_not_start_when_english_is_open(setup, db_session):
     gen = FakeGen()
     gen.review_severity = "high"
-    out = run(gen, setup, ("fa", "en"))
-    assert [(lg["language"], lg["status"]) for lg in out["languages"]] == [("fa", "failed"), ("en", "open")]
+    out = run(gen, setup, ("tr", "en"))
+    assert [(lg["language"], lg["status"]) for lg in out["languages"]] == [("tr", "failed"), ("en", "open")]
     assert "no approved en final" in out["languages"][0]["error"]
-    assert gen.count("language_rewrite_writer") == 1 and not rows(db_session, setup, language="fa")
+    assert gen.count("language_rewrite_writer") == 1 and not rows(db_session, setup, language="tr")
 
 
 def test_a_high_difference_in_meaning_starts_one_revision_and_the_result_is_checked_again(setup, db_session):
@@ -241,10 +241,10 @@ def test_a_difference_in_meaning_that_survives_the_revision_keeps_the_language_o
 def test_a_medium_difference_goes_into_the_revision_only_when_a_blocking_item_starts_it(setup, db_session):
     gen = FakeGen()
     gen.fidelity_items = [[fid("medium")]]
-    out = run(gen, setup, ("en", "fa"))
+    out = run(gen, setup, ("en", "tr"))
     assert out["languages"][1]["status"] == "done"
-    assert len([f for f in rows(db_session, setup, kind=FINAL) if f.language == "fa"]) == 1     # no revision for a medium item
-    notes = json.loads([f for f in rows(db_session, setup, kind=FINAL) if f.language == "fa"][0].critic_notes)
+    assert len([f for f in rows(db_session, setup, kind=FINAL) if f.language == "tr"]) == 1     # no revision for a medium item
+    notes = json.loads([f for f in rows(db_session, setup, kind=FINAL) if f.language == "tr"][0].critic_notes)
     assert notes["checks"]["check_counts"] == {"medium": 1}
 
 
@@ -258,7 +258,7 @@ def test_an_invalid_fidelity_answer_is_asked_once_more_and_then_fails_the_check(
             return await super().generate_structured(role, system, user, images, **k)
 
     gen = Invalid()
-    out = run(gen, setup, ("en", "fa"))
+    out = run(gen, setup, ("en", "tr"))
     assert out["languages"][1]["status"] == "failed" and "fidelity answer is not valid" in out["languages"][1]["error"]
     assert len([c for c in gen.calls if c["role"] == "english_evidence_auditor" and "story" in c["user"]]) == 2
 
@@ -279,9 +279,9 @@ def test_the_case_state_shows_a_note_once_evidence_changed_after_the_plan_was_ma
 
 
 def test_a_new_english_final_makes_the_dependent_language_versions_out_of_date(setup, db_session):
-    run(FakeGen(), setup, ("en", "fa"))
+    run(FakeGen(), setup, ("en", "tr"))
     state = case_state(db_session, setup.id)
-    fa = next(b for b in state["languages"] if b["language"] == "fa")
+    fa = next(b for b in state["languages"] if b["language"] == "tr")
     assert fa["stale"] is False and fa["approved"] is True and fa["derived_from"]["kind"] == "final"
     assert any(f.language == "en" for f in rows(db_session, setup, kind=FINAL))
     newer = StoryVersion(case_id=setup.id, version=999, kind=FINAL, language="en", narrative_angle="{}",
@@ -291,7 +291,7 @@ def test_a_new_english_final_makes_the_dependent_language_versions_out_of_date(s
                          critic_notes="{}", text_hash="new")
     db_session.add(newer)
     db_session.commit()
-    fa = next(b for b in case_state(db_session, setup.id)["languages"] if b["language"] == "fa")
+    fa = next(b for b in case_state(db_session, setup.id)["languages"] if b["language"] == "tr")
     assert fa["stale"] is True and fa["approved"] is False and str(newer.id) in fa["stale_reason"]
 
 
@@ -305,7 +305,7 @@ def test_an_edited_english_text_under_the_same_id_is_stale_by_its_hash(setup, db
 
 
 def test_a_changed_english_base_means_new_stage_rows_for_the_language_not_a_reuse(setup, db_session):
-    run(FakeGen(), setup, ("en", "fa"))
+    run(FakeGen(), setup, ("en", "tr"))
     store = StageStore(db_session)
     material = asyncio.run(_pipeline(FakeGen())._material(db_session, db_session.get(Case, setup.id)))
     english = store.approved_english_final(material)

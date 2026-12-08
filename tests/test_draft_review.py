@@ -52,7 +52,7 @@ def review_on(setup, monkeypatch):
     return setup
 
 
-def _run(gen, case, languages=("en", "fa")):
+def _run(gen, case, languages=("en", "tr")):
     return asyncio.run(_pipeline(gen).run_case(case.id, list(languages), 60))
 
 
@@ -76,7 +76,7 @@ def test_the_draft_is_reviewed_once_before_the_english_rewrite_which_alone_gets_
     assert [lg["status"] for lg in out["languages"]] == ["done", "done"]
     reviews = _reviews(gen)
     en_at, en_call = _rewrite(gen, "en")
-    _, fa_call = _rewrite(gen, "fa")
+    _, fa_call = _rewrite(gen, "tr")
     assert len(reviews) == 1 and reviews[0] < en_at
     review = gen.calls[reviews[0]]
     assert review["user"]["language"] == "en" and review["system"].startswith("You are an English documentary editor")
@@ -131,11 +131,11 @@ FICTIONAL = "Martin Hale"
 def test_the_writers_that_tell_the_story_carry_the_style_examples_under_their_hard_limits():
     draft = prompt("language_pipeline/draft_writer")
     assert FICTIONAL in draft and draft.index("STYLE EXAMPLES") < draft.index("FACTUAL DISCIPLINE")
-    for name in ("en", "fa", "de", "ar"):
+    for name in ("en", "tr", "de", "ar"):
         text = prompt(f"language_pipeline/{name}/rewrite_writer")
         assert FICTIONAL in text and "WRITING RULE" in text
         assert text.index("STYLE EXAMPLES") < text.index("{style_guide}") and "HARD LIMITS (they outrank style" in text, name
-    for name, language in (("fa", "Persian"), ("de", "German"), ("ar", "Arabic")):
+    for name, language in (("tr", "Turkish"), ("de", "German"), ("ar", "Arabic")):
         assert f"Write in natural {language}; never translate or reuse their sentences" in prompt(
             f"language_pipeline/{name}/rewrite_writer")
 
@@ -144,12 +144,12 @@ def test_the_english_rewrite_takes_the_draft_review_as_advice_never_as_content()
     text = prompt("language_pipeline/en/rewrite_writer")
     assert "draft_review (when supplied" in text and "THE DRAFT'S EDITORIAL REVIEW" in text
     assert "never a source of content" in text
-    for name in ("fa", "de", "ar"):
+    for name in ("tr", "de", "ar"):
         assert "draft_review" not in prompt(f"language_pipeline/{name}/rewrite_writer")
 
 
 def test_every_inspector_checks_how_the_story_is_told_and_the_audit_checks_invented_atmosphere():
-    for name in ("en", "fa", "de", "ar"):
+    for name in ("en", "tr", "de", "ar"):
         text = prompt(f"language_pipeline/{name}/inspector")
         assert "paragraph endings that all follow one pattern" in text, name
         assert "routinely close on what remains unknown or unproven" in text, name
@@ -157,7 +157,7 @@ def test_every_inspector_checks_how_the_story_is_told_and_the_audit_checks_inven
 
 
 def test_the_rewriters_are_not_taught_to_be_short_by_the_examples():
-    for name in ("en", "fa", "de", "ar"):
+    for name in ("en", "tr", "de", "ar"):
         text = prompt(f"language_pipeline/{name}/rewrite_writer")
         assert "they are not a model of length" in text and "EXAMPLE 6" in text, name
         assert "never drop supported material only to be shorter" in text, name
@@ -189,6 +189,6 @@ def test_a_review_made_with_another_inspector_prompt_or_range_is_made_again(revi
 
 
 def test_no_inspector_cuts_a_passage_only_to_reach_a_word_count():
-    for name in ("en", "fa", "de", "ar"):
+    for name in ("en", "tr", "de", "ar"):
         assert "Never recommend removing or compressing a passage to reach a word count" in prompt(
             f"language_pipeline/{name}/inspector"), name

@@ -130,11 +130,11 @@ def test_the_title_writer_gives_its_angle_and_the_critic_its_clarity_in_their_ow
                     c["angle"] = f"angle {i}"
             return out, res
 
-    gen = AngleGen({"fa": FA * 2})
-    asyncio.run(A.generate_case_titles(db_session, case, gen, None, ["fa"]))
-    rows = db_session.query(CaseTitleCandidate).filter_by(case_id=case.id, language="fa").filter(CaseTitleCandidate.status != "rejected").all()
+    gen = AngleGen({"ar": FA * 2})
+    asyncio.run(A.generate_case_titles(db_session, case, gen, None, ["ar"]))
+    rows = db_session.query(CaseTitleCandidate).filter_by(case_id=case.id, language="ar").filter(CaseTitleCandidate.status != "rejected").all()
     assert len({json.loads(r.critic_json)["angle"] for r in rows}) == len(rows) and all(json.loads(r.critic_json)["clarity"] == 0.8 for r in rows)
-    ident = T.get_identity(db_session, case.id, "fa")
+    ident = T.get_identity(db_session, case.id, "ar")
     assert ident.title_source == "auto" and ident.title_approved and gen.calls.count("case_naming_agent") == 1 and set(gen.calls) == {"case_naming_agent"}
 
 

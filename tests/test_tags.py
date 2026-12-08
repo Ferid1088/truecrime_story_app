@@ -23,7 +23,7 @@ CFG = ai_config.tags_settings()
 
 def dossier(language="en", status="UNSOLVED", fictional=False, channel="ClueVera"):
     text = {"case.title": "Madeleine McCann disappearance", "case.location": "Praia da Luz, Portugal", "case.incident_date": "2007", "F1": "Madeleine McCann disappeared in Praia da Luz in 2007."}
-    return {"case_id": 1, "language": language, "case": {"resolution_status": status, "fictional": fictional}, "channel_name": channel, "evidence_refs": list(text), "evidence_text": text,
+    return {"case_id": 1, "language": language, "case": {"resolution_status": status, "fictional": fictional, "aliases": ["Maddie Case"]}, "must_tag": [], "channel_name": channel, "evidence_refs": list(text), "evidence_text": text,
             "known_words": {"madeleine", "mccann", "maddie", "praia", "luz", "portugal", "cluevera"}}
 
 
@@ -86,6 +86,39 @@ def test_an_accusation_needs_a_solved_case_and_evidence():
     assert "unsupported_accusation" in kinds(V.check([tag("Madeleine McCann killer", "search_phrases")], dossier(status="UNSOLVED"), CFG))
     assert "unsupported_accusation" in kinds(V.check([tag("McCann killer", "search_phrases", ())], dossier(status="SOLVED"), CFG))
     assert "unsupported_accusation" not in kinds(V.check([tag("McCann killer", "search_phrases", ("F1",))], dossier(status="SOLVED"), CFG))
+
+
+def test_a_person_or_a_known_label_of_the_case_that_is_no_tag_is_an_error():
+    named = {**dossier(status="SOLVED"), "must_tag": ["Madeleine McCann", "Mountain Killer"]}
+    report = V.check([tag("Madeleine McCann"), tag("Praia da Luz", "geography_history", ("case.location",))], named, CFG)
+    missing = [i["message"] for i in report["issues"] if i["type"] == "missing_known_name"]
+    assert len(missing) == 1 and "Mountain Killer" in missing[0] and not report["ok"]
+    complete = V.check([tag("madeleine mccann"), tag("Mountain Killer", "identity", ("case.aliases",))], named, CFG)          # accents and case do not matter
+    assert "missing_known_name" not in kinds(complete)
+
+
+def test_a_known_label_with_an_accusation_word_is_a_name_not_a_verdict():
+    labelled = {**dossier(status="UNSOLVED"), "case": {**dossier()["case"], "aliases": ["Mountain Killer"]}, "must_tag": ["Mountain Killer"]}
+    assert "unsupported_accusation" not in kinds(V.check([tag("Mountain Killer", "identity", ("case.aliases",))], labelled, CFG))
+    assert "unsupported_accusation" in kinds(V.check([tag("Mountain Killer confessed", "search_phrases", ("case.aliases",))], labelled, CFG))
+
+
+def test_the_dossier_lists_every_named_person_and_alias_of_the_case_and_skips_roles(db_session):
+    case = make_case(db_session)
+    case.people_json = json.dumps(["Sara Graham", "Unidentified teenage girl (victim)", "Father of the victim (suspect)", "Burnis Wilkins"])
+    case.aliases_json = json.dumps(["Sara Graham Case", "The Mountain Killer"])
+    db_session.commit()
+    assert D.required_names(case) == ["Sara Graham", "Burnis Wilkins", "Sara Graham Case", "The Mountain Killer"]
+    assert D.build(db_session, case, "de")["must_tag"] == D.required_names(case) and D.model_view(D.build(db_session, case, "de"), None, None)["must_tag"]
+
+
+def test_the_generator_sends_the_names_that_must_be_tags_and_sends_back_a_list_that_lacks_one(db_session, monkeypatch):
+    case = make_case(db_session)
+    short = answer(case, tags=[{"text": "Madeleine McCann", "category": "identity", "evidence": ["case.title"]}])
+    model = use(monkeypatch, [short, answer(case)])
+    made = asyncio.run(G.TagGenerator().generate(db_session, case, "en"))
+    assert model.calls[0][1]["must_tag"] == ["Madeleine McCann", "Maddie McCann"]
+    assert any("Maddie McCann" in p for p in model.calls[1][1]["problems_to_fix"]) and made["report"]["ok"]
 
 
 def test_a_fictional_case_may_not_claim_to_be_real():
@@ -321,28 +354,29 @@ def test_the_routes_generate_edit_check_approve_and_export(db_session, client, m
     use(monkeypatch, lambda data: answer(case, data["language"], tags=[{"text": "Madeleine McCann", "category": "identity", "evidence": ["case.title"]},
                                                                       {"text": "مادلین" if data["language"] in ("fa", "ar") else "Maddie McCann", "category": "genre_terms", "evidence": []}]))
     base = f"/api/cases/{case.id}/tags"
-    out = client.post(f"{base}/generate", json={"languages": ["en", "fa"]}).json()
+    out = client.post(f"{base}/generate", json={"languages": ["en", "de"]}).json()
     assert [x["language"] for x in out["languages"]] == S.languages() and out["max_chars"] == 500
-    assert {x["language"]: x["status"] for x in out["languages"]}["en"] == "done" and {x["language"]: x["status"] for x in out["languages"]}["de"] == "none"
+    assert {x["language"]: x["status"] for x in out["languages"]}["en"] == "done" and {x["language"]: x["status"] for x in out["languages"]}["es"] == "none"
     checked = client.post(f"{base}/en/check", json={"tags": [{"text": "#x"}, {"text": "y", "category": "nonsense"}]}).json()
     assert checked["ok"] is False and checked["tag_count"] == 2 and "unknown_category" in kinds(checked) and checked["fixes"] == ["cleaned «#x» to «x»"]
     saved = client.put(f"{base}/en", json={"tags": [{"text": "Madeleine McCann", "category": "identity", "evidence": ["case.title"]}, {"text": "Maddie McCann", "category": "identity", "evidence": ["case.aliases"]}]}).json()
     assert saved["text"] == "Madeleine McCann, Maddie McCann" and saved["origin"] == "edited" and saved["report"]["char_count"] == 34
     assert client.post(f"{base}/en/approve").json()["approval"] == "approved"
     exported = client.get(f"{base}/export").json()["languages"]
-    assert exported["en"] == {"approved": True, "tags": ["Madeleine McCann", "Maddie McCann"], "text": "Madeleine McCann, Maddie McCann"} and exported["fa"]["approved"] is False
+    assert exported["en"] == {"approved": True, "tags": ["Madeleine McCann", "Maddie McCann"], "text": "Madeleine McCann, Maddie McCann"} and exported["de"]["approved"] is False
     assert client.post(f"{base}/xx/generate").status_code == 409 and client.get(f"/api/cases/9999/tags").status_code == 404
-    assert client.post(f"{base}/de/approve").status_code == 409
+    assert client.post(f"{base}/es/approve").status_code == 409
 
 
 def test_the_upload_takes_the_approved_tags_of_the_films_own_language_only(db_session):
     case = make_case(db_session)
-    S.save(db_session, case, "en", [{"text": "Madeleine McCann", "category": "identity", "evidence": ["case.title"]}, {"text": "Praia da Luz", "category": "geography_history", "evidence": ["case.location"]}])
+    S.save(db_session, case, "en", [{"text": "Madeleine McCann", "category": "identity", "evidence": ["case.title"]}, {"text": "Maddie McCann", "category": "identity", "evidence": ["case.aliases"]},
+                                    {"text": "Praia da Luz", "category": "geography_history", "evidence": ["case.location"]}])
     S.approve(db_session, case, "en")
     S.save(db_session, case, "de", [{"text": "Fall Maddie", "category": "genre_terms"}])
     english = Video(case_id=case.id, language="en", title="T", production_type="original", status_at_production="UNSOLVED")
     german = Video(case_id=case.id, language="de", title="T", production_type="original", status_at_production="UNSOLVED")
-    assert VID.youtube_metadata(db_session, case, english)["tags"] == ["Madeleine McCann", "Praia da Luz"]
+    assert VID.youtube_metadata(db_session, case, english)["tags"] == ["Madeleine McCann", "Maddie McCann", "Praia da Luz"]
     assert "Fall Maddie" not in VID.youtube_metadata(db_session, case, german)["tags"] and "true crime" in VID.youtube_metadata(db_session, case, german)["tags"]
 
 

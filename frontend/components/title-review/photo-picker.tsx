@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ImageOff } from "lucide-react";
-import { apiFileUrl, type PersianPhoto } from "@/lib/api";
+import { apiFileUrl, type TitlePhoto } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 /** Chooses one of the case's approved photographs by looking at it: the button shows the chosen one, and opens a grid of every photograph with its picture. */
-export function PhotoPicker({ label, photos, value, disabled, onChange }: { label: string; photos: PersianPhoto[]; value: number | null; disabled: boolean; onChange: (assetId: number | null) => void }) {
+export function PhotoPicker({ label, photos, value, disabled, onChange }: { label: string; photos: TitlePhoto[]; value: number | null; disabled: boolean; onChange: (assetId: number | null) => void }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {

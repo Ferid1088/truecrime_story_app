@@ -1,4 +1,4 @@
-"""The owner's review of a language's titles and cover texts before any cover of that language is made (config covers.text_review_languages: Persian, whose owner reads and corrects it).
+"""The owner's review of a language's titles and cover texts before any cover of that language is made (config covers.text_review_languages: English, whose owner reads and corrects it; every other language is written from the released English texts).
 What he reviews: the film's title, the film's cover text, and for each Short its title and its cover text. He can correct each text; pressing release records a hash of exactly the texts he saw.
 A text changed afterwards makes the release void, and `guard` (called when a cover is rendered) refuses until it is released again. Nothing here makes a cover, a voice or a publication."""
 

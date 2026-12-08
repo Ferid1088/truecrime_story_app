@@ -28,7 +28,7 @@ def test_finishing_makes_each_cover_with_the_photograph_the_owner_chose_for_it_a
     case, _, _ = _plan_story(db_session)
     db_session.query(CoverPhotoApproval).delete()
     for key in ("long", "C1", "C2", "C3"):
-        _cover(db_session, case, "fa", key)
+        _cover(db_session, case, "en", key)
     db_session.commit()
     used = []
 
@@ -55,8 +55,8 @@ def test_finishing_makes_each_cover_with_the_photograph_the_owner_chose_for_it_a
     done = client.post(f"/api/cases/{case.id}/cover-photos/finished", json={"approved_by": "owner", "assignment": {"long": 11, "C1": 22, "C2": 22}})
     body = done.json()
     assert done.status_code == 200 and body["finished"] is True and body["assignment"] == {"long": 11, "C1": 22, "C2": 22} and body["photo_ids"] == [11, 22] and body["made"] == 2
-    assert used == [("fa", "long", 11, "victim"), ("fa", "C1", 22, "victim")]
-    assert body["skipped"] == [{"language": "fa", "key": "C2", "reason": "plate_missing"}, {"language": "fa", "key": "C3", "reason": "no_photo_chosen"}]          # no photograph chosen: not made, and said so
+    assert used == [("en", "long", 11, "victim"), ("en", "C1", 22, "victim")]
+    assert body["skipped"] == [{"language": "en", "key": "C2", "reason": "plate_missing"}, {"language": "en", "key": "C3", "reason": "no_photo_chosen"}]          # no photograph chosen: not made, and said so
     assert client.delete(f"/api/cases/{case.id}/cover-photos/finished").json()["finished"] is False
     assert client.get("/api/cases/999999/cover-photos/finished").status_code == 404 and uuid.uuid4()
 
@@ -90,7 +90,7 @@ def test_a_photograph_that_is_not_an_approved_one_or_fails_the_face_rule_is_refu
 def test_the_owner_may_choose_a_photograph_that_breaks_the_face_rule_and_the_cover_is_made_with_it(db_session, client, monkeypatch):
     case, _, _ = _plan_story(db_session)
     db_session.query(CoverPhotoApproval).delete()
-    _cover(db_session, case, "fa", "long")
+    _cover(db_session, case, "en", "long")
     row = VisualAsset(case_id=case.id, asset_code="VIS_GATE_FAMILY", asset_type="image", entities_json="[]", asset_role="portrait", story_functions_json="[]", provider="test", rights_status="open",
                       verification_status="verified", reveals_json="[]", has_original_audio=False, human_override=False, local_path="x.jpg", sha256="d" * 64)
     db_session.add(row)
@@ -109,7 +109,7 @@ def test_the_owner_may_choose_a_photograph_that_breaks_the_face_rule_and_the_cov
 
     monkeypatch.setattr(PG.FR, "inspect", crowd)
     chosen = client.post(f"/api/cases/{case.id}/cover-photos/finished", json={"assignment": {"long": row.id}, "override": [row.id]})
-    assert chosen.status_code == 200 and chosen.json()["override"] == [row.id] and made == [("fa", "long", row.id, True)]
+    assert chosen.status_code == 200 and chosen.json()["override"] == [row.id] and made == [("en", "long", row.id, True)]
     assert client.get(f"/api/cases/{case.id}/cover-photos/finished").json()["assignment"] == {"long": row.id}
     db_session.delete(row)
     db_session.commit()

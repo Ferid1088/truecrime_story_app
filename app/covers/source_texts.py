@@ -1,4 +1,4 @@
-"""The owner's approved texts of the source language (Persian) are the source of every other language's film title, cover texts and Short titles. `propagate` writes each other language's version of them with one
+"""The owner's approved texts of the source language (English) are the source of every other language's film title, cover texts and Short titles. `propagate` writes each other language's version of them with one
 request per language (`texts_source_writer`), judges them against the owner's theme rule and stores them as the language's texts. The film's title of a film that is already published is not written: it is reported
 under `locked` for an explicit title revision. Nothing here makes a cover or touches a platform."""
 

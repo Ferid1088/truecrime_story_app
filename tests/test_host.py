@@ -157,7 +157,7 @@ def _cfg(**over) -> HostConfig:
 
 def test_host_config_has_separate_speaking_rates_and_rules_for_every_language():
     cfg = ai_config.host
-    assert set(cfg.words_per_minute) == set(cfg.language_rules) == set(ai_config.multilingual.producible_languages)
+    assert set(cfg.words_per_minute) == set(cfg.language_rules) >= set(ai_config.multilingual.producible_languages)          # Persian keeps its rules for the cases that exist; no new case selects it
     assert len(set(cfg.words_per_minute.values())) == len(cfg.words_per_minute)
     for lang, wpm in cfg.words_per_minute.items():
         # the host talks faster than the narrator of the same language
@@ -897,11 +897,11 @@ def test_a_retimed_text_that_leaks_or_does_not_change_is_refused(
     assert scene.text == same
 
 
-def test_the_host_meaning_check_runs_for_fa_and_ar_and_sends_invented_facts_back(
+def test_the_host_meaning_check_runs_for_ar_and_sends_invented_facts_back(
         db_session, isolated_host_history, monkeypatch):
     from app.agents.host import HostDirector
 
-    assert ai_config.host.meaning_check_languages == ["fa", "ar"]
+    assert ai_config.host.meaning_check_languages == ["ar"]
     case, master, _ = _plan_story(db_session)
     gen = HostGen(invent_once={"S2"})
     monkeypatch.setattr("app.agents.host.get_generation_provider", lambda: gen)
@@ -910,8 +910,8 @@ def test_the_host_meaning_check_runs_for_fa_and_ar_and_sends_invented_facts_back
         version = master if language == "en" else _version(db_session, case, master, language)
         asyncio.run(HostDirector().write(db_session, case, version, plan_row))
     assert not [r for r, _ in gen.calls if r == "host_meaning_checker"]      # not for en / de
-    fa = _version(db_session, case, master, "fa")
-    row = asyncio.run(HostDirector().write(db_session, case, fa, plan_row))
+    arabic = _version(db_session, case, master, "ar")
+    row = asyncio.run(HostDirector().write(db_session, case, arabic, plan_row))
     assert row.status == "valid" and json.loads(row.validation_json)["repair_iterations"] == 1
     checks = [d for r, d in gen.calls if r == "host_meaning_checker"]
     assert len(checks) == 5                                   # 4 segments + S2 once more

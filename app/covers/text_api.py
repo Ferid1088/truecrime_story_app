@@ -1,4 +1,4 @@
-"""The routes of the text review (documentary > Persian texts): the texts of a language, the owner's correction of each, and the release that lets the covers be made."""
+"""The routes of the text review (documentary > Texts): the texts of a language, the owner's correction of each, and the release that lets the covers be made."""
 
 from __future__ import annotations
 

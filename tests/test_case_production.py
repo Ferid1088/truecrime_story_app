@@ -48,18 +48,20 @@ def test_a_fresh_case_shows_the_default_languages_unsaved_and_why_it_cannot_star
     view = PR.view(db_session, case)
     assert view["saved"] is False and view["name"]["approved"] is False
     assert view["languages"] == view["allowed_languages"] and view["required_language"] == "en"      # all ticked by default
-    assert view["allowed_languages"] == ["en", "de", "fa", "ar", "es", "it", "fr", "pt", "tr"]
+    assert view["allowed_languages"] == ["en", "de", "ar", "es", "it", "fr", "pt", "tr"]
     assert any("Approve the case's English name" in b for b in view["blockers"])
 
 
 def test_saving_keeps_the_chosen_languages_only_and_english_is_required(db_session, case):
     with pytest.raises(SV.StartError, match="English is required"):
-        PR.save(db_session, case, ["de", "fa"])
+        PR.save(db_session, case, ["de", "tr"])
     with pytest.raises(SV.StartError, match="Not a language"):
         PR.save(db_session, case, ["en", "xx"])
-    view = PR.save(db_session, case, ["fa", "en", "tr"])
-    assert view["saved"] is True and view["languages"] == ["en", "fa", "tr"]
-    assert json.loads(db_session.get(CaseProduction, case.id).languages_json) == ["en", "fa", "tr"]
+    with pytest.raises(SV.StartError, match="Not a language of the autopilot: fa"):
+        PR.save(db_session, case, ["en", "fa"])                      # Persian is off: it cannot be selected for a case
+    view = PR.save(db_session, case, ["tr", "en", "de"])
+    assert view["saved"] is True and view["languages"] == ["en", "de", "tr"]
+    assert json.loads(db_session.get(CaseProduction, case.id).languages_json) == ["en", "de", "tr"]
 
 
 def test_the_autopilot_waits_for_an_approved_name_the_saved_languages_and_an_outfit_for_each(db_session, case):
@@ -80,16 +82,16 @@ def test_the_autopilot_waits_for_an_approved_name_the_saved_languages_and_an_out
 
 def test_the_run_covers_exactly_the_saved_languages_and_a_second_press_is_refused(db_session, case):
     approve_name(db_session, case)
-    PR.save(db_session, case, ["en", "fa"])
-    for language in ("en", "fa"):
+    PR.save(db_session, case, ["en", "de"])
+    for language in ("en", "de"):
         choose_outfit(db_session, case, language)
     run = PR.start(db_session, case)
-    assert json.loads(run.languages_json) == ["en", "fa"] and run.status == "running" and run.candidate_id is None
+    assert json.loads(run.languages_json) == ["en", "de"] and run.status == "running" and run.candidate_id is None
     assert db_session.query(AutopilotRun).filter_by(case_id=case.id).count() == 1
     with pytest.raises(SV.StartError, match="already going"):
         PR.start(db_session, case)
     with pytest.raises(SV.StartError, match="fixed until it ends"):
-        PR.save(db_session, case, ["en", "de", "fa"])
+        PR.save(db_session, case, ["en", "de", "tr"])
     assert PR.view(db_session, case)["run"]["id"] == run.id
 
 

@@ -1,5 +1,5 @@
-"""The routes of the Persian review page: the last cases with Persian texts, one case's Persian film title, cover texts and Short texts with the approved photographs to choose from for each cover, the owner's
-choice of photographs, and his approval, which releases the Persian texts, makes the Persian covers and writes every other language's texts from them."""
+"""The routes of the title review page: the last cases with English texts, one case's English film title, cover texts and Short texts with the approved photographs to choose from for each cover, the owner's
+choice of photographs, and his approval, which releases the English texts, makes the English covers and writes every other language's texts from them."""
 
 from __future__ import annotations
 
@@ -11,14 +11,14 @@ from starlette.concurrency import run_in_threadpool
 from app.core.ai_config import ai_config
 from app.covers import photo_gate as PG
 from app.covers import source_texts as ST
-from app.covers import triptych as T
 from app.covers import text_gate as TG
+from app.covers import triptych as T
 from app.covers import variants as V
 from app.db.base import SessionLocal, get_db
 from app.db.models import Case, CoverProposal, VisualAsset
 from app.shortform import pack as PK
 
-router = APIRouter(tags=["persian-review"])
+router = APIRouter(tags=["title-review"])
 LAST = 5
 
 
@@ -66,9 +66,9 @@ def _state_of(db: Session, case: Case) -> str:
     return "changed" if status["changed_since_release"] else "waiting"
 
 
-@router.get("/api/persian-review/cases")
+@router.get("/api/title-review/cases")
 def cases(q: str = "", db: Session = Depends(get_db)):
-    """The last five cases that have Persian texts plus the pinned cases (config covers.persian_review_pinned_case_ids); with a search word, every case whose name contains it (at most twenty)."""
+    """The last five cases that have English texts plus the pinned cases (config covers.title_review_pinned_case_ids); with a search word, every case whose name contains it (at most twenty)."""
     source = PK.source_language()
     with_texts = {row[0] for row in db.query(CoverProposal.case_id).filter(CoverProposal.language == source).distinct()}
     query = db.query(Case).filter(Case.id.in_(with_texts)).order_by(Case.id.desc())
@@ -76,13 +76,13 @@ def cases(q: str = "", db: Session = Depends(get_db)):
         rows = query.filter(Case.canonical_title.ilike(f"%{q.strip()}%")).limit(20).all()
     else:
         rows = query.limit(LAST).all()
-        pinned = ai_config.covers_settings().persian_review_pinned_case_ids
+        pinned = ai_config.covers_settings().title_review_pinned_case_ids
         shown = {c.id for c in rows}
         rows += query.filter(Case.id.in_([i for i in pinned if i not in shown])).all()
     return {"cases": [{"id": c.id, "title": c.canonical_title, "status": c.status, "review": _state_of(db, c)} for c in rows]}
 
 
-@router.get("/api/cases/{case_id}/persian-review")
+@router.get("/api/cases/{case_id}/title-review")
 def review(case_id: int, db: Session = Depends(get_db)):
     case = _case(db, case_id)
     source = PK.source_language()
@@ -98,7 +98,7 @@ def review(case_id: int, db: Session = Depends(get_db)):
             "photos": photos, "propagation": ST.state(db, case.id)}
 
 
-@router.put("/api/cases/{case_id}/persian-review/photos")
+@router.put("/api/cases/{case_id}/title-review/photos")
 def photos(case_id: int, body: PhotosIn, db: Session = Depends(get_db)):
     case = _case(db, case_id)
     try:
@@ -118,9 +118,9 @@ async def _write_others(case_id: int) -> None:
         db.close()
 
 
-@router.post("/api/cases/{case_id}/persian-review/approve")
+@router.post("/api/cases/{case_id}/title-review/approve")
 async def approve(case_id: int, background: BackgroundTasks, db: Session = Depends(get_db)):
-    """The owner approves the Persian texts exactly as they are: they are released, the Persian covers are made with his photographs, and every other language's texts are written from them (in the background)."""
+    """The owner approves the English texts exactly as they are: they are released, the English covers are made with his photographs, and every other language's texts are written from them (in the background)."""
     case = _case(db, case_id)
     source = PK.source_language()
     released = TG.status(db, case, source)

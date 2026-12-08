@@ -33,12 +33,6 @@ LANGUAGES = {
         "inspector": "You are an English documentary editor evaluating a complete true-crime script",
         "final": "You are the final structural and prose editor of an English true-crime documentary",
         "guide": "LANGUAGE GUIDE: ENGLISH (en)"},
-    "fa": {
-        "rewrite_marker": "NATIVE RE-TELLING, NOT TRANSLATION", "sample": PERSIAN, "names": "none",
-        "writer": "You are an experienced Persian true-crime documentary writer",
-        "inspector": "You are a native Persian documentary editor",
-        "final": "You are the final Persian story editor",
-        "guide": "LANGUAGE GUIDE: PERSIAN TRUE-CRIME STORYTELLING"},
     "de": {
         "rewrite_marker": "NATIVE RE-TELLING, NOT TRANSLATION", "sample": GERMAN, "names": "missing",
         "writer": "You are an experienced German true-crime documentary writer",
@@ -429,7 +423,7 @@ def test_a_final_whose_gates_failed_is_not_approved(setup, db_session, lang, mon
 
 # ----------------------------------------------------------------------------- detection
 def test_the_three_agents_exist_exactly_as_specified(lang):
-    suffix = "_fa_ar" if lang in ("fa", "ar") else ""          # the Persian and Arabic writers have roles of their own
+    suffix = "_fa_ar" if lang == "ar" else ""          # the Persian and Arabic writers have roles of their own
     for stage, role, output in (("rewrite", f"language_rewrite_writer{suffix}", "text"),
                                 ("inspect", "language_inspector", "json"),
                                 ("final", f"language_final_writer{suffix}", "text")):
@@ -441,7 +435,7 @@ def test_the_three_agents_exist_exactly_as_specified(lang):
     assert ai_config.language_pipeline.language_agents[lang].model_dump() == {
         "rewrite": f"language.rewrite.{lang}", "inspect": f"language.inspect.{lang}",
         "final": f"language.final.{lang}",
-        "length_correction": "language.length_correction.fa_ar" if lang in ("fa", "ar") else "language.length_correction",
+        "length_correction": "language.length_correction.fa_ar" if lang == "ar" else "language.length_correction",
         "fidelity": None if lang == "en" else "language.fidelity"}
 
 
@@ -474,17 +468,17 @@ def test_the_native_inspector_output_lines_match_the_english_film_inspector(lang
 
 
 def test_the_alignment_patch_is_in_every_writer_and_inspector_prompt():
-    """The persian, german and arabic writers carry the owner's episode paragraph verbatim; the English
+    """The german and arabic writers carry the owner's episode paragraph verbatim; the English
     writers (replaced by the editorial revision of 2026-10-18) say the same in their own words."""
     writer = ("Keep an episode because it contributes to the story; do not spend a paragraph explaining that an "
               "irrelevant episode is irrelevant.")
-    for language in ("fa", "de", "ar"):
+    for language in ("de", "ar"):
         for file in ("rewrite_writer", "final_writer"):
             text = prompt(f"language_pipeline/{language}/{file}")
             assert writer in text and text.index(writer) < text.index("{style_guide}")
     assert "must earn its space" in prompt("language_pipeline/en/rewrite_writer")
     assert "unnecessary digressions" in prompt("language_pipeline/en/final_writer")
-    for language in ("en", "fa", "de", "ar"):
+    for language in ("en", "de", "ar"):
         assert "Do not reward excessive caution" in prompt(f"language_pipeline/{language}/inspector")
 
 
@@ -566,7 +560,7 @@ CAUTION = ("Do not reward excessive caution and do not demand additional evident
            "better narration. Flag a paragraph whose only job is to explain that something is irrelevant or unproven.")
 
 
-@pytest.mark.parametrize("language", ["en", "fa", "de", "ar"])
+@pytest.mark.parametrize("language", ["en", "de", "ar"])
 def test_the_native_languages_share_the_storytelling_paragraphs_verbatim(language):
     """The English prompts were revised on 2026-10-18 and say it in their own words (see the alignment test)."""
     if language == "en":
@@ -578,7 +572,7 @@ def test_the_native_languages_share_the_storytelling_paragraphs_verbatim(languag
 
 def test_the_four_inspectors_have_the_same_output_json_line_and_allowed_kinds_line():
     lines = {}
-    for language in ("en", "fa", "de", "ar"):
+    for language in ("en", "de", "ar"):
         text = prompt(f"language_pipeline/{language}/inspector").splitlines()
         lines[language] = (next(x for x in text if x.startswith('{{"verdict":"pass"')),
                            next(x for x in text if x.startswith('{{"id":1,"severity":"medium"')),
@@ -592,7 +586,7 @@ def test_the_state_tells_the_page_which_way_each_language_is_written(setup, db_s
     run(NativeGen("ar"), setup, ("ar", "en"))
     db_session.expire_all()
     blocks = {b["language"]: b for b in case_state(db_session, setup.id)["languages"]}
-    assert (blocks["ar"]["direction"], blocks["fa"]["direction"]) == ("rtl", "rtl")
+    assert blocks["ar"]["direction"] == "rtl"
     assert (blocks["en"]["direction"], blocks["de"]["direction"]) == ("ltr", "ltr")
 
 

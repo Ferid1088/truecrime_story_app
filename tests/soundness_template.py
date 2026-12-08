@@ -52,7 +52,7 @@ def manifest() -> dict:
         "code_hash": _digest(path for path in code if path.is_file()),
         "config_hash": _digest(path for path in (ROOT / "config").rglob("*") if path.is_file()),
         "mock_version": _digest(ROOT / name for name in MOCK_FILES),
-        "languages": ["en", "de", "fa", "ar"],
+        "languages": ["en", "de", "tr", "ar"],
         "incremental_mode": "off",
         "chapter_mock": "consumed-full-request-sha256-v1",
     }

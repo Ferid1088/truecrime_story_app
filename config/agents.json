@@ -287,27 +287,6 @@
       "description": "One-pass audit of the English draft against the supplied facts and source excerpts only; a report, it changes nothing.",
       "used_by": "app/language_pipeline/evidence_audit.py"
     },
-    "language.rewrite.fa": {
-      "role": "language_rewrite_writer_fa_ar",
-      "prompt": "language_pipeline/fa/rewrite_writer",
-      "output": "text",
-      "description": "Persian film version (60-70 minutes) re-told natively from the English master.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.inspect.fa": {
-      "role": "language_inspector",
-      "prompt": "language_pipeline/fa/inspector",
-      "output": "json",
-      "description": "Listening-quality review of the Persian film version.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.final.fa": {
-      "role": "language_final_writer_fa_ar",
-      "prompt": "language_pipeline/fa/final_writer",
-      "output": "text",
-      "description": "Final Persian film text from the last version and the critique.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
     "language.rewrite.de": {
       "role": "language_rewrite_writer",
       "prompt": "language_pipeline/de/rewrite_writer",
@@ -704,7 +683,7 @@
       "role": "texts_source_writer",
       "prompt": "covers/source_writer",
       "output": "json",
-      "description": "Writes the film title, cover texts and Short titles of one language as native versions of the owner's approved texts of the source language (Persian).",
+      "description": "Writes the film title, cover texts and Short titles of one language as native versions of the owner's approved texts of the source language (English).",
       "used_by": "app/covers/source_texts.py"
     },
     "tag_generator": {

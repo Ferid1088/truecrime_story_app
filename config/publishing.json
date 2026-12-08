@@ -597,9 +597,7 @@
       "examples_dir": "data/publishing_examples",
       "examples_per_call": 30,
       "example_caption_chars": 220,
-      "proofread_languages": [
-        "fa"
-      ],
+      "proofread_languages": [],
       "proofread_min_similarity": 0.8
     },
     "scheduling": {

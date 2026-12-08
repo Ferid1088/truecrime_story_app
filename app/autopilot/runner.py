@@ -211,7 +211,7 @@ class AutopilotRunner:
         """One pass over the phases. True when the run is complete."""
         case = db.get(Case, run.case_id)
         assert case is not None
-        planned = json.loads(run.languages_json)
+        planned = self._still_selectable(json.loads(run.languages_json))
         languages = self._wave(db, run, case, planned)
         self._open_wave(run, languages)
         S.drop_blocking_needs(run)
@@ -258,6 +258,13 @@ class AutopilotRunner:
             run.completed_at = utc_now()
         db.commit()
         return all_done
+
+    def _still_selectable(self, planned: list[str]) -> list[str]:
+        """The languages of a run that the autopilot still produces: a run started before a language was taken out of config autopilot.languages (Persian, 2026-12-08) goes on without it. Its saved data stays."""
+        gone = [lang for lang in planned if lang not in self.cfg.languages]
+        if gone:
+            log.info("the run leaves out %s: no longer an autopilot language", ", ".join(gone))
+        return [lang for lang in planned if lang in self.cfg.languages]
 
     def _wave(self, db: Session, run: AutopilotRun, case: Case, planned: list[str]) -> list[str]:
         """The languages this pass works on: with config mvp.review.require_english_first, English alone until its film is
@@ -584,7 +591,7 @@ class AutopilotRunner:
 
         short = [lang for lang in ready
                  if lacks(lang) and lang not in tried
-                 and (lang == source or source_settled)]          # the source language (Persian) first: the other languages' titles and cover texts are made from its texts, after the owner's review
+                 and (lang == source or source_settled)]          # the source language (English) first: the other languages' titles and cover texts are made from its texts, after the owner's review
         if short:
             self._budget(db, case)
             await self._try(db, run, "titles", lambda: self.ports.write_titles(db, case, short, languages),

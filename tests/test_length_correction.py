@@ -437,7 +437,7 @@ def test_the_agent_and_its_role_and_prompt_are_exactly_as_specified():
         agent = ai_config.agents[name]
         assert (agent.role, agent.prompt, agent.output) == (role, "language_pipeline/length_correction", "text")
     for language, name in (("en", "language.length_correction"), ("de", "language.length_correction"),
-                           ("fa", "language.length_correction.fa_ar"), ("ar", "language.length_correction.fa_ar")):
+                           ("ar", "language.length_correction.fa_ar")):
         assert ai_config.language_pipeline.agents_for(language).length_correction == name
     cfg = ai_config.language_pipeline.length_correction
     assert (cfg.enabled, cfg.min_material_ratio, cfg.max_act_overshoot, cfg.repetition_flag_factor) == (
@@ -463,7 +463,7 @@ def test_a_language_without_the_length_correction_entry_is_a_config_error():
 def test_the_ledger_books_the_correction_under_its_own_stage_name():
     from app.language_pipeline.stages import LENGTH_CORRECTION_STAGE, stage_name
 
-    assert stage_name(LENGTH_CORRECTION_STAGE, "fa") == "length_correction:fa"
+    assert stage_name(LENGTH_CORRECTION_STAGE, "ar") == "length_correction:ar"
     assert act_word_targets  # the targets the correction aims at come from the shared function
 
 

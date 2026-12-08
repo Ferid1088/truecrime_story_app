@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/state";
 import { BlockReview } from "./block-review";
 import { LanguagePicker, type LanguageTabProps } from "../shared";
 
-/** The owner's voice review of the languages other than Persian: listen to the narration block by block, correct a block and rebuild it. Every Persian review is in the Farsi review tab. */
+/** The owner's voice review of every language: listen to the narration block by block, correct a block and rebuild it. */
 export function VoiceReviewTab({ settings, overview, language, onLanguageChange }: LanguageTabProps) {
   const versionId = overview.languages[language]?.version_id ?? null;
 
@@ -36,9 +36,7 @@ export function VoiceReviewTab({ settings, overview, language, onLanguageChange 
           <CardTitle>Voice review — {langLabel(language)}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {language === "fa" ? (
-            <EmptyState title="The Persian reviews are in the Farsi review tab" description="The long film's voice, the host's voice, the opening and the short clips are all reviewed there." />
-          ) : versionId != null ? (
+          {versionId != null ? (
             <BlockReview key={versionId} versionId={versionId} />
           ) : (
             <EmptyState title="No narration yet" description="The voice review opens when this language has a narration." />

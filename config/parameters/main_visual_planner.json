@@ -47,7 +47,7 @@
         "REJECTED"
       ],
       "require_english_first": false,
-      "owner_review_languages": ["fa"]
+      "owner_review_languages": []
     },
     "call_timeout_s": 150,
     "topup": {

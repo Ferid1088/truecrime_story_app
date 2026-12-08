@@ -15,7 +15,7 @@ def _fixture(db):
     db.add(case)
     db.flush()
     versions = {}
-    for language in ("en", "de", "fa", "ar"):
+    for language in ("en", "de", "tr", "ar"):
         version = StoryVersion(case_id=case.id, version=1, kind="localized", language=language,
                                narrative_angle="angle", story_text=f"old {language}",
                                narrative_structure=json.dumps({"sections": [{"text": f"old {language}"}]}),
@@ -25,13 +25,13 @@ def _fixture(db):
     db.flush()
     stages = [{"name": f"spoken:{language}", "status": "done",
                "detail": {"version_id": versions[language].id}}
-              for language in ("en", "de", "fa", "ar")]
-    job = DocumentaryJob(case_id=case.id, languages_json='["en","de","fa","ar"]',
+              for language in ("en", "de", "tr", "ar")]
+    job = DocumentaryJob(case_id=case.id, languages_json='["en","de","tr","ar"]',
                          status="completed", stages_json=json.dumps(stages))
     db.add(job)
     db.flush()
     roots = {}
-    for language in ("en", "de", "fa", "ar"):
+    for language in ("en", "de", "tr", "ar"):
         row = Artifact(id=f"spoken-{language}-{case.id}", case_id=case.id, stage_job_id=job.id,
                        type="spoken_version", language=language,
                        scope_json=json.dumps({"stage": "spoken", "language": language}),
@@ -60,7 +60,7 @@ def test_stage_control_actions_and_exact_language_scope(db_session, monkeypatch)
     preview = service.preview(case.id, "spoken:de", "edit",
                               edit={"language": "de", "chapter_index": 0,
                                     "chapter_text": "new German text"})
-    untouched_hashes = {language: roots[language].output_hash for language in ("en", "fa", "ar")}
+    untouched_hashes = {language: roots[language].output_hash for language in ("en", "tr", "ar")}
     assert {item["language"] for item in preview["estimated_scope"]} == {"de"}
     assert preview["estimated_provider_calls"]["total"] == 2
     expected_preview_cost = round(sum(
@@ -74,11 +74,11 @@ def test_stage_control_actions_and_exact_language_scope(db_session, monkeypatch)
     assert result["status"] == "queued"
     assert db_session.query(StoryVersion).filter_by(case_id=case.id, language="de").one().story_text == "new German text"
     assert {db_session.query(StoryVersion).filter_by(case_id=case.id, language=language).one().story_text
-            for language in ("en", "fa", "ar")} == {"old en", "old fa", "old ar"}
+            for language in ("en", "tr", "ar")} == {"old en", "old tr", "old ar"}
     assert {language: db_session.get(Artifact, roots[language].id).output_hash
-            for language in ("en", "fa", "ar")} == untouched_hashes
+            for language in ("en", "tr", "ar")} == untouched_hashes
     assert {db_session.query(Artifact).filter_by(case_id=case.id, language=language).one().status
-            for language in ("en", "fa", "ar")} == {"fresh"}
+            for language in ("en", "tr", "ar")} == {"fresh"}
 
 
 @pytest.mark.parametrize("action", ["continue", "redo_with_prompt", "run_automatically"])

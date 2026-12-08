@@ -69,7 +69,7 @@ def story_of(db: Session, case: Case, version: StoryVersion) -> HostStory:
 
 
 def source_language() -> str:
-    """The language whose titles and cover texts the owner reviews and the others are made from (config creative_pack.source_language: Persian)."""
+    """The language whose titles and cover texts the owner reviews and the others are made from (config creative_pack.source_language: English)."""
     return ai_config.creative_pack.source_language
 
 
@@ -526,7 +526,7 @@ def _handed_on(items: list[dict]) -> dict:
 
 def settled_source(db: Session, case: Case) -> dict | None:
     """The source language's film title, cover texts and Short titles once every one of them passed the owner's theme rule (the erotic, sexual or betrayal side of the case) and, for a language the owner
-    reviews (Persian), once he released them exactly as they are: the texts the other languages are made from. None while one is held back, empty or not judged yet, or the release is missing."""
+    reviews (English), once he released them exactly as they are: the texts the other languages are made from. None while one is held back, empty or not judged yet, or the release is missing."""
     from app.covers import text_gate as TG
 
     state = TG.status(db, case, source_language())
@@ -541,7 +541,7 @@ def has_pack(db: Session, case_id: int, language: str) -> bool:
 
 
 async def ensure(db: Session, case: Case, gen, languages: list[str] | None = None) -> dict | None:
-    """The pack of a case from its approved English final story, when the autopilot reaches the titles (`languages`: the case's selected languages). The source language (Persian) comes first, alone: the
+    """The pack of a case from its approved English final story, when the autopilot reaches the titles (`languages`: the case's selected languages). The source language (English) comes first, alone: the
     owner reviews and corrects its film title, cover texts and Short titles. Every other language is made after every source text passed the owner's theme rule and his release, as a native version of
     those texts. Returns what was stored per stage, None when there is nothing to make now. A pack that cannot be made leaves the normal title writer to do its work (the failure is logged, never raised)."""
     version = (db.query(StoryVersion).filter(StoryVersion.case_id == case.id, StoryVersion.kind == "final", StoryVersion.language == "en", StoryVersion.approved_at.isnot(None))

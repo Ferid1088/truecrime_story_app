@@ -6,10 +6,10 @@ from app.core.ai_config import ai_config
 from app.documentary import spoken_turns as ST
 
 
-def test_the_order_is_english_persian_german_then_the_other_languages_as_listed():
+def test_the_order_is_english_german_then_the_other_languages_as_listed_persian_has_no_film_any_more():
     order = sorted(ai_config.documentary.languages, key=ST.rank)
-    assert order[:3] == ["en", "fa", "de"]
-    assert order[3:] == [lang for lang in ai_config.documentary.languages if lang not in ("en", "fa", "de")]
+    assert "fa" not in order and order[:2] == ["en", "de"]
+    assert order[2:] == [lang for lang in ai_config.documentary.languages if lang not in ("en", "de")]
     assert ai_config.concurrency.spoken_text == 2
 
 

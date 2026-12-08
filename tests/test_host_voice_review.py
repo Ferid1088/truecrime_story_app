@@ -17,6 +17,12 @@ from app.documentary.block_review import host_review as HR
 from app.documentary.block_review import service as S
 
 
+@pytest.fixture(autouse=True)
+def review_is_switched_on(monkeypatch):
+    """No language has this review in the configuration (Persian, the only one, is off); the review itself is generic per language and is switched on here for the language these tests use."""
+    monkeypatch.setattr(ai_config.voice, "host_review_languages", ["fa"])
+
+
 class Voice(FakeVoice):
     def __init__(self):
         super().__init__()

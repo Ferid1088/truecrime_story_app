@@ -1086,9 +1086,9 @@
       }
     },
     "text_review_languages": [
-      "fa"
+      "en"
     ],
-    "persian_review_pinned_case_ids": [
+    "title_review_pinned_case_ids": [
       15
     ],
     "face_rule": {

@@ -90,6 +90,12 @@ def _names(text: str) -> set[str]:
     return {w.casefold().strip("'’-") for w in LATIN_WORD.findall(unicodedata.normalize("NFC", text)) if w[0].isupper()}
 
 
+def plain_key(text: str) -> str:
+    """A name for comparing: no accents, one case, single spaces."""
+    stripped = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", stripped.casefold()).strip()
+
+
 def _term_in(text: str, terms: list[str]) -> str | None:
     folded = unicodedata.normalize("NFC", text).casefold()
     for term in terms:
@@ -147,13 +153,18 @@ def check(tags: list[Tag], dossier: dict, cfg: TagsConfig) -> dict:
         if tag.category == "channel" and (not dossier["channel_name"] or same_tag_key(tag.text) != same_tag_key(dossier["channel_name"])):
             issues.append(_issue("wrong_channel", "error", "A channel tag is exactly the channel's name.", tag.text))
         term = _term_in(tag.text, cfg.accusation_terms.get(language, []))
-        if term and not (dossier["case"]["resolution_status"] == "SOLVED" and tag.evidence):
+        known_label = plain_key(tag.text) in {plain_key(a) for a in dossier["case"]["aliases"]}          # a label the case is known by is a name, not a verdict
+        if term and not known_label and not (dossier["case"]["resolution_status"] == "SOLVED" and tag.evidence):
             issues.append(_issue("unsupported_accusation", "error", f"«{term}» names or condemns someone; the case record does not support it.", tag.text))
         term = _term_in(tag.text, cfg.real_claim_terms.get(language, []))
         if term and dossier["case"]["fictional"]:
             issues.append(_issue("fictional_real_claim", "error", f"«{term}» claims a real case; this case is fictional.", tag.text))
         if language not in RTL and (ARABIC_SCRIPT.search(tag.text) or OTHER_SCRIPT.search(tag.text)):
             issues.append(_issue("wrong_script", "error", f"The script does not belong to the language {language}.", tag.text))
+    present = " | ".join(plain_key(t.text) for t in tags)
+    for name in dossier.get("must_tag", []):
+        if tags and plain_key(name) not in present:
+            issues.append(_issue("missing_known_name", "error", f"«{name}» is a person or a known label of the case and must be a tag of its own, written as the case record writes it."))
     if language in RTL and tags and not any(ARABIC_SCRIPT.search(t.text) for t in tags):
         issues.append(_issue("no_native_script", "error", f"No tag is written in the script of {language}."))
     native = [t.text for t in tags if language in RTL and t.category in ("identity", "search_phrases") and ARABIC_SCRIPT.search(t.text) and t.evidence]

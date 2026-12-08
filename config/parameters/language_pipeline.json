@@ -187,13 +187,6 @@
       "max_limitations": 12
     },
     "language_agents": {
-      "fa": {
-        "rewrite": "language.rewrite.fa",
-        "inspect": "language.inspect.fa",
-        "final": "language.final.fa",
-        "length_correction": "language.length_correction.fa_ar",
-        "fidelity": "language.fidelity"
-      },
       "de": {
         "rewrite": "language.rewrite.de",
         "inspect": "language.inspect.de",
@@ -251,18 +244,6 @@
       }
     },
     "language_stages": {
-      "fa": {
-        "blocking_gates": [
-          "markers",
-          "length",
-          "reveal_names"
-        ],
-        "automatic_approval": true,
-        "report_names": "none",
-        "act_target_cap_ratio": 2.0,
-        "source": "english_final",
-        "check": "fidelity"
-      },
       "de": {
         "blocking_gates": [
           "markers",

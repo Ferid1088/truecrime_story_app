@@ -502,15 +502,15 @@ def test_batch_api_starts_one_job_per_case(client, db_session, monkeypatch):
         "items": [{"case_id": c1.id}, {"case_id": c2.id},
                   {"case_id": c3.id, "from_zero": True, "target_minutes": 50},
                   {"case_id": 999999}],
-        "languages": ["en", "fa"], "mode": "pilot", "pilot_seconds": 180})
+        "languages": ["en", "de"], "mode": "pilot", "pilot_seconds": 180})
     assert r.status_code == 200, r.text
     body = r.json()
     # one job per case AND language; c1 and c2 only have an English final text
     assert len(body["jobs"]) == 4 and len(launched) == 4
     assert {(j["case_id"], tuple(j["languages"])) for j in body["jobs"]} == {
-        (c1.id, ("en",)), (c2.id, ("en",)), (c3.id, ("en",)), (c3.id, ("fa",))}
+        (c1.id, ("en",)), (c2.id, ("en",)), (c3.id, ("en",)), (c3.id, ("de",))}
     assert [r["reason"] for r in body["rejected"] if r["case_id"] == 999999] == ["case not found"]
-    assert {(r["case_id"], r.get("language")) for r in body["rejected"]} >= {(c1.id, "fa"), (c2.id, "fa")}
+    assert {(r["case_id"], r.get("language")) for r in body["rejected"]} >= {(c1.id, "de"), (c2.id, "de")}
     fresh = next(j for j in body["jobs"] if j["case_id"] == c3.id)
     assert fresh["from_zero"] and fresh["final_version_id"] is None
     # In pilot mode the pilot is the editorial target too: 180 seconds is a

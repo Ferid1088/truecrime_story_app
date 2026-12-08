@@ -4,7 +4,7 @@ import pytest
 
 from app.core.prompts import prompt
 
-GUIDE_LANGUAGES = ("fa", "en", "de", "ar")
+GUIDE_LANGUAGES = ("en", "de", "ar")
 
 FORMAT_ARGS = {
     "language_pipeline/draft_writer": dict(
@@ -56,6 +56,6 @@ def test_the_english_story_writers_hedge_uncertain_claims_and_keep_the_hedges_th
 def test_the_spoken_writer_keeps_the_scripts_attribution_adds_none_and_announces_nothing():
     from app.documentary.spoken import writer_system_prompt
 
-    for language in ("en", "fa", "de"):
+    for language in ("en", "de"):
         text = " ".join(writer_system_prompt(language).split())       # the prompt wraps its lines
         assert "not allowed to write anything from your own knowledge" in text and "only the given text and these instructions" in text

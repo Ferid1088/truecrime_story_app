@@ -12,7 +12,7 @@ import { LanguagePicker, type LanguageTabProps } from "../shared";
 const STATUS_VARIANT = { valid: "success", needs_review: "warning", draft: "default" } as const;
 const seconds = (value: number | null | undefined) => (value == null ? "—" : `${value.toFixed(1)} s`);
 
-/** One language: the first seconds of the film, before the host's first appearance. Only what was made is shown (no voice or picture that does not exist). Read only: the voice and the texts are reviewed in the Voice Review and Farsi review tabs. */
+/** One language: the first seconds of the film, before the host's first appearance. Only what was made is shown (no voice or picture that does not exist). Read only: the voice and the texts are reviewed in the Voice Review tab. */
 function LanguageOpening({ view }: { view: FilmOpeningView }) {
   const dir = isRtl(view.language) ? "rtl" : "ltr";
   const test = `opening-${view.language}`;
@@ -51,7 +51,7 @@ function LanguageOpening({ view }: { view: FilmOpeningView }) {
             </ul>
           )}
           <p className="text-xs text-muted-foreground">
-            Changing the voice or the text: {view.language === "fa" ? "Farsi review → Opening (hook)" : "Voice Review"}.{view.created_at ? ` Written ${formatDate(view.created_at)}${view.model ? ` · ${view.model}` : ""}.` : ""}
+            Changing the voice or the text: Voice Review.{view.created_at ? ` Written ${formatDate(view.created_at)}${view.model ? ` · ${view.model}` : ""}.` : ""}
           </p>
         </CardContent>
       </Card>

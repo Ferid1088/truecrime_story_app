@@ -128,7 +128,7 @@ def _pack_cache_in_a_temp_folder(monkeypatch, tmp_path):
 
 @pytest.fixture(autouse=True)
 def _no_text_review(monkeypatch):
-    """The owner's review of Persian titles and cover texts (config covers.text_review_languages) is off in the other tests: they make covers without it. Its own tests switch it on."""
+    """The owner's review of English titles and cover texts (config covers.text_review_languages) is off in the other tests: they make covers without it. Its own tests switch it on."""
     from app.core.ai_config import ai_config
 
     monkeypatch.setattr(ai_config.covers_settings(), "text_review_languages", [])
@@ -389,15 +389,6 @@ def _visual_research_without_brave_by_default(monkeypatch):
     from app.core.ai_config import ai_config
 
     monkeypatch.setattr(ai_config.visual_search, "providers", ["source_pages", "wikimedia"])
-
-
-@pytest.fixture(autouse=True)
-def _hand_review_of_the_narration_for_persian_only_by_default(monkeypatch):
-    """The film waits for the owner's approval of a narration in the languages of voice.review_languages; the older pipeline tests make films in English
-    and the review has its own tests that turn the other languages on."""
-    from app.core.ai_config import ai_config
-
-    monkeypatch.setattr(ai_config.voice, "review_languages", ["fa"])
 
 
 @pytest.fixture(autouse=True)

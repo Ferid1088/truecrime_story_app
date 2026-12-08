@@ -37,7 +37,7 @@ def test_the_draft_gets_an_automatic_approval_record_with_time_draft_version_and
 
 def test_a_failed_audit_does_not_gate_the_drafts_approval_but_the_english_final_is_not_approved_unchecked(setup, db_session):
     gen = Broken(GenerationError("forbidden", "APIMaster permission/quota failure (403)."))
-    out = run(gen, setup, ("en", "fa"))
+    out = run(gen, setup, ("en", "tr"))
     db_session.expire_all()
     draft = db_session.get(StoryVersion, out["draft_version_id"])
     notes = json.loads(draft.critic_notes)
@@ -78,14 +78,14 @@ def test_no_language_starts_before_the_text_it_is_re_told_from_is_approved(setup
     english.approved_by, english.approved_at = None, None      # nor is the English final approved
     english.status = "open_issues"
     db_session.commit()
-    outcome = asyncio.run(pipeline.run_language(setup.id, "fa", material, english.id, 60))
+    outcome = asyncio.run(pipeline.run_language(setup.id, "tr", material, english.id, 60))
     assert outcome.status == "failed" and "no approval record" in outcome.error
     assert gen.calls == []                                     # not one model call was made
     draft.approved_by, draft.approved_at = saved
     StageStore(db_session).approve_automatically(english, {})
     db_session.query(StoryVersion).filter_by(id=english.id).update({"status": "ready"})
     db_session.commit()
-    outcome = asyncio.run(pipeline.run_language(setup.id, "fa", material, english.id, 60))
+    outcome = asyncio.run(pipeline.run_language(setup.id, "tr", material, english.id, 60))
     assert outcome.status == "done" and gen.count("language_rewrite_writer") == 1
 
 

@@ -1,5 +1,5 @@
-import { PersianReviewPage } from "@/components/persian-review/persian-review";
+import { TitleReviewPage } from "@/components/title-review/title-review";
 
 export default function Page() {
-  return <PersianReviewPage />;
+  return <TitleReviewPage />;
 }

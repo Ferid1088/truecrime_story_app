@@ -99,14 +99,14 @@ def test_the_glossary_agent_is_a_cheap_validator_role_with_its_own_prompt():
     assert ai_config.language_pipeline.cross_language.glossary.seed_from_evidence == ["en"]
 
 
-def test_the_persian_and_arabic_writers_run_on_luna_and_every_other_language_agent_keeps_sol():
-    """Owner decision 2026-10-18: gpt-5.6-luna writes the Persian and Arabic texts (rewrite, final, length
+def test_the_arabic_writers_run_on_luna_and_every_other_language_agent_keeps_sol():
+    """Owner decision 2026-10-18: gpt-5.6-luna writes the Arabic texts (rewrite, final, length
     correction); the inspectors, the meaning check, the audit and the English and German writers stay on sol."""
     sonnet_free = {"language.draft": "gpt-6.1-sol"}
     luna = ["language.length_correction.fa_ar", *(f"language.{stage}.{lg}" for stage in ("rewrite", "final")
-                                                  for lg in ("fa", "ar"))]
+                                                  for lg in ("ar",))]
     sol = ["language.length_correction",
-           *(f"language.inspect.{lg}" for lg in ("en", "fa", "de", "ar")),
+           *(f"language.inspect.{lg}" for lg in ("en", "de", "ar")),
            *(f"language.{stage}.{lg}" for stage in ("rewrite", "final") for lg in ("en", "de"))]
     expected = {**sonnet_free, "english.evidence_audit": "claude-sonnet-5-5", "english.audit_fix": "claude-sonnet-5-5", "language.fidelity": "claude-sonnet-5-5", **dict.fromkeys(sol, "gpt-6.1-sol"), **dict.fromkeys(luna, "gpt-5.6-luna")}
     for name, model in expected.items():

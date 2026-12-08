@@ -35,7 +35,7 @@ const STOPPED_FILM: Place = {
   why: "The film stopped on a step that waits for you, and goes on after you have done it.",
   href: (caseId, runId, need) =>
     says(need, "AwaitingPictureReview", "Review pictures") ? `/documentary/${caseId}/review`
-      : says(need, "AwaitingVoiceReview") ? tab(caseId, need.language === "fa" ? "Farsi review" : "Voice Review")
+      : says(need, "AwaitingVoiceReview") ? tab(caseId, "Voice Review")
       : `/autopilot/${runId}`,
   label: "Open the page to work on",
 };
@@ -43,7 +43,7 @@ const STOPPED_FILM: Place = {
 /** Per kind of need: the reason the app stops for the owner, and the page where the owner works on it. */
 const PLACES: Record<string, Place> = {
   film_stopped: STOPPED_FILM,
-  approve_short_voices: { why: "A Short is filmed only after you have approved its voice.", href: (caseId) => tab(caseId, "Farsi review"), label: "Open the Farsi review" },
+  approve_short_voices: { why: "A Short is filmed only after you have approved its voice.", href: (caseId) => tab(caseId, "Voice Review"), label: "Open the Voice Review" },
   short_failed: { why: "A Short could not be made; look at the reason and make it again.", href: (caseId) => tab(caseId, "Short clips & covers"), label: "Open the Shorts" },
   visual_approval: {
     why: "The pictures and videos of the film changed after your last approval, so the approval no longer matches. No film is directed or rendered, in any language, before you approve them.",

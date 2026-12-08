@@ -33,7 +33,7 @@ def _run_scoped(monkeypatch, db_session, job_id: int, *, extra: bool = False):
             return {"stage": stage, "language": language}
 
         async def run(self):
-            for language in ("en", "de", "fa", "ar"):
+            for language in ("en", "de", "tr", "ar"):
                 await self._stage(f"spoken:{language}",
                                   lambda language=language: self._touch("spoken", language))
                 await self._stage(f"voice:{language}",
@@ -64,7 +64,7 @@ def test_edit_german_spoken_chapter_executes_only_preview_scope(
     case, job, roots = _fixture(db_session)
     counter = tmp_path / "adapter-calls.jsonl"
     monkeypatch.setenv("SOUNDNESS_CALL_COUNTER", str(counter))
-    before = {language: roots[language].output_hash for language in ("en", "fa", "ar")}
+    before = {language: roots[language].output_hash for language in ("en", "tr", "ar")}
     preview = client.post(f"/api/documentary/{case.id}/stage-control/preview", json={
         "stage": "spoken:de", "action": "edit",
         "edit": {"language": "de", "chapter_index": 0, "chapter_text": "new German chapter"},
@@ -84,7 +84,7 @@ def test_edit_german_spoken_chapter_executes_only_preview_scope(
     assert set(result["executed_stage_names"]) == set(preview.json()["stage_names"])
     assert finished_job.status == "completed"
     assert {language: db_session.get(Artifact, roots[language].id).output_hash
-            for language in ("en", "fa", "ar")} == before
+            for language in ("en", "tr", "ar")} == before
     assert _call_counts(counter) == Counter({"spoken": 1, "voice": 1})
 
 

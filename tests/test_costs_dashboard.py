@@ -71,16 +71,16 @@ def test_test_data_and_unpriced_calls_are_not_real_money(db_session, case):
 
 
 def test_the_matrix_adds_up_and_the_shared_work_can_be_spread_evenly(db_session, case):
-    add(db_session, case, stage="Spoken Writer (fa)", eur=3.0)
+    add(db_session, case, stage="Spoken Writer (de)", eur=3.0)
     add(db_session, case, stage="Spoken Writer (tr)", eur=1.0)
     add(db_session, case, stage="research", eur=4.0)                                    # shared by nature
     add(db_session, case, stage="reading", eur=0.5)                                     # a language step without a language
     plain = Q.matrix(db_session, case.id, "none")
     assert plain["total_eur"] == pytest.approx(8.5)
-    assert plain["column_totals"]["fa"]["eur"] == pytest.approx(3.0) and plain["column_totals"][R.SHARED]["eur"] == pytest.approx(4.0)
+    assert plain["column_totals"]["de"]["eur"] == pytest.approx(3.0) and plain["column_totals"][R.SHARED]["eur"] == pytest.approx(4.0)
     assert plain["column_totals"][R.UNKNOWN_LANGUAGE]["eur"] == pytest.approx(0.5)
     even = Q.matrix(db_session, case.id, "even")
-    assert even["languages"] == ["fa", "tr"] and even["column_totals"]["fa"]["allocated_eur"] == pytest.approx(2.0) and even["column_totals"]["tr"]["allocated_eur"] == pytest.approx(2.0)
+    assert even["languages"] == ["de", "tr"] and even["column_totals"]["de"]["allocated_eur"] == pytest.approx(2.0) and even["column_totals"]["tr"]["allocated_eur"] == pytest.approx(2.0)
     assert even["total_eur"] == pytest.approx(8.5)                                     # a share is not extra money
 
 

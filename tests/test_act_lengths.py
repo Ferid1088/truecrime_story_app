@@ -16,7 +16,7 @@ from app.language_pipeline.lengths import act_length_report, act_word_targets, f
 from app.language_pipeline.store import FINAL
 from app.services.writer_metrics import trigram_overlap
 
-LANGUAGES = ("en", "fa", "de", "ar")
+LANGUAGES = ("en", "tr", "de", "ar")
 
 
 def span(language="en", minutes=60):

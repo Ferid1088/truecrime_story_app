@@ -1,6 +1,6 @@
 # Production dependencies, limits and caching
 
-This describes what the code does today (checked 2026-11-18), not an ideal workflow. Tests that prove it: `tests/test_parallel_production.py`, `tests/test_visual_gate.py`,
+This describes what the code does today (checked 2026-11-18; Persian switched off and the English title gate added 2026-12-08, see `docs/persian_off_and_english_title_gate.md`), not an ideal workflow. Tests that prove it: `tests/test_parallel_production.py`, `tests/test_visual_gate.py`,
 `tests/test_elevenlabs_requests.py`, `tests/test_image_requests.py`, `tests/test_asr_workers.py`, `tests/test_orchestrator.py`, `tests/test_autopilot_runner.py`, `tests/test_language_pipeline_flow.py`.
 
 ## The rule
@@ -25,14 +25,12 @@ switch and is off).
         │            ENGLISH FINAL-STORY GATE (the first and only text gate)                      │ a failed English final starts no other language
         ▼
  ┌──────────────── all selected languages write their own final text, in parallel (asyncio.gather) ───────────────┐
- │  de      fa      ar      es      it      fr      pt      tr      (en is already final)                         │
+ │  de      ar      es      it      fr      pt      tr      (en is already final; Persian is off)                         │
  └───────┬────────┬────────────────────────────────────────────────────────────────────────────────────────────────┘
          │ each language, the moment ITS OWN final text is approved (autopilot tick, about 20 s):
          ▼
  one film job per language (DocumentaryJob). Inside a job:
    ┌─ voice-ready text ─► performance ─► VOICE  [slot voice_stage 9] ─► [slot elevenlabs_tts 4 requests] ─► (a) listening check [asr 1] ─► mix [mix 1]
-   │                                         │
-   │                                         └─ fa only: [H] PERSIAN VOICE APPROVAL (voice.review_languages) ── holds Persian work after the voice, nothing else
    ├─ host text/media (parallel with the voice)
    └─ shared picture work: English job searches/verifies pictures; every other language uses the English plan's approved items (mvp/reference.py)
                     │
@@ -41,9 +39,8 @@ switch and is off).
                     │  (English job also stops once for the owner's picture review and cut review before this)
                     ▼
    direct (mvp_direct) ─► portraits ─► zoom maps ─► production script ─► critique ─► coverage ─► RENDER [slot render 1] ─► (a) review checks
-                                                                                                       └─ fa only: [H] film render review (mvp.review.owner_review_languages)
          │  per language, as soon as ITS OWN inputs exist (no language waits for another language's film):
-         │     titles ◄── the language's approved final text (+ the case)        hooks/metadata inside the titles and film description steps
+         │     titles ◄── the language's approved final text (+ the case); all but English also wait for [H] the release of the ENGLISH title and cover texts   hooks/metadata inside the titles and film description steps
          │     Shorts  ◄── the language's FINISHED film (its cuts, voice and timing)   → script + render per Short, cover review, spoiler protection
          │     dry-run publish queue ◄── film rendered + titles + Shorts settled (done/skipped)   (`sent: false` always)
          ▼
@@ -56,16 +53,16 @@ switch and is off).
 | Runs concurrently | Waits for |
 |---|---|
 | Texts of all languages | The English final story |
-| Voice of every language (up to 9) | Its own approved final text; only `fa` also waits for the owner's voice approval before the pictures and the film |
+| Voice of every language (up to 9) | Its own approved final text (no voice approval gate) |
 | The film jobs of all languages (cap `jobs` 9, admitted by the machine guard) | Their own text |
-| Film direction/render of a language | Case-level picture approval; for `fa` also the voice approval |
-| Audio drama (Persian) | Its own version (kind `drama`, written from the approved plan and the English final). **Gate [H]: the owner's voice review in the app (Farsi review > Audio drama voices, `audiodrama.review_languages`)**: the lines are the blocks, the dry takes are take 1, a correction voices one line; "Approve the drama voices" records the takes he heard. `DramaProduction.render` (`scripts/audiodrama_render.py --drama-version`) is refused without that approval and when a take is not the one he heard; any change reopens the review. Nothing is mixed or generated before |
-| Titles of a language | Its approved final text (not its film). **Persian first (owner decision 2026-12-01):** the Persian film title, film cover text and every Short's title and cover text are made first and alone, shown to the owner (`covers.text_review_languages` = ["fa"], `creative_pack.source_language` = "fa"); every other language's titles and cover texts are written as native versions of the Persian texts only after the owner released them (`pack.settled_source`) |
+| Film direction/render of a language | Case-level picture approval |
+| Audio drama | Its own version (kind `drama`, written from the approved plan and the English final). **Gate [H]: the owner's voice review in the app (documentary page > Audio drama voices tab, `audiodrama.review_languages`)**: the lines are the blocks, the dry takes are take 1, a correction voices one line; "Approve the drama voices" records the takes he heard. `DramaProduction.render` (`scripts/audiodrama_render.py --drama-version`) is refused without that approval and when a take is not the one he heard; any change reopens the review. Nothing is mixed or generated before |
+| Titles of a language | Its approved final text (not its film). **English first (owner decision 2026-12-08, replacing the Persian-first rule of 2026-12-01):** the English film title, film cover text and every Short's title and cover text are made first and alone and shown to the owner (Title Review page; `covers.text_review_languages` = ["en"], `creative_pack.source_language` = "en"); no English cover is made before his release, and every other language's titles and cover texts are written as native versions of the released English texts only after it (`pack.settled_source`) |
 | Shorts of a language | Its finished film (the clips are cut from it; the script uses the words actually spoken there) |
 | The dry-run publish queue of a language | Its rendered film, its titles, its settled Shorts |
 | Real publishing | The Publishing Plan approvals in the Publishing Studio; nothing in the Autopilot publishes |
 
-Story approval, the Persian voice approval, the picture approval and a film's approval are never permission to publish.
+Story approval, the English title release, the picture approval and a film's approval are never permission to publish.
 
 ### Barriers removed, delays removed, what is left
 - **Removed:** the Autopilot no longer stops after the films phase until every film is done. Titles, Shorts and the dry-run publish queue work on each language that is ready (`AutopilotRunner.advance`; the legacy English-only wave, `require_english_first`, still holds them back).
@@ -135,7 +132,7 @@ The Publishing Studio reads the case's short clips (`short_clips`, C1 to C5 per 
 
 **The Studio's texts follow the Short.** A Short that becomes a clip version has no title, and the cover text of its place still belongs to the clip it replaced. `studio_texts.ensure` (called by the Short job right after
 `studio_clip.sync`) writes both from the Short's own words: the title to the title standard (`publishing/hook_titles`), the cover text through the theme writer, each judged against the owner's theme rule. A text that
-cannot be made raises (the job fails, the video and clip stay); an approved or owner-written cover keeps its text and is logged. Persian texts that change void the owner's release as before.
+cannot be made raises (the job fails, the video and clip stay); an approved or owner-written cover keeps its text and is logged. English texts that change void the owner's release.
 
 **Research languages.** A case is researched only in the languages the owner ticked in the Discover tab when the case was found (kept in the discovery job's input; `services/research_scope.languages_for`), in the order ticked; a case that did not
 come from Discover is researched in its own language alone. There is no fixed list of research languages in the config (`multilingual.research_languages` was removed), so a worker that is already running a research job finishes it

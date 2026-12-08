@@ -98,7 +98,7 @@ export function ProductionPanel({ caseId }: { caseId: number }) {
       <CardContent className="space-y-4">
         <p className="text-xs text-muted-foreground">
           English is made first, with its research, pictures and documents; you review it and its pictures. After you approve the English
-          film every ticked language starts at once. Persian has its own review that holds no other language back. A language that is
+          film every ticked language starts at once. A language that is
           not ticked is never produced.
         </p>
         <fieldset disabled={locked}>

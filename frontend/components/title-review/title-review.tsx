@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Search, Wand2 } from "lucide-react";
-import { apiFileUrl, persianReviewApi, textReviewApi, type PersianCover, type PersianPhoto, type PersianReview, type PersianReviewState, type TextReviewItem } from "@/lib/api";
+import { apiFileUrl, titleReviewApi, textReviewApi, type TitleCover, type TitlePhoto, type TitleReview, type TitleReviewState, type TextReviewItem } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/page-header";
@@ -16,14 +16,14 @@ import { PhotoPicker } from "./photo-picker";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-const STATE: Record<PersianReviewState, { label: string; variant: "success" | "warning" | "default" }> = {
+const STATE: Record<TitleReviewState, { label: string; variant: "success" | "warning" | "default" }> = {
   approved: { label: "Approved", variant: "success" },
   changed: { label: "Changed after approval", variant: "warning" },
   waiting: { label: "Waiting for review", variant: "default" },
 };
 
-/** The Persian review: the last cases on the left, one case's Persian film title, cover texts and Short texts on the right. After the owner approves, every other language is written from his Persian texts. */
-export function PersianReviewPage() {
+/** The title review: the last cases on the left, one case's English film title, cover texts and Short texts on the right. After the owner approves, every other language is written from his English texts. */
+export function TitleReviewPage() {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   useEffect(() => {
@@ -31,7 +31,7 @@ export function PersianReviewPage() {
     return () => clearTimeout(timer);
   }, [query]);
   const [tick, setTick] = useState(0);
-  const { data: list, error: listError } = useApi(() => persianReviewApi.cases(search), [search, tick], { keepPrevious: true });
+  const { data: list, error: listError } = useApi(() => titleReviewApi.cases(search), [search, tick], { keepPrevious: true });
   const [picked, setPicked] = useState<number | null>(null);
   const cases = list?.cases ?? [];
   const selected = picked ?? cases[0]?.id ?? null;
@@ -45,8 +45,8 @@ export function PersianReviewPage() {
     if (await flushSaves()) setPicked(id);
   };
   return (
-    <div data-testid="persian-review">
-      <PageHeader title="Persian Review" description="Review the Persian titles, cover texts and photographs of a case. When you approve, every other language is written from your Persian texts." />
+    <div data-testid="title-review">
+      <PageHeader title="Title Review" description="Review the English titles, cover texts and photographs of a case. Every other language writes its own titles and cover texts from the English ones only after you approve them." />
       <div className="grid gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <nav aria-label="Cases" className="space-y-2 lg:sticky lg:top-4 lg:self-start">
           <div className="relative">
@@ -62,7 +62,7 @@ export function PersianReviewPage() {
           <p className="px-1 text-[11px] uppercase tracking-wide text-muted-foreground">{search.trim() ? "Search results" : "Last five and pinned cases"}</p>
           {listError && !list && <InlineAlert tone="error">{listError}</InlineAlert>}
           {!list && !listError && <Skeleton className="h-40 w-full" />}
-          {list && cases.length === 0 && <p className="px-1 text-sm text-muted-foreground">No case with Persian texts{search.trim() ? " matches" : " yet"}.</p>}
+          {list && cases.length === 0 && <p className="px-1 text-sm text-muted-foreground">No case with English texts{search.trim() ? " matches" : " yet"}.</p>}
           <ul className="space-y-1.5">
             {cases.map((c) => (
               <li key={c.id}>
@@ -92,7 +92,7 @@ function CasePanel({ caseId, onChanged, registerSave, flushSaves }: { caseId: nu
   const [tick, setTick] = useState(0);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
-  const { data, error, refetch } = useApi(() => persianReviewApi.review(caseId), [caseId, tick], { keepPrevious: true });
+  const { data, error, refetch } = useApi(() => titleReviewApi.review(caseId), [caseId, tick], { keepPrevious: true });
   const running = data?.propagation.state === "running";
   useEffect(() => {
     if (!running) return;
@@ -109,18 +109,18 @@ function CasePanel({ caseId, onChanged, registerSave, flushSaves }: { caseId: nu
   const missing = data.covers.flatMap((c) => [c.title, c.cover_text]).filter((i): i is TextReviewItem => i !== null && i.theme !== "ok");
   const enforce = () => act(async () => {
     if (!await flushSaves()) throw new Error("Save the current draft before checking and rewriting.");
-    const r = await textReviewApi.enforce(caseId, "fa");
+    const r = await textReviewApi.enforce(caseId, data.language);
     return `Checked ${r.judged} texts: ${r.refused} refused, ${r.rewritten.length} rewritten${r.failed.length ? `, still failing: ${r.failed.join(", ")}` : ""}.`;
   });
   const approve = () => act(async () => {
     if (!await flushSaves()) throw new Error("Save the current draft before approving.");
-    const r = await persianReviewApi.approve(caseId);
-    return `Approved. ${r.covers ? `${r.covers.made} Persian covers made${r.covers.skipped.length ? `, ${r.covers.skipped.length} skipped` : ""}.` : "The Persian covers wait for photographs."} The other languages are being written from your texts.`;
+    const r = await titleReviewApi.approve(caseId);
+    return `Approved. ${r.covers ? `${r.covers.made} English covers made${r.covers.skipped.length ? `, ${r.covers.skipped.length} skipped` : ""}.` : "The English covers wait for photographs."} The other languages are being written from your texts.`;
   });
-  const choosePhoto = (cover: PersianCover, assetId: number | null) => act(async () => {
+  const choosePhoto = (cover: TitleCover, assetId: number | null) => act(async () => {
     const next = Object.fromEntries(data.covers.filter((c) => c.photo_asset_id !== null && c.key !== cover.key).map((c) => [c.key, c.photo_asset_id as number]));
     if (assetId !== null) next[cover.key] = assetId;
-    await persianReviewApi.photos(caseId, next);
+    await titleReviewApi.photos(caseId, next);
     return `${cover.label}: photograph ${assetId === null ? "removed" : "chosen"}.`;
   });
   return (
@@ -142,7 +142,7 @@ function CasePanel({ caseId, onChanged, registerSave, flushSaves }: { caseId: nu
       {missing.length > 0 && <InlineAlert tone="warning">Not ready to approve: {missing.map((i) => i.label).join(", ")} {missing.length === 1 ? "is" : "are"} empty, refused or not checked. Write it yourself or press “Check and rewrite”.</InlineAlert>}
       <div className="space-y-4">
         {data.covers.map((cover) => (
-          <CoverCard key={`${caseId}:${cover.key}`} caseId={caseId} cover={cover} photos={data.photos} busy={busy} onPhoto={(id) => void choosePhoto(cover, id)} onSaved={(text) => { setNote({ tone: "ok", text }); reload(); }} onFailed={(text) => setNote({ tone: "bad", text })} registerSave={registerSave} />
+          <CoverCard key={`${caseId}:${cover.key}`} caseId={caseId} language={data.language} cover={cover} photos={data.photos} busy={busy} onPhoto={(id) => void choosePhoto(cover, id)} onSaved={(text) => { setNote({ tone: "ok", text }); reload(); }} onFailed={(text) => setNote({ tone: "bad", text })} registerSave={registerSave} />
         ))}
       </div>
       <PropagationCard propagation={data.propagation} />
@@ -150,7 +150,7 @@ function CasePanel({ caseId, onChanged, registerSave, flushSaves }: { caseId: nu
   );
 }
 
-function CoverCard({ caseId, cover, photos, busy, onPhoto, onSaved, onFailed, registerSave }: { caseId: number; cover: PersianCover; photos: PersianPhoto[]; busy: boolean; onPhoto: (id: number | null) => void; onSaved: (text: string) => void; onFailed: (text: string) => void; registerSave: (id: string, flush: (() => Promise<boolean>) | null) => void }) {
+function CoverCard({ caseId, language, cover, photos, busy, onPhoto, onSaved, onFailed, registerSave }: { caseId: number; language: string; cover: TitleCover; photos: TitlePhoto[]; busy: boolean; onPhoto: (id: number | null) => void; onSaved: (text: string) => void; onFailed: (text: string) => void; registerSave: (id: string, flush: (() => Promise<boolean>) | null) => void }) {
   const photo = photos.find((p) => p.asset_id === cover.photo_asset_id) ?? null;
   return (
     <Card>
@@ -160,8 +160,8 @@ function CoverCard({ caseId, cover, photos, busy, onPhoto, onSaved, onFailed, re
       </CardHeader>
       <CardContent className="grid gap-4 md:grid-cols-[minmax(0,1fr)_9rem]">
         <div className="space-y-3">
-          <TextField caseId={caseId} item={cover.title} label={cover.key === "long" ? "Film title" : "Short title"} onSaved={onSaved} onFailed={onFailed} registerSave={registerSave} />
-          <TextField caseId={caseId} item={cover.cover_text} label="Cover text" onSaved={onSaved} onFailed={onFailed} registerSave={registerSave} />
+          <TextField caseId={caseId} language={language} item={cover.title} label={cover.key === "long" ? "Film title" : "Short title"} onSaved={onSaved} onFailed={onFailed} registerSave={registerSave} />
+          <TextField caseId={caseId} language={language} item={cover.cover_text} label="Cover text" onSaved={onSaved} onFailed={onFailed} registerSave={registerSave} />
         </div>
         <div className="flex items-start justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -173,7 +173,7 @@ function CoverCard({ caseId, cover, photos, busy, onPhoto, onSaved, onFailed, re
 }
 
 /** Save edits while typing and flush the last change before another case opens. */
-function TextField({ caseId, item, label, onSaved, onFailed, registerSave }: { caseId: number; item: TextReviewItem | null; label: string; onSaved: (text: string) => void; onFailed: (text: string) => void; registerSave: (id: string, flush: (() => Promise<boolean>) | null) => void }) {
+function TextField({ caseId, language, item, label, onSaved, onFailed, registerSave }: { caseId: number; language: string; item: TextReviewItem | null; label: string; onSaved: (text: string) => void; onFailed: (text: string) => void; registerSave: (id: string, flush: (() => Promise<boolean>) | null) => void }) {
   const [value, setValue] = useState(item?.text ?? "");
   const [saveState, setSaveState] = useState<"editing" | "saving" | "saved" | "failed" | null>(null);
   const latest = useRef(value);
@@ -203,7 +203,7 @@ function TextField({ caseId, item, label, onSaved, onFailed, registerSave }: { c
       if (!next.trim()) { setSaveState("failed"); onFailed(`${label}: enter text before switching cases.`); return false; }
       setSaveState("saving");
       try {
-        await textReviewApi.edit(caseId, "fa", item!.kind, item!.key, next, item!.kind === "film_title");
+        await textReviewApi.edit(caseId, language, item!.kind, item!.key, next, item!.kind === "film_title");
         saved.current = next;
         if (latest.current === next) setSaveState("saved");
         onSaved(`${label} saved. Review warnings do not remove your draft.`);
@@ -236,11 +236,11 @@ function TextField({ caseId, item, label, onSaved, onFailed, registerSave }: { c
         <span>{label}</span>
         {item.theme === "ok" ? <Badge variant="success">On theme</Badge> : <Badge variant="warning">{item.theme === "refused" ? "Refused" : item.theme === "empty" ? "Empty" : "Not checked"}</Badge>}
       </div>
-      <Textarea dir="rtl" lang="fa" rows={2} value={value} onChange={(e) => change(e.target.value)} onBlur={() => void save()} className="text-right text-base leading-relaxed" aria-label={label} />
+      <Textarea lang={language} rows={2} value={value} onChange={(e) => change(e.target.value)} onBlur={() => void save()} className="text-base leading-relaxed" aria-label={label} />
       {saveState && <p className="mt-1 text-xs text-muted-foreground" role="status">{saveState === "editing" ? "Editing…" : saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : "Save failed. Your text remains here."}</p>}
       {item.proposed && item.proposed !== value && (
         <p className="mt-1 text-xs text-muted-foreground">
-          Suggested: <span dir="rtl" lang="fa" className="text-foreground">{item.proposed}</span>{" "}
+          Suggested: <span lang={language} className="text-foreground">{item.proposed}</span>{" "}
           <button type="button" className="underline" onClick={() => { const proposed = item.proposed ?? ""; latest.current = proposed; setValue(proposed); void save(proposed); }}>Use this</button>
         </p>
       )}
@@ -249,9 +249,9 @@ function TextField({ caseId, item, label, onSaved, onFailed, registerSave }: { c
   );
 }
 
-function PropagationCard({ propagation }: { propagation: PersianReview["propagation"] }) {
+function PropagationCard({ propagation }: { propagation: TitleReview["propagation"] }) {
   if (propagation.state === "idle") return null;
-  const states: Record<string, string> = { running: "Writing the other languages from your Persian texts…", done: "The other languages are written.", done_with_errors: "The other languages are written, with some problems." };
+  const states: Record<string, string> = { running: "Writing the other languages from your English texts…", done: "The other languages are written.", done_with_errors: "The other languages are written, with some problems." };
   return (
     <Card>
       <CardHeader className="space-y-0"><CardTitle className="text-sm">{states[propagation.state] ?? propagation.state}</CardTitle></CardHeader>

@@ -1,6 +1,6 @@
 # ruff: noqa: F811  (the `case` and `setup` fixtures are imported from their test modules and used by name)
 """The dependency-driven production, checked as task transitions (which task starts when) and not as configuration values: the English final story gates the other languages' texts,
-every language's film (and so its voice) starts the moment its own final text is approved, the Persian voice review and the shared picture approval hold back exactly the work that
+every language's film (and so its voice) starts the moment its own final text is approved, a configured voice review and the shared picture approval hold back exactly the work that
 depends on them, a restart never makes a second job, and the provider and machine limits hold under nine languages at once. No paid provider is called: every provider is a local
 substitute."""
 
@@ -28,7 +28,7 @@ from app.orchestration.governor import Governor
 from app.orchestration.host import HostSample
 from app.utils import utc_now
 
-THREE = ["en", "de", "fa"]
+THREE = ["en", "de", "tr"]
 
 
 @pytest.fixture(autouse=True)
@@ -87,10 +87,10 @@ def test_no_other_language_is_written_before_the_english_final_and_then_they_are
     out = asyncio.run(_pipeline(gen).run_case(setup.id, THREE, 60, parallel_languages=True))
     assert [lg["status"] for lg in out["languages"]] == ["done"] * 3
     english_last = max(i for i, e in enumerate(gen.events) if e[2] == "en")
-    others_first = min(i for i, e in enumerate(gen.events) if e[2] in ("de", "fa"))
+    others_first = min(i for i, e in enumerate(gen.events) if e[2] in ("de", "tr"))
     assert english_last < others_first, "no German or Persian call is made before every English call (draft to final) has finished"
     rewrite = "language_rewrite_writer"
-    assert max(gen.events.index(("start", rewrite, lg)) for lg in ("de", "fa")) < min(gen.events.index(("end", rewrite, lg)) for lg in ("de", "fa")), "after the gate the languages run together"
+    assert max(gen.events.index(("start", rewrite, lg)) for lg in ("de", "tr")) < min(gen.events.index(("end", rewrite, lg)) for lg in ("de", "tr")), "after the gate the languages run together"
 
 
 def test_a_failed_english_final_starts_no_other_language(setup):  # noqa: F811
@@ -98,7 +98,7 @@ def test_a_failed_english_final_starts_no_other_language(setup):  # noqa: F811
     out = asyncio.run(_pipeline(gen).run_case(setup.id, THREE, 60, parallel_languages=True))
     assert out["languages"][0]["status"] != "done"
     assert all(lg["status"] == "failed" and lg["stage"] == "base" for lg in out["languages"][1:]), out
-    assert gen.count("language_rewrite_writer", "de") == 0 and gen.count("language_rewrite_writer", "fa") == 0
+    assert gen.count("language_rewrite_writer", "de") == 0 and gen.count("language_rewrite_writer", "tr") == 0
 
 
 # --- every language's film (and its voice) starts the moment its own text is approved --------------------------------------------------
@@ -106,7 +106,7 @@ def test_a_failed_english_final_starts_no_other_language(setup):  # noqa: F811
 def test_english_starts_while_german_is_written_and_german_while_persian_is_written(db_session, case, monkeypatch):  # noqa: F811
     launched: list[int] = []
     monkeypatch.setattr(J, "launch", launched.append)
-    ports = Staged([["en"], ["de"], ["fa"]])
+    ports = Staged([["en"], ["de"], ["tr"]])
     run = make_run(db_session, case, THREE)
 
     async def drive():
@@ -124,7 +124,7 @@ def test_english_starts_while_german_is_written_and_german_while_persian_is_writ
     assert set(first) == {"en"}, "English voice work starts while German is still being written"
     assert set(second) == {"en", "de"}, "German starts while Persian is still being written"
     assert set(third) == set(THREE)
-    assert launched == [third["en"], third["de"], third["fa"]] and second["en"] == first["en"] == third["en"], "each film was launched once, in the order its text became final"
+    assert launched == [third["en"], third["de"], third["tr"]] and second["en"] == first["en"] == third["en"], "each film was launched once, in the order its text became final"
     assert ports.asked == [THREE], "one text task for all the languages; none of them waited for another film"
 
 
@@ -158,15 +158,15 @@ def test_a_resumed_job_keeps_its_finished_stages_so_nothing_paid_is_made_again()
 def test_skipped_languages_never_start(db_session, case, monkeypatch):  # noqa: F811
     launched: list[int] = []
     monkeypatch.setattr(J, "launch", launched.append)
-    ports = Staged([["en", "fa"]])                                         # the run was started for English and Persian only
-    run = make_run(db_session, case, ["en", "fa"])
+    ports = Staged([["en", "tr"]])                                         # the run was started for English and Persian only
+    run = make_run(db_session, case, ["en", "tr"])
 
     async def drive():
         await settle(runner(db_session, ports), db_session, run, passes=3)
 
     asyncio.run(drive())
-    assert ports.asked and all(asked == ["en", "fa"] for asked in ports.asked), "the texts are asked for the chosen languages only (the other languages' stories are written from the English one, but no film is made for them)"
-    assert set(S.film_job_ids(run)) == {"en", "fa"} and len(launched) == 2
+    assert ports.asked and all(asked == ["en", "tr"] for asked in ports.asked), "the texts are asked for the chosen languages only (the other languages' stories are written from the English one, but no film is made for them)"
+    assert set(S.film_job_ids(run)) == {"en", "tr"} and len(launched) == 2
 
 
 def test_a_language_whose_text_never_became_final_starts_no_film(db_session, case, monkeypatch):  # noqa: F811
@@ -183,18 +183,20 @@ def test_a_language_whose_text_never_became_final_starts_no_film(db_session, cas
 
 # --- the Persian voice review holds back Persian only ------------------------------------------------------------------------------------
 
-def test_only_persian_is_a_language_whose_narration_the_owner_hears_first():
-    assert ai_config.voice.review_languages == ["fa"]
+def test_no_language_has_an_owner_voice_review_in_the_configuration_and_a_configured_one_is_held_until_its_audio_is_approved(monkeypatch):
+    assert ai_config.voice.review_languages == []                       # the Persian review is removed (2026-12-08); the mechanism is generic
+    monkeypatch.setattr(ai_config.voice, "review_languages", ["tr"])
     from app.db.models import StoryVersion
 
     german = StoryVersion(id=987001, case_id=987001, version=1, kind="final", language="de", story_text="t", narrative_angle="a")
-    persian = StoryVersion(id=987002, case_id=987001, version=1, kind="final", language="fa", story_text="t", narrative_angle="a")
+    persian = StoryVersion(id=987002, case_id=987001, version=1, kind="final", language="tr", story_text="t", narrative_angle="a")
     VRV.guard(german, "de")                                                # no gate for German: returns at once
     with pytest.raises(AwaitingVoiceReview):
-        VRV.guard(persian, "fa")                                           # Persian: nothing goes on before the approved audio
+        VRV.guard(persian, "tr")                                           # Persian: nothing goes on before the approved audio
 
 
-def test_persian_waiting_for_its_voice_review_holds_back_no_other_language(db_session, case, monkeypatch):  # noqa: F811
+def test_a_language_waiting_for_its_voice_review_holds_back_no_other_language(db_session, case, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(ai_config.voice, "review_languages", ["tr"])
     launched: list[int] = []
     monkeypatch.setattr(J, "launch", launched.append)
     ports = FakePorts(approve=THREE)
@@ -203,7 +205,7 @@ def test_persian_waiting_for_its_voice_review_holds_back_no_other_language(db_se
     async def drive():
         r = runner(db_session, ports)
         await settle(r, db_session, run)
-        persian = db_session.get(DocumentaryJob, S.film_job_ids(run)["fa"])
+        persian = db_session.get(DocumentaryJob, S.film_job_ids(run)["tr"])
         persian.status, persian.error = "failed", "Awaiting voice review: the fa narration is made. Listen to it, approve it, then resume."
         db_session.commit()
         monkeypatch.setattr(VG, "status", lambda db, case_id: {"open": True, "state": "approved"})       # even with the pictures approved, the voice review is not
@@ -214,11 +216,11 @@ def test_persian_waiting_for_its_voice_review_holds_back_no_other_language(db_se
     asyncio.run(drive())
     before = marks[0]
     ids = S.film_job_ids(run)
-    persian = db_session.get(DocumentaryJob, ids["fa"])
+    persian = db_session.get(DocumentaryJob, ids["tr"])
     assert persian.status == "failed" and "voice review" in persian.error and len(launched) == before, "the picture approval never resumes a film that waits for the voice review"
     for lang in ("en", "de"):
         assert db_session.get(DocumentaryJob, ids[lang]).status in ("queued", "running"), f"{lang} goes on"
-    assert [n["language"] for n in S.needs(run) if n["kind"] == "film_stopped"] == ["fa"], "the owner is asked about Persian only"
+    assert [n["language"] for n in S.needs(run) if n["kind"] == "film_stopped"] == ["tr"], "the owner is asked about that language only"
 
 
 # --- the shared picture approval ---------------------------------------------------------------------------------------------------------
@@ -358,13 +360,13 @@ def test_titles_are_made_while_no_film_is_finished(db_session, case, monkeypatch
     asyncio.run(drive())
     jobs = db_session.query(DocumentaryJob).filter(DocumentaryJob.case_id == case.id).all()
     assert len(jobs) == 3 and all(j.status == "queued" for j in jobs), "no film is finished"
-    assert [c for c in ports.calls if c.startswith("titles:")] == ["titles:en,de,fa"], "the titles of every language were asked for in one call, from the final texts"
+    assert [c for c in ports.calls if c.startswith("titles:")] == ["titles:en,de,tr"], "the titles of every language were asked for in one call, from the final texts"
     assert S.step_status(run, "titles") == "done" and S.step_status(run, "films") != "done"
 
 
 def test_titles_follow_each_language_as_its_text_becomes_final(db_session, case, monkeypatch):  # noqa: F811
     monkeypatch.setattr(J, "launch", lambda job_id: None)
-    ports = Staged([["en"], ["de"], ["fa"]])
+    ports = Staged([["en"], ["de"], ["tr"]])
     run = make_run(db_session, case, THREE)
 
     async def drive():
@@ -376,7 +378,7 @@ def test_titles_follow_each_language_as_its_text_becomes_final(db_session, case,
         await settle(r, db_session, run)
 
     asyncio.run(drive())
-    assert [c for c in ports.calls if c.startswith("titles:")] == ["titles:en", "titles:de", "titles:fa"], "each language's titles start when its own text is final (the attempt limit counts failures in a row)"
+    assert [c for c in ports.calls if c.startswith("titles:")] == ["titles:en", "titles:de", "titles:tr"], "each language's titles start when its own text is final (the attempt limit counts failures in a row)"
 
 
 def test_one_languages_shorts_and_dry_run_queue_do_not_wait_for_another_languages_film(db_session, case, monkeypatch):  # noqa: F811
@@ -429,25 +431,27 @@ def test_the_autopilot_never_publishes_anything(db_session, case, monkeypatch): 
 
 # --- approvals and gates survive a worker restart ------------------------------------------------------------------------------------------
 
-def test_the_persian_voice_approval_survives_a_restart_and_a_remade_narration_needs_a_new_one(tmp_path, monkeypatch):
+def test_a_voice_approval_survives_a_restart_and_a_remade_narration_needs_a_new_one(tmp_path, monkeypatch):
     from app.db.models import StoryVersion
 
+    monkeypatch.setattr(ai_config.voice, "review_languages", ["tr"])
+
     monkeypatch.setattr(ai_config.voice, "work_dir", str(tmp_path))
-    persian = StoryVersion(id=987003, case_id=987003, version=1, kind="final", language="fa", story_text="t", narrative_angle="a")
+    persian = StoryVersion(id=987003, case_id=987003, version=1, kind="final", language="tr", story_text="t", narrative_angle="a")
     folder = VRV.folder(persian)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "narration.mp3").write_bytes(b"the narration the owner heard")
     (folder / "manifest.json").write_text("{}")
     assert VRV.state(persian)["approved"] is False
     with pytest.raises(AwaitingVoiceReview):
-        VRV.guard(persian, "fa")
+        VRV.guard(persian, "tr")
     VRV.approve(persian, "sounds right")
-    assert VRV.state(persian)["approved"] and VRV.kept(persian, "fa"), "approved: the run never makes this narration again"
-    VRV.guard(persian, "fa")                                                     # read from disk again, as a restarted worker does: it passes
+    assert VRV.state(persian)["approved"] and VRV.kept(persian, "tr"), "approved: the run never makes this narration again"
+    VRV.guard(persian, "tr")                                                     # read from disk again, as a restarted worker does: it passes
     (folder / "narration.mp3").write_bytes(b"a narration made again")           # a remade narration is another audio
-    assert not VRV.state(persian)["approved"] and not VRV.kept(persian, "fa")
+    assert not VRV.state(persian)["approved"] and not VRV.kept(persian, "tr")
     with pytest.raises(AwaitingVoiceReview):
-        VRV.guard(persian, "fa")
+        VRV.guard(persian, "tr")
 
 
 def test_the_picture_approval_survives_a_restart_because_it_is_stored_with_the_plan(db_session):
@@ -464,7 +468,7 @@ def test_shorts_media_work_is_queued_only_for_a_finished_film_and_only_for_that_
     from app.shortform.pipeline import enqueue_for_finished_job
 
     running = DocumentaryJob(case_id=case.id, status="running", languages_json=json.dumps(["de"]))
-    finished = DocumentaryJob(case_id=case.id, status="completed", languages_json=json.dumps(["fa"]))
+    finished = DocumentaryJob(case_id=case.id, status="completed", languages_json=json.dumps(["tr"]))
     db_session.add_all([running, finished])
     db_session.commit()
     assert enqueue_for_finished_job(db_session, running.id) is None, "the film is not finished: its Shorts need its cuts, voice and timing"

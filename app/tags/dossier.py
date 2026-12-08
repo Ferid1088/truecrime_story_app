@@ -44,6 +44,18 @@ def _case_fields(case: Case) -> dict[str, str]:
     return {k: v for k, v in values.items() if v}
 
 
+def required_names(case: Case) -> list[str]:
+    """The names every tag set must carry as tags of their own (config tags.required_names): the people of the case record (the victim, the murderer, an accused or a suspect; an entry that is
+    a role and no name is skipped) and its aliases, the known labels of the case ("Mountain Killer"). Written exactly as the record writes them; no role is guessed here."""
+    cfg = ai_config.tags_settings().required_names
+    names: list[str] = []
+    if "case.people" in cfg.sources:
+        names += [n for n in _list(case.people_json) if not any(marker in n.casefold() for marker in cfg.skip_markers)]
+    if "case.aliases" in cfg.sources:
+        names += _list(case.aliases_json)
+    return list(dict.fromkeys(n.strip() for n in names if n.strip()))
+
+
 def build(db: Session, case: Case, language: str) -> dict:
     """The dossier of one case in one language. `evidence_text` and `known_words` stay in the app (see `model_view`)."""
     cfg = ai_config.tags_settings()
@@ -61,7 +73,7 @@ def build(db: Session, case: Case, language: str) -> dict:
         "categories": [c["key"] for c in cfg.categories if c["by_model"]],
         "case": {"title": case.canonical_title, "aliases": _list(case.aliases_json), "people": _list(case.people_json), "location": case.location, "country": case.country,
                  "incident_date": case.incident_date, "resolution_status": status, "status_means": cfg.status_meaning.get(status, ""), "fictional": _fictional(case)},
-        "language_title": language_title, "channel_name": channel_name,
+        "must_tag": required_names(case), "language_title": language_title, "channel_name": channel_name,
         "facts": [{"id": f"F{f.id}", "claim": (f.claim or "")[:cfg.claim_max_chars], "disputed": bool(f.disputed), "uncertain": (f.confidence or 0) < 0.5,
                    "category": f.category, "date": f.event_date} for f in facts],
         "evidence_refs": [*fields, *(f"F{f.id}" for f in facts)],

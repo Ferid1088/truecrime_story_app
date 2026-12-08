@@ -16,7 +16,7 @@ from app.providers.generation.base import GenerationError
 from app.shortform import clips as C
 from app.shortform import pack as PK
 
-LANGUAGES = ["fa", "en", "de", "es", "tr", "fr", "it", "pt", "ar"]
+LANGUAGES = ["en", "de", "es", "tr", "fr", "it", "pt", "ar"]
 KEYS = ["C1", "C2", "C3", "C4", "C5"]
 
 
@@ -47,8 +47,8 @@ def test_all_selected_languages_and_five_shorts_are_kept_with_one_final_title_an
     for code, body in out["pack"]["languages"].items():
         assert set(body["film"]) == {"title", "cover_text"} and body["film"]["title"] and body["film"]["cover_text"]
         assert list(body["shorts"]) == KEYS and all(set(s) == {"hook", "story", "avatar", "title", "cover_text", "narration"} and all(s.values()) for s in body["shorts"].values())
-    some = run(PackGen(), story, ["fa", "de"])                                            # the case's selected languages only
-    assert some["languages"] == ["fa", "de"] and set(some["pack"]["languages"]) == {"fa", "de"}
+    some = run(PackGen(), story, ["tr", "de"])                                            # the case's selected languages only
+    assert some["languages"] == ["tr", "de"] and set(some["pack"]["languages"]) == {"tr", "de"}
 
 
 def test_gpt6_gets_the_whole_story_and_luna_gets_only_gpt6s_texts_and_compact_anchors(story_of):
@@ -58,7 +58,7 @@ def test_gpt6_gets_the_whole_story_and_luna_gets_only_gpt6s_texts_and_compact_an
     first, second = gen.called("creative_pack")[0], gen.called("creative_polisher")[0]
     assert len(first["acts"]) == len(story.acts) and "Wexford" in json.dumps(first["acts"]) and first["clip_keys"] == KEYS and first["target_seconds"] == "15-17"
     assert set(first) == {"case", "central_question", "acts", "facts", "names", "clip_keys", "target_seconds", "min_words", "max_words", "situation_count", "speculation_count", "languages"} and not {"slots", "angles", "scores"} & set(first)
-    assert first["languages"]["fa"]["short_title_max_characters"] == 100 and first["languages"]["en"]["film_title_max_characters"] > 50
+    assert first["languages"]["tr"]["short_title_max_characters"] == 100 and first["languages"]["en"]["film_title_max_characters"] > 50
     assert set(second) == {"languages", "anchors", "target_seconds", "min_words", "max_words", "situations", "summary", "pick_count", "speculation_count", "limits"} and "acts" not in second and "facts" not in second and len(second["anchors"]) == 5
     sent = {code: {"film": body["film"], "shorts": [{"clip_key": k, **{f: (s[f].removesuffix(PK._invitation(code)).strip() if f == "avatar" else s[f]) for f in ("hook", "story", "avatar", "title", "cover_text")}} for k, s in body["shorts"].items()]}
             for code, body in out["gpt6"]["languages"].items()}
@@ -126,11 +126,11 @@ def test_a_cover_text_and_a_title_of_eight_words_are_accepted_without_a_question
     case, master, story = story_of
 
     def damage(pack):
-        pack["languages"]["fa"]["shorts"][0]["cover_text"] = filler("fa", 8)
+        pack["languages"]["tr"]["shorts"][0]["cover_text"] = filler("tr", 8)
         pack["languages"]["en"]["film"]["title"] = "one two three four five six seven eight"
 
     out = run(PackGen(damage=damage, luna="fail"), story)
-    assert out["problems"] == {} and out["pack"]["languages"]["fa"]["shorts"]["C1"]["cover_text"] == filler("fa", 8) and len(out["pack"]["languages"]["en"]["film"]["title"].split()) == 8
+    assert out["problems"] == {} and out["pack"]["languages"]["tr"]["shorts"]["C1"]["cover_text"] == filler("tr", 8) and len(out["pack"]["languages"]["en"]["film"]["title"].split()) == 8
 
 
 def test_no_backup_candidate_or_score_field_is_needed_or_kept(story_of):
@@ -150,7 +150,7 @@ def test_deterministic_validation_finds_only_real_correctness_problems(story_of)
         del pack["languages"]["de"]["shorts"][2]
         pack["languages"]["en"]["shorts"][0]["title"] = " ".join(["abcdefghijk"] * 10)               # ten words, 119 characters: over the platform's limit
         pack["languages"]["en"]["shorts"][1]["cover_text"] = ""
-        pack["languages"]["fa"]["shorts"][0]["hook"] = "one two three four five six."
+        pack["languages"]["ar"]["shorts"][0]["hook"] = "one two three four five six."
         pack["languages"]["ar"]["film"]["title"] = "العنوان with latin words inside one two three four"
         pack["languages"]["es"]["shorts"][0]["story"] = "four short words."
         pack["languages"]["it"]["shorts"][0]["title"] = "too few words in this title"
@@ -158,7 +158,7 @@ def test_deterministic_validation_finds_only_real_correctness_problems(story_of)
     out = run(PackGen(damage=damage, luna="fail"), story)
     types = {place: {p["type"] for p in found} for place, found in out["problems"].items()}
     assert types["tr"] == {"language_missing"} and types["de/C3"] == {"clip_missing"} and types["en/C1"] == {"too_long"} and types["en/C2"] == {"empty"}
-    assert types["fa/C1"] == {"wrong_script"} and types["ar/film"] == {"wrong_script"} and types["es/C1"] == {"duration"} and types["it/C1"] == {"word_count"}
+    assert types["ar/C1"] == {"wrong_script"} and types["ar/film"] == {"wrong_script"} and types["es/C1"] == {"duration"} and types["it/C1"] == {"word_count"}
 
 
 def test_a_failed_luna_request_keeps_the_validated_gpt6_result_and_says_so_and_a_rerun_asks_only_luna_again(story_of):
@@ -211,7 +211,7 @@ def test_a_pack_with_unchanged_input_is_never_paid_for_twice(story_of):
     second = run(gen, story, key="same")
     assert len(gen.calls) == 2 and second["cache"] == "final" and second["usage"]["calls_made"] == 0 and second["pack"] == first["pack"]
     other = PackGen()
-    assert run(other, story, ["fa", "en"], key="same")["cache"] == "miss" and len(other.calls) == 2                       # another input is another pack
+    assert run(other, story, ["tr", "en"], key="same")["cache"] == "miss" and len(other.calls) == 2                       # another input is another pack
     both = PackGen()
 
     async def twice():
@@ -258,23 +258,23 @@ def test_the_pack_is_stored_as_clips_one_title_and_cover_texts_for_every_languag
     case, master, story = story_of
     gen, english = make_clips(db_session, case, master, keep_titles=True)
     assert [r.clip_key for r in english] == KEYS and {r.kind for r in english} == {"master"} and {r.status for r in english} == {"valid"}
-    natives = db_session.query(ShortClip).filter(ShortClip.case_id == case.id, ShortClip.language == "fa").order_by(ShortClip.id).all()
+    natives = db_session.query(ShortClip).filter(ShortClip.case_id == case.id, ShortClip.language == "tr").order_by(ShortClip.id).all()
     assert [r.kind for r in natives] == ["native"] * 5 and [r.master_clip_id for r in natives] == [m.id for m in english]
-    assert db_session.query(ShortClip).filter(ShortClip.case_id == case.id).count() == 45
+    assert db_session.query(ShortClip).filter(ShortClip.case_id == case.id).count() == 40
     titles = db_session.query(CaseTitleCandidate).filter_by(case_id=case.id, language="de", origin="pack").all()
     assert len(titles) == 1 and json.loads(titles[0].critic_json)["rank_score"] == 1.0
-    covers = {p.cover_key: p for p in db_session.query(CoverProposal).filter_by(case_id=case.id, language="fa").all()}
+    covers = {p.cover_key: p for p in db_session.query(CoverProposal).filter_by(case_id=case.id, language="tr").all()}
     assert set(covers) == {"long", *KEYS} and all(p.status == "open" and p.title and json.loads(p.validation_json)["pack"] and "alt_title" not in json.loads(p.validation_json) for p in covers.values())
 
 
 def test_what_is_voiced_approved_or_the_owners_is_never_replaced_by_the_pack(db_session, story_of):
     case, master, story = story_of
-    db_session.add(ShortClip(case_id=case.id, language="fa", clip_key="C2", kind="native", story_version_id=master.id, version=1, status="valid", script_json="{}", media_json=json.dumps({"voice_seconds": 15.2})))
+    db_session.add(ShortClip(case_id=case.id, language="tr", clip_key="C2", kind="native", story_version_id=master.id, version=1, status="valid", script_json="{}", media_json=json.dumps({"voice_seconds": 15.2})))
     db_session.add(CoverProposal(case_id=case.id, language="de", cover_key="C1", kind="short", version=1, source="agent", status="approved", title="An approved cover text", scene_prompt="a door"))
     db_session.add(CoverProposal(case_id=case.id, language="es", cover_key="long", kind="long", version=1, source="owner", status="open", title="The owner wrote this", scene_prompt=""))
     db_session.commit()
     stored = PK.store(db_session, case, master, run(PackGen(), story))
-    assert "fa/C2" in stored["skipped_clips"] and db_session.query(ShortClip).filter_by(case_id=case.id, language="fa", clip_key="C2").count() == 1
+    assert "tr/C2" in stored["skipped_clips"] and db_session.query(ShortClip).filter_by(case_id=case.id, language="tr", clip_key="C2").count() == 1
     assert {"de/C1", "es/long"} <= set(stored["skipped_covers"])
     assert db_session.query(CoverProposal).filter_by(case_id=case.id, language="de", cover_key="C1").count() == 1 and db_session.query(CoverProposal).filter_by(case_id=case.id, language="es", cover_key="long").count() == 1
 
@@ -295,7 +295,7 @@ def test_an_item_with_a_problem_is_not_stored(db_session, story_of):
     case, master, story = story_of
     result = run(PackGen(damage=lambda pack: pack["languages"]["de"]["shorts"].pop(2), luna="fail"), story)
     stored = PK.store(db_session, case, master, result)
-    assert db_session.query(ShortClip).filter_by(case_id=case.id, language="de", clip_key="C3").count() == 0 and stored["clips"] == 44 and "de/C3" in result["problems"]
+    assert db_session.query(ShortClip).filter_by(case_id=case.id, language="de", clip_key="C3").count() == 0 and stored["clips"] == 39 and "de/C3" in result["problems"]
 
 
 def test_the_route_makes_and_stores_the_pack_or_only_proposes_it_and_needs_an_english_story(db_session, client, monkeypatch):
@@ -304,10 +304,10 @@ def test_the_route_makes_and_stores_the_pack_or_only_proposes_it_and_needs_an_en
     monkeypatch.setattr("app.providers.generation.get_generation_provider", lambda: gen)
     before = db_session.query(ShortClip).filter_by(case_id=case.id).count()
     preview = client.post(f"/api/cases/{case.id}/creative-pack?store=false")
-    assert preview.status_code == 200 and preview.json()["problems"] == {} and preview.json()["stored"] is None and len(preview.json()["pack"]["languages"]) == 9
+    assert preview.status_code == 200 and preview.json()["problems"] == {} and preview.json()["stored"] is None and len(preview.json()["pack"]["languages"]) == 8
     assert db_session.query(ShortClip).filter_by(case_id=case.id).count() == before and [r for r, _ in gen.calls] == ["creative_pack", "creative_polisher"]
     made = client.post(f"/api/cases/{case.id}/creative-pack")
-    assert made.status_code == 200 and made.json()["stored"]["clips"] == 45 and made.json()["cache"] == "final" and len(gen.calls) == 2          # the second call was free
+    assert made.status_code == 200 and made.json()["stored"]["clips"] == 40 and made.json()["cache"] == "final" and len(gen.calls) == 2          # the second call was free
     assert client.post("/api/cases/999999/creative-pack").status_code == 404
     bare = Case(canonical_title="No story", slug=f"nostory-{uuid.uuid4().hex[:8]}", language="en")
     db_session.add(bare)
@@ -315,15 +315,15 @@ def test_the_route_makes_and_stores_the_pack_or_only_proposes_it_and_needs_an_en
     assert client.post(f"/api/cases/{bare.id}/creative-pack").status_code == 409
 
 
-def test_the_autopilot_makes_persian_first_the_others_after_its_texts_passed_the_rule_and_the_owners_release_and_a_failure_leaves_the_title_writer_to_work(db_session, story_of, monkeypatch):
+def test_the_autopilot_makes_english_first_the_others_after_its_texts_passed_the_rule_and_the_owners_release_and_a_failure_leaves_the_title_writer_to_work(db_session, story_of, monkeypatch):
     from datetime import datetime, timezone
 
-    monkeypatch.setattr(ai_config.covers_settings(), "text_review_languages", ["fa"])           # the owner's review is off in the other tests
+    monkeypatch.setattr(ai_config.covers_settings(), "text_review_languages", ["en"])           # the owner's review is off in the other tests
 
     case, master, story = story_of
     master.approved_at = None
     db_session.commit()
-    assert asyncio.run(PK.ensure(db_session, case, PackGen(), ["fa", "en"])) is None                      # no approved English final story yet
+    assert asyncio.run(PK.ensure(db_session, case, PackGen(), ["tr", "en"])) is None                      # no approved English final story yet
     master.kind, master.approved_at = "final", datetime.now(timezone.utc)
     db_session.commit()
 
@@ -331,21 +331,21 @@ def test_the_autopilot_makes_persian_first_the_others_after_its_texts_passed_the
         async def generate_structured(self, role, system, user, images=None):
             raise GenerationError("provider", "empty completion", provider="fake")
 
-    assert asyncio.run(PK.ensure(db_session, case, Failing(), ["de", "fa", "en"])) is None and db_session.query(CaseTitleCandidate).filter_by(case_id=case.id, origin="pack").count() == 0
+    assert asyncio.run(PK.ensure(db_session, case, Failing(), ["de", "tr", "en"])) is None and db_session.query(CaseTitleCandidate).filter_by(case_id=case.id, origin="pack").count() == 0
     gen = PackGen()
-    persian = asyncio.run(PK.ensure(db_session, case, gen, ["de", "fa", "en"]))
-    assert persian["languages"] == ["fa"] and persian["clips"] == 5 and persian["titles"] == 1 and set(gen.called("creative_pack")[0]["languages"]) == {"fa"}
+    english = asyncio.run(PK.ensure(db_session, case, gen, ["de", "tr", "en"]))
+    assert english["languages"] == ["en"] and english["clips"] == 5 and english["titles"] == 1 and set(gen.called("creative_pack")[0]["languages"]) == {"en"}
     assert "source_released" not in gen.called("creative_pack")[0]
     waiting = PackGen()
-    assert asyncio.run(PK.ensure(db_session, case, waiting, ["de", "fa", "en"])) is None and waiting.calls == []      # every other language waits until every Persian text passed the owner's rule and his release
+    assert asyncio.run(PK.ensure(db_session, case, waiting, ["de", "tr", "en"])) is None and waiting.calls == []      # every other language waits until every English text passed the owner's rule and his release
     handed = {"film_title": "The Title", "film_cover_text": "A cover text", "shorts": {"C1": {"title": "One", "cover_text": "Two"}}}
     monkeypatch.setattr(PK, "settled_source", lambda db, c: handed)
     gen2 = PackGen()
-    rest = asyncio.run(PK.ensure(db_session, case, gen2, ["de", "fa", "en"]))
+    rest = asyncio.run(PK.ensure(db_session, case, gen2, ["de", "tr", "en"]))
     asked = gen2.called("creative_pack")[0]
-    assert set(rest["languages"]) == {"de", "en"} and set(asked["languages"]) == {"de", "en"} and asked["source_released"] == handed and asked["source_language"] == "Persian (Farsi)"          # every other language is made from the Persian texts the owner released
+    assert set(rest["languages"]) == {"de", "tr"} and set(asked["languages"]) == {"de", "tr"} and asked["source_released"] == handed and asked["source_language"] == "English"          # every other language is made from the English texts the owner released
     again = PackGen()
-    assert asyncio.run(PK.ensure(db_session, case, again, ["de", "fa", "en"])) is None and again.calls == []            # each language once per case
+    assert asyncio.run(PK.ensure(db_session, case, again, ["de", "tr", "en"])) is None and again.calls == []            # each language once per case
 
 
 def test_the_pack_never_touches_a_voice_or_a_publishing_provider(story_of, monkeypatch, db_session):
@@ -409,7 +409,7 @@ def test_every_request_is_booked_to_the_case_ledger_in_its_own_stamped_run(db_se
 
     case, master, story = story_of
     before = db_session.query(AgentRun).filter(AgentRun.case_id == case.id).count()
-    asyncio.run(PK.generate(PackGen(), story, ["fa"], case_key=uuid.uuid4().hex, ledger=lambda label: track_run(db_session, case.id, label)))
+    asyncio.run(PK.generate(PackGen(), story, ["tr"], case_key=uuid.uuid4().hex, ledger=lambda label: track_run(db_session, case.id, label)))
     runs = db_session.query(AgentRun).filter(AgentRun.case_id == case.id).order_by(AgentRun.id).all()[before:]
     assert [r.agent_name for r in runs] == ["Creative pack: GPT-6", "Creative pack: Luna"] and [r.model for r in runs] == ["fake/creative_pack", "fake/creative_polisher"]
     assert all(r.input_tokens == 1000 and r.output_tokens == 500 and r.status == "completed" for r in runs)

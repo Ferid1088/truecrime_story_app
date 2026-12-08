@@ -136,10 +136,10 @@ def setup(db_session, monkeypatch):
     monkeypatch.setattr(ai_config.language_pipeline.gates, "max_unsupported_figures", 99)
     # the draft's editorial review is one more inspector call; its own tests turn it on (test_draft_review)
     monkeypatch.setattr(ai_config.language_pipeline.draft_review, "enabled", False)
-    # The Persian and Arabic writers have roles of their own (their model is chosen apart). These tests
+    # The Arabic writers have roles of their own (their model is chosen apart). These tests
     # follow the pipeline's flow, not its routing, so they see one writer role per stage for every
     # language; test_language_writer_models checks the routing itself.
-    for language in ("fa", "ar"):
+    for language in ("ar",):
         monkeypatch.setattr(ai_config.agents[f"language.rewrite.{language}"], "role", "language_rewrite_writer")
         monkeypatch.setattr(ai_config.agents[f"language.final.{language}"], "role", "language_final_writer")
     monkeypatch.setattr(ai_config.agents["language.length_correction.fa_ar"], "role", "language_final_writer")
@@ -152,12 +152,12 @@ def _pipeline(gen):
 
 def test_the_draft_is_written_once_for_all_languages_and_stages_get_their_inputs(setup):
     gen = FakeGen()
-    out = asyncio.run(_pipeline(gen).run_case(setup.id, ["fa", "en", "de", "ar"], 60))
+    out = asyncio.run(_pipeline(gen).run_case(setup.id, ["tr", "en", "de", "ar"], 60))
     assert gen.count("language_draft_writer") == 2          # one call per act, one draft
     assert [lg["status"] for lg in out["languages"]] == ["done"] * 4
     # every language reads the same English master and the plan, never the evidence, with its own prompt
     rewrites = {c["user"]["language"]: c for c in gen.calls if c["role"] == "language_rewrite_writer"}
-    assert set(rewrites) == {"fa", "en", "de", "ar"} and len({c["system"] for c in rewrites.values()}) == 4
+    assert set(rewrites) == {"tr", "en", "de", "ar"} and len({c["system"] for c in rewrites.values()}) == 4
     assert len({c["cache_key"] for c in gen.calls if c["cache_key"]}) == 1
     for language, call in rewrites.items():
         request = (call["prefix"] or "") + json.dumps(call["user"])
@@ -173,7 +173,7 @@ def test_the_draft_is_written_once_for_all_languages_and_stages_get_their_inputs
 
 
 def test_every_stage_is_its_own_row_and_each_language_records_the_text_it_derives_from(setup, db_session):
-    out = asyncio.run(_pipeline(FakeGen()).run_case(setup.id, ["en", "fa"], 60))
+    out = asyncio.run(_pipeline(FakeGen()).run_case(setup.id, ["en", "tr"], 60))
     db_session.expire_all()
     draft = db_session.get(StoryVersion, out["draft_version_id"])
     assert draft.kind == DRAFT and draft.language == "en" and draft.minutes is not None
@@ -186,16 +186,16 @@ def test_every_stage_is_its_own_row_and_each_language_records_the_text_it_derive
     assert pipeline["derived_from"] == {"id": draft.id, "kind": "draft", "language": "en",
                                         "prompt_sha256": draft.writer_prompt_sha256, "text_hash": draft.text_hash}
     assert english.approved_by == "automatic" and english.reasoning_effort == "high" and english.cost_eur > 0
-    # Persian is re-told from the approved English final, not from the draft
+    # Turkish is re-told from the approved English final, not from the draft
     persian_rows = db_session.query(StoryVersion).filter(
         StoryVersion.draft_version_id == english.id,
         StoryVersion.kind.in_((REWRITE, INSPECTION, FINAL, FIDELITY))).all()
     assert sorted((r.language, r.kind) for r in persian_rows) == sorted(
-        ("fa", k) for k in (REWRITE, INSPECTION, FINAL, FIDELITY))
+        ("tr", k) for k in (REWRITE, INSPECTION, FINAL, FIDELITY))
     # a review is made on one text version and points at it, not at the text that version was re-told from
     reviews = db_session.query(StoryVersion).filter_by(case_id=setup.id, kind=REVIEW).all()
     assert sorted((r.language, r.draft_version_id) for r in reviews) == sorted([
-        ("en", english.id), ("fa", next(r.id for r in persian_rows if r.kind == FINAL))])
+        ("en", english.id), ("tr", next(r.id for r in persian_rows if r.kind == FINAL))])
     persian = next(r for r in persian_rows if r.kind == FINAL)
     assert json.loads(persian.narrative_structure)["pipeline"]["derived_from"] == {
         "id": english.id, "kind": "final", "language": "en", "prompt_sha256": english.writer_prompt_sha256,
@@ -227,9 +227,9 @@ def test_a_rerun_resumes_without_calling_a_stage_that_has_its_row(setup):
 
 def test_one_failing_language_leaves_the_others_and_the_draft(setup, db_session):
     gen = FakeGen(fail_language="ar")
-    out = asyncio.run(_pipeline(gen).run_case(setup.id, ["fa", "ar", "de"], 60))
+    out = asyncio.run(_pipeline(gen).run_case(setup.id, ["tr", "ar", "de"], 60))
     status = {lg["language"]: lg["status"] for lg in out["languages"]}
-    assert status == {"fa": "done", "ar": "failed", "de": "done"}
+    assert status == {"tr": "done", "ar": "failed", "de": "done"}
     assert gen.count("language_draft_writer") == 2
     # resuming the failed language alone does not write the draft again
     gen.fail_language = None
@@ -241,7 +241,7 @@ def test_the_draft_is_always_ninety_minutes_in_english_whatever_the_languages(se
     from app.core.ai_config import ai_config
 
     gen = FakeGen()
-    asyncio.run(_pipeline(gen).run_case(setup.id, ["fa"], 60))
+    asyncio.run(_pipeline(gen).run_case(setup.id, ["tr"], 60))
     task = next(c for c in gen.calls if c["role"] == "language_draft_writer")["user"]
     assert task["language"] == ai_config.language_pipeline.draft_language
     assert task["target_words"] == 90 * 10          # 90 minutes at the (patched) 10 words a minute
@@ -376,9 +376,9 @@ def _with_english_done(setup):
 def test_with_the_cache_primer_the_first_language_finishes_stage_two_before_the_others_start(setup):
     _with_english_done(setup)
     gen = OrderedGen()
-    out = asyncio.run(_pipeline(gen).run_case(setup.id, ["fa", "de", "ar"], 60))
+    out = asyncio.run(_pipeline(gen).run_case(setup.id, ["tr", "de", "ar"], 60))
     assert [lg["status"] for lg in out["languages"]] == ["done"] * 3
-    primed = _first(gen.events, "end", "fa")
+    primed = _first(gen.events, "end", "tr")
     assert all(primed < _first(gen.events, "start", lg) for lg in ("de", "ar"))
     # the others then run together, not one after the other
     assert max(_first(gen.events, "start", lg) for lg in ("de", "ar")) < min(
@@ -391,16 +391,16 @@ def test_without_the_cache_primer_all_languages_start_stage_two_together(setup, 
     _with_english_done(setup)
     monkeypatch.setattr(ai_config.language_pipeline, "stage2_cache_primer", False)
     gen = OrderedGen()
-    asyncio.run(_pipeline(gen).run_case(setup.id, ["fa", "de", "ar"], 60))
-    assert max(_first(gen.events, "start", lg) for lg in ("fa", "de", "ar")) < min(
-        _first(gen.events, "end", lg) for lg in ("fa", "de", "ar"))
+    asyncio.run(_pipeline(gen).run_case(setup.id, ["tr", "de", "ar"], 60))
+    assert max(_first(gen.events, "start", lg) for lg in ("tr", "de", "ar")) < min(
+        _first(gen.events, "end", lg) for lg in ("tr", "de", "ar"))
 
 
 def test_a_primer_language_that_fails_does_not_hold_the_others_back(setup):
     _with_english_done(setup)
     gen = OrderedGen()
-    gen.fail_language = "fa"
-    out = asyncio.run(_pipeline(gen).run_case(setup.id, ["fa", "de", "ar"], 60))
+    gen.fail_language = "tr"
+    out = asyncio.run(_pipeline(gen).run_case(setup.id, ["tr", "de", "ar"], 60))
     assert [lg["status"] for lg in out["languages"]] == ["failed", "done", "done"]
 
 

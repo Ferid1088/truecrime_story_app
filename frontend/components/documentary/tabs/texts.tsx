@@ -35,9 +35,6 @@ export function TextsTab({ caseId, settings, refreshKey, language, onLanguageCha
   );
 }
 
-/** The Persian version is shown and edited under the English text, item by item. */
-const COMPANION = "fa";
-
 function TextsPanel({ caseId, language, refreshKey }: { caseId: number; language: string; refreshKey: number }) {
   const [tick, setTick] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -48,19 +45,11 @@ function TextsPanel({ caseId, language, refreshKey }: { caseId: number; language
   useEffect(() => { if (loaded) writeDrafts(key, drafts); }, [key, drafts, loaded]);
   const [note, setNote] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const { data, error, refetch } = useApi(() => textReviewApi.status(caseId, language), [caseId, language, refreshKey, tick], { keepPrevious: true });
-  const companion = language === "en" ? COMPANION : null;
-  const { data: other } = useApi(() => (companion ? textReviewApi.status(caseId, companion) : Promise.resolve(null)), [caseId, companion, refreshKey, tick], { keepPrevious: true });
-  const [otherDrafts, setOtherDrafts] = useState<Record<string, string>>({});
   const act = async (work: () => Promise<string>) => {
     setBusy(true); setNote(null);
     try { setNote({ tone: "ok", text: await work() }); } catch (e) { setNote({ tone: "bad", text: message(e) }); } finally { setBusy(false); setTick((t) => t + 1); }
   };
   const rtl = isRtl(language);
-  const saveOther = (item: TextReviewItem, value: string) => act(async () => {
-    await textReviewApi.edit(caseId, COMPANION, item.kind, item.key, value);
-    setOtherDrafts((d) => { const { [item.id]: _gone, ...rest } = d; return rest; });
-    return `Persian: ${item.label} saved.`;
-  });
   const enforce = () => act(async () => {
     const r = await textReviewApi.enforce(caseId, language);
     return `Checked ${r.judged} texts: ${r.refused} refused, ${r.rewritten.length} rewritten${r.failed.length ? `, still failing: ${r.failed.join(", ")}` : ""}.`;
@@ -104,23 +93,6 @@ function TextsPanel({ caseId, language, refreshKey }: { caseId: number; language
                     <Button type="button" size="sm" variant="outline" disabled={busy || value === item.text}
                       onClick={() => void save(item, value)}>Save</Button>
                   </div>
-                  {companion && other && (() => {
-                    const twin = other.items.find((t) => t.id === item.id);
-                    if (!twin) return null;
-                    const twinValue = otherDrafts[twin.id] ?? twin.text;
-                    return (
-                      <div className="space-y-1 border-s-2 border-border ps-3" data-testid={`text-fa-${id}`}>
-                        <label className="text-xs font-medium text-muted-foreground" htmlFor={`text-input-fa-${id}`}>Persian version of this text</label>
-                        {twin.withheld && <p className="rounded border border-amber-500/50 bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-300">Held back: {twin.withheld}</p>}
-                        <div className="flex gap-2">
-                          <textarea id={`text-input-fa-${id}`} dir="rtl" rows={2} value={twinValue} onChange={(e) => setOtherDrafts({ ...otherDrafts, [twin.id]: e.target.value })}
-                            onBlur={() => { if (!busy && twinValue !== twin.text && twinValue.trim() !== "") void saveOther(twin, twinValue); }}
-                            className="min-h-10 w-full rounded border border-border bg-background p-2 text-sm" />
-                          <Button type="button" size="sm" variant="outline" disabled={busy || twinValue === twin.text} onClick={() => void saveOther(twin, twinValue)}>Save</Button>
-                        </div>
-                      </div>
-                    );
-                  })()}
                 </div>
               );
             })}

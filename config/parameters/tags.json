@@ -55,6 +55,11 @@
       "UNKNOWN": "the status of the case is not established",
       "STATUS_UNDER_REVIEW": "the status of the case is not established"
     },
+    "required_names": {
+      "sources": ["case.people", "case.aliases"],
+      "skip_markers": ["(", "unidentified", "unknown", "father of", "mother of", "victim"],
+      "note": "Owner order 2026-12-08: every named person of the case (the victim, the murderer, the accused or suspect) and every known label of the case (an alias such as 'Mountain Killer') is a tag in its own right, written exactly as the case record writes it. Tags are YouTube's hidden keyword field; the visible description and its hashtags keep the no-spoiler rule of description.json and name nobody. A name only: an accusation word never goes with it."
+    },
     "fact_limit": 80,
     "claim_max_chars": 240,
     "note": "A tag set belongs to one case and one language. `real_claim_terms` are what a tag may not say about a case marked fictional (identifier kind fictional)."

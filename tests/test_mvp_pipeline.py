@@ -277,17 +277,21 @@ def _script(db, case, language):
     return row.id
 
 
-def test_a_film_that_passed_the_checks_is_approved_at_once_unless_its_language_is_reviewed_by_the_owner(db_session, tmp_path):
+def test_a_film_that_passed_the_checks_is_approved_at_once_unless_its_language_is_reviewed_by_the_owner(db_session, tmp_path, monkeypatch):
+    from app.core.ai_config import ai_config
+
+    assert ai_config.mvp().review.owner_review_languages == []           # no language is reviewed by the owner any more (Persian was the only one)
+    monkeypatch.setattr(ai_config.mvp().review, "owner_review_languages", ["fr"])
     case = Case(canonical_title="Review gate", slug=f"rg-{uuid4().hex[:8]}", language="en")
     db_session.add(case)
     db_session.commit()
     film, coverage, probe = _review_inputs(tmp_path)
 
     german = P.stage_review(db_session, case, "de", _script(db_session, case, "de"), film, coverage, probe)
-    persian = P.stage_review(db_session, case, "fa", _script(db_session, case, "fa"), film, coverage, probe)
+    reviewed = P.stage_review(db_session, case, "fr", _script(db_session, case, "fr"), film, coverage, probe)
 
     assert german["state"] == "APPROVED"
-    assert persian["state"] == "AWAITING_OWNER_REVIEW"
+    assert reviewed["state"] == "AWAITING_OWNER_REVIEW"
 
 
 def test_the_dark_gap_of_the_opening_block_is_not_counted_as_black_frames_of_the_file(db_session, tmp_path):
@@ -326,7 +330,7 @@ def test_the_host_stage_can_stop_at_the_voices_and_makes_the_videos_in_a_later_r
     assert state["run"] == [(1, "avatar"), (2, "avatar")] and videos["scenes"] == 2
 
 
-def test_only_persian_waits_for_the_approval_of_its_voices_before_its_avatar_videos():
+def test_no_language_waits_for_the_approval_of_its_voices_before_its_avatar_videos():
     from app.core.ai_config import ai_config
 
-    assert ai_config.host.avatar_after_voice_approval_languages == ["fa"]
+    assert ai_config.host.avatar_after_voice_approval_languages == []

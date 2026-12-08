@@ -19,7 +19,6 @@
     "languages": [
       "en",
       "de",
-      "fa",
       "ar",
       "es",
       "it",
@@ -28,9 +27,8 @@
       "tr"
     ],
     "language_order": [
-      "fa",
-      "ar",
       "en",
+      "ar",
       "de",
       "es",
       "it",
@@ -495,7 +493,6 @@
     ],
     "max_retime_attempts": 3,
     "meaning_check_languages": [
-      "fa",
       "ar"
     ],
     "spoken": {
@@ -513,9 +510,7 @@
         "Fereidoun": "Fereydun"
       }
     },
-    "avatar_after_voice_approval_languages": [
-      "fa"
-    ],
+    "avatar_after_voice_approval_languages": [],
     "angle_repairs": 2,
     "angle_min_quote_words": 4,
     "angle_turn_from_seconds": 30,
@@ -794,7 +789,7 @@
       "min_seconds": 15,
       "max_seconds": 25,
       "target_seconds": 16,
-      "voice_approval_languages": ["fa"],
+      "voice_approval_languages": [],
       "width": 1080,
       "height": 1920,
       "captions_burned_in": true,
@@ -805,7 +800,6 @@
       "languages": [
         "en",
         "de",
-        "fa",
         "ar",
         "es",
         "it",
@@ -1061,9 +1055,7 @@
     }
   },
   "semantic_review": {
-    "languages": [
-      "fa"
-    ],
+    "languages": [],
     "max_corrections": 3,
     "source_chars": 3000,
     "neighbour_chars": 400,

@@ -528,7 +528,7 @@ def test_no_finished_long_film_needs_an_owner_review(db_session, run):
 
 
 def test_the_other_languages_start_only_after_the_english_film_is_finished_and_approved(db_session, run, monkeypatch):
-    monkeypatch.setattr(ai_config.autopilot_settings(), "owner_approval_languages", ["en", "fa"])       # the switch for an owner who wants to review the English film
+    monkeypatch.setattr(ai_config.autopilot_settings(), "owner_approval_languages", ["en", "de"])       # the switch for an owner who wants to review the English film
     ports = FakePorts()
     passes(db_session, run, ports)
     assert set(S.film_job_ids(run)) == {"en"}
@@ -650,9 +650,9 @@ def test_a_failed_texts_write_is_retried_up_to_the_limit_then_listed(db_session,
     assert "gateway exploded" in need["message"]
 
 
-def test_every_chosen_language_starts_together_after_english_and_persian_review_holds_none_of_them(db_session, case, monkeypatch):
-    monkeypatch.setattr(ai_config.autopilot_settings(), "owner_approval_languages", ["fa"])       # the switch for an owner who wants to review the Persian film
-    chosen = ["en", "de", "fa"]                     # ar, es, it, fr, pt, tr were skipped by the owner
+def test_every_chosen_language_starts_together_after_english_and_a_review_holds_none_of_them(db_session, case, monkeypatch):
+    monkeypatch.setattr(ai_config.autopilot_settings(), "owner_approval_languages", ["tr"])       # the switch for an owner who wants to review the Persian film
+    chosen = ["en", "de", "tr"]                     # ar, es, it, fr, pt, tr were skipped by the owner
     row = AutopilotRun(case_id=case.id, languages_json=json.dumps(chosen), steps_json=json.dumps(S.initial_steps()))
     db_session.add(row)
     db_session.commit()
@@ -664,23 +664,35 @@ def test_every_chosen_language_starts_together_after_english_and_persian_review_
     ids = S.film_job_ids(row)
     assert set(ids) == set(chosen)                  # both others start in the same pass; the skipped ones never exist
     assert db_session.query(DocumentaryJob).filter_by(case_id=case.id).count() == 3
-    for lang in ("de", "fa"):
+    for lang in ("de", "tr"):
         db_session.get(DocumentaryJob, ids[lang]).status = "completed"
     db_session.commit()
     passes(db_session, row, ports)
     need = next(n for n in S.needs(row) if n["kind"] == "film_review")
-    assert need["language"] == "fa" and need["blocking"] is True and "go on without waiting" in need["message"]
+    assert need["language"] == "tr" and need["blocking"] is True and "go on without waiting" in need["message"]
     assert "3 of 3" not in (S.step_detail(row, "films") or "") and "2 of 3 films finished" in (S.step_detail(row, "films") or "")
-    assert db_session.get(DocumentaryJob, ids["de"]).status == "completed"      # the review of fa touched nothing else
-    db_session.add(MvpFilmReview(case_id=case.id, language="fa", state="APPROVED"))
+    assert db_session.get(DocumentaryJob, ids["de"]).status == "completed"      # the review of tr touched nothing else
+    db_session.add(MvpFilmReview(case_id=case.id, language="tr", state="APPROVED"))
     db_session.commit()
     passes(db_session, row, ports)
     assert not any(n["kind"] == "film_review" for n in S.needs(row))
     assert S.step_status(row, "films") == "done"
 
 
+def test_a_run_started_with_persian_before_it_was_switched_off_goes_on_without_it(db_session, case):
+    row = AutopilotRun(case_id=case.id, languages_json=json.dumps(["en", "de", "fa"]), steps_json=json.dumps(S.initial_steps()))
+    db_session.add(row)
+    db_session.commit()
+    ports = FakePorts(approve=["en", "de"])
+    passes(db_session, row, ports)
+    approve_english(db_session, row)
+    passes(db_session, row, ports)
+    assert set(S.film_job_ids(row)) == {"en", "de"} and not any(n.get("language") == "fa" for n in S.needs(row))
+    assert json.loads(row.languages_json) == ["en", "de", "fa"], "the saved run keeps what it was started with; only what is produced changes"
+
+
 def test_a_failed_language_is_isolated_the_others_go_on_and_a_transient_failure_is_retried_by_itself(db_session, case):
-    chosen = ["en", "de", "fa", "tr"]
+    chosen = ["en", "de", "es", "tr"]
     row = AutopilotRun(case_id=case.id, languages_json=json.dumps(chosen), steps_json=json.dumps(S.initial_steps()))
     db_session.add(row)
     db_session.commit()
@@ -689,17 +701,17 @@ def test_a_failed_language_is_isolated_the_others_go_on_and_a_transient_failure_
     approve_english(db_session, row)
     passes(db_session, row, ports)
     ids = S.film_job_ids(row)
-    de, fa, tr = (db_session.get(DocumentaryJob, ids[lang]) for lang in ("de", "fa", "tr"))
+    de, es, tr = (db_session.get(DocumentaryJob, ids[lang]) for lang in ("de", "es", "tr"))
     de.status, de.error = "failed", "the narrator voice was refused"        # not transient: waits for the owner
-    fa.status = "running"
+    es.status = "running"
     tr.status, tr.error = "failed", "HTTP 503 temporarily unavailable"       # transient: retried without the owner
     db_session.commit()
     passes(db_session, row, ports)
-    db_session.refresh(fa)
+    db_session.refresh(es)
     db_session.refresh(tr)
     stopped = [n for n in S.needs(row) if n["kind"] == "film_stopped"]
     assert [n["language"] for n in stopped] == ["de"]
-    assert fa.status == "running"                                          # a problem in another language touched nothing here
+    assert es.status == "running"                                          # a problem in another language touched nothing here
     assert tr.status == "queued" and tr.error is None and tr.auto_resumes == 1
 
 
@@ -769,7 +781,7 @@ def test_a_case_the_owner_archived_shows_no_waiting_task_in_the_monitor(db_sessi
     from app.lifecycle import case_archive
     from app.orchestration.api import _run
 
-    S.add_need(run, "films:fa:film_review", "film_review", "Review and approve the fa film", language="fa")
+    S.add_need(run, "films:de:film_review", "film_review", "Review and approve the de film", language="de")
     db_session.commit()
     assert [n["kind"] for n in _run(db_session, run)["needs_you"]] == ["film_review"]
     case_archive.archive(db_session, case)

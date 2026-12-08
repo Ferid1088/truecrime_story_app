@@ -236,7 +236,7 @@ def test_research_languages_endpoint(client, db_session):
     r = client.get(f"/api/cases/{case.id}/research/languages")
     assert r.status_code == 200
     body = r.json()
-    assert body["production_languages"] == ["fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"]
+    assert body["production_languages"] == ["en", "de", "ar", "es", "it", "fr", "pt", "tr"]
     assert body["languages"]["en"]["sources"] == 1
     assert body["languages"]["de"]["sources"] == 1
     assert body["languages"]["de"]["evidence_items"] == 1

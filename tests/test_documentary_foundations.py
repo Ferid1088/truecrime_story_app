@@ -253,7 +253,7 @@ def test_every_documentary_language_gets_its_film_chain_in_a_fixed_order():
 
     languages = ai_config.documentary.languages
     assert sorted(J.film_language_order(languages)) == sorted(languages)         # none is left out (the job once ran chains for en, de, fa and ar only)
-    assert J.film_language_order(["tr", "en", "fa", "es"]) == ["fa", "en", "es", "tr"]
+    assert J.film_language_order(["tr", "en", "fa", "es"]) == ["en", "es", "tr", "fa"]          # a language that is not in the order (Persian is off) still gets its chain, last
     assert J.film_language_order(["xx", "en"]) == ["en", "xx"]
     with pytest.raises(ValueError, match="language_order"):
         DocumentaryConfig(languages=["en", "de"], language_order=["en"])

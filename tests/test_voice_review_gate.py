@@ -19,6 +19,15 @@ def reviews(monkeypatch, host, opening, host_parts=(1,), opening_parts=(1,)):
     monkeypatch.setattr(OR, "current_review", lambda db, v: opening)
 
 
+@pytest.fixture(autouse=True)
+def reviews_are_switched_on(monkeypatch):
+    """No language has these reviews in the configuration (Persian, the only one, is off); the gate itself is generic and is switched on here for the language these tests use."""
+    from app.core.ai_config import ai_config
+
+    monkeypatch.setattr(ai_config.voice, "host_review_languages", ["fa"])
+    monkeypatch.setattr(ai_config.voice, "opening_review_languages", ["fa"])
+
+
 def approved():
     return SimpleNamespace(status="approved")
 

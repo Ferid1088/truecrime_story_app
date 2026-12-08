@@ -110,7 +110,7 @@ def test_the_estimate_counts_scenes_stages_and_gates_and_is_labelled_an_estimate
     acts = [{"id": "act1", "key_beats": ["a", "b", "c"], "target_words": 100, "evidence_ids": []},
             {"id": "act2", "key_beats": ["d", "e"], "target_words": 100, "evidence_ids": []}]
     material = _material(facts, acts)
-    result = estimate(material, ["ar", "en", "fa", "de"], 60)
+    result = estimate(material, ["ar", "en", "tr", "de"], 60)
     assert result["estimate"] is True and result["note"] == NOTE
     by = {(lg["stage"], lg["language"]): lg for lg in result["lines"]}
     from app.core.ai_config import ai_config
@@ -122,8 +122,8 @@ def test_the_estimate_counts_scenes_stages_and_gates_and_is_labelled_an_estimate
     assert by[("draft_review", None)]["calls"] == 1                # the inspector reads the draft once
     # a language is written twice and inspected once (one final call), then its delivered text is reviewed
     # and checked: English against the evidence, every other language for its meaning against the English
-    assert {by[("final", lg)]["calls"] for lg in ("en", "fa", "de", "ar")} == {1}
-    assert {lg for s, lg in by if s == "fidelity"} == {"fa", "de", "ar"} and ("audit_fix", None) in by
+    assert {by[("final", lg)]["calls"] for lg in ("en", "tr", "de", "ar")} == {1}
+    assert {lg for s, lg in by if s == "fidelity"} == {"tr", "de", "ar"} and ("audit_fix", None) in by
     audit_calls = by[("audit", None)]["calls"] + by[("audit_final", None)]["calls"]
     assert result["calls"] == round(5 * factor) + audit_calls + 1 + 1 + 4 * 4 + 3    # draft review, audit fix, 4 chains of 4, 3 fidelity checks
     assert "revision round" in result["contingencies"]
@@ -154,18 +154,18 @@ def test_the_estimate_is_shown_beside_the_ledger_per_stage_and_language(db_sessi
     db_session.add(case)
     db_session.commit()
     _ledger(db_session, case.id, [("language_draft", 4, 1000, 0, 500, 0.10),
-                                  ("language_final:fa", 3, 2000, 100, 1100, 0.20),
-                                  ("language_gates:fa", 2, 500, 50, 80, 0.05)])
+                                  ("language_final:tr", 3, 2000, 100, 1100, 0.20),
+                                  ("language_gates:tr", 2, 500, 50, 80, 0.05)])
     facts = [_fact(i, "x" * 400) for i in range(1, 11)]
     acts = [{"id": "act1", "key_beats": ["a", "b"], "target_words": 100, "evidence_ids": []}]
-    result = estimate(_material(facts, acts), ["fa"], 60)
+    result = estimate(_material(facts, acts), ["tr"], 60)
     rows = {(r["stage"], r["language"]): r for r in calibration.compare(db_session, case.id, result)}
     assert rows[("draft", None)]["actual_calls"] == 4 and rows[("draft", None)]["actual_eur"] == 0.4
-    assert rows[("final", "fa")]["actual_calls"] == 3 and rows[("final", "fa")]["estimated_eur"] > 0
-    assert rows[("final", "fa")]["ratio"] == round(0.6 / rows[("final", "fa")]["estimated_eur"], 2)
-    assert rows[("rewrite", "fa")]["actual_eur"] is None         # nothing run yet: no actual number
+    assert rows[("final", "tr")]["actual_calls"] == 3 and rows[("final", "tr")]["estimated_eur"] > 0
+    assert rows[("final", "tr")]["ratio"] == round(0.6 / rows[("final", "tr")]["estimated_eur"], 2)
+    assert rows[("rewrite", "tr")]["actual_eur"] is None         # nothing run yet: no actual number
     material = _material(facts, acts)
-    factors = calibration.measure(db_session, case.id, material, ["fa"])
+    factors = calibration.measure(db_session, case.id, material, ["tr"])
     assert factors["draft_attempt_factor"] == 2.0 and factors["ledger_eur"] == 1.1
 
 

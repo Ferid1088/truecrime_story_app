@@ -42,7 +42,7 @@ def test_the_persian_style_forbids_court_and_report_language_and_the_writer_is_t
 def test_every_language_has_a_street_talk_guide_and_none_still_describes_a_podcast_storyteller_at_a_table():
     from app.documentary.spoken import STYLE_GUIDES
 
-    street = {"en": "on the street", "de": "auf der Straße", "fa": "خیابون", "ar": "في الشارع", "es": "en la calle", "it": "per strada",
+    street = {"en": "on the street", "de": "auf der Straße", "ar": "في الشارع", "es": "en la calle", "it": "per strada",
               "fr": "dans la rue", "pt": "na rua", "tr": "sokakta"}
     assert set(street) == set(ai_config.multilingual.producible_languages)
     for language, phrase in street.items():

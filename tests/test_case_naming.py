@@ -101,7 +101,7 @@ def test_exactly_seven_per_language_with_replacement(db_session):
     gen = ScriptedGen({"en": EN, "de": DE, "fa": FA, "ar": AR, "es": ES, "it": IT, "fr": FR, "pt": PT, "tr": TR},
                       bad={EN[0]: {"epistemic_risk": 0.9}})
     out = _run(A.generate_case_titles(db_session, case, gen))
-    for lang in ("en", "de", "fa", "ar"):
+    for lang in ("en", "de", "tr", "ar"):
         assert out["languages"][lang]["eligible"] == 7 and out["languages"][lang]["short_by"] == 0
         rows = db_session.query(CaseTitleCandidate).filter_by(case_id=case.id, language=lang)
         assert rows.filter(CaseTitleCandidate.status != "rejected").count() == 7
@@ -252,17 +252,17 @@ def test_api_flow(client, db_session, monkeypatch):
     assert started["status"] == "queued" and started["job_id"]
     r = client.get(f"/api/jobs/{started['job_id']}").json()
     assert r["status"] == "done"
-    assert all(r["result"]["languages"][l]["eligible"] == 7 for l in ("en", "de", "fa", "ar"))
+    assert all(r["result"]["languages"][l]["eligible"] == 7 for l in ("en", "de", "tr", "ar"))
     state = client.get(f"/api/cases/{case.id}/naming").json()
     assert state["externally_verified"] is False and state["title_family_id"]
-    fa = state["languages"]["fa"]["candidates"]
-    assert len(fa) == 7 and fa[0]["recommended"] and fa[0]["collision_status"] == "clear"
-    ok = client.post(f"/api/cases/{case.id}/naming/{fa[0]['id']}/approve").json()
-    assert ok["youtube_title"].endswith("(حل‌نشده) | رد خاموش")
+    de = state["languages"]["de"]["candidates"]
+    assert len(de) == 7 and de[0]["recommended"] and de[0]["collision_status"] == "clear"
+    ok = client.post(f"/api/cases/{case.id}/naming/{de[0]['id']}/approve").json()
+    assert ok["youtube_title"].endswith("(Ungelöst) | Fallspur")
 
 
 def test_all_production_languages_are_titled_in_a_fixed_order():
-    assert A.title_languages(None) == ["en", "de", "fa", "ar", "es", "it", "fr", "pt", "tr"]
+    assert A.title_languages(None) == ["en", "de", "ar", "es", "it", "fr", "pt", "tr"]
     assert A.title_languages(["tr", "es", "en"]) == ["en", "es", "tr"]
     assert A.title_languages(["xx"]) == []
 

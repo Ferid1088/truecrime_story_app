@@ -23,7 +23,7 @@ import { BlueprintTab } from "./tabs/blueprint";
 import { LanguagesTab } from "./tabs/languages";
 import { VoiceTab } from "./tabs/voice";
 import { VoiceReviewTab } from "./tabs/voice-review";
-import { FarsiReviewTab } from "./tabs/farsi-review";
+import { DramaVoicesTab } from "./tabs/drama-voices";
 import { CoversTab } from "./tabs/covers";
 import { ShortClipsAndCoversTab } from "./tabs/short-clips-and-covers";
 import { VoicePerformanceTab } from "./tabs/voice-performance";
@@ -54,7 +54,7 @@ const TABS = [
   "Language Versions",
   "Voice Performance",
   "Voice Review",
-  "Farsi review",
+  "Audio drama voices",
   "Voice",
   "Host",
   "Photos",
@@ -227,7 +227,7 @@ export function DocumentaryWorkspace({ caseId }: { caseId: number }) {
         {tab === "Language Versions" && <LanguagesTab {...common} />}
         {tab === "Voice Performance" && <VoicePerformanceTab {...languageProps} />}
         {tab === "Voice Review" && <VoiceReviewTab {...languageProps} />}
-        {tab === "Farsi review" && <FarsiReviewTab {...languageProps} />}
+        {tab === "Audio drama voices" && <DramaVoicesTab {...languageProps} />}
         {tab === "Film cover" && <CoversTab {...languageProps} which="film" />}
         {tab === "Voice" && <VoiceTab {...languageProps} />}
         {tab === "Host" && <HostTab {...languageProps} />}

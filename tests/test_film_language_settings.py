@@ -16,7 +16,7 @@ def test_every_film_language_has_what_its_shorts_need():
     from app.core.ai_config import ai_config
 
     short, host_led = ai_config.short_form.production, ai_config.shorts_host_led
-    for language in ai_config.channels:
+    for language in ai_config.documentary.languages:
         assert language in short.languages, language
         assert short.caption_fonts.get(language), language
         assert language in host_led.music_library.channel_mood_family, language

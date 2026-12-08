@@ -13,7 +13,6 @@ is ever called."""
 
 from __future__ import annotations
 
-
 import json
 import secrets
 from dataclasses import dataclass, field
@@ -25,20 +24,18 @@ from app.core.ai_config import ai_config
 from app.db.models import Case, CaseTitleCandidate
 from app.identity.titles import clean_title, get_identity, sync_identity
 from app.naming import collision as COL
+from app.naming import selection as SEL
 from app.naming.context import build_context, naming_view
 from app.naming.corpus import get_corpus
 from app.naming.gates import brevity_score, run_gates
-from app.naming import selection as SEL
 from app.naming.normalize import norm_title
-
-# The languages a title run covers when it names none; the optional production languages only when asked for.
-ORDER = ("en", "de", "fa", "ar", "es", "it", "fr", "pt", "tr")
 
 
 def title_languages(requested: list[str] | None = None) -> list[str]:
-    """The languages of a title run, in the order of the default languages followed by the optional ones."""
-    known = [*ORDER, *ai_config.multilingual.optional_production_languages]
-    return [lang for lang in known if lang in (requested or ORDER)]
+    """The languages of a title run: the production languages (config multilingual.production_languages) in their order, then the optional ones, which are titled only when asked for."""
+    production = ai_config.multilingual.production_languages
+    known = [*production, *ai_config.multilingual.optional_production_languages]
+    return [lang for lang in known if lang in (requested or production)]
 
 
 

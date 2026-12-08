@@ -634,7 +634,7 @@ class MultilingualConfig(BaseModel):
     evidence_language: str = "en"
     # Languages a film is produced in. Each one is finished independently from the
     # shared draft, the shared plan and the shared evidence; none is the reference.
-    production_languages: list[str] = ["fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"]
+    production_languages: list[str] = ["en", "de", "ar", "es", "it", "fr", "pt", "tr"]
     # Languages the pipeline can produce when a run asks for them by name, and that no run produces
     # unasked: the default run, the readiness of a case and the documentary's default language stay
     # the production_languages'. Each one has the same agents and stage config as a production language.
@@ -1370,7 +1370,7 @@ class OfficialSourcesConfig(BaseModel):
 
 
 class YouTubeResearchConfig(BaseModel):
-    languages: list[str] = ["en", "de", "fa", "ar", "es", "it", "fr", "pt", "tr"]
+    languages: list[str] = ["en", "de", "ar", "es", "it", "fr", "pt", "tr"]
     max_results_per_language: int = Field(ge=1, le=50)
     discovery_provider: str = "auto"  # auto | youtube_api | engine
     # Discovery depth: query stems tried per language, results asked per query,
@@ -1958,7 +1958,7 @@ class SpokenConfig(BaseModel):
     way a person TELLS a true story (not how a newsreader reads it),
     natively per language, facts and uncertainty unchanged."""
 
-    languages: list[str] = ["en", "de", "fa", "ar", "es", "it", "fr", "pt", "tr"]
+    languages: list[str] = ["en", "de", "ar", "es", "it", "fr", "pt", "tr"]
     # A narrative style's own block of the spoken writer's prompt (style name -> prompt file): the riddle of the Poirot structure, told aloud.
     narrative_style_blocks: dict[str, str] = {}
     # Owner decision 2026-12-05 (light flow, quality comes from the writer): the checks of a spoken text are ONE pass of ONE reviewer (role spoken_reviewer, premium) per language: facts
@@ -2443,10 +2443,10 @@ class MusicLibraryConfig(BaseModel):
 class DocumentaryConfig(BaseModel):
     """Film-level rules shared by every stage."""
 
-    languages: list[str] = ["en", "de", "fa", "ar", "es", "it", "fr", "pt", "tr"]
+    languages: list[str] = ["en", "de", "ar", "es", "it", "fr", "pt", "tr"]
     # The order in which the language films of one job take their turn at the music (the music choice reads what the films before it used): the
     # earlier languages keep their place, a new language goes after them. Every language of `languages` must be listed.
-    language_order: list[str] = ["fa", "ar", "en", "de", "es", "it", "fr", "pt", "tr"]
+    language_order: list[str] = ["en", "ar", "de", "es", "it", "fr", "pt", "tr"]
     # Approval gates: a result its auditor rejects is made again with the
     # reasons (and judged again) at most this many times; then it is left
     # out (a language, a host scene, a picture) or the job stops.
@@ -2806,7 +2806,7 @@ class AutopilotConfig(BaseModel):
     max_attempts_per_phase: int = Field(ge=1)
     # A film in one of these languages counts as finished only after the owner approved its render. A language's own review never holds
     # another one back. English is not one of them (owner decision 2026-11-25: the rendered English film needs no owner review).
-    owner_approval_languages: list[str] = ["fa"]
+    owner_approval_languages: list[str] = []
     render_profile: Literal["preview", "publish"]
     schedule: AutopilotScheduleConfig
 
@@ -3773,6 +3773,14 @@ class CoverThemeConfig(BaseModel):
     prompt: str
 
 
+class RequiredNamesConfig(BaseModel):
+    """Which names of the case record every tag set must carry as a tag of their own (`sources`: case.people, case.aliases), and which entries are no name (`skip_markers`: a role, not a person)."""
+
+    sources: list[Literal["case.people", "case.aliases"]]
+    skip_markers: list[str]
+    note: str = ""
+
+
 class TagsConfig(BaseModel):
     """The YouTube tags of a film (config/parameters/tags.json): at most `max_chars` characters (YouTube's limit) of about `target_tags` tags per case and language,
     in the six `categories`, written by one model call per language (`concurrency` languages at a time) and checked in code: the deterministic checks use the
@@ -3791,6 +3799,7 @@ class TagsConfig(BaseModel):
     accusation_terms: dict[str, list[str]]
     real_claim_terms: dict[str, list[str]]
     status_meaning: dict[str, str]
+    required_names: RequiredNamesConfig
     fact_limit: int = Field(ge=10)
     claim_max_chars: int = Field(ge=60)
     note: str = ""
@@ -3839,7 +3848,7 @@ class CoversConfig(BaseModel):
     scene_image: dict
     avatar: dict
     text_review_languages: list[str] = []           # languages whose titles and cover texts wait for the owner's release before any cover is made (none now: the owner's theme rule decides, not a click)
-    persian_review_pinned_case_ids: list[int] = []   # cases the Persian review page lists besides the last five
+    title_review_pinned_case_ids: list[int] = []   # cases the title review page lists besides the last five
     theme_gate: ThemeGateConfig
     face_rule: FaceRuleConfig
     themes: dict[str, CoverThemeConfig]
@@ -4470,7 +4479,7 @@ class CreativePackConfig(BaseModel):
     whose input is unchanged is never paid for twice) and `short_title_max_characters` the platform limit of a Short's title."""
 
     languages: list[str]
-    source_language: str                                # the language the owner reviews first and the others are made from (Persian)
+    source_language: str                                # the language the owner reviews first and the others are made from (English)
     clip_keys: list[str]
     target_seconds: list[int]
     cache_dir: str
@@ -4892,7 +4901,7 @@ class ShortFormProductionConfig(BaseModel):
     caption_side_margin_px: int = Field(default=90, ge=0, le=400)
     caption_bottom_margin_px: int = Field(default=340, ge=0, le=900)
     default_visibility: Literal["private", "draft"] = "private"
-    languages: list[str] = ["en", "de", "fa", "ar", "es", "it", "fr", "pt", "tr"]
+    languages: list[str] = ["en", "de", "ar", "es", "it", "fr", "pt", "tr"]
     max_redos: int = Field(default=2, ge=0, le=2)
     max_cost_usd_per_case: float = Field(default=2.0, gt=0.0)
     # The ffmpeg/ffprobe builds to use, the first that exists (a Mac's keg-only ffmpeg-full has libass);
@@ -5073,6 +5082,7 @@ class AIConfig(BaseModel):
     zoom_map: ZoomMapConfig | None = None
     graphics: GraphicsConfig | None = None
     branding: BrandingConfig | None = None
+    engagement: EngagementConfig | None = None
     drawing: DrawingConfig | None = None
     opening_block: OpeningBlockConfig | None = None
     covers: CoversConfig | None = None
@@ -5082,7 +5092,6 @@ class AIConfig(BaseModel):
     outro: OutroConfig | None = None
     audiodrama: AudioDramaConfig | None = None
     monitoring: MonitoringConfig | None = None
-    engagement: EngagementConfig | None = None
     main_visual_planner: MainVisualPlannerConfig | None = None
     fill_ways: FillWaysConfig = Field(default_factory=FillWaysConfig)
     shorts_host_led: HostLedShortsConfig = Field(default_factory=HostLedShortsConfig)
@@ -5374,6 +5383,12 @@ class AIConfig(BaseModel):
             raise RuntimeError("config/parameters/drawing.json is missing")
         return self.drawing
 
+    def engagement_settings(self) -> EngagementConfig:
+        """The fixed subscribe call-to-action of every film (config/parameters/engagement.json)."""
+        if self.engagement is None:
+            raise RuntimeError("config/parameters/engagement.json is missing")
+        return self.engagement
+
     def branding_settings(self) -> BrandingConfig:
         """The channel logo's settings (config/parameters/branding.json)."""
         if self.branding is None:
@@ -5383,12 +5398,6 @@ class AIConfig(BaseModel):
     def monitoring_settings(self) -> MonitoringConfig:
         """What the Monitoring tab watches (config/parameters/monitoring.json)."""
         if self.monitoring is None:
-    def engagement_settings(self) -> EngagementConfig:
-        """The fixed subscribe call-to-action of every film (config/parameters/engagement.json)."""
-        if self.engagement is None:
-            raise RuntimeError("config/parameters/engagement.json is missing")
-        return self.engagement
-
             raise RuntimeError("config/parameters/monitoring.json is missing")
         return self.monitoring
 

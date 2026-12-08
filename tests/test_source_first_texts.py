@@ -1,4 +1,4 @@
-"""Persian first: the owner reviews the Persian titles and cover texts, they gate the Persian covers, and the other languages are made from them after his release."""
+"""English first: the owner reviews the English titles and cover texts, they gate the English covers, and the other languages are made from them after his release."""
 
 import json
 from pathlib import Path
@@ -27,7 +27,7 @@ def case(db_session):
 
 @pytest.fixture
 def reviewed(monkeypatch):
-    monkeypatch.setattr(ai_config.covers_settings(), "text_review_languages", ["fa"])           # the other tests switch the owner's review off
+    monkeypatch.setattr(ai_config.covers_settings(), "text_review_languages", ["en"])           # the other tests switch the owner's review off
 
 
 def _find(node, key):
@@ -40,28 +40,27 @@ def _find(node, key):
     return None
 
 
-def test_the_owner_reviews_persian_and_the_other_languages_are_made_from_it():
-    """Owner decision 2026-12-01 (replacing that of 2026-11-30): Persian is reviewed first and is the source of every other language's titles and cover texts."""
+def test_the_owner_reviews_english_and_the_other_languages_are_made_from_it():
+    """Owner decision 2026-12-08 (replacing the Persian-first rule of 2026-12-01): English is reviewed first and is the source of every other language's titles and cover texts."""
     config = json.loads((Path(__file__).resolve().parents[1] / "config/parameters/covers.json").read_text(encoding="utf-8"))
-    assert _find(config, "text_review_languages") == ["fa"] and PK.source_language() == "fa"
+    assert _find(config, "text_review_languages") == ["en"] and PK.source_language() == "en"
 
 
-def test_persian_texts_that_did_not_pass_the_owners_rule_are_not_handed_to_the_other_languages(db_session, case, reviewed):
+def test_english_texts_that_did_not_pass_the_owners_rule_are_not_handed_to_the_other_languages(db_session, case, reviewed):
     assert PK.settled_source(db_session, case) is None
 
 
-def test_no_persian_cover_is_made_before_the_owners_release_and_no_other_language_is_held(db_session, case, reviewed):
+def test_no_english_cover_is_made_before_the_owners_release_and_no_other_language_is_held(db_session, case, reviewed):
     with pytest.raises(C.CoverError, match="wait for your review"):
-        TG.guard_cover(db_session, case, "fa")
+        TG.guard_cover(db_session, case, "en")
     TG.guard_cover(db_session, case, "de")
-    TG.guard_cover(db_session, case, "en")
 
 
 def _status(items, required, released):
     return lambda db, c, lang: {"items": items, "required": required, "released": released}
 
 
-def test_the_persian_texts_are_handed_on_once_every_one_passed_the_rule_and_the_owner_released_them(db_session, case, monkeypatch):
+def test_the_english_texts_are_handed_on_once_every_one_passed_the_rule_and_the_owner_released_them(db_session, case, monkeypatch):
     ok = [{"kind": "film_title", "key": "film", "text": "A title", "theme": "ok"}, {"kind": "cover_text", "key": "long", "text": "A cover", "theme": "ok"}]
     handed = {"film_title": "A title", "film_cover_text": "A cover", "shorts": {}}
     monkeypatch.setattr(TG, "status", _status(ok, required=True, released=True))
