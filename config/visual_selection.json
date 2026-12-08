@@ -1,0 +1,403 @@
+{
+  "visual_selection": {
+    "categories": {
+      "A": {
+        "name": "authentic_case_material",
+        "rank": 1,
+        "generated": false
+      },
+      "E": {
+        "name": "investigative_visualisation",
+        "rank": 2,
+        "generated": false
+      },
+      "B": {
+        "name": "evidence_based_reconstruction",
+        "rank": 3,
+        "generated": true
+      },
+      "C": {
+        "name": "illustrative_reconstruction",
+        "rank": 4,
+        "generated": true
+      },
+      "D": {
+        "name": "symbolic_visualisation",
+        "rank": 5,
+        "generated": true
+      },
+      "F": {
+        "name": "artistic_portrait",
+        "rank": 2,
+        "generated": false
+      },
+      "K": {
+        "name": "keep_current_visual",
+        "rank": 6,
+        "generated": false
+      }
+    },
+    "transparency": {
+      "AUTHENTIC_CASE_IMAGE": {
+        "label_key": null,
+        "ai_disclosure": false,
+        "generated": false
+      },
+      "AUTHENTIC_ARCHIVAL_FOOTAGE": {
+        "label_key": null,
+        "ai_disclosure": false,
+        "generated": false
+      },
+      "EVIDENCE_BASED_RECONSTRUCTION": {
+        "label_key": "ai_reconstruction",
+        "ai_disclosure": true,
+        "generated": true
+      },
+      "ILLUSTRATIVE_RECONSTRUCTION": {
+        "label_key": "illustrative_reconstruction",
+        "ai_disclosure": true,
+        "generated": true
+      },
+      "SYMBOLIC_VISUALIZATION": {
+        "label_key": "illustration",
+        "ai_disclosure": true,
+        "generated": true
+      },
+      "ARTISTIC_PORTRAIT": {
+        "label_key": "artistic_illustration",
+        "ai_disclosure": false,
+        "generated": false
+      },
+      "INVESTIGATIVE_GRAPHIC": {
+        "label_key": null,
+        "ai_disclosure": false,
+        "generated": false
+      },
+      "MAP_OR_TIMELINE": {
+        "label_key": null,
+        "ai_disclosure": false,
+        "generated": false
+      },
+      "DOCUMENT_VISUALIZATION": {
+        "label_key": null,
+        "ai_disclosure": false,
+        "generated": false
+      }
+    },
+    "labels": {
+      "ai_reconstruction": {
+        "en": "AI Reconstruction",
+        "de": "KI-Rekonstruktion",
+        "fa": "بازسازی با هوش مصنوعی",
+        "ar": "إعادة بناء بالذكاء الاصطناعي",
+        "es": "Reconstrucción con IA",
+        "it": "Ricostruzione con IA",
+        "fr": "Reconstitution par IA",
+        "pt": "Reconstrução com IA",
+        "tr": "Yapay zekâ ile yeniden canlandırma"
+      },
+      "illustrative_reconstruction": {
+        "en": "Illustrative Reconstruction",
+        "de": "Illustrative Rekonstruktion",
+        "fa": "بازسازی تصویری نمادین",
+        "ar": "إعادة بناء توضيحية",
+        "es": "Reconstrucción ilustrativa",
+        "it": "Ricostruzione illustrativa",
+        "fr": "Reconstitution illustrative",
+        "pt": "Reconstrução ilustrativa",
+        "tr": "Temsili yeniden canlandırma"
+      },
+      "artistic_illustration": {
+        "en": "Artistic Illustration",
+        "de": "Künstlerische Illustration",
+        "fa": "تصویرسازی هنری",
+        "ar": "رسم فني توضيحي",
+        "es": "Ilustración artística",
+        "it": "Illustrazione artistica",
+        "fr": "Illustration artistique",
+        "pt": "Ilustração artística",
+        "tr": "Sanatsal çizim"
+      },
+      "archival_photograph": {
+        "en": "Archival Photograph",
+        "de": "Archivfoto",
+        "fa": "عکس آرشیوی",
+        "ar": "صورة أرشيفية",
+        "es": "Fotografía de archivo",
+        "it": "Fotografia d'archivio",
+        "fr": "Photographie d'archives",
+        "pt": "Fotografia de arquivo",
+        "tr": "Arşiv fotoğrafı"
+      },
+      "authentic_footage": {
+        "en": "Authentic Footage",
+        "de": "Originalaufnahmen",
+        "fa": "تصاویر اصلی",
+        "ar": "لقطات أصلية",
+        "es": "Imágenes originales",
+        "it": "Filmato originale",
+        "fr": "Images authentiques",
+        "pt": "Imagens autênticas",
+        "tr": "Orijinal görüntü"
+      }
+    },
+    "intent_to_technique": {
+      "timeline_date": "timeline_or_date_card",
+      "map": "zoom_map",
+      "document": "document_card",
+      "typography": "quote_or_headline_card",
+      "evidence_object": "evidence_card",
+      "person": "photo_or_portrait_drawing",
+      "place_orientation": "photo_or_zoom_map",
+      "atmosphere": "context_footage",
+      "hold_current": "keep_current",
+      "black": "black_screen"
+    },
+    "graphic_intents": [
+      "timeline_date",
+      "map",
+      "document",
+      "typography"
+    ],
+    "place_intents": [
+      "place_orientation",
+      "atmosphere",
+      "map"
+    ],
+    "person_intents": [
+      "person"
+    ],
+    "holding_intents": [
+      "hold_current",
+      "black"
+    ],
+    "holding_purposes": [
+      "transition",
+      "recovery"
+    ],
+    "rights_profile": "publish",
+    "words_per_second": 2.6,
+    "reconstruction_min_seconds": 8.0,
+    "combination_min_seconds": 12.0,
+    "overlay_layer_prefixes": [
+      "date overlay",
+      "portrait drawing",
+      "place label"
+    ],
+    "combinable_techniques": [
+      "timeline_or_date_card",
+      "document_card",
+      "quote_or_headline_card"
+    ],
+    "speaker_preferences": {
+      "narrator": [
+        "A",
+        "E",
+        "B",
+        "C",
+        "D"
+      ],
+      "detective": [
+        "E",
+        "B",
+        "A",
+        "C",
+        "D"
+      ],
+      "witness": [
+        "C",
+        "B",
+        "A",
+        "D",
+        "E"
+      ],
+      "forensic": [
+        "E",
+        "A",
+        "C",
+        "D",
+        "B"
+      ],
+      "judge": [
+        "E",
+        "A",
+        "C",
+        "D",
+        "B"
+      ],
+      "attorney": [
+        "E",
+        "A",
+        "C",
+        "D",
+        "B"
+      ],
+      "family": [
+        "A",
+        "D",
+        "C",
+        "E",
+        "B"
+      ]
+    },
+    "sensitive_terms": [
+      "dismember",
+      "severed",
+      "remains",
+      "torso",
+      "limbs",
+      "head",
+      "blood",
+      "throat",
+      "slit",
+      "body parts",
+      "post-mortem",
+      "pathology",
+      "sexual",
+      "torture",
+      "mutilat",
+      "cut up",
+      "hacksaw",
+      "power tools",
+      "sadistic",
+      "meat",
+      "flesh",
+      "stabb",
+      "strangl",
+      "wound",
+      "injur"
+    ],
+    "indirect_only_categories": [
+      "C",
+      "D"
+    ],
+    "person_framings": [
+      "seen from behind",
+      "silhouette against a window",
+      "out-of-focus figure in the distance",
+      "hands only, no face",
+      "empty room where the person would be",
+      "long shadow on a pavement"
+    ],
+    "no_recognisable_person_roles": [
+      "victim",
+      "suspect",
+      "defendant",
+      "witness",
+      "judge",
+      "family"
+    ],
+    "prompt": {
+      "template": "documentary/visual_selection/reconstruction_image",
+      "forbidden_in_prompt": [
+        "face of",
+        "portrait of",
+        "photograph of",
+        "photo of",
+        "close-up of the face",
+        "screenshot",
+        "cctv footage",
+        "police photo",
+        "document showing",
+        "evidence photo",
+        "blood",
+        "gore",
+        "corpse",
+        "body",
+        "remains",
+        "weapon"
+      ],
+      "forbid_names_of_entity_types": [
+        "person"
+      ]
+    },
+    "continuity": {
+      "key_prefix": "vs",
+      "style_anchor_fields": [
+        "period",
+        "season",
+        "weather",
+        "time_of_day",
+        "grade"
+      ],
+      "default_grade": "muted natural colour, soft overcast light, restrained documentary grade"
+    },
+    "cost": {
+      "ledger_stage": "image:reconstruction",
+      "fallback_eur_per_image": 0.2,
+      "ai_video_allowed": false,
+      "default_motion": "still_with_slow_camera_move",
+      "motion_options": [
+        "slow_push_in",
+        "slow_pull_back",
+        "slow_pan",
+        "parallax_layers",
+        "focus_pull",
+        "light_variation"
+      ],
+      "sample_cap_eur": 10.0
+    },
+    "image": {
+      "size": "long",
+      "sample_count_max": 6
+    },
+    "inspector": {
+      "max_consecutive_same_asset": 2,
+      "max_consecutive_same_category": 4,
+      "min_seconds_between_visual_changes": 2.5,
+      "generic_share_warning": 0.6,
+      "min_verified_details_for_B": 2
+    },
+    "shorts": {
+      "reuse_generated_assets": true,
+      "reuse_authentic_assets": true
+    },
+    "scene": {
+      "place_descriptors": {
+        "fields": "open public parkland with grass, shrubs and a footpath",
+        "park": "a public park with paths and mature trees",
+        "flat": "a low residential block of flats with a ground-floor entrance",
+        "river": "an urban river bank with a footpath and vegetation",
+        "street": "an ordinary residential street",
+        "avenue": "an ordinary residential street",
+        "road": "an ordinary suburban road",
+        "hospital": "the exterior of a hospital building",
+        "prison": "the exterior wall of a prison",
+        "court": "the exterior of a courthouse",
+        "bailey": "the exterior of a courthouse",
+        "station": "the exterior of a police station",
+        "house": "an ordinary terraced house",
+        "crematorium": "a quiet municipal chapel exterior"
+      },
+      "default_place": "an ordinary quiet residential street",
+      "time_descriptors": {
+        "11pm": "night, sodium street lighting",
+        "night": "night, sodium street lighting",
+        "evening": "early evening, dusk light",
+        "morning": "early morning light",
+        "9am": "morning light"
+      },
+      "season_by_month": {
+        "december": "winter, bare trees",
+        "january": "winter, bare trees",
+        "february": "late winter, bare trees",
+        "march": "early spring, bare branches with first buds",
+        "april": "spring, fresh green leaves",
+        "may": "late spring",
+        "june": "early summer",
+        "july": "summer",
+        "august": "summer",
+        "september": "early autumn",
+        "october": "autumn leaves",
+        "november": "late autumn, bare branches"
+      },
+      "region_parts": 2,
+      "symbols": [
+        "a single empty chair beside a window in soft morning daylight, a quiet domestic interior",
+        "rain running down a window pane, a blurred quiet street beyond",
+        "a closed door at the end of a quiet hallway, light under the door",
+        "an empty bench in a quiet public park at dusk, long shadows"
+      ]
+    }
+  }
+}

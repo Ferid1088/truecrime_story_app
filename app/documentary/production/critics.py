@@ -39,6 +39,7 @@ from sqlalchemy.orm import Session
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt
 from app.db.models import ProductionScript, VisualAsset
+from app.documentary.visual_selection import inspector as VSI
 from app.documentary.visuals import rights as R
 from app.documentary.visuals import spoilers as SP
 from app.documentary.visuals.usage import (
@@ -290,6 +291,7 @@ def deterministic_checks(script: dict, assets: dict[str, VisualAsset],
                 issues.append({"check": "honesty", "severity": "high", "shot": s["index"],
                                "time": _mmss(s["start"]),
                                "why": "illustration without an on-screen label"})
+    issues += VSI.shot_issues(script, assets)
     music = sum((m.get("duration") or 0) for m in script.get("music") or []
                 if m.get("role") not in ("bed", "silence"))
     share = music / duration
