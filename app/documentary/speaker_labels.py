@@ -42,6 +42,7 @@ class Person:
 
     def __init__(self, role: str, spec: dict):
         self.role, self.kind, self.standing, self.who = role, str(spec.get("filler_class") or ""), str(spec.get("standing") or ""), str(spec.get("who") or "")
+        self.honorific = re.sub(r"\b(Mrs|Mr|Ms|Dr)\.", r"\1", str(spec.get("honorific") or ""))          # "Mrs. Justice Smith" as the source writes it, shown "Mrs Justice Smith"
 
 
 class Labeller:
@@ -109,6 +110,8 @@ class Labeller:
 
     def label(self, role: str, act: int, shared: bool = False) -> str:
         person = self.people[role]
+        if person.honorific:          # a person the source names by honorific (a judge) is shown as the source names the person: title first, then the name
+            return self._checked(person.honorific, act)
         relation = self._relation(person)
         if relation:
             known = self.victim is not None and act >= self.victim["reveal"]

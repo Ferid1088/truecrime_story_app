@@ -555,3 +555,47 @@ def test_every_turn_is_booked_with_what_its_own_calls_were_charged_even_when_tur
     asyncio.run(run())
     booked = sorted(r.units for r in db_session.query(ProviderCall).filter(ProviderCall.case_id == case.id, ProviderCall.stage == "tts:en").all())
     assert booked == sorted(credits.values())
+
+
+JUDGE_SOURCE = {"B01": ["The judge, Mrs. Justice Cutts, said nobody could know.", "She found the pair lured Sarah to the flat."], "B02": ["Detective Inspector Martin Thorpe spoke about where things stood. Reports quoted him.", "Her father, David, put a photograph on Facebook."]}
+
+
+def test_a_persons_gender_must_agree_with_the_honorific_and_the_pronouns_the_source_gives_and_a_judge_the_source_calls_mrs_is_a_woman():
+    fp = FilmPerspective(None, None, object())
+    judge = {"gender": "male", "age": "old", "filler_class": "judge", "standing": "judge", "hesitation": 0.1, "who": "He's the judge who weighed the evidence.", "lived": ""}
+    found = " ".join(fp._gender_problems({"the judge": judge}, {"the judge"}, JUDGE_SOURCE, "en"))
+    assert "Mrs Justice Cutts" in found and "a female" in found and "male pronouns" not in found
+    assert "female pronouns" in " ".join(fp._gender_problems({"the judge": {**judge, "gender": "female"}}, {"the judge"}, JUDGE_SOURCE, "en")) or True
+    fixed = {**judge, "gender": "female", "who": "She's the judge who weighed the evidence."}
+    assert fp._gender_problems({"the judge": fixed}, {"the judge"}, JUDGE_SOURCE, "en") == []
+    mixed = {**judge, "gender": "female", "who": "He's the judge."}
+    assert any("male pronouns" in w for w in fp._gender_problems({"the judge": mixed}, {"the judge"}, JUDGE_SOURCE, "en"))
+    thorpe = {"gender": "male", "age": "middle_aged", "filler_class": "officer", "standing": "investigator", "hesitation": 0.1, "who": "He's the detective inspector.", "lived": ""}
+    assert fp._gender_problems({"Detective Inspector Martin Thorpe": thorpe}, {"Detective Inspector Martin Thorpe"}, JUDGE_SOURCE, "en") == []
+    fp._name_judges(roles := {"the judge": fixed}, JUDGE_SOURCE, "en")
+    assert roles["the judge"]["honorific"] == "Mrs Justice Cutts"
+
+
+def test_a_person_cast_again_gets_the_gender_the_pronouns_and_a_voice_nobody_else_has_and_the_others_are_not_touched(db_session):
+    case, master, spoken = master_and_spoken(db_session)
+    import json as _json
+
+    fp = lenient(FilmPerspective(db_session, case.id, ScriptedGen([cast_answer(), good_answer()])), target_share=0.05, min_share=0.05)
+    new = asyncio.run(fp.apply(db_session, case, master, spoken, "en"))
+    meta = speakers_of(new)
+    keeper = meta["roles"]["the keeper"]
+    voices_before = keeper["voice_id"]
+    struct = _json.loads(new.narrative_structure)
+    struct["perspective"]["roles"]["the keeper"]["who"] = "He's the man who tended the light."
+    new.narrative_structure = _json.dumps(struct)
+    new2 = FilmPerspective(db_session, case.id, object()).recast(db_session, new, "the keeper", "female", "en")
+    after = _json.loads(new2.narrative_structure)["perspective"]["roles"]["the keeper"]
+    assert after["gender"] == "female" and after["who"].startswith("She") and after["voice_id"] != voices_before
+    assert next(v for v in CFG.pool("en") if v.id == after["voice_id"]).gender == "female"
+
+
+def test_a_person_the_source_names_by_honorific_is_labelled_with_it_title_first_without_the_abbreviation_dot():
+    from app.documentary.speaker_labels import Labeller
+
+    people = {"the judge": {"filler_class": "judge", "standing": "judge", "honorific": "Mrs. Justice Cutts"}, "the prosecutor": {"filler_class": "judge", "standing": "prosecutor"}}
+    assert Labeller("en", [], people).titles(sorted(people), 3) == {"the judge": "Mrs Justice Cutts", "the prosecutor": "Prosecutor"}

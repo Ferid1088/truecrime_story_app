@@ -245,6 +245,15 @@ class PersonState(BaseModel):
     state: str
 
 
+class GenderCues(BaseModel):
+    """The words of a language that give a person's gender in the source: honorifics before a name ("Mrs Justice Smith"), the words that make an honorific a judge's (Justice), and the pronouns."""
+
+    honorifics: dict[str, list[str]]           # gender -> honorifics
+    judicial: list[str]
+    pronouns: dict[str, list[str]]             # gender -> pronouns
+    swap: dict[str, dict[str, str]]            # the gender a person becomes -> the pronoun words of the other gender and what they become (he -> she)
+
+
 class LabelKind(BaseModel):
     patterns: list[str]                # words of a role title (lower case) that make a person this kind
     label: str                         # the official title shown on screen
@@ -252,7 +261,7 @@ class LabelKind(BaseModel):
 
 class LabelWords(BaseModel):
     """The title words of one language for the speaker label (the film shows who is speaking, never the narrator): the kinds of person with their official titles in the order they are tried, the words of a relative
-    ("Victim's mother" before the victim is named, "Sarah's mother" after), the plain title of a kind of person with no other title, and how the parts are joined."""
+    ("Victim's mother" before the victim is named, "<Name>'s mother" after), the plain title of a kind of person with no other title, and how the parts are joined."""
 
     owner_unknown: str
     possessive: str                    # {owner} {relation}: the relative of a person the story names
@@ -297,6 +306,7 @@ class FilmPerspectiveSettings(BaseModel):
     max_person_share: float = Field(gt=0, le=1)             # no one person tells more than this share of the words a part of the story gives to the people (one detective must not tell the whole investigation)
     max_lead_in_words: int = Field(ge=5)                    # the narrator's hand-over (who the person is, how the person is connected to the story) is at most this long
     speaker_labels: SpeakerLabelSettings
+    gender_cues: dict[str, GenderCues]         # per language
     cast_beats: int = Field(ge=2)                           # the cast pass reads the story this many beats at a time (a call over the whole story is cut off by the gateway); the cast so far is given to the next part
     min_turn_words: int = Field(ge=1)
     max_turn_words: int = Field(ge=10)

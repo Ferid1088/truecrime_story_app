@@ -44,9 +44,10 @@ def cast_plan_of(roles: dict[str, dict], cfg: AudioDramaConfig) -> CastPlan:
     return CastPlan(roles=out)
 
 
-def cast_film(roles: dict[str, dict], language: str, cfg: AudioDramaConfig | None = None) -> Casting:
+def cast_film(roles: dict[str, dict], language: str, cfg: AudioDramaConfig | None = None, pool: list | None = None) -> Casting:
+    """The people cast from the language's pool (or from `pool`: the voices that are still free when one person is cast again)."""
     cfg = cfg or ai_config.audiodrama_settings()
-    return CastingAllocator(cfg, cfg.film_perspective.voice_tones).allocate(cast_plan_of(roles, cfg), [], cfg.pool(language))
+    return CastingAllocator(cfg, cfg.film_perspective.voice_tones).allocate(cast_plan_of(roles, cfg), [], pool if pool is not None else cfg.pool(language))
 
 
 def scaled_craft(cfg: AudioDramaConfig, words: int) -> AudioDramaConfig:
@@ -138,7 +139,7 @@ class FilmVoices:
         return "Film turns\nCast\n" + "\n".join(rows) + "\n\n" + "\n".join(parts), cards
 
     def _cache(self, blocks: list[dict]) -> Path:
-        key = hashlib.sha256(json.dumps([[b["block_id"], b["text"], b["speaker"], self.roles[b["speaker"]]] for b in blocks] + [self.cfg.film_perspective.model_dump(include={"blocked_nonverbal", "craft_checks", "person_state", "person_register"})], ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:20]
+        key = hashlib.sha256(json.dumps([[b["block_id"], b["text"], b["speaker"], {k: v for k, v in self.roles[b["speaker"]].items() if not k.startswith("voice_") and k != "honorific"}] for b in blocks] + [self.cfg.film_perspective.model_dump(include={"blocked_nonverbal", "craft_checks", "person_state", "person_register"})], ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:20]
         return self.work / f"performed_{key}.txt"
 
     async def prepare(self, blocks: list[dict]) -> None:

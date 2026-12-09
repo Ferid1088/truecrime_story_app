@@ -208,6 +208,7 @@ class FilmPerspective(Staged):
             else:
                 raise CastRefused(f"the cast of beats {part[0]}-{part[-1]} was refused after the repair round: " + "; ".join(refused[:8]))
             roles.update({r: v for r, v in found.items() if r not in roles})
+            self._name_judges(roles, paras, language)
             plan += self._trim_formal({**roles}, self._after_scene(more, plan, ids[0]), paras, total)
             self.cast_notes += soft or []
         plan = self._split(plan, paras)
@@ -308,6 +309,75 @@ class FilmPerspective(Staged):
                 continue
         return roles, sorted(plan, key=lambda x: (x.beat, x.first))
 
+    def _honorifics(self, paras: dict[str, list[str]], language: str) -> list[dict]:
+        """The people the source names with an honorific ("Mrs. Justice Smith", "Mr Smith"): the text as the source writes it, the gender it implies, whether it is a judge's, the words of the name."""
+        cues = self.cfg.film_perspective.gender_cues.get(language)
+        if cues is None:
+            return []
+        gender = {h: g for g, hs in cues.honorifics.items() for h in hs}
+        pattern = re.compile(rf"\b({'|'.join(map(re.escape, gender))})\.?((?:\s+(?:{'|'.join(map(re.escape, cues.judicial))}))?)\s+([A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?)")
+        found: dict[str, dict] = {}
+        for rows in paras.values():
+            for text in rows:
+                for m in pattern.finditer(text):
+                    shown = f"{m.group(1)}{m.group(2)} {m.group(3)}"
+                    found.setdefault(shown, {"text": shown, "gender": gender[m.group(1)], "judicial": bool(m.group(2).strip()), "name": {_fold(w) for w in m.group(3).split()}})
+        return list(found.values())
+
+    def recast(self, db, version: StoryVersion, role: str, gender: str, language: str) -> StoryVersion:
+        """One person of a saved spoken version cast again with the gender the source gives (the pronouns of the person's description follow, the honorific of a judge is recorded), with a voice of the language's pool
+        that no other person of the film has; the other people keep their voices and the text is not touched."""
+        struct = json.loads(version.narrative_structure or "{}")
+        meta = struct["perspective"]
+        spec = meta["roles"][role]
+        others = {x["voice_id"] for r, x in meta["roles"].items() if r != role}
+        pool = [v for v in self.cfg.pool(language) if v.id not in others]
+        spec["gender"] = gender
+        cues = self.cfg.film_perspective.gender_cues.get(language)
+        swap = cues.swap.get(gender, {}) if cues else {}
+        for field in ("who", "lived"):
+            spec[field] = re.sub(r"[\w']+", lambda m: (swap[m.group(0).lower()].capitalize() if m.group(0)[:1].isupper() else swap[m.group(0).lower()]) if m.group(0).lower() in swap else m.group(0), spec.get(field, ""))
+        casting = cast_film({role: spec}, language, self.cfg, pool)
+        if casting.unresolved:
+            raise CastRefused(f"{role}: " + "; ".join(casting.unresolved.values()))
+        voice = casting.voices[role]
+        spec.update(voice_id=voice.id, voice_name=voice.name, voice_tone=voice.tone)
+        stored = stored_sections(version)
+        self._name_judges({role: spec}, {s["id"]: _paragraphs(s["text"]) for s in stored}, language)
+        if (problems := self._gender_problems({role: spec}, {role}, {s["id"]: _paragraphs(s["text"]) for s in stored}, language)):
+            raise CastRefused("; ".join(problems))
+        version.narrative_structure = json.dumps(struct, ensure_ascii=False)
+        db.commit()
+        return version
+
+    def _name_judges(self, roles: dict[str, dict], paras: dict[str, list[str]], language: str) -> None:
+        """A judge the source names by honorific carries it ("Mrs. Justice Smith"): it is how a judge is addressed and shown, title first."""
+        judicial = [h for h in self._honorifics(paras, language) if h["judicial"]]
+        for spec in roles.values():
+            if spec["filler_class"] == "judge" and spec.get("standing") in ("judge", "") and len(judicial) == 1:
+                spec["honorific"] = judicial[0]["text"]
+
+    def _gender_problems(self, roles: dict[str, dict], plan_roles: set[str], paras: dict[str, list[str]], language: str) -> list[str]:
+        """A person's gender agrees with every honorific, name and pronoun the source gives for that person: a judge the source calls «Mrs. Justice Smith» is a woman; the words the cast pass wrote about a person
+        (who, lived) use the pronouns of the person's gender."""
+        cues, why = self.cfg.film_perspective.gender_cues.get(language), []
+        if cues is None:
+            return why
+        honorifics = self._honorifics(paras, language)
+        for role in plan_roles & set(roles):
+            spec = roles[role]
+            about = f"{role} {spec.get('who', '')} {spec.get('lived', '')}"
+            tokens = {_fold(w) for w in _WORDS.findall(about)}
+            for h in honorifics:
+                relevant = (h["judicial"] and (spec["filler_class"] == "judge" and spec.get("standing") in ("judge", "")) ) or bool(h["name"] & tokens)
+                if relevant and h["gender"] != spec["gender"]:
+                    why.append(f"{role}: the source calls this person «{h['text']}», a {h['gender']}, and the cast says {spec['gender']}: the person's gender is the source's")
+            words = [w.lower() for w in re.findall(r"[^\W\d_]+", f"{spec.get('who', '')} {spec.get('lived', '')}")]          # "He's" is he and s
+            for gender, pronouns in cues.pronouns.items():
+                if gender != spec["gender"] and any(w in pronouns for w in words):
+                    why.append(f"{role}: «who» and «lived» use {gender} pronouns, the person is {spec['gender']}")
+        return why
+
     def _cast_problems(self, roles: dict[str, dict], plan: list[Assignment], paras: dict[str, list[str]], ids: list[str], total: int, language: str, part: list[str] | None = None, soft: list[str] | None = None) -> list[str]:
         rules, why = self.cfg.film_perspective, []
         for name, spec in roles.items():
@@ -341,6 +411,7 @@ class FilmPerspective(Staged):
         for role, n in by_person.items():
             if words and n / words > rules.max_person_share and len(by_person) > 1:
                 (why if soft is None else soft).append(finding("one_person_too_much", role=role, share=n / words, limit=rules.max_person_share))
+        why += self._gender_problems(roles, {a.role for a in plan}, paras, language)
         casting = cast_film({r: s for r, s in roles.items() if any(a.role == r for a in plan)}, language, self.cfg)
         if casting.unresolved:
             why.append("no voice of the pool for: " + "; ".join(f"{r} ({m})" for r, m in casting.unresolved.items()) + ": fewer people of that gender or other ages")

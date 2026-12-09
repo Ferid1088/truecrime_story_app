@@ -5619,7 +5619,8 @@
           "subdued"
         ],
         "judge": [
-          "neutral"
+          "neutral",
+          "subdued"
         ],
         "child": [
           "neutral",
@@ -7045,6 +7046,59 @@
               "child": "شاهد"
             },
             "note": "label words written by the developer, not checked by a native speaker"
+          }
+        }
+      },
+      "gender_cues": {
+        "en": {
+          "honorifics": {
+            "female": [
+              "Mrs",
+              "Ms",
+              "Miss",
+              "Dame",
+              "Lady",
+              "Madam"
+            ],
+            "male": [
+              "Mr",
+              "Sir",
+              "Lord"
+            ]
+          },
+          "judicial": [
+            "Justice",
+            "Judge"
+          ],
+          "pronouns": {
+            "female": [
+              "she",
+              "her",
+              "hers",
+              "herself"
+            ],
+            "male": [
+              "he",
+              "him",
+              "his",
+              "himself"
+            ]
+          },
+          "swap": {
+            "female": {
+              "he": "she",
+              "him": "her",
+              "his": "her",
+              "himself": "herself",
+              "he's": "she's"
+            },
+            "male": {
+              "she": "he",
+              "her": "his",
+              "hers": "his",
+              "herself": "himself",
+              "she's": "he's"
+            }
           }
         }
       }
