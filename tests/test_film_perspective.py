@@ -12,6 +12,7 @@ from test_voice_render import FakeASR, FakeTTS, workdir  # noqa: F401
 
 from app.agents.story import stored_sections
 from app.audiodrama.film_perspective import FilmPerspective, Turn, speakers_of
+from app.audiodrama.models import Line, Script, Take
 from app.core.ai_config import ai_config
 from app.db.models import StoryVersion
 from app.documentary.performance import build_directed_performance
@@ -225,7 +226,7 @@ def test_the_voice_stage_voices_a_turn_through_the_audio_drama_stack_and_books_i
             from app.audiodrama.models import WordTime
             from app.documentary.audio import probe_duration
 
-            return Take(line_id=block["block_id"], path=str(sound), words=[WordTime("I", 0.1, 0.3), WordTime("was", 0.3, 0.6)], duration=probe_duration(sound), voice_id=OFFICER, voiced_end=0.6)
+            return Take(line_id=block["block_id"], path=str(sound), words=[WordTime("I", 0.1, 0.3), WordTime("was", 0.3, 0.6)], duration=probe_duration(sound), voice_id=OFFICER, voiced_end=0.6), []
 
     renderer = VoiceRenderer(provider=FakeTTS(), asr=None)
     people = FakePeople(None, 9, "en", {"the officer": turn["person"]}, workdir / "people", studio=type("S", (), {"paid_characters": 0})())
@@ -238,3 +239,44 @@ async def _silence(path):
 
     silence_wav(path.with_suffix(".wav"), 1.0, 24000)
     path.with_suffix(".wav").rename(path)
+
+
+def test_the_film_performer_offers_no_blocked_sound_and_holds_the_craft_checks():
+    from app.audiodrama.film_voices import FilmPerformer
+    from app.audiodrama.models import Scene
+
+    performer = FilmPerformer([], None)
+    assert not set(CFG.film_perspective.blocked_nonverbal) & set(performer.tables("en")["nonverbal"])
+    line = Line(id="L1", speaker="the mother", text="My daughter, my daughter, my daughter, my daughter, my daughter.")
+    script = Script(title="", characters={}, scenes=[Scene(id="s", title="", items=[line])], language="en")
+    data = {"scenes": [{"id": "s", "lines": [{"id": "L1", "text": line.text}]}]}
+    assert any("daughter" in p and "again and again" in p for p in performer._craft_problems(script, data))
+
+
+def test_a_turn_that_fails_its_checks_is_voiced_again_and_the_best_take_is_kept(workdir):
+    from app.audiodrama.film_voices import FilmVoices
+    from app.audiodrama.models import Character, Scene, WordTime
+
+    line = Line(id="B03", speaker="the officer", text="I was there at nine")
+    sound = workdir / "t.mp3"
+    asyncio.run(_silence(sound))
+
+    class Studio:
+        paid_characters = 0
+        calls = 0
+
+        async def take(self, character, line, language, attempt=0):
+            Studio.calls += 1
+            words = [WordTime("I", 0.1, 0.3)] if attempt == 0 else [WordTime(w, 0.1 + i * 0.3, 0.3 + i * 0.3) for i, w in enumerate(line.text.split())]
+            return Take(line_id=line.id, path=str(sound), words=words, duration=1.0, voice_id=OFFICER, attempt=attempt, voiced_end=1.0)
+
+    people = FilmVoices(None, 9, "en", {"the officer": {"voice_id": OFFICER, "gender": "male"}}, workdir / "p", studio=Studio())
+    people.script = Script(title="", characters={"the officer": Character(key="the officer", voice_id=OFFICER)}, scenes=[Scene(id="s", title="", items=[line])], language="en")
+    people.lines = {"B03": line}
+
+    async def clean(take):
+        return None
+
+    people._hiss = clean
+    take, report = asyncio.run(people.take({"block_id": "B03"}))
+    assert take.attempt == 1 and Studio.calls == 2 and report[0]["attempts"] == 2 and not report[0]["findings"]

@@ -407,7 +407,6 @@ class ListenerSettings(BaseModel):
     """The listener model's check of a library sound: it names what it hears and the sound is kept only if that is what was meant (a spot: one identifiable sound; a bed: an even ambience with no distinct
     event; a murmur: no intelligible words), with no speech-like babble and no music. A rejected sound is made again up to `max_attempts` times in all, then dropped."""
 
-    agent: str
     max_attempts: int = Field(ge=1)
 
 

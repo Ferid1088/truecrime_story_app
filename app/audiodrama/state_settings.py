@@ -268,6 +268,9 @@ class FilmPerspectiveSettings(BaseModel):
     min_filler_role_words: int = Field(ge=1)
     voice_tones: dict[str, list[str]]                      # filler class -> the tones of voice (CastVoice.tone) fit for it, best first: a grieving relative gets a subdued voice, never a bright one
     person_state: dict[str, "PersonState"]                 # filler class -> the grief class and the starting feeling the performer is told for a person of that kind
+    blocked_nonverbal: list[str]                           # sounds of the nonverbal table a person's performance never gets (a sound-model sound that is heard as another speaker: a swallow)
+    craft_checks: list[str]                                # the craft checker's checks (methods of `CraftChecker`) every turn is held to; a finding makes the performer redo the pass
+    hiss_levels_retaken: list[str]                         # the noise listener's hiss answers for which a turn is voiced again
     person_register: str                                   # the register line of every person's card
     record_phrases: dict[str, list[str]]                   # per language: phrases of a record, a court or a press release; a turn that holds one restates the record instead of telling what a person lived
     personal_words: dict[str, list[str]]                   # per language: the first person singular (I, my, me): a turn holds at least one

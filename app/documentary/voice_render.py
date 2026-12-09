@@ -401,6 +401,9 @@ class VoiceRenderer:
         from app.audiodrama.film_voices import FilmVoices
 
         roles = {b["speaker"]: b["person"] for b in turns}
+        cap = round(ai_config.audiodrama_settings().mix.max_scene_gap_s * 1000)
+        for b in turns:          # the pilot's cap on the silence between voices holds for a person's turn too (the film's own pause rules decide below it)
+            b["pause_after_ms"] = min(int(b["pause_after_ms"]), cap)
         people = FilmVoices(self.db, case_id, language, roles, self.out_dir(case_id, language, story_version_id) / "people")
         await people.prepare(turns)
         return people
@@ -409,7 +412,7 @@ class VoiceRenderer:
         """One turn voiced by the audio-drama take studio (segments with their own delivery settings, the person's nonverbal sounds, the language's tempo), as the take dict the assembly reads. Its spoken
         words are the performed text (the person's fillers included); the subtitle sentences are the block's own sentences spread over the spoken time by their words."""
         before = people.studio.paid_characters
-        take = await people.take(b)
+        take, checks = await people.take(b)
         sr = self.loud.sample_rate
         wav = Path(take.path).with_suffix(".wav")
         t0, t1 = max(0.0, take.speech_start - self.cfg.lead_pad_ms / 1000), min(take.duration, take.speech_end + self.cfg.tail_pad_ms / 1000)
@@ -441,7 +444,7 @@ class VoiceRenderer:
         return {"cache_key": Path(take.path).stem, "cache_hit": paid == 0, "seed": people.cfg.seed, "raw_path": take.path, "wav_path": str(wav), "raw_duration": round(take.duration, 3),
                 "trimmed": {"start": round(t0, 3), "end": round(t1, 3)}, "duration": round(duration, 3), "words": words,
                 "beats": [{"beat_id": bt["beat_id"], "start": span[0], "end": span[1]} for bt in (b.get("beats") or [])], "sentences": spread,
-                "character_cost": paid or None, "request_id": None, "asr": asr, "text": " ".join(w["word"] for w in words), "alignment": None, "edges": None}
+                "character_cost": paid or None, "request_id": None, "checks": checks, "asr": asr, "text": " ".join(w["word"] for w in words), "alignment": None, "edges": None}
 
     async def speak_block(self, b: dict, language: str, lang_cfg, settings: dict, seed: int,
                           blocks_dir: Path) -> dict:

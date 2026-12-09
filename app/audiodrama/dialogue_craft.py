@@ -8,6 +8,7 @@ import math
 import re
 
 from app.audiodrama.cards import CastPlan, SceneCard
+from app.audiodrama.findings import finding
 from app.audiodrama.models import Line
 from app.audiodrama.native_speech import native_speech, role_class
 from app.audiodrama.settings import AudioDramaConfig
@@ -66,7 +67,7 @@ class CraftChecker:
             low = line.text.lower()
             for phrase in self.rules.source_citing.get(self.language, []):
                 if phrase.lower() in low:
-                    found.append(f"{line.id}: a character cites a document or the press ({phrase!r}): people say what they saw, did or know in the moment, never what a report, a file or a newspaper says; a fact a person would not say aloud is cut or goes to the narrator in one short sentence")
+                    found.append(finding("cites_document", id=line.id, phrase=phrase))
                     break
         return found
 
@@ -225,7 +226,7 @@ class CraftChecker:
         for line in spoken:
             words = [w for w in words_of(line.text) if len(w.replace("\u200c", "")) >= self.rules.repeat_min_letters - 1]
             if len(words) >= self.rules.diversity_min_words and len(set(words)) / len(words) < self.rules.min_turn_diversity:
-                found.append(f"{line.id}: this turn repeats the same few words ({len(set(words))} different of {len(words)}): a person who grieves says one concrete thing (a habit, an object, what she cannot do), never just the feeling word again and again; or the narrator tells it and the person is silent")
+                found.append(finding("turn_repeats_words", id=line.id, distinct=len(set(words)), total=len(words)))
         return found
 
     def self_repeats(self, spoken: list[Line]) -> list[str]:

@@ -4,19 +4,27 @@ take studio voices the segments (voice settings per delivery, the nonverbal soun
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import re
 from pathlib import Path
 
+from app.agents.runner import run_agent
 from app.audiodrama.cards import CardCharacter, CastPlan, CastRole, Introduction, SceneCard
 from app.audiodrama.casting import Casting, CastingAllocator
-from app.audiodrama.models import Line, Script, Take
+from app.audiodrama.dialogue_craft import CraftChecker
+from app.audiodrama.mixer import Mixer
+from app.audiodrama.models import Line, Scene, Script, Take
 from app.audiodrama.parser import ScriptParser
+from app.audiodrama.performance import PerformanceError, parse_markup
+from app.audiodrama.qa import QualityChecker
 from app.audiodrama.settings import AudioDramaConfig
 from app.audiodrama.state_performer import StatefulPerformer
 from app.audiodrama.studio import TakeStudio
 from app.core.ai_config import ai_config
+from app.core.prompts import prompt
+from app.providers.generation import get_generation_provider
 
 _SENTENCE_END = re.compile(r"(?<=[.!?…])\s+")
 
@@ -36,6 +44,35 @@ def cast_plan_of(roles: dict[str, dict], cfg: AudioDramaConfig) -> CastPlan:
 def cast_film(roles: dict[str, dict], language: str, cfg: AudioDramaConfig | None = None) -> Casting:
     cfg = cfg or ai_config.audiodrama_settings()
     return CastingAllocator(cfg, cfg.film_perspective.voice_tones).allocate(cast_plan_of(roles, cfg), [], cfg.pool(language))
+
+
+class FilmPerformer(StatefulPerformer):
+    """The stateful performer for a film's turns: no sound of `blocked_nonverbal` is offered, and the craft checks (a person who repeats herself, a turn of one feeling word, circular talk, months) are held on the
+    performed words, so a finding makes the pass redo it with the finding told."""
+
+    def tables(self, language: str) -> dict:
+        tables = super().tables(language)
+        tables["nonverbal"] = [n for n in tables["nonverbal"] if n not in self.cfg.film_perspective.blocked_nonverbal]
+        return tables
+
+    def extra_problems(self, script: Script, data) -> list[str]:
+        return super().extra_problems(script, data) + self._craft_problems(script, data)
+
+    def _craft_problems(self, script: Script, data) -> list[str]:
+        problems: list[str] = []
+        rows = {str(x.get("id")): x for scene in (data.get("scenes") if isinstance(data, dict) else None) or [] for x in scene.get("lines") or []}
+        spoken = []
+        for line in script.lines():
+            text = str((rows.get(line.id) or {}).get("text") or line.text)
+            try:
+                plain = parse_markup(text, self.cfg)[0] if "<" in text else text
+            except PerformanceError:
+                continue                 # a marker the table does not know: the performer's own check reports it
+            spoken.append(Line(id=line.id, speaker=line.speaker, text=plain))
+        checker = CraftChecker(self.cfg, script.language)
+        for check in self.cfg.film_perspective.craft_checks:
+            problems += getattr(checker, check)(spoken)
+        return problems
 
 
 class FilmVoices:
@@ -72,7 +109,7 @@ class FilmVoices:
         return "Film turns\nCast\n" + "\n".join(rows) + "\n\n" + "\n".join(parts), cards
 
     def _cache(self, blocks: list[dict]) -> Path:
-        key = hashlib.sha256(json.dumps([[b["block_id"], b["text"], b["speaker"], self.roles[b["speaker"]]] for b in blocks], ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:20]
+        key = hashlib.sha256(json.dumps([[b["block_id"], b["text"], b["speaker"], self.roles[b["speaker"]]] for b in blocks] + [self.cfg.film_perspective.model_dump()], ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:20]
         return self.work / f"performed_{key}.txt"
 
     async def prepare(self, blocks: list[dict]) -> None:
@@ -86,7 +123,7 @@ class FilmVoices:
             script = parser.parse(text, self.language)
             cast = cast_plan_of(self.roles, self.cfg)
             profiles = {r.role: dict(r.traits) for r in cast.roles}
-            performer = StatefulPerformer(cards, cast, self.db, self.case_id)
+            performer = FilmPerformer(cards, cast, self.db, self.case_id)
             performer.mode = "multiperspective"
             performed, _ = await performer.perform(script, text, profiles)
             cache.write_text(performed, encoding="utf-8")
@@ -98,10 +135,34 @@ class FilmVoices:
             spec.setdefault("gender", "male")
 
     # -- the voices ------------------------------------------------------------------------------------------------------
-    async def take(self, block: dict) -> Take:
+    async def take(self, block: dict) -> tuple[Take, list[dict]]:
+        """The block's take and what was checked: voiced, then the dry-take checks (lost words, pace) and the noise listener (a hiss) hold it; a take that fails is voiced again with another seed, at most
+        `checks.max_fix_rounds` times, and the best of the takes is kept (fewest findings). The checks are returned with the take (the film's manifest keeps them)."""
         assert self.script is not None
         line = self.lines[block["block_id"]]
         character = self.script.characters[line.speaker]
         character.voice_id = self.roles[line.speaker]["voice_id"]
         character.gender = self.roles[line.speaker]["gender"]
-        return await self.studio.take(character, line, self.language)
+        alone = Script(title="", characters=self.script.characters, scenes=[Scene(id=line.id, title="", items=[line])], language=self.language)
+        quality = QualityChecker(Mixer(self.cfg.mix, self.cfg.seed, self.cfg.loudness), self.cfg)
+        tries: list[tuple[int, Take, list[dict]]] = []
+        for attempt in range(self.cfg.checks.max_fix_rounds + 1):
+            take = await self.studio.take(character, line, self.language, attempt)
+            found = [{"check": f.kind, "message": f.message} for f in quality.takes(alone, {line.id: take})]
+            heard = await self._hiss(take)
+            if heard:
+                found.append(heard)
+            tries.append((len(found), take, found))
+            if not found:
+                break
+        _, best, report = min(tries, key=lambda t: t[0])
+        return best, [{"attempts": len(tries), "findings": report}]
+
+    async def _hiss(self, take: Take) -> dict | None:
+        """The noise listener hears the turn alone: a hiss or a tape-like sound is a finding."""
+        gen = get_generation_provider()
+        data = "data:audio/mpeg;base64," + base64.b64encode(Path(take.path).read_bytes()).decode()
+        got, _ = await run_agent("audiodrama_noise_listener", gen, json.dumps({"variant": "a person's turn, voice only"}), system=prompt("audiodrama/noise_listener"), images=[data])
+        if isinstance(got, dict) and (got.get("hiss") in self.cfg.film_perspective.hiss_levels_retaken or got.get("tape_like")):
+            return {"check": "hiss", "message": f"hiss {got.get('hiss')}, tape-like {got.get('tape_like')}: {got.get('note') or got.get('heard')}"}
+        return None

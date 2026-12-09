@@ -70,7 +70,7 @@ class SoundListener(Staged):
             if cached.get("key") == key:
                 return Heard(**cached["heard"])
         data = "data:audio/mpeg;base64," + base64.b64encode(audio).decode()
-        got, _ = await self._run(f"Drama sound listener {spec.cue_id}", lambda: run_agent(self.listener.agent, self.gen, body, system=prompt("audiodrama/sound_listener"), images=[data]),
+        got, _ = await self._run(f"Drama sound listener {spec.cue_id}", lambda: run_agent("audiodrama_sound_listener", self.gen, body, system=prompt("audiodrama/sound_listener"), images=[data]),
                                  "audiodrama_sound_listener")
         row = got if isinstance(got, dict) else {}
         self.calls += 1

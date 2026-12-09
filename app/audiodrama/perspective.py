@@ -9,6 +9,7 @@ import re
 
 from app.audiodrama.cards import CastPlan, SceneCard
 from app.audiodrama.dialogue_craft import CraftChecker, asks, words_of
+from app.audiodrama.findings import finding
 from app.audiodrama.models import Line, Scene, Script
 from app.audiodrama.settings import AudioDramaConfig
 
@@ -80,7 +81,7 @@ class PerspectiveChecker:
         for k, a, b in zip(kinds, kinds[1:], kinds[2:], strict=False):
             run = run + 1 if (k, a, b) in (("N", "C", "N"), ("C", "N", "C")) else 0
             best = max(best, run)
-        return [f"the narrator, character, narrator, character pattern runs through {best + 2} turns without a break: vary it (two character perspectives answering each other, a narrator stretch of several lines, a character continuing after a short bridge)"] if best + 2 > self.rules.max_alternation_run * 2 else []
+        return [finding("alternating_pattern", turns=best + 2)] if best + 2 > self.rules.max_alternation_run * 2 else []
 
     def _identified(self, lines: list[Line], script: Script, card: SceneCard, cast: CastPlan) -> list[str]:
         """Audio-first identification: before a character's first turn in the card the narrator (or the character's own words) names the role or name, so the listener knows who speaks."""

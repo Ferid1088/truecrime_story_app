@@ -25,6 +25,7 @@ from app.audiodrama.agents import Staged
 from app.audiodrama.dialogue import DialogueWriter
 from app.audiodrama.dialogue_craft import CraftChecker
 from app.audiodrama.film_voices import cast_film
+from app.audiodrama.findings import finding
 from app.audiodrama.models import Line
 from app.audiodrama.performance import count_fillers
 from app.core.prompts import prompt
@@ -258,7 +259,7 @@ class FilmPerspective(Staged):
         low = t.text.lower()
         record = [p for p in rules.record_phrases.get(language, []) if re.search(rf"\b{re.escape(p)}\b", low)]
         if record:
-            why.append(f"this restates a record, a court or a press release ({', '.join(record)}): a person tells only what he or she saw, did, found, felt or knew by being there; a role that only repeats the record gets no voice, the narrator keeps the paragraph")
+            why.append(finding("restates_record", words=", ".join(record)))
         pronouns = {w.lower() for w in rules.personal_words.get(language, [])}
         if pronouns and not (pronouns & set(re.findall(r"[a-z']+", low))):
             why.append("no first person singular (I, my, me): a turn is what this one person lived, not what 'we' or the record says")

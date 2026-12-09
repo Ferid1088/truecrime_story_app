@@ -1748,7 +1748,6 @@
       },
       "spot_seconds": 4.0,
       "listener": {
-        "agent": "audiodrama_sound_listener",
         "max_attempts": 2
       },
       "bed_lowpass_hz": 6000.0,
@@ -3381,7 +3380,20 @@
           "state": "sad"
         }
       },
-      "person_register": "Plain everyday speech in the drama language; a first-person account of what the person lived, as the person would say it aloud."
+      "person_register": "Plain everyday speech in the drama language; a first-person account of what the person lived, as the person would say it aloud.",
+      "blocked_nonverbal": [
+        "swallow"
+      ],
+      "craft_checks": [
+        "self_repeats",
+        "grief_loops",
+        "circular",
+        "months"
+      ],
+      "hiss_levels_retaken": [
+        "slight",
+        "clear"
+      ]
     }
   }
 }

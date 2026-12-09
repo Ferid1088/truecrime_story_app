@@ -12,6 +12,7 @@ from app.audiodrama.agents import Staged
 from app.audiodrama.cards import CastPlan, SceneCard
 from app.audiodrama.casting import CastingAllocator
 from app.audiodrama.dialogue_craft import CraftChecker
+from app.audiodrama.findings import finding
 from app.audiodrama.native_speech import native_speech, role_class
 from app.audiodrama.settings import AudioDramaConfig
 from app.audiodrama.source import CaseSource, SourceError
@@ -88,7 +89,7 @@ class PlanChecker:
         roles = card.speaking
         unknown = [r for r in [*roles, *(w.role for w in card.entry_walla)] if r not in cast.names()]
         if unknown:
-            self._add(card.id, "cast", HARD, f"roles not in the cast plan: {unknown}: every speaking role and every background voice of a card is a row of the cast plan (background voices with kind walla), return the cast rows too or use a role the cast plan has")
+            self._add(card.id, "cast", HARD, finding("unknown_roles", roles=unknown))
         if len(set(roles)) != len(roles):
             self._add(card.id, "voices", HARD, "a role is listed twice in the scene")
         limit = self.cfg.court.max_speaking_voices if card.function == "court" else scenes.max_speaking_voices
@@ -300,7 +301,7 @@ class PlanChecker:
             functions = {f.strip() for r in card.speaking if r in cast.names() for f in re.split(r"[,/+&]", cast.role(r).function)}
             missing = [f for f in court.required_functions if f not in functions]
             if missing:
-                self._add(card.id, "court", HARD, f"the court scene lacks the functions {missing}: a role may hold several functions (write them in the cast row's function separated by commas, for example \"usher, clerk\"), and every required function is spoken by a role of the scene")
+                self._add(card.id, "court", HARD, finding("court_functions", missing=missing))
             sourced = [a for a in card.anchors if a.cls == "sourced"]
             if len(sourced) < court.min_sourced_anchors:
                 self._add(card.id, "court", HARD, f"{len(sourced)} sourced anchors in the court scene, at least {court.min_sourced_anchors}: a court scene made of colour is invented")
@@ -368,7 +369,7 @@ class PlanChecker:
             self._add("plan", "self_introductions", HARD, f"{len(selfish)} roles introduce themselves ({selfish}), at most {craft.max_self_introductions}: others say the title or name (M1, M4, M5), or the situation shows the role; nobody introduces themselves like a form")
         played = [c for c in cards if not c.is_bridge]
         for act in {c.act for c in cards} - {c.act for c in played}:
-            self._add("plan", "act_without_scene", HARD, f"act {act} has only narrator bridges: an act of facts, news or press is dramatised in at least one played scene in which people live through it (a briefing room, a family hearing it, colleagues reacting, a call); the narrator is only the bridge between scenes")
+            self._add("plan", "act_without_scene", HARD, finding("act_without_scene", act=act))
         words = sum(c.words_target for c in played)
         asking = sum(c.words_target for c in played if c.function == "questioning")
         if words and asking / words > craft.max_questioning_word_share:

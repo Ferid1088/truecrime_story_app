@@ -1,0 +1,17 @@
+#! The texts of the audio-drama checkers' findings (what the writer is told when a check fails). One section per finding, "## name", the text with {placeholders} filled by app/audiodrama/findings.py.
+## cites_document
+{id}: a character cites a document or the press ({phrase!r}): people say what they saw, did or know in the moment, never what a report, a file or a newspaper says; a fact a person would not say aloud is cut or goes to the narrator in one short sentence
+## turn_repeats_words
+{id}: this turn repeats the same few words ({distinct} different of {total}): a person who grieves says one concrete thing (a habit, an object, what she cannot do), never just the feeling word again and again; or the narrator tells it and the person is silent
+## talkative_share
+{role} has {share:.0%} of the words, at least {minimum:.0%} to show the trait: rewrite so that this person talks in long turns (forty words and more, a story, a worry, a question after a question) and the others get one short sentence each; the facts the others must say are said in those short sentences or by this person's own talk
+## restates_record
+this restates a record, a court or a press release ({words}): a person tells only what he or she saw, did, found, felt or knew by being there; a role that only repeats the record gets no voice, the narrator keeps the paragraph
+## alternating_pattern
+the narrator, character, narrator, character pattern runs through {turns} turns without a break: vary it (two character perspectives answering each other, a narrator stretch of several lines, a character continuing after a short bridge)
+## unknown_roles
+roles not in the cast plan: {roles}: every speaking role and every background voice of a card is a row of the cast plan (background voices with kind walla), return the cast rows too or use a role the cast plan has
+## court_functions
+the court scene lacks the functions {missing}: a role may hold several functions (write them in the cast row's function separated by commas, for example "usher, clerk"), and every required function is spoken by a role of the scene
+## act_without_scene
+act {act} has only narrator bridges: an act of facts, news or press is dramatised in at least one played scene in which people live through it (a briefing room, a family hearing it, colleagues reacting, a call); the narrator is only the bridge between scenes

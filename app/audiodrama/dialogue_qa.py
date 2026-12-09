@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from app.audiodrama.cards import CastPlan, SceneCard
 from app.audiodrama.dialogue_craft import CraftChecker
+from app.audiodrama.findings import finding
 from app.audiodrama.models import Line, Scene, Script
 from app.audiodrama.settings import AudioDramaConfig
 from app.audiodrama.source import CaseSource
@@ -125,7 +126,7 @@ class DialogueChecker:
         found = []
         share = words(mine) / max(1, words(spoken))
         if share < self.rules.talkative_min_share:
-            found.append(f"{demo.role} has {share:.0%} of the words, at least {self.rules.talkative_min_share:.0%} to show the trait: rewrite so that this person talks in long turns (forty words and more, a story, a worry, a question after a question) and the others get one short sentence each; the facts the others must say are said in those short sentences or by this person's own talk")
+            found.append(finding("talkative_share", role=demo.role, share=share, minimum=self.rules.talkative_min_share))
         if mine and others and statistics.median(len(i.text.split()) for i in mine) < self.rules.talkative_turn_ratio * statistics.median(len(i.text.split()) for i in others):
             found.append(f"the median turn of {demo.role} is not {self.rules.talkative_turn_ratio:g} times the others'")
         cutoffs = sum(1 for a, b in zip(spoken, spoken[1:], strict=False) if a.speaker != demo.role and a.unfinished and b.speaker == demo.role)
