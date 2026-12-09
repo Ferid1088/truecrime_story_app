@@ -240,7 +240,8 @@ def _pick_final(db: Session, case_id: int, version_id: int | None,
         v = db.get(StoryVersion, version_id)
         if not v or v.case_id != case_id:
             raise HTTPException(status_code=404, detail="Story version not found")
-        if v.kind != "final" or (language and v.language != language):
+        if v.kind != "final" or (language and v.language != language
+                                 and not J._adapted_from(v, language)):
             raise HTTPException(status_code=409,
                                 detail="A film starts from the final version of its language.")
         return v

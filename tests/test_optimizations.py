@@ -225,6 +225,7 @@ def test_pick_final_serves_the_asked_language_and_prefers_one_with_a_blueprint(d
     assert _pick_final(db_session, case.id, de.id, "de").id == de.id
     with pytest.raises(HTTPException):
         _pick_final(db_session, case.id, de.id, "en")           # a de final is not an en film
+    assert _pick_final(db_session, case.id, en.id, "de").id == en.id   # an adapted language films from the English final
 
 
 def test_a_film_starts_only_from_a_final_version(client, db_session):
