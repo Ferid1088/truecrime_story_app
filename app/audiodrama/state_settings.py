@@ -284,3 +284,19 @@ class FilmPerspectiveSettings(BaseModel):
     blocked_standings: list[str]                           # roles whose standing the model gives as one of these (a perpetrator, a defendant, a suspect) get no turn: convicted persons never speak in a voice of their own
     blocked_role_words: dict[str, list[str]]               # per language, words that make a role title a perpetrator's or defendant's
     avg_sentence_words: dict[str, float]                   # filler class -> the longest average sentence of its turns (grief and fear speak in short, broken sentences)
+
+
+class FilmAdaptationSettings(BaseModel):
+    """The native adaptation of a film's spoken text (owner order 2026-12-09): a language of `languages` gets its spoken version made FROM the `source_language` spoken version (same beat ids, same paragraphs, the
+    same people on the same paragraphs), adapted into the language so it reads as written for it, not translated, in `chunk_beats` beats per model call and at most `max_rounds` repair rounds; a paragraph is
+    `min_length_ratio`..`max_length_ratio` of its source's words. `enabled` false is the explicit switch back to the language writing its own text from the final story (no case falls back by itself: a
+    language that is adapted and has no source stops the stage with the reason)."""
+
+    enabled: bool
+    source_language: str
+    languages: list[str]
+    chunk_beats: int = Field(ge=1)
+    max_rounds: int = Field(ge=0)
+    min_length_ratio: float = Field(gt=0)
+    max_length_ratio: float = Field(gt=0)
+    not_names: list[str]                      # capitalized words of the source that are no names (months, weekdays), folded: they are written in the language's own way and not checked as names

@@ -1,0 +1,123 @@
+{
+ "native_speech_tr": {
+  "provenance_note": "Written by the app's developer from their own knowledge of the spoken language; no source pages were opened and nothing here was checked by a native speaker (every row verified:false); one model review pass only. A starting set that the lessons register and the critic extend. A model review pass found over-broad calque patterns; those were removed or narrowed.",
+  "sources": [],
+  "register_matrix": "Spoken standard Turkish (Istanbul), siz for officials and strangers, sen in the family. Officers and examiners: short, calm, clean. Witnesses and relatives: short loose sentences, 'şey', 'yani', 'ee', breaks; the verb at the end, subjects often dropped.",
+  "dubbing_guidelines": [
+   "Keep the verb at the end and drop the subject pronoun: 'Dokuzdan önce geldik'.",
+   "Use spoken connectors (yani, şey, işte, hani) instead of English-style chains; avoid long -ıp/-arak participle chains.",
+   "Condolence: 'Başınız sağ olsun' is the usual formula; 'Çok üzgünüm' is also said.",
+   "Numbers and dates in words; the year as full number words (iki bin yirmi dört).",
+   "A witness tells what he or she saw in the -di past; -miş is for what was reported, inferred or newly noticed.",
+   "Address by title: komiser bey, memur bey, hanım, bey.",
+   "Fillers: şey, yani, ee, hımm, işte."
+  ],
+  "address_forms": [
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a uniformed officer",
+    "forms": [
+     "memur bey",
+     "memur hanım",
+     "pardon, memur bey"
+    ],
+    "avoid": [
+     "subay (as address)"
+    ],
+    "note": "",
+    "verified": false
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a detective",
+    "forms": [
+     "komiser bey",
+     "komiserim"
+    ],
+    "avoid": [
+     "dedektif (as address)"
+    ],
+    "note": "",
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "civilian",
+    "situation": "a witness",
+    "forms": [
+     "siz",
+     "hanımefendi",
+     "beyefendi"
+    ],
+    "avoid": [
+     "sen"
+    ],
+    "note": "",
+    "verified": false
+   }
+  ],
+  "phrase_patterns": [
+   {
+    "situation": "finder_tells",
+    "register": "plain",
+    "patterns": [
+     {
+      "text": "Köpeğimle yürüyordum, köpek kazmaya başladı. Ben de… bir kemik gördüm. İnsan kemiği.",
+      "gloss": "dog dug, human bone",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "relative_tells",
+    "register": "quiet",
+    "patterns": [
+     {
+      "text": "Kızım hep gülerdi. O… nasıl anlatayım bilmiyorum.",
+      "gloss": "my daughter always laughed",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "officer_tells",
+    "register": "calm",
+    "patterns": [
+     {
+      "text": "Dokuzdan önce olay yerine ulaştık. Bölgeyi çevirdik, aramaya başladık.",
+      "gloss": "arrived, cordoned, searched",
+      "use": "",
+      "verified": false
+     }
+    ]
+   }
+  ],
+  "calques": [
+   {
+    "id": "t02",
+    "bad": "mantık yapıyor",
+    "pattern": "mantık yap",
+    "good": "mantıklı / anlamlı",
+    "why": "English 'makes sense'"
+   },
+   {
+    "id": "t04",
+    "bad": "günün sonunda",
+    "pattern": "günün sonunda",
+    "good": "sonuçta / neticede",
+    "why": "English 'at the end of the day'"
+   },
+   {
+    "id": "t05",
+    "bad": "bir tutuklama yapmak",
+    "pattern": "tutuklama yap",
+    "good": "tutuklamak",
+    "why": "English 'make an arrest'"
+   }
+  ]
+ }
+}

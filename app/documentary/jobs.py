@@ -434,8 +434,30 @@ class DocumentaryPipeline(StageRunner):
 
         # ---- phase B: spoken versions (all languages) + visual needs ---------
         spoken: dict[str, StoryVersion] = {}
+        adaptation = ai_config.audiodrama_settings().film_adaptation
+
+        source_done = asyncio.Event()           # set when the source language's spoken branch has ended: the other languages are adapted from its text
+
+        async def adaptation_source() -> StoryVersion:
+            """The spoken version (with its first-person turns) that an adapted language is made from: the source language's branch of this job, else its newest spoken version of this blueprint."""
+            from app.audiodrama.film_adapt import AdaptationError
+
+            source_language = ai_config.audiodrama_settings().film_adaptation.source_language
+            if source_language in langs:
+                await source_done.wait()
+            row = spoken.get(source_language) or latest_spoken(db, master, source_language, bp_row.id, whole_film=job.mode == "full")
+            if row is None:
+                raise AdaptationError(f"no {source_language} spoken version exists for this film: the {source_language} text comes first and the other languages are adapted from it (config audiodrama.film_adaptation)")
+            return row
 
         async def spoken_branch(lang: str):
+            async def adapt_spoken():
+                from app.audiodrama.film_adapt import FilmAdaptation
+
+                row = await FilmAdaptation(db, case.id).adapt(db, case, master, await adaptation_source(), lang)
+                return {"version_id": row.id, "status": row.status, "verdict": "approved", "redos": 0, "rejected_before": [], "failures": [],
+                        "perspective": {k: (json.loads(row.narrative_structure or "{}").get("perspective") or {}).get(k) for k in ("turns", "open_findings")}}
+
             async def make_spoken():
                 current = latest_spoken(db, master, lang, bp_row.id, whole_film=job.mode == "full")
                 if pilot and current is not None:
@@ -485,14 +507,18 @@ class DocumentaryPipeline(StageRunner):
                     result["degraded"] = "the spoken version has open findings: " + ", ".join(map(str, outcome.reasons))
                 return result
 
+            adapted = adaptation.enabled and lang in adaptation.languages
             try:
-                d = await self._stage(f"spoken:{lang}", make_spoken)
+                d = await self._stage(f"spoken:{lang}", adapt_spoken if adapted else make_spoken)
             except JobCancelled:
                 raise
             except Exception as e:
                 self.lang_errors[lang] = f"spoken: {type(e).__name__}: {e}"[:400]
                 self._skip_language(lang, "spoken version failed")
                 return
+            finally:
+                if lang == adaptation.source_language:
+                    source_done.set()
             spoken[lang] = spoken_version(db, master, lang, bp_row.id, d)
 
         async def mvp_needs():

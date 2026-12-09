@@ -1,0 +1,101 @@
+{
+ "native_speech_fr": {
+  "provenance_note": "Written by the app's developer from their own knowledge of the spoken language; no source pages were opened and nothing here was checked by a native speaker (every row verified:false); one model review pass only. A starting set that the lessons register and the critic extend. A model review pass found over-broad calque patterns; those were removed or narrowed.",
+  "sources": [],
+  "register_matrix": "Spoken French of today: vous for officials and strangers, tu in the family; spoken contractions (j'sais pas, y a) only for family and witnesses, never in the narrator. Officers and examiners: short, calm, clean. Witnesses and relatives: short loose sentences, 'ben', 'enfin', 'euh', breaks.",
+  "dubbing_guidelines": [
+   "Use the passé composé in spoken accounts, never the passé simple.",
+   "Spoken negation can drop 'ne' for family and witnesses ('j'sais pas'); officers keep it.",
+   "Use spoken connectors (ben, enfin, du coup, alors) instead of English-style chains.",
+   "Condolence: 'Mes condoléances' / 'Je suis vraiment désolé(e)', never 'désolé pour votre perte' word for word.",
+   "Numbers and dates in words; the year as a full number word (deux mille vingt-quatre).",
+   "Short sentences; avoid nominal style and long relative chains (lequel, duquel).",
+   "Fillers: euh, ben, enfin, bon, hm."
+  ],
+  "address_forms": [
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a uniformed officer",
+    "forms": [
+     "monsieur l'agent",
+     "madame l'agente",
+     "excusez-moi, monsieur l'agent"
+    ],
+    "avoid": [
+     "officier (as address)"
+    ],
+    "note": "",
+    "verified": false
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a detective",
+    "forms": [
+     "monsieur l'inspecteur",
+     "commissaire",
+     "madame la commissaire"
+    ],
+    "avoid": [
+     "détective (as address)"
+    ],
+    "note": "",
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "civilian",
+    "situation": "a witness",
+    "forms": [
+     "vous",
+     "monsieur/madame + nom"
+    ],
+    "avoid": [
+     "tu"
+    ],
+    "note": "",
+    "verified": false
+   }
+  ],
+  "phrase_patterns": [
+   {
+    "situation": "finder_tells",
+    "register": "plain",
+    "patterns": [
+     {
+      "text": "Je promenais mon chien, il s'est mis à gratter. Et là… j'ai vu un os. Un os humain.",
+      "gloss": "dog dug, human bone",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "relative_tells",
+    "register": "quiet",
+    "patterns": [
+     {
+      "text": "Ma fille riait tout le temps. Elle était… je sais pas comment dire.",
+      "gloss": "my daughter always laughed",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "officer_tells",
+    "register": "calm",
+    "patterns": [
+     {
+      "text": "Nous sommes arrivés avant neuf heures. Nous avons bouclé la zone et commencé les recherches.",
+      "gloss": "arrived, cordoned, searched",
+      "use": "",
+      "verified": false
+     }
+    ]
+   }
+  ],
+  "calques": []
+ }
+}

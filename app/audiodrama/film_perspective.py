@@ -261,7 +261,7 @@ class FilmPerspective(Staged):
         if record:
             why.append(finding("restates_record", words=", ".join(record)))
         pronouns = {w.lower() for w in rules.personal_words.get(language, [])}
-        if pronouns and not (pronouns & set(re.findall(r"[a-z']+", low))):
+        if pronouns and not (pronouns & set(re.findall(r"[\w']+", low))):
             why.append("no first person singular (I, my, me): a turn is what this one person lived, not what 'we' or the record says")
         limit = rules.avg_sentence_words.get(role["filler_class"])
         sentences = [x for x in re.split(r"(?<=[.!?…])\s+", t.text) if x.strip()]

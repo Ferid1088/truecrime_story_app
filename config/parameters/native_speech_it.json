@@ -1,0 +1,114 @@
+{
+ "native_speech_it": {
+  "provenance_note": "Written by the app's developer from their own knowledge of the spoken language; no source pages were opened and nothing here was checked by a native speaker (every row verified:false); one model review pass only. A starting set that the lessons register and the critic extend. A model review pass found over-broad calque patterns; those were removed or narrowed.",
+  "sources": [],
+  "register_matrix": "Spoken standard Italian without strong regional slang: Lei for officials and strangers, tu in the family. Officers and examiners: short, calm, clean. Witnesses and relatives: short loose sentences, 'cioè', 'insomma', breaks.",
+  "dubbing_guidelines": [
+   "Drop subject pronouns: 'Siamo arrivati alle nove'.",
+   "Prefer passato prossimo in spoken accounts; passato remoto only where a person really says it.",
+   "Use spoken particles (cioè, insomma, allora, mah) instead of English-style connectors.",
+   "Condolence: 'Le mie condoglianze' / 'Mi dispiace tanto', never 'mi dispiace per la tua perdita' word for word.",
+   "Numbers and dates in words; the year as a full number word.",
+   "Avoid gerund chains and heavy bureaucratic phrases (si rende noto che).",
+   "Fillers: ehm, mah, cioè, insomma, allora."
+  ],
+  "address_forms": [
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a uniformed officer",
+    "forms": [
+     "agente",
+     "scusi, agente",
+     "signor agente"
+    ],
+    "avoid": [
+     "ufficiale (as address)"
+    ],
+    "note": "",
+    "verified": false
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a detective",
+    "forms": [
+     "commissario",
+     "ispettore",
+     "signor commissario"
+    ],
+    "avoid": [],
+    "note": "",
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "civilian",
+    "situation": "a witness",
+    "forms": [
+     "Lei",
+     "signora/signore + cognome"
+    ],
+    "avoid": [
+     "tu"
+    ],
+    "note": "",
+    "verified": false
+   }
+  ],
+  "phrase_patterns": [
+   {
+    "situation": "finder_tells",
+    "register": "plain",
+    "patterns": [
+     {
+      "text": "Stavo passeggiando con il cane e ha cominciato a scavare. E io… ho visto un osso. Un osso umano.",
+      "gloss": "dog dug, human bone",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "relative_tells",
+    "register": "quiet",
+    "patterns": [
+     {
+      "text": "Mia figlia rideva sempre. Era… non so come dirlo.",
+      "gloss": "my daughter always laughed",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "officer_tells",
+    "register": "calm",
+    "patterns": [
+     {
+      "text": "Siamo arrivati prima delle nove. Abbiamo transennato la zona e iniziato a cercare.",
+      "gloss": "arrived, cordoned, searched",
+      "use": "",
+      "verified": false
+     }
+    ]
+   }
+  ],
+  "calques": [
+   {
+    "id": "i03",
+    "bad": "prese luogo",
+    "pattern": "prese luogo|ha preso luogo",
+    "good": "ebbe luogo / è successo",
+    "why": "English 'took place'"
+   },
+   {
+    "id": "i05",
+    "bad": "fare un arresto",
+    "pattern": "fare un arresto",
+    "good": "arrestare",
+    "why": "English 'make an arrest'"
+   }
+  ]
+ }
+}

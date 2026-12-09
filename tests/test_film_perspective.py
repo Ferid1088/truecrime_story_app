@@ -74,7 +74,7 @@ def test_a_turn_replaces_its_paragraph_the_narrator_before_it_gets_the_lead_in_a
 def test_a_language_that_is_not_configured_keeps_its_narrator_alone(db_session):
     case, master, spoken = master_and_spoken(db_session)
     gen = ScriptedGen([good_answer()])
-    assert asyncio.run(FilmPerspective(db_session, case.id, gen).apply(db_session, case, master, spoken, "de")).id == spoken.id and gen.calls == []
+    assert asyncio.run(FilmPerspective(db_session, case.id, gen).apply(db_session, case, master, spoken, "ko")).id == spoken.id and gen.calls == []
 
 
 def test_a_turn_with_a_lost_fact_digits_a_question_a_date_or_a_repeat_is_refused_and_a_turn_that_cannot_be_repaired_is_dropped_and_recorded(db_session):
@@ -253,6 +253,12 @@ def test_the_film_performer_offers_no_blocked_sound_and_holds_the_craft_checks()
     assert any("daughter" in p and "again and again" in p for p in performer._craft_problems(script, data))
 
 
+def listeners(people, enabled=True):
+    """The turn voices of the test with the listener checks switched as the test needs (the config may have them off while the listener route is down)."""
+    people.cfg = people.cfg.model_copy(update={"film_perspective": people.cfg.film_perspective.model_copy(update={"listener_checks_enabled": enabled})})
+    return people
+
+
 def test_a_turn_that_fails_its_checks_is_voiced_again_and_the_best_take_is_kept(workdir):
     from app.audiodrama.film_voices import FilmVoices
     from app.audiodrama.models import Character, Scene, WordTime
@@ -324,7 +330,7 @@ def test_an_unavailable_listener_is_recorded_on_the_turn_and_never_kills_it(work
     monkeypatch.setattr(film_voices, "run_agent", broken)
     monkeypatch.setattr(film_voices.asyncio, "sleep", no_wait)
     monkeypatch.setattr(film_voices, "get_generation_provider", lambda: object())
-    people = film_voices.FilmVoices(None, 9, "en", {}, workdir / "p", studio=object())
+    people = listeners(film_voices.FilmVoices(None, 9, "en", {}, workdir / "p", studio=object()))
     found = asyncio.run(people._hiss(Take(line_id="B03", path=str(sound), words=[], duration=1.0, voice_id=OFFICER)))
     assert len(calls) == CFG.film_perspective.listener_attempts and "unavailable" in found
 
@@ -342,10 +348,10 @@ def test_any_listener_failure_and_the_config_switch_leave_the_check_unavailable_
 
     monkeypatch.setattr(film_voices, "run_agent", broken)
     monkeypatch.setattr(film_voices, "get_generation_provider", lambda: object())
-    people = film_voices.FilmVoices(None, 9, "en", {}, workdir / "p", studio=object())
+    people = listeners(film_voices.FilmVoices(None, 9, "en", {}, workdir / "p", studio=object()))
     take = Take(line_id="B03", path=str(sound), words=[], duration=1.0, voice_id=OFFICER)
     assert "unavailable" in asyncio.run(people._hiss(take)) and calls
     calls.clear()
-    people.cfg = people.cfg.model_copy(update={"film_perspective": people.cfg.film_perspective.model_copy(update={"listener_checks_enabled": False})})
+    listeners(people, False)
     found = asyncio.run(people._hiss(take))
     assert "off by config" in found["unavailable"] and not calls

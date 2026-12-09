@@ -1,0 +1,120 @@
+{
+ "native_speech_pt": {
+  "provenance_note": "Written by the app's developer from their own knowledge of the spoken language; no source pages were opened and nothing here was checked by a native speaker (every row verified:false); one model review pass only. A starting set that the lessons register and the critic extend. A model review pass found over-broad calque patterns; those were removed or narrowed.",
+  "sources": [],
+  "register_matrix": "Spoken neutral Portuguese that is understood in Portugal and Brazil; Brazilian 'você' by default for officials and strangers, family and friends informal; no regional slang. Officers and examiners: short, calm, clean. Witnesses and relatives: short loose sentences, 'então', 'quer dizer', 'né', breaks.",
+  "dubbing_guidelines": [
+   "Use spoken forms of the verb 'estar' ('tava') only for family and witnesses, never in the narrator.",
+   "Drop subject pronouns: 'Chegamos às nove'.",
+   "Use spoken connectors (então, quer dizer, olha, pois) instead of English-style chains.",
+   "Condolence: 'Meus sentimentos' / 'Sinto muito', never 'sinto pela sua perda' word for word.",
+   "Numbers and dates in words; the year as a full number word (dois mil e vinte e quatro).",
+   "Short sentences; avoid gerund-heavy bureaucratic phrasing.",
+   "Fillers: hum, é, então, quer dizer, olha."
+  ],
+  "address_forms": [
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a uniformed officer",
+    "forms": [
+     "seu guarda",
+     "senhor agente",
+     "com licença, agente"
+    ],
+    "avoid": [],
+    "note": "",
+    "verified": false
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a detective",
+    "forms": [
+     "senhor detetive",
+     "doutor",
+     "inspetor"
+    ],
+    "avoid": [],
+    "note": "",
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "civilian",
+    "situation": "a witness",
+    "forms": [
+     "o senhor",
+     "a senhora",
+     "você"
+    ],
+    "avoid": [
+     "tu (Brazil)"
+    ],
+    "note": "",
+    "verified": false
+   }
+  ],
+  "phrase_patterns": [
+   {
+    "situation": "finder_tells",
+    "register": "plain",
+    "patterns": [
+     {
+      "text": "Eu passeava com o cachorro e ele começou a cavar. E aí… eu vi um osso. Um osso humano.",
+      "gloss": "dog dug, human bone",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "relative_tells",
+    "register": "quiet",
+    "patterns": [
+     {
+      "text": "A minha filha ria sempre. Ela era… não sei como dizer.",
+      "gloss": "my daughter always laughed",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "officer_tells",
+    "register": "calm",
+    "patterns": [
+     {
+      "text": "Chegamos antes das nove. Isolamos a área e começámos a busca.",
+      "gloss": "arrived, cordoned, searched",
+      "use": "",
+      "verified": false
+     }
+    ]
+   }
+  ],
+  "calques": [
+   {
+    "id": "p01",
+    "bad": "sinto pela sua perda",
+    "pattern": "sinto pela sua perda",
+    "good": "meus sentimentos / sinto muito",
+    "why": "English 'I am sorry for your loss'"
+   },
+   {
+    "id": "p03",
+    "bad": "tomou lugar",
+    "pattern": "tomou lugar|tomar lugar",
+    "good": "aconteceu / teve lugar",
+    "why": "English 'took place'"
+   },
+   {
+    "id": "p05",
+    "bad": "realizar uma prisão",
+    "pattern": "realizar uma prisão",
+    "good": "prender",
+    "why": "English 'make an arrest'"
+   }
+  ]
+ }
+}

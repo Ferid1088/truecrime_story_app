@@ -1,0 +1,107 @@
+{
+ "native_speech_ar": {
+  "provenance_note": "Written by the app's developer from their own knowledge of the spoken language; no source pages were opened and nothing here was checked by a native speaker (every row verified:false); one model review pass only. A starting set that the lessons register and the critic extend. A model review pass found over-broad calque patterns; those were removed or narrowed.",
+  "sources": [],
+  "register_matrix": "Plain contemporary Arabic that a listener of any country understands: modern standard grammar kept light and spoken in rhythm, no heavy literary connectives, no single dialect's slang. Officials and examiners: calm, short, formal-neutral. Family and witnesses: simple short sentences, kinship words (ابنتي, أمي), everyday words, breaking off mid-thought.",
+  "dubbing_guidelines": [
+   "Short sentences with the verb first where it sounds natural; avoid long subordinate chains and the stacked genitive (idafa) of written Arabic.",
+   "Use everyday words (رأيت, سمعت, ذهبت) instead of literary ones (شاهدت, استمعت, توجهت) for ordinary people.",
+   "Fillers people really say: يعني, طيب, اممم, شوف; never a Persian or English filler.",
+   "Grief is said in few concrete words: a habit, an object, what she can no longer do; avoid pious formulas piled up.",
+   "Numbers and dates are spoken in words; years are said as full number words; no digits.",
+   "Condolence formula: البقاء لله or أحر التعازي; never a word-for-word 'I am sorry for your loss'.",
+   "Write the Arabic comma ، and question mark ؟ ; keep names in Arabic script."
+  ],
+  "address_forms": [
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a uniformed officer",
+    "forms": [
+     "يا حضرة الضابط",
+     "يا شرطي",
+     "لو سمحت يا حضرة الضابط"
+    ],
+    "avoid": [
+     "يا ضابط الشرطة المحترم"
+    ],
+    "note": "",
+    "verified": false
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a detective",
+    "forms": [
+     "حضرة المحقق",
+     "يا حضرة المحقق"
+    ],
+    "avoid": [
+     "يا محقق التحريات"
+    ],
+    "note": "",
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "civilian",
+    "situation": "a witness",
+    "forms": [
+     "حضرتك",
+     "يا أخ",
+     "يا سيدة"
+    ],
+    "avoid": [],
+    "note": "",
+    "verified": false
+   }
+  ],
+  "phrase_patterns": [
+   {
+    "situation": "finder_tells",
+    "register": "plain",
+    "patterns": [
+     {
+      "text": "كنت أمشي مع كلبي، والكلب راح يحفر… ثم رأيت عظمة. عظمة إنسان.",
+      "gloss": "walking the dog, saw a human bone",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "relative_tells",
+    "register": "quiet",
+    "patterns": [
+     {
+      "text": "كانت ابنتي… اممم… كانت تضحك دائما. لا أعرف كيف أقولها.",
+      "gloss": "my daughter always laughed",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "officer_tells",
+    "register": "calm",
+    "patterns": [
+     {
+      "text": "وصلنا إلى الموقع قبل التاسعة. أغلقنا المكان وبدأنا البحث.",
+      "gloss": "we arrived before nine, closed the place, searched",
+      "use": "",
+      "verified": false
+     }
+    ]
+   }
+  ],
+  "calques": [
+   {
+    "id": "a01",
+    "bad": "أنا آسف لخسارتك",
+    "pattern": "أنا آسف (?:ل|على) خسارتك",
+    "good": "البقاء لله / أحر التعازي",
+    "why": "English 'I am sorry for your loss'"
+   }
+  ]
+ }
+}

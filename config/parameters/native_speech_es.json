@@ -1,0 +1,105 @@
+{
+ "native_speech_es": {
+  "provenance_note": "Written by the app's developer from their own knowledge of the spoken language; no source pages were opened and nothing here was checked by a native speaker (every row verified:false); one model review pass only. A starting set that the lessons register and the critic extend. A model review pass found over-broad calque patterns; those were removed or narrowed.",
+  "sources": [],
+  "register_matrix": "Spoken neutral Spanish understood across regions (no strong regional slang, no vosotros-only forms unless Spain is asked for): usted for officials and strangers, tú within family. Officers and examiners: short, calm, clean. Witnesses and relatives: short loose sentences, 'es que', 'pues', breaks.",
+  "dubbing_guidelines": [
+   "Drop the subject pronoun: 'Llegamos a las nueve', not 'Nosotros llegamos'.",
+   "Use spoken connectors (pues, o sea, es que, bueno) instead of English-style 'sin embargo' chains.",
+   "Keep sentences short; no gerund chains ('habiendo sido…').",
+   "Condolence: 'Lo siento mucho' / 'Mi más sentido pésame', never 'lo siento por tu pérdida'.",
+   "Numbers and dates in words; the year as a full number word.",
+   "Use the personal 'a' and the right ser/estar; avoid English calques like 'hacer sentido'.",
+   "Fillers: eh, mmm, pues, o sea, bueno."
+  ],
+  "address_forms": [
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a uniformed officer",
+    "forms": [
+     "agente",
+     "oiga, agente",
+     "señor agente"
+    ],
+    "avoid": [],
+    "note": "",
+    "verified": false
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a detective",
+    "forms": [
+     "inspector",
+     "inspectora",
+     "señor inspector"
+    ],
+    "avoid": [],
+    "note": "",
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "civilian",
+    "situation": "a witness",
+    "forms": [
+     "usted",
+     "señor/señora + apellido"
+    ],
+    "avoid": [
+     "tú"
+    ],
+    "note": "",
+    "verified": false
+   }
+  ],
+  "phrase_patterns": [
+   {
+    "situation": "finder_tells",
+    "register": "plain",
+    "patterns": [
+     {
+      "text": "Paseaba con el perro y empezó a escarbar. Y yo… vi un hueso. Un hueso humano.",
+      "gloss": "dog dug, human bone",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "relative_tells",
+    "register": "quiet",
+    "patterns": [
+     {
+      "text": "Mi hija siempre se reía. Era… no sé cómo explicarlo.",
+      "gloss": "my daughter always laughed",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "officer_tells",
+    "register": "calm",
+    "patterns": [
+     {
+      "text": "Llegamos antes de las nueve. Acordonamos la zona y empezamos a buscar.",
+      "gloss": "arrived, cordoned, searched",
+      "use": "",
+      "verified": false
+     }
+    ]
+   }
+  ],
+  "calques": [
+   {
+    "id": "e01",
+    "bad": "lo siento por tu pérdida",
+    "pattern": "lo siento por (?:tu|su) pérdida",
+    "good": "mi más sentido pésame / lo siento mucho",
+    "why": "English 'I am sorry for your loss'"
+   }
+  ]
+ }
+}

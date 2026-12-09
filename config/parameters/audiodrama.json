@@ -583,6 +583,48 @@
           "whereby",
           "thereafter",
           "subsequently"
+        ],
+        "ar": [
+          "عليه",
+          "بناء على ذلك",
+          "وعليه",
+          "علاوة على ذلك",
+          "غير أن"
+        ],
+        "es": [
+          "asimismo",
+          "por ende",
+          "acto seguido",
+          "a continuación",
+          "no obstante"
+        ],
+        "it": [
+          "pertanto",
+          "altresì",
+          "successivamente",
+          "nondimeno",
+          "ciò nonostante"
+        ],
+        "fr": [
+          "en outre",
+          "par ailleurs",
+          "néanmoins",
+          "toutefois",
+          "subséquemment"
+        ],
+        "pt": [
+          "outrossim",
+          "ademais",
+          "porquanto",
+          "subsequentemente",
+          "não obstante"
+        ],
+        "tr": [
+          "akabinde",
+          "müteakiben",
+          "ayrıca",
+          "bununla birlikte",
+          "lakin"
         ]
       }
     },
@@ -873,12 +915,666 @@
           "tone": "neutral"
         }
       ],
-      "ar": [],
-      "es": [],
-      "it": [],
-      "fr": [],
-      "pt": [],
-      "tr": []
+      "ar": [
+        {
+          "name": "Daniel",
+          "id": "onwK4e9ZLuTAKqWW03F9",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm broadcaster, even",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in ar (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Brian",
+          "id": "nPczCjzI2devNBz1zQrb",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, resonant, serious",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in ar (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Clyde",
+          "id": "2EiwWnXFnvU5JabPnv8n",
+          "gender": "male",
+          "age": "old",
+          "character": "gravelly older man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in ar (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Charlie",
+          "id": "IKne3meq5aSn9XLyUdCD",
+          "gender": "male",
+          "age": "young",
+          "character": "casual young man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in ar (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Will",
+          "id": "bIHbv24MWmeRgasZH58o",
+          "gender": "male",
+          "age": "young",
+          "character": "relaxed young man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in ar (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Eric",
+          "id": "cjVigY5qzO86Huf0OWal",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "smooth, friendly",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in ar (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Chris",
+          "id": "iP95p4xoKVk53GoZ742B",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "casual everyday man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in ar (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Matilda",
+          "id": "XrExE9yKIg1WjnnlVkGX",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "warm, friendly woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in ar (the listener model was down): unverified",
+          "tone": "bright"
+        },
+        {
+          "name": "Lily",
+          "id": "pFZP5JQG7iQjIQuC4Bku",
+          "gender": "female",
+          "age": "old",
+          "character": "warm mature woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in ar (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Laura",
+          "id": "FGY2WhTYpPnrIDTdsKH5",
+          "gender": "female",
+          "age": "young",
+          "character": "upbeat young woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in ar (the listener model was down): unverified",
+          "tone": "bright"
+        },
+        {
+          "name": "Jessica",
+          "id": "cgSgspJ2msm6clMCkdW9",
+          "gender": "female",
+          "age": "young",
+          "character": "expressive young woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in ar (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Alice",
+          "id": "Xb7hH8MSUJpSbSDYk0k2",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "confident woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in ar (the listener model was down): unverified",
+          "tone": "neutral"
+        }
+      ],
+      "es": [
+        {
+          "name": "Daniel",
+          "id": "onwK4e9ZLuTAKqWW03F9",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm broadcaster, even",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in es (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Brian",
+          "id": "nPczCjzI2devNBz1zQrb",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, resonant, serious",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in es (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Clyde",
+          "id": "2EiwWnXFnvU5JabPnv8n",
+          "gender": "male",
+          "age": "old",
+          "character": "gravelly older man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in es (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Charlie",
+          "id": "IKne3meq5aSn9XLyUdCD",
+          "gender": "male",
+          "age": "young",
+          "character": "casual young man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in es (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Will",
+          "id": "bIHbv24MWmeRgasZH58o",
+          "gender": "male",
+          "age": "young",
+          "character": "relaxed young man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in es (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Eric",
+          "id": "cjVigY5qzO86Huf0OWal",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "smooth, friendly",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in es (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Chris",
+          "id": "iP95p4xoKVk53GoZ742B",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "casual everyday man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in es (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Matilda",
+          "id": "XrExE9yKIg1WjnnlVkGX",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "warm, friendly woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in es (the listener model was down): unverified",
+          "tone": "bright"
+        },
+        {
+          "name": "Lily",
+          "id": "pFZP5JQG7iQjIQuC4Bku",
+          "gender": "female",
+          "age": "old",
+          "character": "warm mature woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in es (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Laura",
+          "id": "FGY2WhTYpPnrIDTdsKH5",
+          "gender": "female",
+          "age": "young",
+          "character": "upbeat young woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in es (the listener model was down): unverified",
+          "tone": "bright"
+        },
+        {
+          "name": "Jessica",
+          "id": "cgSgspJ2msm6clMCkdW9",
+          "gender": "female",
+          "age": "young",
+          "character": "expressive young woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in es (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Alice",
+          "id": "Xb7hH8MSUJpSbSDYk0k2",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "confident woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in es (the listener model was down): unverified",
+          "tone": "neutral"
+        }
+      ],
+      "it": [
+        {
+          "name": "Daniel",
+          "id": "onwK4e9ZLuTAKqWW03F9",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm broadcaster, even",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in it (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Brian",
+          "id": "nPczCjzI2devNBz1zQrb",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, resonant, serious",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in it (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Clyde",
+          "id": "2EiwWnXFnvU5JabPnv8n",
+          "gender": "male",
+          "age": "old",
+          "character": "gravelly older man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in it (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Charlie",
+          "id": "IKne3meq5aSn9XLyUdCD",
+          "gender": "male",
+          "age": "young",
+          "character": "casual young man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in it (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Will",
+          "id": "bIHbv24MWmeRgasZH58o",
+          "gender": "male",
+          "age": "young",
+          "character": "relaxed young man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in it (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Eric",
+          "id": "cjVigY5qzO86Huf0OWal",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "smooth, friendly",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in it (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Chris",
+          "id": "iP95p4xoKVk53GoZ742B",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "casual everyday man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in it (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Matilda",
+          "id": "XrExE9yKIg1WjnnlVkGX",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "warm, friendly woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in it (the listener model was down): unverified",
+          "tone": "bright"
+        },
+        {
+          "name": "Lily",
+          "id": "pFZP5JQG7iQjIQuC4Bku",
+          "gender": "female",
+          "age": "old",
+          "character": "warm mature woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in it (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Laura",
+          "id": "FGY2WhTYpPnrIDTdsKH5",
+          "gender": "female",
+          "age": "young",
+          "character": "upbeat young woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in it (the listener model was down): unverified",
+          "tone": "bright"
+        },
+        {
+          "name": "Jessica",
+          "id": "cgSgspJ2msm6clMCkdW9",
+          "gender": "female",
+          "age": "young",
+          "character": "expressive young woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in it (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Alice",
+          "id": "Xb7hH8MSUJpSbSDYk0k2",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "confident woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in it (the listener model was down): unverified",
+          "tone": "neutral"
+        }
+      ],
+      "fr": [
+        {
+          "name": "Daniel",
+          "id": "onwK4e9ZLuTAKqWW03F9",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm broadcaster, even",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in fr (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Brian",
+          "id": "nPczCjzI2devNBz1zQrb",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, resonant, serious",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in fr (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Clyde",
+          "id": "2EiwWnXFnvU5JabPnv8n",
+          "gender": "male",
+          "age": "old",
+          "character": "gravelly older man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in fr (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Charlie",
+          "id": "IKne3meq5aSn9XLyUdCD",
+          "gender": "male",
+          "age": "young",
+          "character": "casual young man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in fr (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Will",
+          "id": "bIHbv24MWmeRgasZH58o",
+          "gender": "male",
+          "age": "young",
+          "character": "relaxed young man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in fr (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Eric",
+          "id": "cjVigY5qzO86Huf0OWal",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "smooth, friendly",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in fr (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Chris",
+          "id": "iP95p4xoKVk53GoZ742B",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "casual everyday man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in fr (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Matilda",
+          "id": "XrExE9yKIg1WjnnlVkGX",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "warm, friendly woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in fr (the listener model was down): unverified",
+          "tone": "bright"
+        },
+        {
+          "name": "Lily",
+          "id": "pFZP5JQG7iQjIQuC4Bku",
+          "gender": "female",
+          "age": "old",
+          "character": "warm mature woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in fr (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Laura",
+          "id": "FGY2WhTYpPnrIDTdsKH5",
+          "gender": "female",
+          "age": "young",
+          "character": "upbeat young woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in fr (the listener model was down): unverified",
+          "tone": "bright"
+        },
+        {
+          "name": "Jessica",
+          "id": "cgSgspJ2msm6clMCkdW9",
+          "gender": "female",
+          "age": "young",
+          "character": "expressive young woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in fr (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Alice",
+          "id": "Xb7hH8MSUJpSbSDYk0k2",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "confident woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in fr (the listener model was down): unverified",
+          "tone": "neutral"
+        }
+      ],
+      "pt": [
+        {
+          "name": "Daniel",
+          "id": "onwK4e9ZLuTAKqWW03F9",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm broadcaster, even",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in pt (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Brian",
+          "id": "nPczCjzI2devNBz1zQrb",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, resonant, serious",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in pt (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Clyde",
+          "id": "2EiwWnXFnvU5JabPnv8n",
+          "gender": "male",
+          "age": "old",
+          "character": "gravelly older man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in pt (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Charlie",
+          "id": "IKne3meq5aSn9XLyUdCD",
+          "gender": "male",
+          "age": "young",
+          "character": "casual young man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in pt (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Will",
+          "id": "bIHbv24MWmeRgasZH58o",
+          "gender": "male",
+          "age": "young",
+          "character": "relaxed young man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in pt (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Eric",
+          "id": "cjVigY5qzO86Huf0OWal",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "smooth, friendly",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in pt (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Chris",
+          "id": "iP95p4xoKVk53GoZ742B",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "casual everyday man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in pt (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Matilda",
+          "id": "XrExE9yKIg1WjnnlVkGX",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "warm, friendly woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in pt (the listener model was down): unverified",
+          "tone": "bright"
+        },
+        {
+          "name": "Lily",
+          "id": "pFZP5JQG7iQjIQuC4Bku",
+          "gender": "female",
+          "age": "old",
+          "character": "warm mature woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in pt (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Laura",
+          "id": "FGY2WhTYpPnrIDTdsKH5",
+          "gender": "female",
+          "age": "young",
+          "character": "upbeat young woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in pt (the listener model was down): unverified",
+          "tone": "bright"
+        },
+        {
+          "name": "Jessica",
+          "id": "cgSgspJ2msm6clMCkdW9",
+          "gender": "female",
+          "age": "young",
+          "character": "expressive young woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in pt (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Alice",
+          "id": "Xb7hH8MSUJpSbSDYk0k2",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "confident woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in pt (the listener model was down): unverified",
+          "tone": "neutral"
+        }
+      ],
+      "tr": [
+        {
+          "name": "Daniel",
+          "id": "onwK4e9ZLuTAKqWW03F9",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm broadcaster, even",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in tr (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Brian",
+          "id": "nPczCjzI2devNBz1zQrb",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, resonant, serious",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in tr (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Clyde",
+          "id": "2EiwWnXFnvU5JabPnv8n",
+          "gender": "male",
+          "age": "old",
+          "character": "gravelly older man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in tr (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Charlie",
+          "id": "IKne3meq5aSn9XLyUdCD",
+          "gender": "male",
+          "age": "young",
+          "character": "casual young man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in tr (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Will",
+          "id": "bIHbv24MWmeRgasZH58o",
+          "gender": "male",
+          "age": "young",
+          "character": "relaxed young man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in tr (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Eric",
+          "id": "cjVigY5qzO86Huf0OWal",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "smooth, friendly",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in tr (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Chris",
+          "id": "iP95p4xoKVk53GoZ742B",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "casual everyday man",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in tr (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Matilda",
+          "id": "XrExE9yKIg1WjnnlVkGX",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "warm, friendly woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in tr (the listener model was down): unverified",
+          "tone": "bright"
+        },
+        {
+          "name": "Lily",
+          "id": "pFZP5JQG7iQjIQuC4Bku",
+          "gender": "female",
+          "age": "old",
+          "character": "warm mature woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in tr (the listener model was down): unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Laura",
+          "id": "FGY2WhTYpPnrIDTdsKH5",
+          "gender": "female",
+          "age": "young",
+          "character": "upbeat young woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in tr (the listener model was down): unverified",
+          "tone": "bright"
+        },
+        {
+          "name": "Jessica",
+          "id": "cgSgspJ2msm6clMCkdW9",
+          "gender": "female",
+          "age": "young",
+          "character": "expressive young woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in tr (the listener model was down): unverified",
+          "tone": "neutral"
+        },
+        {
+          "name": "Alice",
+          "id": "Xb7hH8MSUJpSbSDYk0k2",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "confident woman",
+          "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in tr (the listener model was down): unverified",
+          "tone": "neutral"
+        }
+      ]
     },
     "performance": {
       "speed_min": 0.75,
@@ -1261,12 +1957,186 @@
             "kind": "reaction"
           }
         ],
-        "ar": [],
-        "es": [],
-        "it": [],
-        "fr": [],
-        "pt": [],
-        "tr": []
+        "ar": [
+          {
+            "text": "اممم...",
+            "kind": "thinking"
+          },
+          {
+            "text": "همم...",
+            "kind": "thinking"
+          },
+          {
+            "text": "يعني...",
+            "kind": "repair"
+          },
+          {
+            "text": "طيب...",
+            "kind": "transition"
+          },
+          {
+            "text": "شوف...",
+            "kind": "transition"
+          },
+          {
+            "text": "بصراحة...",
+            "kind": "transition"
+          },
+          {
+            "text": "ايه...",
+            "kind": "hesitation"
+          }
+        ],
+        "es": [
+          {
+            "text": "Eh...",
+            "kind": "hesitation"
+          },
+          {
+            "text": "Mmm...",
+            "kind": "thinking"
+          },
+          {
+            "text": "Pues...",
+            "kind": "transition"
+          },
+          {
+            "text": "O sea...",
+            "kind": "repair"
+          },
+          {
+            "text": "Bueno...",
+            "kind": "transition"
+          },
+          {
+            "text": "Mira...",
+            "kind": "transition"
+          },
+          {
+            "text": "Es que...",
+            "kind": "repair"
+          }
+        ],
+        "it": [
+          {
+            "text": "Ehm...",
+            "kind": "hesitation"
+          },
+          {
+            "text": "Mah...",
+            "kind": "thinking"
+          },
+          {
+            "text": "Allora...",
+            "kind": "transition"
+          },
+          {
+            "text": "Cioè...",
+            "kind": "repair"
+          },
+          {
+            "text": "Insomma...",
+            "kind": "transition"
+          },
+          {
+            "text": "Senta...",
+            "kind": "transition"
+          },
+          {
+            "text": "Hmm...",
+            "kind": "thinking"
+          }
+        ],
+        "fr": [
+          {
+            "text": "Euh...",
+            "kind": "hesitation"
+          },
+          {
+            "text": "Hm...",
+            "kind": "thinking"
+          },
+          {
+            "text": "Ben...",
+            "kind": "transition"
+          },
+          {
+            "text": "Enfin...",
+            "kind": "repair"
+          },
+          {
+            "text": "Bon...",
+            "kind": "transition"
+          },
+          {
+            "text": "Voyez...",
+            "kind": "transition"
+          },
+          {
+            "text": "Comment dire...",
+            "kind": "thinking"
+          }
+        ],
+        "pt": [
+          {
+            "text": "Hum...",
+            "kind": "thinking"
+          },
+          {
+            "text": "Ah...",
+            "kind": "hesitation"
+          },
+          {
+            "text": "Então...",
+            "kind": "transition"
+          },
+          {
+            "text": "Quer dizer...",
+            "kind": "repair"
+          },
+          {
+            "text": "Olha...",
+            "kind": "transition"
+          },
+          {
+            "text": "Pois...",
+            "kind": "transition"
+          },
+          {
+            "text": "É...",
+            "kind": "hesitation"
+          }
+        ],
+        "tr": [
+          {
+            "text": "Şey...",
+            "kind": "hesitation"
+          },
+          {
+            "text": "Hımm...",
+            "kind": "thinking"
+          },
+          {
+            "text": "Yani...",
+            "kind": "repair"
+          },
+          {
+            "text": "Ee...",
+            "kind": "hesitation"
+          },
+          {
+            "text": "Valla...",
+            "kind": "transition"
+          },
+          {
+            "text": "Bakın...",
+            "kind": "transition"
+          },
+          {
+            "text": "Nasıl desem...",
+            "kind": "thinking"
+          }
+        ]
       },
       "filler_rate": {
         "base_per_100_words": 0.5,
@@ -2316,71 +3186,58 @@
             "ich erkläre"
           ],
           "es": [
-            "aquí dice",
             "según el informe",
-            "según el expediente",
-            "en el expediente",
             "en el informe",
-            "el periódico",
-            "informe de la autopsia",
-            "los dos decimos",
-            "para que conste",
-            "declaro que"
+            "dice aquí",
+            "en el expediente",
+            "según el periódico",
+            "según el atestado",
+            "consta en el sumario"
           ],
           "fr": [
-            "il est écrit",
-            "ici il est dit",
             "selon le rapport",
-            "d'après le rapport",
-            "selon le dossier",
+            "dans le rapport",
+            "il est écrit",
             "dans le dossier",
-            "le journal",
-            "rapport d'autopsie",
-            "nous disons tous les deux",
-            "pour le procès-verbal",
-            "je déclare que"
+            "d'après le journal",
+            "selon le procès-verbal",
+            "au dossier"
           ],
           "it": [
-            "qui c'è scritto",
             "secondo il rapporto",
-            "secondo il fascicolo",
-            "nel fascicolo",
             "nel rapporto",
-            "il giornale",
-            "referto dell'autopsia",
-            "diciamo entrambi",
-            "a verbale",
-            "dichiaro che"
+            "c'è scritto",
+            "nel fascicolo",
+            "secondo il giornale",
+            "stando al verbale",
+            "agli atti"
           ],
           "pt": [
-            "aqui diz",
             "segundo o relatório",
-            "segundo o processo",
-            "no processo",
             "no relatório",
-            "o jornal",
-            "relatório da autópsia",
-            "dizemos os dois",
-            "para constar",
-            "declaro que"
+            "diz aqui",
+            "no processo",
+            "segundo o jornal",
+            "consta no auto",
+            "nos autos"
           ],
           "tr": [
-            "raporda yazıyor",
+            "raporda",
             "rapora göre",
+            "dosyada yazıyor",
             "dosyaya göre",
-            "dosyada",
-            "burada yazıyor",
-            "gazete",
-            "otopsi raporu"
+            "gazeteye göre",
+            "tutanağa göre",
+            "ifadede"
           ],
           "ar": [
             "حسب التقرير",
-            "وفقا للتقرير",
-            "مكتوب هنا",
+            "وفق التقرير",
+            "جاء في الملف",
             "في الملف",
-            "في التقرير",
-            "الصحيفة",
-            "تقرير التشريح"
+            "كما ورد في الصحيفة",
+            "بحسب المحضر",
+            "في محضر التحقيق"
           ]
         },
         "self_introduction": {
@@ -2401,31 +3258,32 @@
           ],
           "es": [
             "\\bsoy\\s+(?:el|la)\\b",
-            "\\bme llamo\\b",
-            "\\bmi nombre es\\b"
+            "\\bmi nombre es\\b",
+            "\\bme llamo\\b"
           ],
           "fr": [
-            "\\bje suis\\s+(?:le|la|l')",
+            "\\bje suis\\s+(?:le|la|l')\\b",
             "\\bje m'appelle\\b",
             "\\bmon nom est\\b"
           ],
           "it": [
-            "\\bsono\\s+(?:il|la)\\b",
+            "\\bsono\\s+(?:il|la|l')\\b",
             "\\bmi chiamo\\b",
             "\\bil mio nome è\\b"
           ],
           "pt": [
-            "\\bsou\\s+(?:o|a)\\b",
-            "\\bmeu nome é\\b",
-            "\\beu me chamo\\b"
+            "\\beu sou\\s+(?:o|a)\\b",
+            "\\bme chamo\\b",
+            "\\bo meu nome é\\b"
           ],
           "tr": [
-            "\\bbenim adım\\b",
-            "\\bben\\s+(?:bu|şu)\\b"
+            "\\bben\\s+(?:o|bu)\\b",
+            "\\badım\\b",
+            "\\bismim\\b"
           ],
           "ar": [
-            "اسمي",
-            "أنا\\s+(?:ال)\\S+"
+            "أنا\\s+ال(?:ضابط|طبيب|محقق)\\b",
+            "اسمي\\b"
           ]
         },
         "date_recital": {
@@ -2552,6 +3410,38 @@
               "novembro",
               "dezembro"
             ]
+          },
+          "ar": {
+            "months": [
+              "يناير",
+              "فبراير",
+              "مارس",
+              "أبريل",
+              "مايو",
+              "يونيو",
+              "يوليو",
+              "أغسطس",
+              "سبتمبر",
+              "أكتوبر",
+              "نوفمبر",
+              "ديسمبر"
+            ]
+          },
+          "tr": {
+            "months": [
+              "ocak",
+              "şubat",
+              "mart",
+              "nisan",
+              "mayıs",
+              "haziran",
+              "temmuz",
+              "ağustos",
+              "eylül",
+              "ekim",
+              "kasım",
+              "aralık"
+            ]
           }
         },
         "max_turn_words": 38,
@@ -2593,29 +3483,34 @@
           ],
           "es": [
             "señor",
-            "señora"
+            "señora",
+            "señorita"
           ],
           "fr": [
             "monsieur",
-            "madame"
+            "madame",
+            "mademoiselle"
           ],
           "it": [
             "signore",
-            "signora"
+            "signora",
+            "signorina"
           ],
           "pt": [
             "senhor",
-            "senhora"
+            "senhora",
+            "menina"
           ],
           "tr": [
-            "efendim",
-            "bey",
-            "hanım"
+            "bay",
+            "bayan",
+            "hanım",
+            "bey"
           ],
           "ar": [
             "سيد",
-            "سيدي",
-            "سيدتي"
+            "سيدة",
+            "أستاذ"
           ]
         },
         "number_words": {
@@ -2703,6 +3598,81 @@
             "dritte",
             "vierte",
             "fünfte"
+          ],
+          "ar": [
+            "واحد",
+            "اثنان",
+            "ثلاثة",
+            "أربعة",
+            "خمسة",
+            "ستة",
+            "سبعة",
+            "ثمانية",
+            "تسعة",
+            "عشرة"
+          ],
+          "es": [
+            "uno",
+            "dos",
+            "tres",
+            "cuatro",
+            "cinco",
+            "seis",
+            "siete",
+            "ocho",
+            "nueve",
+            "diez"
+          ],
+          "it": [
+            "uno",
+            "due",
+            "tre",
+            "quattro",
+            "cinque",
+            "sei",
+            "sette",
+            "otto",
+            "nove",
+            "dieci"
+          ],
+          "fr": [
+            "un",
+            "une",
+            "deux",
+            "trois",
+            "quatre",
+            "cinq",
+            "six",
+            "sept",
+            "huit",
+            "neuf",
+            "dix"
+          ],
+          "pt": [
+            "um",
+            "uma",
+            "dois",
+            "duas",
+            "três",
+            "quatro",
+            "cinco",
+            "seis",
+            "sete",
+            "oito",
+            "nove",
+            "dez"
+          ],
+          "tr": [
+            "bir",
+            "iki",
+            "üç",
+            "dört",
+            "beş",
+            "altı",
+            "yedi",
+            "sekiz",
+            "dokuz",
+            "on"
           ]
         },
         "max_numbers_per_line": 2,
@@ -2727,31 +3697,36 @@
           "es": [
             "tú",
             "usted",
+            "vosotros",
+            "ustedes",
             "eres"
           ],
           "fr": [
             "tu",
             "vous",
-            "t'es"
+            "es"
           ],
           "it": [
             "tu",
-            "sei",
-            "lei"
+            "lei",
+            "voi",
+            "sei"
           ],
           "pt": [
-            "você",
             "tu",
+            "você",
+            "vocês",
             "és"
           ],
           "tr": [
             "sen",
-            "siz"
+            "siz",
+            "sensin"
           ],
           "ar": [
             "أنت",
             "أنتِ",
-            "انت"
+            "أنتم"
           ]
         },
         "announce_window_words": 3,
@@ -2806,40 +3781,45 @@
           ],
           "es": [
             "antes",
-            "atrás",
             "después",
+            "luego",
+            "atrás",
             "hace"
           ],
           "fr": [
             "avant",
-            "plus tôt",
-            "auparavant",
+            "après",
             "plus tard",
-            "retour"
+            "derrière",
+            "depuis"
           ],
           "it": [
             "prima",
-            "fa",
             "dopo",
-            "indietro"
+            "poi",
+            "indietro",
+            "fa"
           ],
           "pt": [
             "antes",
-            "atrás",
             "depois",
+            "mais tarde",
+            "atrás",
             "há"
           ],
           "tr": [
             "önce",
-            "evvel",
             "sonra",
-            "geri"
+            "daha sonra",
+            "geri",
+            "evvel"
           ],
           "ar": [
             "قبل",
-            "بعد",
             "سابقا",
-            "رجوع"
+            "لاحقا",
+            "بعد",
+            "منذ"
           ]
         },
         "address_classes": {
@@ -2931,6 +3911,49 @@
           "aforementioned",
           "henceforth",
           "herewith"
+        ],
+        "ar": [
+          "بيد أن",
+          "حيال",
+          "في معرض",
+          "بصدد",
+          "آنفا",
+          "سالف"
+        ],
+        "es": [
+          "asimismo",
+          "por consiguiente",
+          "en virtud de",
+          "dicho",
+          "mencionado"
+        ],
+        "it": [
+          "pertanto",
+          "altresì",
+          "suddetto",
+          "predetto",
+          "dunque"
+        ],
+        "fr": [
+          "par conséquent",
+          "ledit",
+          "susmentionné",
+          "en outre",
+          "néanmoins"
+        ],
+        "pt": [
+          "outrossim",
+          "porquanto",
+          "supracitado",
+          "doravante",
+          "destarte"
+        ],
+        "tr": [
+          "mezkûr",
+          "ilgili",
+          "akabinde",
+          "müteakiben",
+          "binaenaleyh"
         ]
       },
       "forbidden_procedure": {
@@ -2965,6 +3988,30 @@
         "en": [
           "Um...",
           "Uh..."
+        ],
+        "ar": [
+          "اممم...",
+          "همم..."
+        ],
+        "es": [
+          "Eh...",
+          "Mmm..."
+        ],
+        "it": [
+          "Ehm...",
+          "Mah..."
+        ],
+        "fr": [
+          "Euh...",
+          "Hm..."
+        ],
+        "pt": [
+          "Hum...",
+          "É..."
+        ],
+        "tr": [
+          "Şey...",
+          "Yani..."
         ]
       },
       "anchor_keyword_share": 0.6,
@@ -3239,7 +4286,14 @@
     },
     "film_perspective": {
       "languages": [
-        "en"
+        "en",
+        "de",
+        "ar",
+        "es",
+        "it",
+        "fr",
+        "pt",
+        "tr"
       ],
       "chunk_beats": 10,
       "min_turn_words": 8,
@@ -3306,6 +4360,41 @@
           "\\b(?:i(?:'m| am| feel| felt| was)|we(?:'re| are))\\b(?:[^.!?]|\\.\\.\\.){0,40}?\\b(?:broken|shattered|crushed|destroyed|devastated)\\b",
           "\\b(?:i|we)(?:'d| had|'ve| have)?\\s+(?:stabbed|killed|murdered|strangled|raped|cut (?:his|her|their) throat)\\b",
           "\\bsex(?:ual|ually)?\\b|\\brap(?:e|ed|ist)\\b|\\bmolest"
+        ],
+        "ar": [
+          "(?:أنا|كنت|شعرت)[^.!؟]{0,40}?(?:محطم|محطمة|مدمر|مدمرة|منهار|منهارة)",
+          "(?:قتلت|طعنت|خنقت|اغتصبت)",
+          "اغتصاب|اعتداء جنسي|جنسي"
+        ],
+        "es": [
+          "\\b(?:estoy|me siento|estaba|me sentía)\\b[^.!?]{0,40}?\\b(?:destrozad[oa]|rot[oa]|hundid[oa]|devastad[oa]|destruid[oa])\\b",
+          "\\b(?:la|lo)?\\s*(?:maté|apuñalé|estrangulé|violé|ahogué)\\b",
+          "\\bviolaci[óo]n\\b|\\bviolad[oa]\\b|\\babuso sexual\\b|\\bsexual\\b"
+        ],
+        "it": [
+          "\\b(?:sono|mi sento|ero|mi sentivo)\\b[^.!?]{0,40}?\\b(?:distrutt[oa]|a pezzi|spezzat[oa]|devastat[oa]|annientat[oa])\\b",
+          "\\b(?:l'ho|ho)\\s+(?:ucciso|uccisa|accoltellat[oa]|strangolat[oa]|violentat[oa])\\b",
+          "\\bviolenz[ae]\\s+sessual\\w*|\\bstupr\\w*|\\bsessual\\w*"
+        ],
+        "fr": [
+          "\\b(?:je suis|je me sens|j'étais|je me sentais)\\b[^.!?]{0,40}?\\b(?:brisée?|détruite?|anéantie?|dévastée?|effondrée?)\\b",
+          "\\bj'ai\\s+(?:tué|poignardé|étranglé|violé|noyé)\\b",
+          "\\bviol(?:ée?|er|eur)?\\b|\\bsexuel(?:le)?s?\\b"
+        ],
+        "pt": [
+          "\\b(?:estou|sinto-me|me sinto|estava|sentia-me)\\b[^.!?]{0,40}?\\b(?:destruíd[oa]|arrasad[oa]|despedaçad[oa]|devastad[oa]|partid[oa])\\b",
+          "\\b(?:eu\\s+)?(?:matei|esfaqueei|estrangulei|violei|afoguei)\\b",
+          "\\bestupr\\w*|\\bviolação\\b|\\bsexual\\w*"
+        ],
+        "tr": [
+          "\\b(?:paramparça|mahvoldum|yıkıldım|perişanım|kırıldım)\\b",
+          "\\b(?:öldürdüm|bıçakladım|boğdum|tecavüz ettim)\\b",
+          "\\btecavüz\\w*|\\bcinsel\\w*"
+        ],
+        "de": [
+          "\\b(?:ich bin|ich fühle mich|ich war|ich fühlte mich)\\b[^.!?]{0,40}?\\b(?:gebrochen|zerstört|zerbrochen|am boden zerstört|am ende)\\b",
+          "\\bich\\s+(?:habe|hab)?\\s*(?:erstochen|getötet|ermordet|erwürgt|vergewaltigt)\\b",
+          "\\bvergewalt\\w*|\\bsexuell\\w*"
         ]
       },
       "blocked_standings": [
@@ -3327,6 +4416,74 @@
           "suspect",
           "offender",
           "culprit"
+        ],
+        "ar": [
+          "قاتل",
+          "مجرم",
+          "متهم",
+          "جاني",
+          "مدان",
+          "مشتبه"
+        ],
+        "es": [
+          "asesino",
+          "asesina",
+          "criminal",
+          "acusado",
+          "acusada",
+          "culpable",
+          "condenado",
+          "sospechoso"
+        ],
+        "it": [
+          "assassino",
+          "assassina",
+          "omicida",
+          "imputato",
+          "imputata",
+          "colpevole",
+          "condannato",
+          "sospettato"
+        ],
+        "fr": [
+          "tueur",
+          "tueuse",
+          "meurtrier",
+          "meurtrière",
+          "criminel",
+          "accusé",
+          "accusée",
+          "coupable",
+          "condamné",
+          "suspect"
+        ],
+        "pt": [
+          "assassino",
+          "assassina",
+          "criminoso",
+          "réu",
+          "ré",
+          "culpado",
+          "condenado",
+          "suspeito"
+        ],
+        "tr": [
+          "katil",
+          "fail",
+          "sanık",
+          "suçlu",
+          "hükümlü",
+          "şüpheli"
+        ],
+        "de": [
+          "mörder",
+          "mörderin",
+          "täter",
+          "täterin",
+          "angeklagte",
+          "angeklagter",
+          "verurteilt",
+          "verdächtig"
         ]
       },
       "min_turn_share_of_beats": 0.2,
@@ -3399,6 +4556,45 @@
         5
       ],
       "listener_checks_enabled": false
+    },
+    "film_adaptation": {
+      "enabled": true,
+      "source_language": "en",
+      "languages": [
+        "de",
+        "ar",
+        "es",
+        "it",
+        "fr",
+        "pt",
+        "tr"
+      ],
+      "chunk_beats": 6,
+      "max_rounds": 3,
+      "min_length_ratio": 0.5,
+      "max_length_ratio": 1.7,
+      "not_names": [
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+        "january",
+        "february",
+        "march",
+        "april",
+        "may",
+        "june",
+        "july",
+        "august",
+        "september",
+        "october",
+        "november",
+        "december",
+        "god"
+      ]
     }
   }
 }
