@@ -163,8 +163,8 @@
     "block": {
       "silence_after_voice_seconds": 3.0,
       "page_turn": {
-        "prompt": "A single page of a book being turned slowly in a quiet room: soft paper lifted, a gentle swish and a light settle, about one second, close to the microphone, no voice, no music, no other sound",
-        "seconds": 1.5,
+        "prompt": "A quick paper sheet slide and flick, crisp light paper swipe close to the microphone, no voice, no music",
+        "seconds": 1.0,
         "prompt_influence": 0.6,
         "trim_floor_db": -45.0,
         "lead_keep_ms": 40,
