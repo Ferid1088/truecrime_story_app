@@ -49,6 +49,18 @@ def cast_film(roles: dict[str, dict], language: str, cfg: AudioDramaConfig | Non
     return CastingAllocator(cfg, cfg.film_perspective.voice_tones).allocate(cast_plan_of(roles, cfg), [], cfg.pool(language))
 
 
+def scaled_craft(cfg: AudioDramaConfig, words: int) -> AudioDramaConfig:
+    """The config with the repeated-word limits of the craft rules grown for a turn of `words` words (they are made for a short line)."""
+    craft, k = cfg.dialogue.craft, max(1, round(words / cfg.film_perspective.repeat_scale_words))
+    return cfg.model_copy(update={"dialogue": cfg.dialogue.model_copy(update={"craft": craft.model_copy(update={"max_word_in_scene": craft.max_word_in_scene * k, "max_phrase_in_scene": craft.max_phrase_in_scene * k})})})
+
+
+def windows_of(line: Line, size: int) -> list[Line]:
+    """The turn cut in stretches of `size` words: a feeling word said again and again shows inside a stretch (the diversity of a long turn as a whole is naturally lower)."""
+    words = line.text.split()
+    return [Line(id=f"{line.id}.{k}", speaker=line.speaker, text=" ".join(words[k:k + size])) for k in range(0, max(len(words), 1), size) if len(words[k:k + size]) >= size // 2] or [line]
+
+
 class FilmChain(StateChain):
     """The feeling chain of a film's turns. A turn is the first and only line of a person in its own scene: there is no line before it that the step limits (how far grief, arousal, valence and tears may move in one
     line) could be measured from, and the card's starting number is only a guess of how the person begins, a whole beat away from the last voice. The first line of a person is therefore measured against itself;
@@ -85,9 +97,10 @@ class FilmPerformer(StatefulPerformer):
             except PerformanceError:
                 continue                 # a marker the table does not know: the performer's own check reports it
             spoken.append(Line(id=line.id, speaker=line.speaker, text=plain))
-        checker = CraftChecker(self.cfg, script.language)
-        for check in self.cfg.film_perspective.craft_checks:
-            problems += getattr(checker, check)(spoken)
+        for line in spoken:          # each turn on its own: the limits of the craft rules are for one person's words in one scene, here every turn is a scene and a long one (grown with its length)
+            checker = CraftChecker(scaled_craft(self.cfg, len(line.text.split())), script.language)
+            for check in self.cfg.film_perspective.craft_checks:
+                problems += getattr(checker, check)(windows_of(line, self.cfg.film_perspective.repeat_scale_words) if check == "grief_loops" else [line])
         return problems
 
 
@@ -111,7 +124,7 @@ class FilmVoices:
         rows = [f"{self.cfg.narrator_names[0]}  Bill {self.cfg.narrator_voice_id} narrator, a storyteller talking to a friend"]
         for role in used:
             spec = self.roles[role]
-            rows.append(f"{role}  {spec['voice_name']} {spec['voice_id']} {spec['gender']}, {spec['age']}, {rules.person_register}")
+            rows.append(f"{role}  {re.sub(r'[^A-Za-z0-9_.-]+', '_', spec['voice_name']).strip('_.-') or 'Voice'} {spec['voice_id']} {spec['gender']}, {spec['age']}, {rules.person_register}")
         parts, cards, seen = [], [], set()
         for number, b in enumerate(blocks, 1):
             spec = self.roles[b["speaker"]]
@@ -121,7 +134,7 @@ class FilmVoices:
                     role=b["speaker"], first_appearance=b["speaker"] not in seen, entry_state=state.state, peak=state.state, exit_state=state.state, trigger=spec.get("who", ""), grief_class=state.grief_class,
                     register=rules.person_register, relationship={})], anchors=[], words_target=len(b["text"].split()), ending_type="", transition_in="", motif="", action=spec.get("who", "")))
             seen.add(b["speaker"])
-            parts.append(f"Scene {number} — {b['block_id']}\n(space: none)\n{b['speaker']}  «{state.state}»\n  {b['text'].strip()}\n")
+            parts.append(f"Scene {number} — {b['block_id']}\n(space: none)\n{b['speaker']}  «{state.state}»\n  {' '.join(b['text'].split())}\n")
         return "Film turns\nCast\n" + "\n".join(rows) + "\n\n" + "\n".join(parts), cards
 
     def _cache(self, blocks: list[dict]) -> Path:

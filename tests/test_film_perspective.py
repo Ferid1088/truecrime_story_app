@@ -487,3 +487,34 @@ def test_a_person_does_not_say_again_what_the_narrator_just_gave_and_a_first_run
     assert [(a.beat, a.first, a.role) for a in kept] == [("B01", 2, "the man"), ("B02", 1, "the man")]
     opening = fp._after_scene([Assignment("B01", 2, 3, "the finder")], [], "B01")
     assert [(a.first, a.last) for a in opening] == [(3, 3)]          # in the first beat paragraph 1 is the disclosure and paragraph 2 the narrator's scene-setting: the finder starts at 3          # the man's first run starts after the narrator's paragraph; his second may start a beat at once; the officer's single first paragraph is dropped
+
+
+def test_a_turn_over_several_paragraphs_and_a_voice_with_spaces_in_its_name_are_a_screenplay_the_performer_can_read(workdir):
+    from app.audiodrama.film_voices import FilmVoices
+    from app.audiodrama.parser import ScriptParser
+
+    roles = {"the mother": {"voice_id": OFFICER, "voice_name": "Jessica Anne Bogart", "gender": "female", "age": "old", "filler_class": "family", "hesitation": 0.5, "who": "her mother"},
+             "the officer": {"voice_id": OFFICER, "voice_name": "Lauren (en 2)", "gender": "male", "age": "old", "filler_class": "officer", "hesitation": 0.1, "who": "an officer"}}
+    blocks = [{"block_id": "B03_g01", "speaker": "the mother", "text": "She was bubbly.\n\nAnd then… I can't find the words.\n\nThe officers were looking."},
+              {"block_id": "B04_g01", "speaker": "the officer", "text": "A second turn.\n\nOver two paragraphs."}]
+    people = FilmVoices(None, 9, "en", roles, workdir / "p", studio=object())
+    text, cards = people._screenplay(blocks)
+    script = ScriptParser(CFG).parse(text, "en")
+    assert [len(s.items) for s in script.scenes] == [1, 1] and len(cards) == 2
+    assert script.scenes[0].items[0].text == "She was bubbly. And then… I can't find the words. The officers were looking."
+
+
+def test_the_performer_holds_each_turn_to_the_craft_rules_on_its_own_and_not_all_the_turns_of_one_person_together():
+    from app.audiodrama.film_voices import FilmPerformer
+    from app.audiodrama.models import Scene
+
+    filler = " ".join(f"word{k}" for k in range(50))
+    lines = [Line(id=f"L{n}", speaker="the officer", text=f"We have been there {filler} and we have been back {filler}.") for n in range(3)]          # "been" twice in each turn, six times in all
+    script = Script(title="", characters={}, scenes=[Scene(id=f"s{n}", title="", items=[line]) for n, line in enumerate(lines)], language="en")
+    data = {"scenes": [{"id": f"s{n}", "lines": [{"id": line.id, "text": line.text}]} for n, line in enumerate(lines)]}
+    performer = FilmPerformer([], None)
+    assert performer._craft_problems(script, data) == []
+    loud = Line(id="L9", speaker="the officer", text=" ".join(f"we had been w{k}" for k in range(9)) + ".")
+    script.scenes.append(Scene(id="s9", title="", items=[loud]))
+    data["scenes"].append({"id": "s9", "lines": [{"id": "L9", "text": loud.text}]})
+    assert performer._craft_problems(script, data)

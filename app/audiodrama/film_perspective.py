@@ -23,7 +23,7 @@ from app.agents.story import (
 from app.audiodrama.agents import Staged
 from app.audiodrama.dialogue import DialogueWriter
 from app.audiodrama.dialogue_craft import CraftChecker
-from app.audiodrama.film_voices import cast_film
+from app.audiodrama.film_voices import cast_film, scaled_craft, windows_of
 from app.audiodrama.findings import finding
 from app.audiodrama.models import Line
 from app.audiodrama.performance import count_fillers
@@ -490,8 +490,8 @@ class FilmPerspective(Staged):
             why.append(finding("lead_in_has_no_paragraph"))
 
         line = Line(id="T", speaker=t.role, text=t.text)
-        scaled = CraftChecker(self._scaled(words), language) if words > rules.repeat_scale_words else craft
-        why += [m.split(": ", 1)[-1] for m in (craft.months([line]) if not craft.months([Line(id="S", speaker=t.role, text=" ".join(paras[t.beat][t.paragraph - 1:t.last]))]) else []) + craft.sources([line]) + craft.calques([line]) + scaled.self_repeats([line]) + craft.grief_loops(self._windows(t, role))]
+        scaled = CraftChecker(scaled_craft(self.cfg, words), language) if words > rules.repeat_scale_words else craft
+        why += [m.split(": ", 1)[-1] for m in (craft.months([line]) if not craft.months([Line(id="S", speaker=t.role, text=" ".join(paras[t.beat][t.paragraph - 1:t.last]))]) else []) + craft.sources([line]) + craft.calques([line]) + scaled.self_repeats([line]) + craft.grief_loops(windows_of(line, rules.repeat_scale_words))]
         if count_fillers(t.text, self.cfg, language) > rules.max_fillers_per_turn * max(1, round(words / rules.max_turn_words * 2)):
             why.append(f"more than {rules.max_fillers_per_turn} hesitation sounds in one turn: a tic")
         original = " ".join(paras[t.beat][t.paragraph - 1:t.last])
@@ -529,17 +529,6 @@ class FilmPerspective(Staged):
         known = names | {_fold(m) for m in months if m in context.lower()}
         again = sorted(known & said)
         return [f"the turn says again what the narrator just said ({', '.join(again)}): the narrator gives the date, the place and who the person is; the person tells only what he or she saw, did and felt"] if again else []
-
-    def _windows(self, t: Turn, role: dict) -> list[Line]:
-        """The turn cut in stretches of `repeat_scale_words` words: a feeling word said again and again shows inside a stretch (the diversity of a long turn as a whole is naturally lower)."""
-        size = self.cfg.film_perspective.repeat_scale_words
-        words = t.text.split()
-        return [Line(id=f"T{k}", speaker=t.role, text=" ".join(words[k:k + size])) for k in range(0, max(len(words), 1), size) if len(words[k:k + size]) >= size // 2]
-
-    def _scaled(self, words: int):
-        """The config with the repeated-word limits of the craft rules grown for a longer turn."""
-        craft, k = self.cfg.dialogue.craft, max(1, round(words / self.cfg.film_perspective.repeat_scale_words))
-        return self.cfg.model_copy(update={"dialogue": self.cfg.dialogue.model_copy(update={"craft": craft.model_copy(update={"max_word_in_scene": craft.max_word_in_scene * k, "max_phrase_in_scene": craft.max_phrase_in_scene * k})})})
 
     def _named_early(self, t: Turn) -> list[tuple[str, int]]:
         """The withheld names (culprits) that the turn, its lead-in or its role title say in a beat that comes before the act that reveals them (the Poirot rule holds for everything that is spoken); a beat whose act is unknown counts as before."""
