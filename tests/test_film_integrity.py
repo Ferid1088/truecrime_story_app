@@ -20,11 +20,12 @@ def test_every_language_has_a_disclosure_and_the_spoken_text_must_begin_with_it(
     assert FI.disclosure_issues(spoken, "en")
     saved = FI.ensure_disclosure(db_session, case, master, spoken, "en")
     first = stored_sections(saved)[0]["text"].split("\n\n")[0]
+    assert first == FI.disclosure("en")
     assert saved.id != spoken.id and first.startswith(FI.disclosure("en")) and not FI.disclosure_issues(saved, "en")
     assert json.loads(saved.narrative_structure)["blueprint_id"] == json.loads(spoken.narrative_structure)["blueprint_id"]
-    assert [len(s["text"].split("\n\n")) for s in stored_sections(saved)] == [len(s["text"].split("\n\n")) for s in stored_sections(spoken)]
+    counts = lambda v: [len(s["text"].split("\n\n")) for s in stored_sections(v)]           # noqa: E731
+    assert counts(saved)[0] == counts(spoken)[0] + 1 and counts(saved)[1:] == counts(spoken)[1:]          # the disclosure is a paragraph of its own
     assert FI.ensure_disclosure(db_session, case, master, saved, "en").id == saved.id
-    assert FI.strip_disclosure(first, "en") == first[len(FI.disclosure("en")):].strip()
     with pytest.raises(DisclosureMissing, match="no disclosure text"):
         FI.disclosure("xx")
 

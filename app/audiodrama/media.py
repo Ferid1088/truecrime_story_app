@@ -114,3 +114,20 @@ def normalise(source: str | Path, target: str | Path, lufs: float, peak_ceiling_
         gain = min(gain, peak_ceiling_db - true_peak)
     encode_wav(samples * np.float32(10 ** (gain / 20)), target, sample_rate)
     return before, gain
+
+
+def median_f0(path: str, rate: int, low: float, high: float) -> float | None:
+    """The median pitch (Hz) of the voiced frames of a file by autocorrelation (numpy only; a rough number that is only compared between the same voice's takes)."""
+    data = decode(path, rate)
+    frame, hop = int(0.04 * rate), int(0.02 * rate)
+    lags = range(int(rate / high), int(rate / low))
+    found = []
+    for start in range(0, len(data) - frame, hop):
+        piece = data[start:start + frame] - data[start:start + frame].mean()
+        if np.sqrt(np.mean(piece ** 2)) < 0.02:
+            continue
+        corr = np.correlate(piece, piece, "full")[frame - 1:]
+        peak = max(lags, key=lambda lag: corr[lag])
+        if corr[peak] > 0.4 * corr[0]:
+            found.append(rate / peak)
+    return float(np.median(found)) if found else None

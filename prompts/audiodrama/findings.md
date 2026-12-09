@@ -19,3 +19,11 @@ act {act} has only narrator bridges: an act of facts, news or press is dramatise
 the people tell {told:.0%} of the words of these beats, at least {target:.0%}: ADD turns worth about {need} more words (the accepted ones stay), longer ones of {low} to {high} words over several paragraphs in a row, by the people who WERE there (finders, witnesses, relatives, the officers who found, searched or told, the examiner, the detective who read the messages, a person whom the documents say spoke): what each saw, did, found, felt or knew, built only from the facts the paragraphs already state; the narrator keeps only what no person could know
 ## lead_in_has_no_paragraph
 a lead_in is appended to the narrator's paragraph before the turn, so there must be one: not right after another person's turn and not at the very first paragraph of the film (leave the lead_in empty there)
+## too_much_formal
+judges and prosecutors tell {share:.0%} of these beats' words, at most {limit:.0%}: they only voice a documented statement of the court or the prosecution, rarely and shortly; give the turns to the finders, witnesses, relatives and the officers, doctors and detectives who were there
+## too_little_lived
+people who lived the story (finders, neighbours, witnesses, relatives, friends) tell only {share:.0%} of what the people tell here, at least {limit:.0%}: more turns for them, built from what the paragraphs say they saw, did, heard or felt
+## one_person_too_much
+{role} would tell {share:.0%} of the words the people tell in this part, at most {limit:.0%}: give other paragraphs to other people who were there (the officer who searched, the detective who read the messages, the examiner, a relative, a witness, a worker); the same person can return, but not carry the film
+## assign_more
+the assigned paragraphs hold {words} of {total} words ({share:.0%}), the people must tell at least {low:.0%} of this part (and {target:.0%} of the film as a whole): assign more paragraphs (longer runs, more beats), always the paragraphs a person who was there can tell

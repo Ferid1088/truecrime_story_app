@@ -1,7 +1,7 @@
 """Two hard gates over the spoken text of every film in every language (owner order 2026-12-09):
 
 1. THE DISCLOSURE: the first sentence the narrator says is that the film is based on a true story and that some scenes and dialogues are reconstructed, in the language's own words (config `spoken.disclosure`).
-   It is put in by the program (`ensure_disclosure`: the first sentence of the first paragraph of the first beat), never left to a model, and `disclosure_issues` fails a spoken text that does not start with it.
+   It is put in by the program (`ensure_disclosure`: the first paragraph of the first beat, a paragraph of its own), never left to a model, and `disclosure_issues` fails a spoken text that does not start with it.
 2. THE POIROT RULE over the whole text: no name the story withholds is said before the act that reveals it (the victim from act 2, the culprits from act 6, as the case's story plan says) in any beat of the spoken
    text, in a person's turn or a lead-in, nor in anything else the viewer reads or hears (the opening, overlays, subtitles, chapter titles: `text_issues`)."""
 
@@ -57,20 +57,14 @@ def disclosure_issues(version: StoryVersion, language: str) -> list[str]:
     return []
 
 
-def strip_disclosure(paragraph: str, language: str) -> str:
-    """The paragraph without its leading disclosure sentence (the sentence the program put in, so the text can be adapted into another language)."""
-    text = disclosure(language)
-    return paragraph.strip()[len(text):].strip() if paragraph.strip().startswith(text) else paragraph
-
-
 def ensure_disclosure(db, case: Case, master: StoryVersion, version: StoryVersion, language: str) -> StoryVersion:
-    """`version` itself when it already begins with the disclosure, else a new spoken version saved from it with the disclosure as the first sentence of its first paragraph."""
+    """`version` itself when it already begins with the disclosure, else a new spoken version saved from it with the disclosure as its own first paragraph."""
     if not ai_config.spoken.disclosure_required or not disclosure_issues(version, language):
         return version
     struct = json.loads(version.narrative_structure or "{}")
     sections = stored_sections(version)
     rows = _paragraphs(sections[0]["text"])
-    rows[0] = f"{disclosure(language)} {rows[0]}"
+    rows.insert(0, disclosure(language))          # a paragraph of its own: the narrator's, the first thing that is said (a person may tell the paragraph after it)
     new = [{"id": sections[0]["id"], "text": "\n\n".join(rows)}, *[{"id": s["id"], "text": s["text"]} for s in sections[1:]]]
     plan = structure_without_text(json.loads(master.narrative_structure or "{}"))
     extra = {**{k: struct[k] for k in KEPT if k in struct}, **{k: struct[k] for k in ("perspective", "perspective_source_version_id", "adapted_from_version_id") if k in struct}}

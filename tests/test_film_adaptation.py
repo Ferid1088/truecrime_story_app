@@ -6,7 +6,15 @@ import asyncio
 import json
 
 import pytest
-from test_film_perspective import FilmPerspective, ScriptedGen, good_answer, lenient, master_and_spoken, speakers_of
+from test_film_perspective import (
+    FilmPerspective,
+    ScriptedGen,
+    cast_answer,
+    good_answer,
+    lenient,
+    master_and_spoken,
+    speakers_of,
+)
 
 from app.agents.story import stored_sections
 from app.audiodrama.film_adapt import AdaptationError, FilmAdaptation, names_of
@@ -17,7 +25,7 @@ CFG = ai_config.audiodrama_settings()
 
 def english_with_turn(db):
     case, master, spoken = master_and_spoken(db)
-    source = asyncio.run(lenient(FilmPerspective(db, case.id, ScriptedGen([good_answer()]))).apply(db, case, master, spoken, "en"))
+    source = asyncio.run(lenient(FilmPerspective(db, case.id, ScriptedGen([cast_answer(), good_answer()])), target_share=0.05, min_share=0.05).apply(db, case, master, spoken, "en"))
     return case, master, source
 
 
@@ -28,7 +36,8 @@ def german(source, *, turn=None, drop_name=False, digit=False):
         rows[1] += "" if drop_name and section["id"] == "B02" else " Arlo sah die Lampe von Marsh Light über dem Wasser verlöschen."
         if section["id"] == "B03":
             rows[0] += " Der Wärter erinnert sich so an die Nacht."
-            rows[1] = turn or "Ähm... ich stand auf der Galerie, Arlo nennen sie mich, und die Lampe von Marsh Light ging einfach aus. Ich stand lange da, ja."
+            rows[2] = "Die Nacht war ruhig und die Boote waren draußen, und ich zählte sie, jedes einzelne, bis die Lampe wieder dunkel wurde."
+            rows[1] = turn or "Ähm... ich stand auf der Galerie, Arlo nennen sie mich, und die Lampe von Marsh Light ging einfach über dem Wasser aus. Ich stand lange da, ja, und sah hinaus auf die ruhige Nacht und die Boote."
         if digit and section["id"] == "B04":
             rows[0] += " Es waren 3 Boote."
         out.append({"id": section["id"], "paragraphs": rows, "names": {"Arlo": "Arlo", "Marsh": "Marsh", "Light": "Light"}})
@@ -68,7 +77,8 @@ def test_the_adapted_version_has_the_same_beats_paragraphs_and_people_and_its_ow
     new = asyncio.run(FilmAdaptation(db_session, case.id, gen).adapt(db_session, case, master, source, "de"))
     assert new.language == "de" and new.kind == "spoken" and new.master_version_id == master.id and new.id != source.id
     assert [s["id"] for s in stored_sections(new)] == [s["id"] for s in stored_sections(source)]
-    assert [len(s["text"].split("\n\n")) for s in stored_sections(new)] == [len(s["text"].split("\n\n")) for s in stored_sections(source)]
+    counts = lambda v: [len(s["text"].split("\n\n")) for s in stored_sections(v)]           # noqa: E731
+    assert counts(new)[0] == counts(source)[0] + 1 and counts(new)[1:] == counts(source)[1:]          # the source had no disclosure: the program put it in as a paragraph of its own
     meta, old = speakers_of(new), speakers_of(source)
     assert meta["paragraphs"] == {sid: {n: "der Wärter" for n in rows} for sid, rows in old["paragraphs"].items()} and meta["adapted_from"] == source.id and meta["language"] == "de"
     pool = {v.id: v for v in CFG.pool("de")}

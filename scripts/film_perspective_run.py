@@ -20,7 +20,12 @@ async def main(args) -> None:
         base = db.get(StoryVersion, args.base)
         master = db.get(StoryVersion, base.master_version_id)
         start = film_integrity.ensure_disclosure(db, case, master, base, base.language)
-        done = await FilmPerspective(db, case.id).apply(db, case, master, start, base.language)
+        try:
+            done = await FilmPerspective(db, case.id).apply(db, case, master, start, base.language)
+        finally:
+            if start.id != base.id and (start.status != "archived"):           # the version with only the disclosure is a step, never a text a film is made from
+                start.status = "archived"
+                db.commit()
         film_integrity.assert_clean(db, case, done, base.language)
         meta = speakers_of(done)
         paras = {s["id"]: _paragraphs(s["text"]) for s in stored_sections(done)}

@@ -24,23 +24,6 @@ from app.audiodrama.studio import TakeStudio
 from app.core.ai_config import ai_config
 
 
-def median_f0(path: str, rate: int, low: float, high: float) -> float | None:
-    """The median pitch (Hz) of the voiced frames of a file by autocorrelation (numpy only; a rough number that is only compared between the same voice's takes)."""
-    data = media.decode(path, rate)
-    frame, hop = int(0.04 * rate), int(0.02 * rate)
-    lags = range(int(rate / high), int(rate / low))
-    found = []
-    for start in range(0, len(data) - frame, hop):
-        piece = data[start:start + frame] - data[start:start + frame].mean()
-        if np.sqrt(np.mean(piece ** 2)) < 0.02:
-            continue
-        corr = np.correlate(piece, piece, "full")[frame - 1:]
-        peak = max(lags, key=lambda lag: corr[lag])
-        if corr[peak] > 0.4 * corr[0]:
-            found.append(rate / peak)
-    return float(np.median(found)) if found else None
-
-
 async def main(args) -> None:
     cfg = ai_config.audiodrama_settings()
     work = Path(args.work)
@@ -64,7 +47,7 @@ async def main(args) -> None:
             lufs, _peak = media.measure_loudness(take.path)
             heard = " ".join(s.text.strip() for s in model.transcribe(pcm16k_float32(take.path), language=args.language, condition_on_previous_text=False)[0])
             leaked = [w for w in cal.leak_words if re.search(rf"\b{w}\b", heard, re.IGNORECASE)]
-            rows[tag or "plain"] = {"f0_hz": median_f0(take.path, cfg.mix.sample_rate, cal.f0_min_hz, cal.f0_max_hz), "lufs": lufs, "seconds": round(take.speech_end - take.speech_start, 2), "heard": heard, "leaked": leaked}
+            rows[tag or "plain"] = {"f0_hz": media.median_f0(take.path, cfg.mix.sample_rate, cal.f0_min_hz, cal.f0_max_hz), "lufs": lufs, "seconds": round(take.speech_end - take.speech_start, 2), "heard": heard, "leaked": leaked}
         plain = rows["plain"]["f0_hz"]
         for row in rows.values():
             row["f0_semitones_vs_plain"] = round(12 * np.log2(row["f0_hz"] / plain), 2) if row["f0_hz"] and plain else None

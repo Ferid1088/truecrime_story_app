@@ -254,11 +254,17 @@ class FilmPerspectiveSettings(BaseModel):
 
     languages: list[str]
     chunk_beats: int = Field(ge=2)
+    max_run_source_words: int = Field(ge=10)                # one assigned run of paragraphs holds at most this many words of the narration: the turn that replaces it then stays inside `max_turn_words`
+    call_attempts: int = Field(ge=1)                         # tries of one model call when the gateway cuts its answer off (the stream ends without a finish reason)
+    cast_part_min_share: float = Field(ge=0, lt=1)          # a part of the story whose cast plans less than this share of its words is refused (the late parts, the investigation and the court, have few people who lived them); the film as a whole is held to `min_share` before anything is written
+    max_questions_per_turn: int = Field(ge=0)               # a person may ask himself or herself a question ("What was I supposed to do?"); more than this many is the narration's habit
+    lead_in_gap_beats: int = Field(ge=1)                     # the narrator introduces a person again only when the person comes back after this many beats
+    max_person_share: float = Field(gt=0, le=1)             # no one person tells more than this share of the words a part of the story gives to the people (one detective must not tell the whole investigation)
+    cast_beats: int = Field(ge=2)                           # the cast pass reads the story this many beats at a time (a call over the whole story is cut off by the gateway); the cast so far is given to the next part
     min_turn_words: int = Field(ge=1)
     max_turn_words: int = Field(ge=10)
     target_share: float = Field(gt=0, le=1)                 # the share of the film's words that the people tell in their own voices (the owner wants half): each chunk is asked for it
     min_share: float = Field(gt=0, le=1)                    # the gate: a film whose people tell less than this share of its words after `share_rounds` extra rounds is refused (the stage stops with the share and the reason)
-    share_rounds: int = Field(ge=0)                         # extra rounds over the beats with the most narration, adding turns until the share is reached
     exchange_min_words: int = Field(ge=1)                   # a turn inside a documented exchange (turns of different people in a row inside one beat) may be this short
     skip_first_beats: int = Field(ge=0)
     skip_last_beats: int = Field(ge=0)
@@ -281,6 +287,9 @@ class FilmPerspectiveSettings(BaseModel):
     plural_first_person: dict[str, list[str]]             # per language: "we" words that count as the first person of an officer, examiner or judge who speaks for a group ("the officers who searched")
     lost_name_exempt: dict[str, list[str]]                # per language: capitalized words of an institution that a person may leave out when telling it (the facts check does not ask for them)
     repeat_scale_words: int = Field(ge=1)                 # the craft rules on repeated words are made for a short line: they grow with every this many words of a longer turn
+    max_formal_word_share: float = Field(gt=0, le=1)       # judges and prosecutors (filler class judge) tell at most this share of a chunk's words: they only voice documented statements
+    min_lived_share: float = Field(ge=0, le=1)             # of the words the people tell in a chunk (from two turns) at least this share is by people who lived it (`lived_classes`: finders, witnesses, relatives)
+    lived_classes: list[str]
     expert_classes: list[str]                              # filler classes of officers, examiners and judges
     max_expert_turn_share: float = Field(gt=0, le=1)       # of the turns of a chunk (from two turns) at most this share by those roles: the people who lived it (finders, witnesses, relatives) speak too
     blocked_statements: dict[str, list[str]]               # per language, regular expressions of what no first-person turn may say: a grief label the owner removed ("I am broken"), a confession in a killer's voice, sexual violence

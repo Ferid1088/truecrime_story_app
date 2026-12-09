@@ -3,7 +3,7 @@
 import numpy as np
 from audiodrama_support import RATE, tone, wav_bytes
 
-from scripts.audiodrama_calibrate import median_f0
+from app.audiodrama.media import median_f0
 
 
 def test_the_median_pitch_of_a_tone_is_its_frequency_and_silence_has_none(tmp_path):

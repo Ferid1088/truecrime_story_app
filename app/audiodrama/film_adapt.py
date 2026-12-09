@@ -81,7 +81,6 @@ class FilmAdaptation(FilmPerspective):
         sections = stored_sections(source)
         paras = {s["id"]: _paragraphs(s["text"]) for s in sections}
         first = sections[0]["id"]
-        paras[first][0] = film_integrity.strip_disclosure(paras[first][0], source.language)          # the disclosure is the program's, put in again in the language's own words
         self.culprits, self.beat_acts = self._poirot(db, case, struct)
         ids = [s["id"] for s in sections]
         adapted: dict[str, list[str]] = {}
@@ -91,6 +90,8 @@ class FilmAdaptation(FilmPerspective):
             got, left = await self._chunk(chunk, paras, meta, language)
             adapted.update(got)
             open_findings += left
+        if film_integrity.disclosure_issues(source, source.language) == []:
+            adapted[first][0] = film_integrity.disclosure(language)          # the disclosure is the program's: the first paragraph is the language's own words of it, whatever the model wrote
         new = [{"id": s["id"], "text": "\n\n".join(adapted[s["id"]])} for s in sections]
         titled = {r: {**{k: v for k, v in x.items() if not k.startswith("voice_")}, "who": self.titles.get(r, {}).get("who") or x.get("who", "")} for r, x in meta["roles"].items()}
         name = {r: self.titles[r]["title"] if r in self.titles else r for r in titled}           # the people are known by their title in the language everywhere downstream (performer, screenplay, speaker names)

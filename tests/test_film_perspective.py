@@ -11,7 +11,14 @@ from test_spoken_audio import SECTIONS, _bp, _plan_item
 from test_voice_render import FakeASR, FakeTTS, workdir  # noqa: F401
 
 from app.agents.story import stored_sections
-from app.audiodrama.film_perspective import FilmPerspective, ShareTooLow, Turn, share_report, speakers_of
+from app.audiodrama.film_perspective import (
+    Assignment,
+    FilmPerspective,
+    ShareTooLow,
+    Turn,
+    share_report,
+    speakers_of,
+)
 from app.audiodrama.models import Line, Script, Take
 from app.core.ai_config import ai_config
 from app.db.models import StoryVersion
@@ -25,7 +32,7 @@ OFFICER = "O" * 20
 
 def lenient(fp, **updates):
     """A film perspective writer whose turn lengths and share are the small ones of the toy story of these tests."""
-    base = {"min_turn_words": 8, "min_share": 0.01, "target_share": 0.01, "share_rounds": 0, **updates}
+    base = {"min_turn_words": 8, "min_share": 0.01, "target_share": 0.01, "cast_part_min_share": 0.0, **updates}
     fp.cfg = fp.cfg.model_copy(update={"film_perspective": fp.cfg.film_perspective.model_copy(update=base)})
     return fp
 
@@ -45,10 +52,15 @@ class ScriptedGen:
         return data, GenerationResult(text=json.dumps(data), model="fake", provider="fake")
 
 
+def cast_answer(role="the keeper", beat="B03", first=2, last=3):
+    return {"people": [{"role": role, "gender": "male", "age": "old", "filler_class": "witness", "hesitation": 0.6, "standing": "witness", "who": "the man who tended the light and saw it go out", "lived": "saw the lamp of Marsh Light go out"}],
+            "plan": [{"beat": beat, "paragraphs": [first, last], "role": role}]}
+
+
 def good_answer():
-    return {"roles": [{"role": "the keeper", "gender": "male", "age": "old", "filler_class": "witness", "hesitation": 0.6, "who": "the man who tended the light and saw it go out"}],
-            "turns": [{"beat": "B03", "paragraph": 2, "role": "the keeper", "lead_in": "The keeper remembers that night like this.",
-                       "text": "Um... I was on the gallery, Arlo they call me, and the lamp of Marsh Light just went out over the water. I stood a long while, I did."}]}
+    """The writing pass's answer for the cast answer above: one turn over paragraphs 2 and 3 of beat B03."""
+    return {"turns": [{"beat": "B03", "paragraph": 2, "role": "the keeper", "lead_in": "The keeper remembers that night like this.",
+                       "text": "Um... I was on the gallery, Arlo they call me, and the lamp of Marsh Light just went out over the water. I stood a long while, I did. The night was calm and the boats were out, and I counted them, every one of them, until the lamp went dark again."}]}
 
 
 def master_and_spoken(db):
@@ -64,37 +76,61 @@ def master_and_spoken(db):
     return case, master, spoken
 
 
-def test_a_turn_replaces_its_paragraph_the_narrator_before_it_gets_the_lead_in_and_the_speaker_is_kept_with_the_new_version(db_session):
+def test_the_cast_pass_then_the_writing_pass_make_a_turn_over_several_paragraphs_with_the_lead_in_on_the_paragraph_before(db_session):
     case, master, spoken = master_and_spoken(db_session)
-    gen = ScriptedGen([good_answer()])
-    new = asyncio.run(lenient(FilmPerspective(db_session, case.id, gen)).apply(db_session, case, master, spoken, "en"))
-    assert new.id != spoken.id and new.kind == "spoken" and new.master_version_id == master.id
+    gen = ScriptedGen([cast_answer(), good_answer()])
+    new = asyncio.run(lenient(FilmPerspective(db_session, case.id, gen), target_share=0.05, min_share=0.05).apply(db_session, case, master, spoken, "en"))
+    assert new.id != spoken.id and new.kind == "spoken" and new.master_version_id == master.id and len(gen.calls) == 2
     paragraphs = {s["id"]: s["text"].split("\n\n") for s in stored_sections(new)}
-    assert len(paragraphs["B03"]) == 3 and paragraphs["B03"][1].startswith("Um... I was on the gallery")
-    assert paragraphs["B03"][0].endswith("The keeper remembers that night like this.") and paragraphs["B02"] == [p for p in beats()[1]["text"].split("\n\n")]
+    assert paragraphs["B03"][1].startswith("Um... I was on the gallery") and paragraphs["B03"][2].startswith("The night was calm")
+    assert paragraphs["B03"][0].endswith("The keeper remembers that night like this.") and paragraphs["B02"] == beats()[1]["text"].split("\n\n")
     meta = speakers_of(new)
-    assert meta["paragraphs"] == {"B03": {"2": "the keeper"}} and meta["roles"]["the keeper"]["voice_id"] != CFG.narrator_voice_id and meta["turns"] == 1
+    assert meta["paragraphs"] == {"B03": {"2": "the keeper", "3": "the keeper"}} and meta["roles"]["the keeper"]["voice_id"] != CFG.narrator_voice_id and meta["turns"] == 1
+    assert meta["first_pass"]["assigned"] == 1 and meta["first_pass"]["ok_first"] == 1 and meta["first_pass"]["dropped"] == 0 and meta["share"]["people"] == 1
+    assert gen.calls[1]["cast"]["the keeper"]["kind"] == "witness"
+    assert gen.calls[1]["write"][0]["lead_in"].startswith("one plain sentence")
     again = asyncio.run(lenient(FilmPerspective(db_session, case.id, gen)).apply(db_session, case, master, new, "en"))
-    assert again.id == new.id and len(gen.calls) == 1
+    assert again.id == new.id and len(gen.calls) == 2
+
+
+def test_a_turn_with_a_lost_fact_digits_a_question_a_date_or_a_repeat_gets_one_repair_round_and_then_stays_with_the_narrator_and_the_gate_stops_the_film(db_session):
+    case, master, spoken = master_and_spoken(db_session)
+    bad = good_answer()
+    bad["turns"][0]["text"] = "Um... I saw 3 lamps go out on the second of April, lamp, lamp, lamp? Who knows? Why?"
+    gen = ScriptedGen([cast_answer(), bad])
+    fp = lenient(FilmPerspective(db_session, case.id, gen), target_share=0.05, min_share=0.05)
+    with pytest.raises(ShareTooLow, match="first pass"):
+        asyncio.run(fp.apply(db_session, case, master, spoken, "en"))
+    assert len(gen.calls) == 3          # the cast, the turns, one repair round: no loop of rounds
+    refusal = " ".join(gen.calls[2]["your_last_answer_was_refused_fix_this"])
+    assert "digits" in refusal and "questions" in refusal and "calendar date" in refusal and "missing" in refusal
+    assert fp.first_pass["dropped"] == 1 and fp.first_pass["ok_first"] == 0
+
+
+def test_the_cast_must_carry_the_share_keep_judges_small_let_the_people_who_lived_it_speak_and_have_a_voice_each():
+    fp = FilmPerspective(None, None, object())
+    paras = {f"B{n:02d}": ["one two three four five six seven eight nine ten"] * 4 for n in range(1, 5)}
+    ids = list(paras)
+    roles = {"the judge": {"filler_class": "judge", "gender": "female", "age": "old", "hesitation": 0.1, "standing": "judge", "who": "the judge"},
+             "the neighbour": {"filler_class": "witness", "gender": "male", "age": "old", "hesitation": 0.5, "standing": "witness", "who": "the neighbour"}}
+    total = 160
+    too_little = " ".join(fp._cast_problems(roles, [Assignment("B01", 1, 2, "the judge")], paras, ids, total, "en"))
+    assert "assign more paragraphs" in too_little and "judges and prosecutors tell" in too_little
+    plan = [Assignment("B01", 1, 4, "the neighbour"), Assignment("B02", 1, 4, "the neighbour"), Assignment("B03", 1, 2, "the neighbour")]
+    assert fp._cast_problems(roles, plan, paras, ids, total, "en") == []
+    assert any("not the last one" in w for w in fp._cast_problems(roles, [Assignment("B04", 1, 2, "the neighbour")], paras, ids, total, "en"))
+    assert any("overlaps" in w for w in fp._cast_problems(roles, [*plan, Assignment("B01", 2, 3, "the neighbour")], paras, ids, total, "en"))
+    killer = {**roles, "the man who killed her": {**roles["the neighbour"], "standing": "perpetrator", "who": "the man"}}
+    assert any("never speaks" in w for w in fp._cast_problems(killer, plan, paras, ids, total, "en"))
+    crowd = {f"the mother {n}": {**roles["the neighbour"], "gender": "female", "filler_class": "family"} for n in range(8)}
+    runs = [Assignment(f"B0{n % 3 + 1}", n // 3 * 2 + 1, n // 3 * 2 + 2, f"the mother {n}") for n in range(6)]
+    assert any("no voice of the pool" in w for w in fp._cast_problems(crowd, runs, paras, ids, total, "en"))          # six grieving women, the pool has one subdued woman voice
 
 
 def test_a_language_that_is_not_configured_keeps_its_narrator_alone(db_session):
     case, master, spoken = master_and_spoken(db_session)
     gen = ScriptedGen([good_answer()])
     assert asyncio.run(FilmPerspective(db_session, case.id, gen).apply(db_session, case, master, spoken, "ko")).id == spoken.id and gen.calls == []
-
-
-def test_a_turn_with_a_lost_fact_digits_a_question_a_date_or_a_repeat_is_refused_and_a_turn_that_cannot_be_repaired_is_dropped_and_recorded(db_session):
-    case, master, spoken = master_and_spoken(db_session)
-    bad = good_answer()
-    bad["turns"][0]["text"] = "Um... I saw 3 lamps go out on the second of April, lamp, lamp, lamp? Who knows."
-    gen = ScriptedGen([bad])
-    fp = lenient(FilmPerspective(db_session, case.id, gen))
-    with pytest.raises(ShareTooLow):
-        asyncio.run(fp.apply(db_session, case, master, spoken, "en"))
-    assert len(gen.calls) >= CFG.film_perspective.max_rounds + 1
-    refusal = " ".join(gen.calls[1]["your_last_answer_was_refused_fix_this"])
-    assert "digits" in refusal and "question" in refusal and "calendar date" in refusal and "missing" in refusal
 
 
 def test_the_paragraph_rules_keep_the_last_beat_and_a_paragraph_in_one_turn_only_and_allow_a_person_to_speak_again():
@@ -116,7 +152,7 @@ def test_the_share_of_the_people_is_counted_by_words_and_a_story_below_the_gate_
     turns = [Turn("B01", 1, "x", "", "", ("a b c d e f g h i j", "a b c d e f g h i j")), Turn("B02", 2, "y", "", "", ("a b c d e f g h i j",))]
     report = share_report(turns, paras)
     assert report["share"] == 0.75 and report["turns"] == 2 and report["people"] == 2 and report["words_per_person"] == {"x": 20, "y": 10}
-    assert CFG.film_perspective.min_share >= 0.5 and CFG.film_perspective.max_turn_words >= 160 and CFG.film_perspective.min_turn_words >= 40
+    assert CFG.film_perspective.target_share == 0.5 and 0.4 <= CFG.film_perspective.min_share < CFG.film_perspective.target_share and CFG.film_perspective.max_turn_words >= 160 and CFG.film_perspective.min_turn_words >= 30 and CFG.film_perspective.max_rounds == 1
 
 
 def test_every_role_with_a_turn_gets_its_own_voice_of_the_pool_that_is_never_the_narrators():
@@ -179,12 +215,8 @@ def test_a_turn_that_restates_the_record_or_speaks_as_we_or_runs_on_in_long_sent
     record = fp._turn_problems(Turn("B03", 2, "the neighbour", "He says it.", "The remains were hers and the police announced it at noon."), witness, paras, craft, "en")
     assert any("restates a record" in w for w in record) and any("first person singular" in w for w in record)
     assert not any("restates a record" in w for w in fp._turn_problems(Turn("B03", 2, "the detective", "He says it.", "We had confirmed that the remains were hers and I announced it at noon."), expert, paras, craft, "en"))
-    long_grief = fp._turn_problems(Turn("B03", 2, "the mother", "She says it.", "Um... I remember that she always came home late on the bus and rang me from the corner of the street every single evening without fail."), mother, paras, craft, "en")
+    long_grief = fp._turn_problems(Turn("B03", 2, "the mother", "She says it.", "I remember that she always came home late on the bus and rang me from the corner of the street every single evening without fail, even in the winter when it was dark and cold and the buses ran badly."), mother, paras, craft, "en")
     assert any("sentences of" in w for w in long_grief)
-    roles = {"the detective": expert, "the mother": mother}
-    turns = [Turn("B03", 2, "the detective", "He says it.", "I saw it."), Turn("B04", 2, "the detective", "He says it.", "I saw it.")]
-    found = fp._problems(turns, roles, paras, list(paras), list(paras)[2:5], "en")
-    assert any(where == "roles" and "officers, examiners or judges" in why for where, why in found)
 
 
 def test_no_turn_may_say_i_am_broken_confess_a_killing_or_name_sexual_violence_and_a_perpetrator_or_defendant_never_speaks():
@@ -209,14 +241,6 @@ def test_a_culprits_name_in_a_lead_in_or_a_turn_before_its_act_is_refused_and_af
     early = fp._named_early(Turn("B03", 2, "the officer", "Sansom was the killer.", "I saw the road."))
     assert early == [("sansom", 6)] and fp._named_early(Turn("B40", 2, "the officer", "Sansom was the killer.", "I saw the road.")) == []
     assert fp._named_early(Turn("B03", 2, "the officer", "He says it.", "I saw the road.")) == []
-
-
-def test_a_chunk_where_the_people_tell_less_than_the_target_is_sent_back_for_more_and_longer_turns():
-    fp = FilmPerspective(None, None, object())
-    paras = {f"B{n:02d}": ["one two three four five six seven eight nine ten"] * 3 for n in range(1, 11)}
-    ids = list(paras)
-    found = fp._problems([], {}, paras, ids, ids, "en")
-    assert any(where == "turns" and "ADD turns" in why and "at least 50%" in why for where, why in found)
 
 
 def test_a_grieving_relative_is_cast_with_a_subdued_voice_never_a_bright_one_and_an_officer_with_an_even_one():
@@ -376,3 +400,74 @@ def test_any_listener_failure_and_the_config_switch_leave_the_check_unavailable_
     listeners(people, False)
     found = asyncio.run(people._hiss(take))
     assert "off by config" in found["unavailable"] and not calls
+
+
+
+
+def test_an_answer_the_gateway_cut_off_is_asked_for_again_a_limited_number_of_times(db_session):
+    from app.providers.generation.base import GenerationError
+
+    class Cutting(ScriptedGen):
+        async def generate_structured(self, role, system, user, **extra):
+            self.calls.append(json.loads(user))
+            if len(self.calls) < 3:
+                raise GenerationError("invalid_output", "stream ended without a finish reason (cut off)")
+            return await ScriptedGen.generate_structured(self, role, system, user, **extra)
+
+    case, master, spoken = master_and_spoken(db_session)
+    fp = lenient(FilmPerspective(db_session, case.id, Cutting([cast_answer(), good_answer()])))
+    assert asyncio.run(fp._ask("x", "audiodrama/film_cast", json.dumps({"a": 1}), "k", "en"))["people"]
+    stuck = lenient(FilmPerspective(db_session, case.id, type("Always", (ScriptedGen,), {"generate_structured": lambda self, *a, **k: (_ for _ in ()).throw(GenerationError("invalid_output", "cut"))})([{}])))
+    with pytest.raises(GenerationError):
+        asyncio.run(stuck._ask("x", "audiodrama/film_cast", json.dumps({"a": 1}), "k", "en"))
+
+
+def test_a_long_run_of_paragraphs_is_cut_into_shorter_runs_of_the_same_person():
+    fp = FilmPerspective(None, None, object())
+    paras = {"B01": ["w " * 40] * 5}
+    runs = fp._split([Assignment("B01", 1, 5, "the keeper")], paras)
+    assert [(r.first, r.last) for r in runs] == [(1, 2), (3, 4), (5, 5)] and {r.role for r in runs} == {"the keeper"}
+
+
+def test_the_turn_text_of_a_run_is_cut_into_the_runs_paragraphs_and_turns_written_per_paragraph_are_put_together():
+    paras = {"B01": ["one two three four five six seven eight nine ten"] * 3}
+    a = Assignment("B01", 1, 3, "the keeper")
+    parts = FilmPerspective._fit("First sentence here now. Second one follows it. A third sentence ends. And a fourth one closes. Fifth stands alone. Sixth is last.", paras, a)
+    assert len(parts) == 3 and " ".join(parts).count(".") == 6 and all(parts)
+    assert FilmPerspective._fit("Only one sentence", paras, a) == ("Only one sentence",)
+
+
+def test_the_narrators_hand_over_is_kept_at_a_first_turn_and_dropped_inside_a_persons_own_words_and_where_the_person_just_spoke():
+    fp = FilmPerspective(None, None, object())
+    paras = {f"B0{n}": ["a b c d"] * 4 for n in range(1, 6)}
+    ids = list(paras)
+    lead = "The keeper tells it."
+    turns = [Turn("B01", 2, "the keeper", lead, "", ("x y",)), Turn("B01", 3, "the keeper", lead, "", ("x y",)), Turn("B02", 2, "the keeper", lead, "", ("x y",)), Turn("B05", 2, "the keeper", lead, "", ("x y",)), Turn("B04", 3, "the officer", lead, "", ("x y",)), Turn("B04", 4, "the officer", lead, "", ("x y",))]
+    kept = {t.key: t.lead_in for t in fp._lead_ins(turns, paras, ids)}
+    assert kept["B01:2"] == lead          # first time, the narrator's paragraph before it
+    assert kept["B01:3"] == "" and kept["B02:2"] == ""          # right after his own turn, and again within a few beats
+    assert kept["B05:2"] == lead          # comes back three beats later
+    assert kept["B04:3"] == lead and kept["B04:4"] == ""          # the officer's second turn follows his first
+
+
+def test_a_kind_of_person_the_model_made_up_becomes_one_the_stage_knows():
+    fp = FilmPerspective(None, None, object())
+    assert fp._kind({"filler_class": "official", "standing": "official"}) == "judge" and fp._kind({"filler_class": "neighbour", "standing": "witness"}) == "witness" and fp._kind({"filler_class": "family"}) == "family"
+
+
+def test_judge_runs_beyond_the_cap_are_given_back_to_the_narrator_the_longest_first():
+    fp = FilmPerspective(None, None, object())
+    paras = {"B01": ["w " * 50] * 4, "B02": ["w " * 10] * 4}
+    roles = {"the judge": {"filler_class": "judge"}, "the neighbour": {"filler_class": "witness"}}
+    plan = [Assignment("B01", 1, 2, "the judge"), Assignment("B02", 1, 2, "the judge"), Assignment("B01", 3, 4, "the neighbour")]
+    kept = fp._trim_formal(roles, plan, paras, 280)          # the cap of 10% of 280 words is 28: the judge's run of 100 words goes, the one of 20 stays
+    assert [(a.beat, a.role) for a in kept] == [("B02", "the judge"), ("B01", "the neighbour")] and fp._trim_formal(roles, plan, paras, 1500) == plan
+
+
+def test_a_mother_who_names_her_grief_in_one_word_is_refused_in_the_other_ways_the_paragraph_can_say_it():
+    fp = FilmPerspective(None, None, object())
+    paras = {"B03": ["one", "two", "three"]}
+    craft = __import__("app.audiodrama.dialogue_craft", fromlist=["CraftChecker"]).CraftChecker(CFG, "en")
+    mother = {"gender": "female", "age": "old", "filler_class": "family", "hesitation": 0.6, "who": "her mother", "standing": "family"}
+    for said in ("I used one word for how I felt.", "Broken. That was the word I had for it.", "She was my daughter. Broken. That is all."):
+        assert any("no voice may say" in w for w in fp._turn_problems(Turn("B03", 2, "her mother", "She says it.", said), mother, paras, craft, "en", "her mother")), said

@@ -803,6 +803,150 @@
           "character": "confident woman",
           "label_source": "ElevenLabs premade voice (native English); gender, age and character from the developer's knowledge of the voice; an English TTS sample was not separately checked",
           "tone": "neutral"
+        },
+        {
+          "name": "Jessica Anne Bogart",
+          "id": "lxYfHSkYm1EzQzGhdbfc",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent american, locale en-US, used 3076912381 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 168.3 Hz, -19.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Lauren",
+          "id": "DODLEQrClDo8wCz460ld",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "pleasant, conversational; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent american, locale en-US, used 1501112509 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 238.4 Hz, -23.3 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Emma",
+          "id": "56bWURjYFHyYyVf490Dp",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "neutral, conversational; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent australian, locale en-AU, used 1246686475 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 214.1 Hz, -20.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Jon",
+          "id": "MFZUKuGQUsGJPQjTS4wC",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent american, locale en-US, used 7325690521 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 84.2 Hz, -22.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Spuds Oxley",
+          "id": "NOpBlnGInO9m6vDvFkFC",
+          "gender": "male",
+          "age": "old",
+          "character": "gentle, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent american, locale en-US, used 5527076535 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 98.4 Hz, -24.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Andrew Griffin",
+          "id": "SF9uvIlY93SJRMdV5jeP",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, conversational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent american, locale en-US, used 5513099549 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 125.6 Hz, -17.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Christopher",
+          "id": "G17SuINrv2H9FC6nvetn",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent british, locale en-GB, used 4630507296 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 113.7 Hz, -19.0 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Dallin",
+          "id": "alFofuDn3cOwyoz1i44T",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent american, locale en-US, used 2259041476 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 92.3 Hz, -20.4 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Katie X",
+          "id": "MzqUf1HbJ8UmQ0wUsx2p",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "professional, conversational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent british, locale en-GB, used 1461391267 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 191.7 Hz, -16.8 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Ranbir",
+          "id": "9PvnT6XRzlljoaDG6Knu",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, narrative_story; chosen for formal",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent indian, locale en-IN, used 517882894 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 151.0 Hz, -22.3 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Lauren (en 2)",
+          "id": "O4NKp88bb2JkAnrCbwQt",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "serious, narrative_story; chosen for formal",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent american, locale en-US, used 59754640 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 180.7 Hz, -28.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Mark",
+          "id": "1SM7GgM6IMuvQlz2BwM3",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "casual, conversational; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent american, locale en-US, used 4592582377 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 105.5 Hz, -25.3 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Ranbir (en 2)",
+          "id": "2iAXJEMO2o0PqUHzvZwQ",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "confident, conversational; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent indian, locale en-IN, used 1268139167 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 137.8 Hz, -20.9 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Joseph",
+          "id": "J5iaaqzR5zn6HFG4jV3b",
+          "gender": "male",
+          "age": "young",
+          "character": "casual, conversational; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent american, locale en-US, used 700867302 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 187.7 Hz, -30.7 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Saavi",
+          "id": "H8bdWZHK2OgZwTN7ponr",
+          "gender": "female",
+          "age": "young",
+          "character": "pleasant, conversational; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent indian, locale en-IN, used 1127141870 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 279.1 Hz, -24.2 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Ms. Walker",
+          "id": "DLsHlh26Ugcm6ELvS0qi",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "relaxed, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for en (accent us southern, locale en-US, used 3750203102 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 152.1 Hz, -23.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
         }
       ],
       "de": [
@@ -811,18 +955,135 @@
           "id": "v3V1d2rk6528UrLKRuy8",
           "gender": "female",
           "age": "middle_aged",
-          "character": "calm, conversational; chosen for a grieving relative",
-          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
-          "tone": "subdued"
+          "character": "calm, conversational; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE, used 6277375872 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 190.1 Hz, -21.0 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Lea",
+          "id": "7eVMgwCnXydb3CikjV7a",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE, used 1748522464 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 212.0 Hz, -27.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Sabrina",
+          "id": "cqPdIo76zSHFDcSZpFov",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "pleasant, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE, used 164239232 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 177.8 Hz, -14.9 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
         },
         {
           "name": "Otto",
           "id": "FTNCalFNG5bRnkkaP5Ug",
           "gender": "male",
           "age": "middle_aged",
-          "character": "calm, narrative_story; chosen for an officer or examiner",
-          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
-          "tone": "neutral"
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE, used 1344152048 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 119.8 Hz, -23.9 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Clemens",
+          "id": "elrPOnQZaau5IoISMrJe",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE, used 319342684 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 109.2 Hz, -24.7 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Niander Wallace",
+          "id": "bAFkvitDGeDMmqo9gJzO",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE, used 718363168 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 91.9 Hz, -19.8 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Stephan",
+          "id": "IWm8DnJ4NGjFI7QAM5lM",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "serious, informative_educational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE, used 680914192 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 134.9 Hz, -15.9 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Leo Liest",
+          "id": "QtXsTvuI72CiSlfxczvg",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE, used 198895791 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 100.5 Hz, -23.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Carola",
+          "id": "K75lPKuh15SyVhQC1LrE",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, informative_educational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE, used 1827280783 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 259.4 Hz, -24.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Leo Liest (de 2)",
+          "id": "czb8zR3V35utWZxvKd9a",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, narrative_story; chosen for formal",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE, used 139880963 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 83.7 Hz, -18.5 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Judith Maas",
+          "id": "XJWHuOvSoCriK1Q4wPAN",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "professional, informative_educational; chosen for formal",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE, used 15559581 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 167.0 Hz, -17.7 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Marc",
+          "id": "SfXg52J54dixBlOl016v",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "confident, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE, used 92367046 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 172.3 Hz, -33.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Ela",
+          "id": "NE7AIW5DoJ7lUosXV2KR",
+          "gender": "female",
+          "age": "young",
+          "character": "casual, conversational; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE, used 253749413 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 225.0 Hz, -22.5 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Clemens (de 2)",
+          "id": "eJHgBguIWw9PtA4GHbSP",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "professional, advertisement; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE, used 474238605 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 200.5 Hz, -16.3 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Anna",
+          "id": "DEZHhPbmb8LVZmWufkCh",
+          "gender": "female",
+          "age": "young",
+          "character": "hyped, social_media; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE, used 118016614 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 284.5 Hz, -23.4 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
         },
         {
           "name": "Daniel",
@@ -935,22 +1196,130 @@
       ],
       "ar": [
         {
+          "name": "Asmaa",
+          "id": "qi4PkV9c01kb869Vh7Su",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "neutral, informative_educational; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA, used 104832150 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 202.3 Hz, -23.3 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Nadia",
+          "id": "neuupZMh7HITtzzrdJ0N",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "pleasant, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA, used 0 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 206.1 Hz, -22.2 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
           "name": "Sana",
           "id": "mRdG9GYEjJmIzqbYTidv",
           "gender": "female",
           "age": "middle_aged",
-          "character": "calm, narrative_story; chosen for a grieving relative",
-          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
-          "tone": "subdued"
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA, used 127461738 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 190.1 Hz, -32.4 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
         },
         {
-          "name": "Hijazi",
-          "id": "fkqevZRU7Xj52dY1CTkq",
+          "name": "Rawi",
+          "id": "F2jHHIMyJTh1pdwoLzNQ",
           "gender": "male",
           "age": "middle_aged",
-          "character": "professional, narrative_story; chosen for an officer or examiner",
-          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
-          "tone": "neutral"
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA, used 29519139 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 119.8 Hz, -22.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Yahya",
+          "id": "QRq5hPRAKf5ZhSlTBH6r",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA, used 105425564 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 110.0 Hz, -22.8 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Allan",
+          "id": "75JSsQU5gqeYrT6IVFDv",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, conversational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA, used 3887951 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 116.7 Hz, -23.0 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Mohammed",
+          "id": "TL2AdQgi37ZHBi9kafrE",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "professional, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA, used 21022497 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 102.6 Hz, -20.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Nasser",
+          "id": "K6EjAWq39CfwwPD4jafo",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "professional, informative_educational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA, used 21054096 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 101.8 Hz, -30.5 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Suhair Al Abtah",
+          "id": "ML7jGRDg4E9hIl5qEm1Z",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "professional, conversational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA, used 18346120 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 199.6 Hz, -27.5 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Karim",
+          "id": "oUCSlKjkoFDoKamPHpAV",
+          "gender": "male",
+          "age": "young",
+          "character": "confident, conversational; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA, used 21521347 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 121.2 Hz, -20.5 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Mustafa",
+          "id": "1x4qqNd64EByFYOAmcR2",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "confident, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA, used 5042748 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 131.2 Hz, -26.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Ashraf",
+          "id": "t8atLZaWuCcW6gENDwwa",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "confident, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA, used 40931149 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 114.8 Hz, -38.9 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "S. (ar)",
+          "id": "XTa3iQyMA6f1qrI4F6kZ",
+          "gender": "female",
+          "age": "young",
+          "character": "calm, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA, used 329866496 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 214.1 Hz, -17.4 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Wiam",
+          "id": "R5kMoWNNTn84ezIJA53m",
+          "gender": "female",
+          "age": "young",
+          "character": "confident, advertisement; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA, used 27931633 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 198.6 Hz, -18.2 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
         },
         {
           "name": "Daniel",
@@ -1067,18 +1436,135 @@
           "id": "2rigMbVWLdqtBSCahJFX",
           "gender": "female",
           "age": "middle_aged",
-          "character": "calm, narrative_story; chosen for a grieving relative",
-          "label_source": "ElevenLabs voice library voice labelled for es (accent latin american, locale es-AR), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
-          "tone": "subdued"
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent latin american, locale es-AR, used 1933334252 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 167.0 Hz, -17.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Isabela",
+          "id": "1BxAZWANeDIxeyHKSJF2",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "pleasant, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent latin american, locale es-AR, used 806322874 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 185.3 Hz, -11.8 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Jhenny",
+          "id": "FXGrCtY3PEyfqczBAlqm",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "gentle, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent latin american, locale es-AR, used 146744478 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 206.1 Hz, -18.5 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
         },
         {
           "name": "Enrique Mondragón",
           "id": "iDEmt5MnqUotdwCIVplo",
           "gender": "male",
           "age": "middle_aged",
-          "character": "calm, narrative_story; chosen for an officer or examiner",
-          "label_source": "ElevenLabs voice library voice labelled for es (accent mexican, locale es-MX), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
-          "tone": "neutral"
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent mexican, locale es-MX, used 1373610791 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 153.1 Hz, -16.8 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Carmelo",
+          "id": "5egO01tkUjEzu7xSSE8M",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent peninsular, locale es-ES, used 1054535341 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 101.6 Hz, -22.7 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Aaron Abad",
+          "id": "t9LRTh3y1ioN00e9wsNh",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent peninsular, locale es-ES, used 453533701 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 120.8 Hz, -21.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Gabo",
+          "id": "o0SveC0zgHFuCsEO3vHR",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent peninsular, locale es-ES, used 440386442 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 108.6 Hz, -21.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "El Faraón",
+          "id": "9TcPbUAhHnAV8mzFDAWU",
+          "gender": "male",
+          "age": "old",
+          "character": "calm, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent latin american, locale es-AR, used 333925998 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 90.0 Hz, -18.9 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Maya",
+          "id": "nbcvT3C2tyOd2OsRAtUf",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "professional, conversational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent latin american, locale es-AR, used 110688941 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 225.0 Hz, -21.5 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Arconte",
+          "id": "QtPMrakdgePQIUwOX7Ut",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, narrative_story; chosen for formal",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent peninsular, locale es-ES, used 262289556 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 82.9 Hz, -19.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "David Martin",
+          "id": "Nh2zY9kknu6z4pZy6FhD",
+          "gender": "male",
+          "age": "young",
+          "character": "confident, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent peninsular, locale es-ES, used 1507465946 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 95.7 Hz, -22.0 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "David",
+          "id": "K3TeN3ZVK8WnOeJ0NYqZ",
+          "gender": "male",
+          "age": "young",
+          "character": "calm, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent latin american, locale es-AR, used 331420764 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 132.8 Hz, -19.3 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Emilia",
+          "id": "Gyqu9jCJup6lkiLgiu0l",
+          "gender": "female",
+          "age": "young",
+          "character": "calm, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent latin american, locale es-AR, used 384061868 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 245.0 Hz, -13.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Gabriela",
+          "id": "hHjbwzYZW17oh0p05AKv",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "casual, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent mexican, locale es-MX, used 204865728 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 152.6 Hz, -20.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Johnny",
+          "id": "HMCmDsbKeaSZp5LMOYKR",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "sassy, characters_animation; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent peninsular, locale es-ES, used 2399121521 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 164.6 Hz, -17.4 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
         },
         {
           "name": "Daniel",
@@ -1195,18 +1681,144 @@
           "id": "3LTv5xMEHTJYUIMl1jBR",
           "gender": "female",
           "age": "middle_aged",
-          "character": "calm, conversational; chosen for a grieving relative",
-          "label_source": "ElevenLabs voice library voice labelled for it (accent milanese, locale it-IT), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
-          "tone": "subdued"
+          "character": "calm, conversational; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent milanese, locale it-IT, used 31318922 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 176.4 Hz, -19.0 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Marta",
+          "id": "ZX5x7KzQ9elPznG4bv3T",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, conversational; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent tuscan, locale it-IT, used 12565284 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 156.4 Hz, -22.3 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Anna",
+          "id": "6KQ52XTjdNd1FfUgGmV6",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "neutral, conversational; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent standard, locale it-IT, used 5790441 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch None Hz, -48.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Luca Brasi",
+          "id": "UlwxMDtxqMDYmG6pk2q6",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "gentle, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent standard, locale it-IT, used 95102532 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 85.8 Hz, -20.2 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Chris Basetta",
+          "id": "6ZseIH4NYfWg7mfPFOvh",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent standard, locale it-IT, used 90058075 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 105.0 Hz, -23.4 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
         },
         {
           "name": "Alessandro",
           "id": "PSp7S6ST9fDNXDwEzX0m",
           "gender": "male",
           "age": "middle_aged",
-          "character": "calm, informative_educational; chosen for an officer or examiner",
-          "label_source": "ElevenLabs voice library voice labelled for it (accent standard, locale it-IT), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
-          "tone": "neutral"
+          "character": "calm, informative_educational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent standard, locale it-IT, used 150384617 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 115.7 Hz, -19.5 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Igor",
+          "id": "o0wsljCf8AntveHvChcv",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "professional, informative_educational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent standard, locale it-IT, used 82876616 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 126.7 Hz, -19.8 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Valerio",
+          "id": "f8NAZK1ciwrVujah7clz",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent romanesco, locale it-IT, used 60900962 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 146.0 Hz, -16.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Tiziana",
+          "id": "RXoaSpLaWTEckJgPUBG3",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "professional, informative_educational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent standard, locale it-IT, used 166879080 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 232.1 Hz, -23.4 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Dade M",
+          "id": "crp9JXf4ooIgqN7mGOp9",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, narrative_story; chosen for formal",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent standard, locale it-IT, used 10606929 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 80.5 Hz, -22.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Sami",
+          "id": "b8jhBTcGAq4kQGWmKprT",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "professional, informative_educational; chosen for formal",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent standard, locale it-IT, used 81681309 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 211.0 Hz, -23.9 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Mike",
+          "id": "GRjgv3Z8Gg3RY82Qo6FW",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "confident, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent standard, locale it-IT, used 82509453 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 170.9 Hz, -22.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Peter",
+          "id": "Lhvb6ub1gbURNYItrKHe",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, social_media; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent standard, locale it-IT, used 37675584 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 98.4 Hz, -23.5 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Daniele",
+          "id": "UpS8xQpFvE8XAzZeW2Iu",
+          "gender": "male",
+          "age": "young",
+          "character": "calm, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent romanesco, locale it-IT, used 24018919 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 92.5 Hz, -23.4 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Valentina",
+          "id": "YQ36DZjvxVXPUHeSwvFK",
+          "gender": "female",
+          "age": "young",
+          "character": "calm, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent standard, locale it-IT, used 29441838 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 282.9 Hz, -37.7 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Vera",
+          "id": "ko0CPqOV7GGUcPkJMPej",
+          "gender": "female",
+          "age": "young",
+          "character": "confident, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent milanese, locale it-IT, used 26782676 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 196.9 Hz, -20.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
         },
         {
           "name": "Daniel",
@@ -1323,18 +1935,144 @@
           "id": "hFgOzpmS0CMtL2to8sAl",
           "gender": "female",
           "age": "middle_aged",
-          "character": "calm, narrative_story; chosen for a grieving relative",
-          "label_source": "ElevenLabs voice library voice labelled for fr (accent standard, locale fr-FR), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
-          "tone": "subdued"
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent standard, locale fr-FR, used 203494659 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 131.2 Hz, -21.7 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Anna",
+          "id": "PSVUmed8NvS8aUA3d5oO",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent standard, locale fr-FR, used 110446011 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 176.4 Hz, -19.5 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Anna P",
+          "id": "cuo3D4C6LVenyV7b2Kpd",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent parisian, locale fr-FR, used 80214051 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 155.3 Hz, -24.0 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Marcel",
+          "id": "YV28ox2c5Cuh5rim0LrW",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "soft, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent standard, locale fr-FR, used 600904755 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 105.0 Hz, -24.0 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Clement",
+          "id": "cEw6Vx4RDAldKYxwALFW",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent standard, locale fr-FR, used 266482038 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 111.4 Hz, -20.0 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
         },
         {
           "name": "Nicolas",
           "id": "aQROLel5sQbj1vuIVi6B",
           "gender": "male",
           "age": "middle_aged",
-          "character": "professional, narrative_story; chosen for an officer or examiner",
-          "label_source": "ElevenLabs voice library voice labelled for fr (accent parisian, locale fr-FR), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
-          "tone": "neutral"
+          "character": "professional, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent parisian, locale fr-FR, used 3205916913 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 88.9 Hz, -22.2 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Nicolas (fr 2)",
+          "id": "EIe4oLyymVX7lKVYli9m",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "professional, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent standard, locale fr-FR, used 221838162 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 98.9 Hz, -19.7 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Clement (fr 2)",
+          "id": "jUHQdLfy668sllNiNTSW",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent parisian, locale fr-FR, used 166599585 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 134.0 Hz, -22.5 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Jade",
+          "id": "3C1zYzXNXNzrB66ON8rj",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "professional, conversational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent parisian, locale fr-FR, used 216460890 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 208.0 Hz, -25.4 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Adam",
+          "id": "TGAegA0zNRi8I6nUdq3i",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "professional, informative_educational; chosen for formal",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent standard, locale fr-FR, used 106089618 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 177.8 Hz, -27.9 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Charlène",
+          "id": "iEWE65QDYbLsZumEBvcx",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "serious, narrative_story; chosen for formal",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent standard, locale fr-FR, used 2080611 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 193.4 Hz, -21.3 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Tenko",
+          "id": "0bKGtCCpdKSI5NjGhU3z",
+          "gender": "male",
+          "age": "young",
+          "character": "calm, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent parisian, locale fr-FR, used 612598793 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 118.5 Hz, -21.3 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Alexandre Boutin",
+          "id": "IPgYtHTNLjC7Bq7IPHrm",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "casual, conversational; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent quebec, locale fr-CA, used 518805066 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 154.2 Hz, -21.4 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Martin Dupont",
+          "id": "a5n9pJUnAhX4fn7lx3uo",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "confident, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent standard, locale fr-FR, used 237468661 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 75.8 Hz, -23.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Adina",
+          "id": "FvmvwvObRqIHojkEGh5N",
+          "gender": "female",
+          "age": "young",
+          "character": "pleasant, social_media; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent standard, locale fr-FR, used 1905826786 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 239.7 Hz, -20.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Gaëlle",
+          "id": "tKaoyJLW05zqV0tIH9FD",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "casual, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent standard, locale fr-FR, used 235181448 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 164.6 Hz, -26.8 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
         },
         {
           "name": "Daniel",
@@ -1451,18 +2189,144 @@
           "id": "cyD08lEy76q03ER1jZ7y",
           "gender": "female",
           "age": "middle_aged",
-          "character": "calm, conversational; chosen for a grieving relative",
-          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
-          "tone": "subdued"
+          "character": "calm, conversational; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR, used 168319641 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 196.9 Hz, -23.7 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
         },
         {
-          "name": "Will (library)",
+          "name": "Mariana M",
+          "id": "0t7A9YvHlaUjp3Mon3X1",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR, used 27921257 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 214.1 Hz, -19.8 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Joana",
+          "id": "nJ5NFqyKb8kn9JBPmo6i",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "gentle, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent european, locale pt-PT, used 0 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 170.9 Hz, -24.9 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Will (pt 2)",
           "id": "CstacWqMhJQlnfLPxRG4",
           "gender": "male",
           "age": "middle_aged",
-          "character": "calm, narrative_story; chosen for an officer or examiner",
-          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
-          "tone": "neutral"
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR, used 970770248 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 154.2 Hz, -22.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Adriano",
+          "id": "hwnuNyWkl9DjdTFykrN6",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR, used 263509342 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 72.8 Hz, -23.7 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Marcelo Costa",
+          "id": "bJrNspxJVFovUxNBQ0wh",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR, used 224006494 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 144.1 Hz, -23.2 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Paulo",
+          "id": "aLFUti4k8YKvtQGXv0UO",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, conversational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent european, locale pt-PT, used 212163024 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 124.6 Hz, -23.2 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Davi",
+          "id": "5p9IbzcK4R8rN1fpGdMF",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, conversational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR, used 162659120 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 164.6 Hz, -26.5 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Alina",
+          "id": "jXut6osIUq8fzeZmDtEf",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "deep, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR, used 2136318 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 128.2 Hz, -31.0 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Arnold",
+          "id": "ZYCQDYoXnl78dNdU6JeG",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "professional, narrative_story; chosen for formal",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR, used 160815632 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 112.8 Hz, -24.8 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Lucas",
+          "id": "7lu3ze7orhWaNeSPowWx",
+          "gender": "male",
+          "age": "young",
+          "character": "casual, social_media; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR, used 315864625 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 208.0 Hz, -24.7 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Matheus Santos",
+          "id": "xWdpADtEio43ew1zGxUQ",
+          "gender": "male",
+          "age": "young",
+          "character": "confident, conversational; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR, used 144222481 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 195.1 Hz, -38.2 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Lucas (pt 2)",
+          "id": "SVgp5d1fyFQRW1eQbwkq",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR, used 40170705 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 96.9 Hz, -27.4 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Roberta",
+          "id": "ohZOfA9iwlZ5nOsoY7LB",
+          "gender": "female",
+          "age": "young",
+          "character": "casual, social_media; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR, used 481769045 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 254.9 Hz, -20.7 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Ana Alice",
+          "id": "ORgG8rwdAiMYRug8RJwR",
+          "gender": "female",
+          "age": "young",
+          "character": "casual, social_media; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR, used 302049592 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 237.1 Hz, -21.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Juliana",
+          "id": "pukgAFCQgKcEgE6j1SrH",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "casual, conversational; chosen for formal",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR, used 25666254 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 185.3 Hz, -24.4 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
         },
         {
           "name": "Daniel",
@@ -1575,22 +2439,148 @@
       ],
       "tr": [
         {
-          "name": "Melda",
-          "id": "xtOBdZK8IsBvJfCFGpWa",
+          "name": "Filiz",
+          "id": "PHNT5rJxxIZ4i7JkGLjC",
           "gender": "female",
           "age": "middle_aged",
-          "character": "neutral, narrative_story; chosen for a grieving relative",
-          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
-          "tone": "subdued"
+          "character": "calm, conversational; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR, used 12133388 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 196.9 Hz, -22.9 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
         },
         {
-          "name": "Adam",
-          "id": "J17lijyP1BHYcM7ld0Rg",
+          "name": "Nursel",
+          "id": "xbDrc2x8CZgoKHbSCuRg",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR, used 10634492 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 195.1 Hz, -28.7 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Neslihan",
+          "id": "wQ7dVQFxIqwokkwsMqqn",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, conversational; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR, used 7032830 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 179.3 Hz, -20.0 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Emrullah Uzun",
+          "id": "DpEiQMnL9WxMsymCsjPY",
           "gender": "male",
           "age": "middle_aged",
-          "character": "deep, informative_educational; chosen for an officer or examiner",
-          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
-          "tone": "neutral"
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR, used 410647100 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 115.4 Hz, -26.8 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Atakan Arisoy",
+          "id": "gsJ9nrlXYbPztJxC4fwc",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR, used 22649745 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 136.1 Hz, -19.8 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Seyfullah Kartal",
+          "id": "mF7tIc9VLrznhGooGjaT",
+          "gender": "male",
+          "age": "old",
+          "character": "deep, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR, used 168225686 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 98.4 Hz, -16.3 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Ozan Karaca",
+          "id": "5nr6ATQepuidiLb6OT3B",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "professional, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR, used 105805618 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 97.1 Hz, -20.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Ahmet",
+          "id": "75SIZa3vvET95PHhf1yD",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, narrative_story; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR, used 66675318 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 92.8 Hz, -17.3 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Aura",
+          "id": "jk1pqab9OzEmS07w0u2T",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "professional, informative_educational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR, used 6280857 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 191.7 Hz, -18.3 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Aykut Akkaşoğlu",
+          "id": "VtLFdkOJSt8TuXqwEzD8",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "professional, narrative_story; chosen for formal",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR, used 27461420 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 98.0 Hz, -15.9 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Emma",
+          "id": "QDBL6ATWz3YtwddGAE6E",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "professional, advertisement; chosen for formal",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent standard, locale tr-TR, used 5311493 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 208.0 Hz, -16.2 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Cem",
+          "id": "D1xRw7f8ZHedI7xJgfvz",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "confident, social_media; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR, used 77544778 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 123.2 Hz, -20.4 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Hasan Yasin",
+          "id": "tILIOdKERNNbBHVEXk7I",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "casual, conversational; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR, used 65716218 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 136.5 Hz, -23.9 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Kaya",
+          "id": "Vv1QW9Yx3WB2mLKFmyZG",
+          "gender": "male",
+          "age": "young",
+          "character": "calm, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR, used 41644635 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 139.6 Hz, -24.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Gozde Arikan",
+          "id": "aEJD8mYP0nuof1XHShVY",
+          "gender": "female",
+          "age": "young",
+          "character": "casual, conversational; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent standard, locale tr-TR, used 201407073 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 210.0 Hz, -30.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Beyda",
+          "id": "dOQlT8TikdF47jfPQXpe",
+          "gender": "female",
+          "age": "young",
+          "character": "casual, social_media; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR, used 51159226 characters in a year), added to the account; chosen by library metadata, the measured preview and the language's own sample turn voiced (the pitch nearest to what the kind of person needs) (pitch 216.2 Hz, -20.4 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
         },
         {
           "name": "Daniel",
@@ -4422,12 +5412,12 @@
         "tr"
       ],
       "chunk_beats": 10,
-      "min_turn_words": 40,
+      "min_turn_words": 30,
       "max_turn_words": 160,
       "skip_first_beats": 0,
       "skip_last_beats": 1,
       "max_roles": 14,
-      "max_rounds": 4,
+      "max_rounds": 1,
       "handover_pause_ms": 350,
       "max_fillers_per_turn": 3,
       "min_filler_role_words": 40,
@@ -4474,15 +5464,18 @@
       ],
       "max_expert_turn_share": 0.7,
       "avg_sentence_words": {
-        "family": 10.0,
-        "witness": 14.0,
+        "family": 14.0,
+        "witness": 18.0,
         "child": 8.0
       },
       "blocked_statements": {
         "en": [
           "\\b(?:i(?:'m| am| feel| felt| was)|we(?:'re| are))\\b(?:[^.!?]|\\.\\.\\.){0,40}?\\b(?:broken|shattered|crushed|destroyed|devastated)\\b",
           "\\b(?:i|we)(?:'d| had|'ve| have)?\\s+(?:stabbed|killed|murdered|strangled|raped|cut (?:his|her|their) throat)\\b",
-          "\\bsex(?:ual|ually)?\\b|\\brap(?:e|ed|ist)\\b|\\bmolest"
+          "\\bsex(?:ual|ually)?\\b|\\brap(?:e|ed|ist)\\b|\\bmolest",
+          "\\b(?:word|said|say|called|used)\\b[^.!?]{0,40}\\bbroken\\b",
+          "\\bone word\\b[^.!?]{0,40}\\b(?:felt|feel|feeling)\\b",
+          "(?:^|[.!?…]\\s+)broken\\s*[.!]"
         ],
         "ar": [
           "(?:أنا|كنت|شعرت)[^.!؟]{0,40}?(?:محطم|محطمة|مدمر|مدمرة|منهار|منهارة)",
@@ -4679,8 +5672,7 @@
       ],
       "listener_checks_enabled": false,
       "target_share": 0.5,
-      "min_share": 0.5,
-      "share_rounds": 4,
+      "min_share": 0.4,
       "exchange_min_words": 8,
       "plural_first_person": {
         "en": [
@@ -4723,7 +5715,21 @@
           "sunday"
         ]
       },
-      "repeat_scale_words": 40
+      "repeat_scale_words": 40,
+      "max_formal_word_share": 0.1,
+      "min_lived_share": 0.3,
+      "lived_classes": [
+        "family",
+        "witness",
+        "child"
+      ],
+      "cast_beats": 16,
+      "max_run_source_words": 100,
+      "call_attempts": 3,
+      "cast_part_min_share": 0.2,
+      "max_questions_per_turn": 1,
+      "lead_in_gap_beats": 3,
+      "max_person_share": 0.3
     },
     "film_adaptation": {
       "enabled": true,
