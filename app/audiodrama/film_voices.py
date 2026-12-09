@@ -8,6 +8,7 @@ import base64
 import hashlib
 import json
 import re
+from dataclasses import replace
 from pathlib import Path
 
 from app.agents.runner import run_agent
@@ -21,6 +22,7 @@ from app.audiodrama.performance import PerformanceError, parse_markup
 from app.audiodrama.qa import QualityChecker
 from app.audiodrama.settings import AudioDramaConfig
 from app.audiodrama.state_performer import StatefulPerformer
+from app.audiodrama.states import StateChain
 from app.audiodrama.studio import TakeStudio
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt
@@ -46,9 +48,22 @@ def cast_film(roles: dict[str, dict], language: str, cfg: AudioDramaConfig | Non
     return CastingAllocator(cfg, cfg.film_perspective.voice_tones).allocate(cast_plan_of(roles, cfg), [], cfg.pool(language))
 
 
+class FilmChain(StateChain):
+    """The feeling chain of a film's turns. A turn is the first and only line of a person in its own scene: there is no line before it that the step limits (how far grief, arousal, valence and tears may move in one
+    line) could be measured from, and the card's starting number is only a guess of how the person begins, a whole beat away from the last voice. The first line of a person is therefore measured against itself;
+    every other check (the grief floor, the tears limit at a scene's start, the forbidden markers, variety, tempo) holds, and the steps hold between a person's own consecutive lines."""
+
+    def _line(self, r, before, role):
+        return super()._line(replace(r, in_=r.out) if not before else r, before, role)
+
+
 class FilmPerformer(StatefulPerformer):
     """The stateful performer for a film's turns: no sound of `blocked_nonverbal` is offered, and the craft checks (a person who repeats herself, a turn of one feeling word, circular talk, months) are held on the
     performed words, so a finding makes the pass redo it with the finding told."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.chain = FilmChain(self.cfg)
 
     def tables(self, language: str) -> dict:
         tables = super().tables(language)

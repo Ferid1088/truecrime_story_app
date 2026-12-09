@@ -280,3 +280,27 @@ def test_a_turn_that_fails_its_checks_is_voiced_again_and_the_best_take_is_kept(
     people._hiss = clean
     take, report = asyncio.run(people.take({"block_id": "B03"}))
     assert take.attempt == 1 and Studio.calls == 2 and report[0]["attempts"] == 2 and not report[0]["findings"]
+
+
+def test_the_first_line_of_each_person_is_not_stepped_from_a_guessed_start_but_the_tears_rule_holds():
+    from app.audiodrama.film_voices import FilmChain
+    from app.audiodrama.states import State, StateRecord
+
+    chain = FilmChain(CFG)
+
+    def record(line, role, grief_class, out):
+        row = StateRecord(line=line, role=role, phase="after_death", layer="present", out=State(**out), grief_class=grief_class, trigger="remembers")
+        chain.link([row], {role: chain.seed("neutral", grief_class, "after_death")})
+        return row
+
+    officer = record("L002", "the officer", "professional", {"G": 0.1, "T": 0.0, "A": 0.65, "V": -0.25})
+    worker = record("L003", "the worker", "stranger", {"G": 0.0, "T": 0.0, "A": 0.5, "V": -0.15})
+    mother = record("L004", "the mother", "close_family", {"G": 0.6, "T": 0.2, "A": 0.2, "V": -0.1})
+    for row in (officer, worker, mother):
+        hard, _ = chain.problems([row])
+        assert not [h for h in hard if "moves by" in h or "tears rise" in h], hard
+    hard, _ = chain.problems([record("L005", "the mother", "close_family", {"G": 0.6, "T": 0.5, "A": 0.2, "V": -0.1})])
+    assert any("in line 1 of the scene" in h for h in hard)
+    second = StateRecord(line="L006", role="the officer", phase="after_death", layer="present", out=State(G=0.1, T=0.0, A=0.1, V=0.7), grief_class="professional", trigger="x")
+    chain.link([officer, second], {"the officer": chain.seed("neutral", "professional", "after_death")})
+    assert any("arousal moves" in h or "valence moves" in h for h in chain.problems([officer, second])[0])
