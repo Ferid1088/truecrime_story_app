@@ -411,7 +411,6 @@ class VoiceRenderer:
     async def person_take(self, b: dict, people, language: str) -> dict:
         """One turn voiced by the audio-drama take studio (segments with their own delivery settings, the person's nonverbal sounds, the language's tempo), as the take dict the assembly reads. Its spoken
         words are the performed text (the person's fillers included); the subtitle sentences are the block's own sentences spread over the spoken time by their words."""
-        before = people.studio.paid_characters
         take, checks = await people.take(b)
         sr = self.loud.sample_rate
         wav = Path(take.path).with_suffix(".wav")
@@ -437,7 +436,9 @@ class VoiceRenderer:
             except Exception as error:          # any failure of the speech check leaves it unavailable, recorded and flagged, never the film dead
                 log.warning("turn %s: the speech check is unavailable: %s", b["block_id"], error)
                 checks.append({"unchecked": [{"check": "asr", "unavailable": str(error)}]})
-        paid = people.studio.paid_characters - before
+        paid = checks[0]["credits_paid"]          # what the provider charged for THIS turn's calls (never a shared counter: turns are voiced at the same time)
+        if checks[0]["unpriced"]:
+            self._budget_usage_missing = True
         if paid and self.db is not None and self.budget_case_id is not None:
             from app.services.budget import BudgetService
             from app.services.cost_model import load_pricing

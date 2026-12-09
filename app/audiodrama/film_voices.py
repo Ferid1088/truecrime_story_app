@@ -176,8 +176,10 @@ class FilmVoices:
         quality = QualityChecker(Mixer(self.cfg.mix, self.cfg.seed, self.cfg.loudness), self.cfg)
         tries: list[tuple[int, Take, list[dict]]] = []
         unchecked: list[dict] = []
+        credits, unpriced = 0, False
         for attempt in range(self.cfg.checks.max_fix_rounds + 1):
             take = await self.studio.take(character, line, self.language, attempt)
+            credits, unpriced = credits + take.credits, unpriced or take.unpriced          # every attempt that was paid is paid, the one kept or not
             found = [{"check": f.kind, "message": f.message} for f in quality.takes(alone, {line.id: take})]
             heard = await self._hiss(take)
             if heard and "unavailable" in heard:
@@ -188,7 +190,7 @@ class FilmVoices:
             if not found:
                 break
         _, best, report = min(tries, key=lambda t: t[0])
-        return best, [{"attempts": len(tries), "findings": report, "unchecked": unchecked[-1:]}]
+        return best, [{"attempts": len(tries), "findings": report, "unchecked": unchecked[-1:], "credits_paid": credits, "unpriced": unpriced}]
 
     async def _hiss(self, take: Take) -> dict | None:
         """The noise listener hears the turn alone: a hiss or a tape-like sound is a finding. The listener model is tried `listener_attempts` times (an empty provider answer is an error); when it stays unavailable the

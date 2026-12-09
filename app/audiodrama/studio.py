@@ -32,6 +32,8 @@ class Piece:
     path: Path
     words: list[WordTime]
     duration: float
+    credits: int = 0                  # what the provider charged for the call that made it (0 when it was found by its content)
+    unpriced: bool = False            # the call was paid but the provider did not say what it charged
 
 
 class TakeStudio:
@@ -71,6 +73,7 @@ class TakeStudio:
         """One voice call, kept under a hash of the whole request or in `files` (the words of a tag are aligned like a word but are not spoken: they are no word of the piece)."""
         key = _digest(request.text, request.voice_id, request.model_id, request.settings, request.seed, request.language, request.previous_text, request.next_text)
         audio, meta = files or (self.dir / f"{key}.mp3", self.dir / f"{key}.json")
+        credits, unpriced = 0, False
         if not (audio.exists() and meta.exists()):
             try:
                 result = await self.provider.synthesize(request)
@@ -85,22 +88,24 @@ class TakeStudio:
             meta.write_text(json.dumps({"words": [[w.text, w.start, w.end] for w in words], "duration": result.char_ends[-1], "characters": len(request.text), "cost": result.character_cost},
                                        ensure_ascii=False), encoding="utf-8")
             self.paid_characters += len(request.text)
+            credits, unpriced = int(result.character_cost or 0), result.character_cost is None
         data = json.loads(meta.read_text(encoding="utf-8"))
-        return Piece(audio, [WordTime(*w) for w in data["words"]], float(data["duration"]))
+        return Piece(audio, [WordTime(*w) for w in data["words"]], float(data["duration"]), credits, unpriced)
 
     async def take(self, character: Character, line: Line, language: str, attempt: int = 0) -> Take:
         request = self.request(character, line, attempt, language)
         if line.marked:
             return await self._performed(character, line, request, language, attempt)
         audio, meta = self.files_of(request, language)
-        await self._piece(request, line.id, bool(line.tag), (audio, meta))
+        piece = await self._piece(request, line.id, bool(line.tag), (audio, meta))
         data = json.loads(meta.read_text(encoding="utf-8"))
         return self._tempo(Take(line_id=line.id, path=str(audio), words=[WordTime(*w) for w in data["words"]], duration=float(data["duration"]), voice_id=request.voice_id, attempt=attempt,
-                                voiced_end=media.voiced_end(audio, self.cfg.mix.voiced_end_floor_db)), language)
+                                credits=piece.credits, unpriced=piece.unpriced, voiced_end=media.voiced_end(audio, self.cfg.mix.voiced_end_floor_db)), language)
 
     # -- a line with performance markers: segments voiced alone, stretched to their speed, joined ----------------------
     async def _performed(self, character: Character, line: Line, request: VoiceRequest, language: str, attempt: int) -> Take:
         audio, meta = self.files_of(request, language)
+        credits, unpriced = 0, False
         if not (audio.exists() and meta.exists()):
             parts = resolve(line, self.cfg, line.tag)
             speech = [p for p in parts if p.kind == "speech"]
@@ -111,6 +116,7 @@ class TakeStudio:
                                              settings={**self.cfg.voice_settings, "stability": part.stability, "style": part.style}, previous_text=before, next_text=after,
                                              seed=request.seed, language=language, language_code=language))
             pieces = await asyncio.gather(*[self._piece(r, f"{line.id}/{i + 1}", bool(p.tag)) for i, (r, p) in enumerate(zip(requests, speech, strict=True))])
+            credits, unpriced = sum(p.credits for p in pieces), any(p.unpriced for p in pieces)
             sounds = {p.name: await self._library_of().sound(p.name, character.gender) for p in parts if p.kind == "sound"}
             composed, words, timing = self._compose(parts, iter(pieces), sounds, language)
             media.encode_mp3(np.stack([composed, composed], axis=1), audio, self.cfg.mix.sample_rate, self.cfg.mix.mp3_kbps)
@@ -118,7 +124,7 @@ class TakeStudio:
                                         "segments": timing}, ensure_ascii=False), encoding="utf-8")
         data = json.loads(meta.read_text(encoding="utf-8"))
         return Take(line_id=line.id, path=str(audio), words=[WordTime(*w) for w in data["words"]], duration=float(data["duration"]), voice_id=request.voice_id, attempt=attempt,
-                    voiced_end=media.voiced_end(audio, self.cfg.mix.voiced_end_floor_db))
+                    credits=credits, unpriced=unpriced, voiced_end=media.voiced_end(audio, self.cfg.mix.voiced_end_floor_db))
 
     def _library_of(self) -> NonverbalLibrary:
         if self._library is None:
@@ -142,7 +148,7 @@ class TakeStudio:
             data = media.time_stretch(media.decode(path, rate), rate, factor)
             media.encode_mp3(np.stack([data, data], axis=1), stretched, rate, self.cfg.mix.mp3_kbps)
         words = [WordTime(w.text, w.start / factor, w.end / factor) for w in take.words]
-        return Take(line_id=take.line_id, path=str(stretched), words=words, duration=take.duration / factor, voice_id=take.voice_id, attempt=take.attempt,
+        return Take(line_id=take.line_id, path=str(stretched), words=words, duration=take.duration / factor, voice_id=take.voice_id, attempt=take.attempt, credits=take.credits, unpriced=take.unpriced,
                     voiced_end=media.voiced_end(stretched, self.cfg.mix.voiced_end_floor_db))
 
     def _compose(self, parts: list[Resolved], pieces, sounds: dict[str, np.ndarray], language: str) -> tuple[np.ndarray, list[WordTime], list[dict]]:

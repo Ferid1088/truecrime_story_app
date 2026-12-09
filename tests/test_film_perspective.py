@@ -271,7 +271,7 @@ def test_the_voice_stage_voices_a_turn_through_the_audio_drama_stack_and_books_i
             from app.audiodrama.models import WordTime
             from app.documentary.audio import probe_duration
 
-            return Take(line_id=block["block_id"], path=str(sound), words=[WordTime("I", 0.1, 0.3), WordTime("was", 0.3, 0.6)], duration=probe_duration(sound), voice_id=OFFICER, voiced_end=0.6), []
+            return Take(line_id=block["block_id"], path=str(sound), words=[WordTime("I", 0.1, 0.3), WordTime("was", 0.3, 0.6)], duration=probe_duration(sound), voice_id=OFFICER, voiced_end=0.6), [{"attempts": 1, "findings": [], "credits_paid": 0, "unpriced": False}]
 
     renderer = VoiceRenderer(provider=FakeTTS(), asr=None)
     people = FakePeople(None, 9, "en", {"the officer": turn["person"]}, workdir / "people", studio=type("S", (), {"paid_characters": 0})())
@@ -518,3 +518,40 @@ def test_the_performer_holds_each_turn_to_the_craft_rules_on_its_own_and_not_all
     script.scenes.append(Scene(id="s9", title="", items=[loud]))
     data["scenes"].append({"id": "s9", "lines": [{"id": "L9", "text": loud.text}]})
     assert performer._craft_problems(script, data)
+
+
+def test_every_turn_is_booked_with_what_its_own_calls_were_charged_even_when_turns_are_voiced_at_the_same_time(db_session, workdir):
+    from app.audiodrama.film_voices import FilmVoices
+    from app.audiodrama.models import Take, WordTime
+    from app.db.models import Case, ProviderCall
+    from app.documentary.audio import probe_duration
+
+    case = db_session.query(Case).first() or Case(canonical_title="t", status="active")
+    db_session.add(case)
+    db_session.commit()
+    sounds = {name: workdir / f"{name}.mp3" for name in ("B03_g01", "B04_g01", "B05_g01")}          # one file per turn: they are made at the same time
+    for sound in sounds.values():
+        asyncio.run(_silence(sound))
+    credits = {"B03_g01": 110, "B04_g01": 55, "B05_g01": 87}
+
+    class Parallel(FilmVoices):
+        async def prepare(self, blocks):
+            self.script = None
+
+        async def take(self, block):
+            await asyncio.sleep(0.01)          # the three turns are being voiced together
+            return Take(line_id=block["block_id"], path=str(sounds[block["block_id"]]), words=[WordTime("I", 0.1, 0.3)], duration=probe_duration(sounds[block["block_id"]]), voice_id=OFFICER, voiced_end=0.3), [
+                {"attempts": 1, "findings": [], "credits_paid": credits[block["block_id"]], "unpriced": False}]
+
+    studio = type("S", (), {"paid_characters": 0})()
+    people = Parallel(None, case.id, "en", {}, workdir / "p", studio=studio)
+    renderer = VoiceRenderer(provider=FakeTTS(), asr=None, db=db_session, budget_case_id=case.id, budget_stage="tts:en")
+    blocks = [{"block_id": name, "speaker": "x", "text": "a b", "sentences": [], "beats": []} for name in credits]
+
+    async def run():
+        studio.paid_characters = 999_999          # a shared counter must never be what is booked
+        return await asyncio.gather(*[renderer.person_take(b, people, "en") for b in blocks])
+
+    asyncio.run(run())
+    booked = sorted(r.units for r in db_session.query(ProviderCall).filter(ProviderCall.case_id == case.id, ProviderCall.stage == "tts:en").all())
+    assert booked == sorted(credits.values())

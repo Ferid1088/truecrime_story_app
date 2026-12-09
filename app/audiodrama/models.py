@@ -179,6 +179,8 @@ class Take:
     duration: float
     voice_id: str
     attempt: int = 0
+    credits: int = 0                        # what the provider charged for the calls THIS take made (its own `character-cost`; 0 for a take found by its content and not paid again)
+    unpriced: bool = False                  # a call of this take was paid but the provider did not say what it charged
     voiced_end: float | None = None         # where the voice is last heard (measured from the audio); the provider's last word time runs past it
 
     @property
