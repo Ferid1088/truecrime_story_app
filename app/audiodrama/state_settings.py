@@ -245,6 +245,41 @@ class PersonState(BaseModel):
     state: str
 
 
+class LabelKind(BaseModel):
+    patterns: list[str]                # words of a role title (lower case) that make a person this kind
+    label: str                         # the official title shown on screen
+
+
+class LabelWords(BaseModel):
+    """The title words of one language for the speaker label (the film shows who is speaking, never the narrator): the kinds of person with their official titles in the order they are tried, the words of a relative
+    ("Victim's mother" before the victim is named, "Sarah's mother" after), the plain title of a kind of person with no other title, and how the parts are joined."""
+
+    owner_unknown: str
+    possessive: str                    # {owner} {relation}: the relative of a person the story names
+    possessive_unknown: str = ""      # {relation}: the relative of the victim before the story names her (empty: the possessive with `owner_unknown`)
+    separator: str                     # between the title and the name: none of a colon or a dash, the title comes first
+    descriptor_join: str               # between a title that two people share and the few words that tell them apart
+    culprit_word: str
+    victim_word: str
+    relations: dict[str, list[str]]    # a relation -> the words of a role title that name it
+    relation_words: dict[str, str]     # a relation -> its word in this language
+    kinds: list[LabelKind]
+    skip_words: list[str] = []         # the words that start what is left of a role title and are not part of the descriptor (the, who, that)
+    plain: dict[str, str]              # a filler class -> its title when no kind matches
+
+
+class SpeakerLabelSettings(BaseModel):
+    """The on-screen label of a person who speaks in a film (config `film_perspective.speaker_labels`): shown while the person speaks, `lead_s` before and `tail_s` after, one label for turns less than `merge_gap_s`
+    apart; a descriptor of at most `max_descriptor_words` words tells apart people who share a title."""
+
+    enabled: bool
+    lead_s: float = Field(ge=0)
+    tail_s: float = Field(ge=0)
+    merge_gap_s: float = Field(ge=0)
+    max_descriptor_words: int = Field(ge=1)
+    languages: dict[str, LabelWords]
+
+
 class FilmPerspectiveSettings(BaseModel):
     """The multi-perspective mode of a production film (owner order 2026-12-09: mandatory in every film, English first): a central narrator (the language's voice) hands over to people who lived the story, in the
     first person, replacing selected paragraphs of the spoken text. `languages` that get it; `chunk_beats` beats per model call; a turn is `min_turn_words`..`max_turn_words` long; the people's words are
@@ -261,6 +296,7 @@ class FilmPerspectiveSettings(BaseModel):
     lead_in_gap_beats: int = Field(ge=1)                     # the narrator introduces a person again only when the person comes back after this many beats
     max_person_share: float = Field(gt=0, le=1)             # no one person tells more than this share of the words a part of the story gives to the people (one detective must not tell the whole investigation)
     max_lead_in_words: int = Field(ge=5)                    # the narrator's hand-over (who the person is, how the person is connected to the story) is at most this long
+    speaker_labels: SpeakerLabelSettings
     cast_beats: int = Field(ge=2)                           # the cast pass reads the story this many beats at a time (a call over the whole story is cut off by the gateway); the cast so far is given to the next part
     min_turn_words: int = Field(ge=1)
     max_turn_words: int = Field(ge=10)

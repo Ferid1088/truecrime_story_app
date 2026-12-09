@@ -1,0 +1,196 @@
+"""The on-screen label of the person who speaks in a film (owner order 2026-12-09): shown in the middle of the left side while a person other than the narrator speaks, never for the narrator.
+
+What it says comes from the person data the film already has (the role title, the kind of person, the story's withheld names), in the film's language (config `film_perspective.speaker_labels`):
+the official title first, then the name when the story names the person and the name is allowed; a relative is "Victim's mother" until the story names the victim (the Poirot rule: the victim's name from its act,
+a culprit's never before its own) and "<Name>'s mother" after; the person who found the remains is "Passer-by who found the remains"; people who share a title get a short descriptor of the person's own data
+("Detective, tracing her last movements"). The label is checked with the same gate as the spoken text (`film_integrity.text_issues`), and a person who speaks and has no label stops the film."""
+
+from __future__ import annotations
+
+import json
+import re
+
+from app.core.ai_config import ai_config
+from app.documentary import film_integrity as FI
+from app.documentary.spoken import _fold
+
+_WORD = re.compile(r"[\w'’-]+")
+
+
+class LabelMissing(RuntimeError):
+    """A person speaks in the film and has no label."""
+
+
+def _digits(text: object) -> int:
+    return int(re.sub(r"\D", "", str(text)) or 0)
+
+
+def entries_of(db, case) -> list[dict]:
+    """The names the story withholds: {name, role (victim|culprit|...), reveal_act (a number), tokens (folded words of three letters or more)}."""
+    from app.audiodrama.source import SourceError, case_source
+
+    try:
+        withheld = case_source(db, case.id).withheld_names
+    except SourceError:
+        withheld = []
+    return [{"name": str(e.get("name") or ""), "role": str(e.get("role") or ""), "reveal": _digits(e.get("reveal_act")) or 99,
+             "tokens": {_fold(w) for w in _WORD.findall(str(e.get("name") or "")) if len(w) >= 3}} for e in withheld if e.get("name")]
+
+
+class Person:
+    """One person of the film as the label reads him or her: the role title, the kind of person, the story's standing."""
+
+    def __init__(self, role: str, spec: dict):
+        self.role, self.kind, self.standing, self.who = role, str(spec.get("filler_class") or ""), str(spec.get("standing") or ""), str(spec.get("who") or "")
+
+
+class Labeller:
+    def __init__(self, language: str, entries: list[dict], people: dict[str, dict]):
+        self.cfg = ai_config.audiodrama_settings().film_perspective.speaker_labels
+        if language not in self.cfg.languages:
+            raise LabelMissing(f"no speaker label words are configured for {language!r} (config film_perspective.speaker_labels.languages)")
+        self.words, self.entries = self.cfg.languages[language], entries
+        self.people = {r: Person(r, s) for r, s in people.items()}
+        self.victim = next((e for e in entries if e["role"] == "victim"), None)
+
+    # -- the parts of a person -----------------------------------------------------------------------------------------
+    @staticmethod
+    def _has(key: str, phrase: str) -> bool:
+        return re.search(rf"(?<![\w]){re.escape(phrase)}(?![\w])", key.lower()) is not None
+
+    def _relation(self, person: Person) -> str | None:
+        if person.kind not in ("family", "child") and person.standing != "family":
+            return None
+        return next((rel for rel, words in self.words.relations.items() if any(self._has(person.role, w) for w in words)), None)
+
+    def _kind(self, person: Person) -> tuple[str, str]:
+        """(the official title, the matched words of the role title)."""
+        for kind in self.words.kinds:
+            hit = next((p for p in kind.patterns if self._has(person.role, p)), None)
+            if hit:
+                return kind.label, hit
+        return self.words.plain.get(person.kind, self.words.plain.get("witness", "")), ""
+
+    def _name(self, person: Person, matched: str) -> str:
+        """The person's own name when the role title holds one right after the title words ("Detective Inspector Martin Thorpe"): the capitalized words that follow the title."""
+        tokens = person.role.split()
+        lowered = [t.lower().strip(",.") for t in tokens]
+        title_words = set(matched.lower().split()) if matched else set()
+        last = max((i for i, t in enumerate(lowered) if t in title_words), default=-1)
+        name: list[str] = []
+        for token in tokens[last + 1:]:
+            if token[:1].isupper():
+                name.append(token.strip(",."))
+            elif name:
+                break
+            else:
+                break
+        return " ".join(name) if last >= 0 else ""
+
+    def _descriptor(self, person: Person, matched: str, name: str) -> str:
+        title_words = {*matched.lower().split(), *name.lower().split()}
+        tokens = [t for t in person.role.split() if t.lower().strip(",.") not in title_words]
+        while tokens and tokens[0].lower() in self.words.skip_words:          # the article and the relative pronoun that start what is left of the title
+            tokens.pop(0)
+        return " ".join(tokens[:self.cfg.max_descriptor_words])
+
+    # -- the label -------------------------------------------------------------------------------------------------------
+    def _mask(self, text: str, act: int) -> str:
+        """A withheld name that is not yet told at `act` becomes a word that does not give it away."""
+        for entry in self.entries:
+            if act >= entry["reveal"]:
+                continue
+            word = self.words.victim_word if entry["role"] == "victim" else self.words.culprit_word
+            for token in sorted(set(_WORD.findall(text)), key=len, reverse=True):
+                base, suffix = re.match(r"(.*?)((?:['’]s)?)$", token).groups()
+                if _fold(base) in entry["tokens"]:
+                    text = re.sub(rf"(?<![\w]){re.escape(token)}(?![\w])", word + suffix, text)
+        return text
+
+    def label(self, role: str, act: int, shared: bool = False) -> str:
+        person = self.people[role]
+        relation = self._relation(person)
+        if relation:
+            known = self.victim is not None and act >= self.victim["reveal"]
+            word = self.words.relation_words.get(relation, relation)
+            if known:
+                text = self.words.possessive.format(owner=self.victim["name"].split()[0], relation=word)
+            else:
+                text = self.words.possessive_unknown.format(relation=word) if self.words.possessive_unknown else self.words.possessive.format(owner=self.words.owner_unknown, relation=word)
+            return self._checked(text, act)
+        title, matched = self._kind(person)
+        name = self._name(person, matched)
+        if name and FI.text_issues(name, act, {t: e["reveal"] for e in self.entries for t in e["tokens"]}):
+            name = ""          # the story does not name this person yet
+        text = f"{title}{self.words.separator + name if name else ''}"
+        if shared and not name:
+            descriptor = self._mask(self._descriptor(person, matched, name), act)
+            if descriptor:
+                text += f"{self.words.descriptor_join}{descriptor}"
+        return self._checked(text, act)
+
+    def _checked(self, text: str, act: int) -> str:
+        names = {t: e["reveal"] for e in self.entries for t in e["tokens"]}
+        if FI.text_issues(text, act, names):
+            raise FI.PoirotViolation(f"the speaker label «{text}» says a withheld name before its act")
+        return text
+
+    def titles(self, roles: list[str], act: int) -> dict[str, str]:
+        """The labels of the people who speak at `act`: people who share a title are told apart by a short descriptor."""
+        base = {r: self.label(r, act) for r in roles}
+        count = {t: sum(1 for x in base.values() if x == t) for t in base.values()}
+        return {r: (self.label(r, act, shared=True) if count[t] > 1 else t) for r, t in base.items()}
+
+
+def speaker_overlays(db, case, version, blocks: list[dict], avoid: list[tuple[float, float]]) -> list[dict]:
+    """The speaker labels of a film as overlays (`kind` "speaker", film seconds): for each turn block of the spoken version that the voice manifest times, the label of its person from `lead_s` before to
+    `tail_s` after; turns of one person less than `merge_gap_s` apart are one label, a label gives way to the next person's and stays out of the windows in `avoid` (the subscribe card). A person who speaks and
+    gets no label raises `LabelMissing`."""
+    settings = ai_config.audiodrama_settings().film_perspective.speaker_labels
+    struct = json.loads(version.narrative_structure or "{}")
+    meta = struct.get("perspective") or {}
+    if not settings.enabled or not meta.get("paragraphs"):
+        return []
+    from app.agents.story import stored_sections
+    from app.documentary.performance import (
+        blueprint_and_plan_for_version,
+        build_directed_performance,
+    )
+
+    language = version.language or "en"
+    blueprint, plan = blueprint_and_plan_for_version(db, version)
+    plan_blocks = build_directed_performance(stored_sections(version), language, blueprint, plan, perspective=meta)["blocks"]
+    speaker = {b["block_id"]: b["speaker"] for b in plan_blocks if b.get("speaker")}
+    beat = {b["block_id"]: (b["beats"][0]["beat_id"] if b.get("beats") else "") for b in plan_blocks}
+    _, beat_acts = FI.withheld(db, case, struct)
+    labeller = Labeller(language, entries_of(db, case), meta["roles"])
+    turns = [(b["start"], b["end"], speaker[b["block_id"]], beat_acts.get(beat.get(b["block_id"], ""), 0)) for b in blocks if b.get("block_id") in speaker]
+    by_act: dict[int, dict[str, str]] = {}
+    everyone = sorted({t[2] for t in turns})
+    for act in {t[3] for t in turns}:
+        by_act[act] = labeller.titles(everyone, act)          # a title two people of the film share carries its descriptor wherever it is shown
+    return overlays_from([(start, end, by_act[act][role], role) for start, end, role, act in turns], avoid, settings)
+
+
+def overlays_from(turns: list[tuple[float, float, str, str]], avoid: list[tuple[float, float]], settings=None) -> list[dict]:
+    """(start, end, label text, person) of the turns in film seconds -> the overlays: one label for turns of a person less than `merge_gap_s` apart, `lead_s` before and `tail_s` after, giving way to the next
+    person's label and cut around the windows in `avoid`."""
+    settings = settings or ai_config.audiodrama_settings().film_perspective.speaker_labels
+    spans: list[list] = []
+    for start, end, text, role in turns:
+        if spans and spans[-1][2] == text and start - spans[-1][1] <= settings.merge_gap_s:
+            spans[-1][1] = end
+        else:
+            spans.append([start, end, text, role])
+    missing = {t[3] for t in turns} - {s[3] for s in spans}
+    if missing:
+        raise LabelMissing("no label for: " + ", ".join(sorted(missing)))
+    out: list[dict] = []
+    for i, (start, end, text, _) in enumerate(spans):
+        lo = max(start - settings.lead_s, (spans[i - 1][1] + start) / 2 if i and spans[i - 1][2] != text else 0.0)
+        hi = min(end + settings.tail_s, (end + spans[i + 1][0]) / 2 if i + 1 < len(spans) and spans[i + 1][2] != text else end + settings.tail_s)
+        pieces = [(lo, hi)]
+        for a, b in avoid:          # the subscribe card sits on the left, too: the label stays out of its window
+            pieces = [p for lo_, hi_ in pieces for p in ((lo_, min(hi_, a)), (max(lo_, b), hi_)) if p[1] - p[0] > 0.3]
+        out += [{"kind": "speaker", "text": text, "start": round(a, 3), "end": round(b, 3)} for a, b in pieces]
+    return out

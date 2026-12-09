@@ -132,6 +132,16 @@ def overlay(kind: str, text: str, language: str, W: int, H: int) -> Image.Image:
         d.text((W - margin // 2 - w, H - int(40 * s)), text, font=f,
                fill=(235, 235, 235, 170))
         return _shadowed(layer, 3, 140)
+    if kind == "speaker":          # who is speaking: the middle of the left side, a dark plate behind the words, never on the subtitle, the date or place, the label of a picture or the credit
+        f = font(language, "sans", "bold", int(34 * s))
+        width = int(W * 0.26)
+        lines = wrap(text, f, language, width)[:3]
+        lh = int(f.size * 1.3)
+        widths = [text_width(line, f, language) for line in lines]
+        pad, x, y = int(16 * s), margin, (H - lh * len(lines)) // 2          # the title-safe margin of the date and the other texts
+        d.rounded_rectangle((x, y - pad, x + max(widths) + 2 * pad, y + lh * len(lines) + pad - int(8 * s)), radius=int(8 * s), fill=(0, 0, 0, 165))
+        _draw_lines(d, lines, f, language, x + pad, y, max(widths), "start" if language not in RTL else "end", (255, 255, 255, 255), 1.3)
+        return layer
     if kind == "status":
         return _status_stamp(layer, d, text, language, W, H, s, margin)
     if kind == "subtitle":

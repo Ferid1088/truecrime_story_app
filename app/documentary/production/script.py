@@ -1549,6 +1549,10 @@ async def build_production_script(db: Session, version: StoryVersion, plan_row: 
     script["audio"] = {"path": (manifest.get("mix") or {}).get("files", {}).get("documentary_wav")
                        or manifest["files"].get("narration_wav")}
     script["requirements_placed"] = satisfy_requirements(db, plan_row, script, assets)
+    from app.documentary.speaker_labels import speaker_overlays
+
+    windows = [(float(w["start"]), float(w["end"])) for w in (script.get("engagement") or {}).get("windows") or []]
+    script["overlays"] = sorted([*script["overlays"], *speaker_overlays(db, case, version, manifest["timeline"].get("blocks") or [], windows)], key=lambda o: o["start"])          # who is speaking, in the middle of the left side
     script["detective_design_reviews"] = detective_design_reviews
     if host:
         # Part 8a: the host's opening (then the logo) and mid appearances, shot and sound

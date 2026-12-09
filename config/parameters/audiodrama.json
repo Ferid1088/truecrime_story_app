@@ -5729,7 +5729,1325 @@
       "max_questions_per_turn": 1,
       "lead_in_gap_beats": 3,
       "max_person_share": 0.3,
-      "max_lead_in_words": 45
+      "max_lead_in_words": 45,
+      "speaker_labels": {
+        "enabled": true,
+        "lead_s": 0.3,
+        "tail_s": 0.4,
+        "merge_gap_s": 1.5,
+        "max_descriptor_words": 5,
+        "languages": {
+          "en": {
+            "owner_unknown": "Victim",
+            "possessive": "{owner}'s {relation}",
+            "separator": " ",
+            "descriptor_join": ", ",
+            "culprit_word": "the suspect",
+            "victim_word": "the victim",
+            "relations": {
+              "mother": [
+                "mother",
+                "mum",
+                "mom"
+              ],
+              "father": [
+                "father",
+                "dad"
+              ],
+              "sister": [
+                "sister"
+              ],
+              "brother": [
+                "brother"
+              ],
+              "daughter": [
+                "daughter"
+              ],
+              "son": [
+                "son"
+              ],
+              "friend": [
+                "friend"
+              ],
+              "neighbour": [
+                "neighbour",
+                "neighbor"
+              ],
+              "colleague": [
+                "colleague"
+              ],
+              "partner": [
+                "partner",
+                "boyfriend",
+                "girlfriend"
+              ],
+              "parents": [
+                "parents"
+              ]
+            },
+            "relation_words": {
+              "mother": "mother",
+              "father": "father",
+              "sister": "sister",
+              "brother": "brother",
+              "daughter": "daughter",
+              "son": "son",
+              "friend": "friend",
+              "neighbour": "neighbour",
+              "colleague": "colleague",
+              "partner": "partner",
+              "parents": "parents"
+            },
+            "kinds": [
+              {
+                "patterns": [
+                  "dog walker",
+                  "man with the dog",
+                  "man walking his dog",
+                  "found the bone",
+                  "found the remains",
+                  "found the body",
+                  "found the bones"
+                ],
+                "label": "Passer-by who found the remains"
+              },
+              {
+                "patterns": [
+                  "detective chief inspector"
+                ],
+                "label": "Detective Chief Inspector"
+              },
+              {
+                "patterns": [
+                  "detective inspector"
+                ],
+                "label": "Detective Inspector"
+              },
+              {
+                "patterns": [
+                  "detective sergeant"
+                ],
+                "label": "Detective Sergeant"
+              },
+              {
+                "patterns": [
+                  "detective constable"
+                ],
+                "label": "Detective Constable"
+              },
+              {
+                "patterns": [
+                  "detective"
+                ],
+                "label": "Detective"
+              },
+              {
+                "patterns": [
+                  "police constable",
+                  "police officer",
+                  "officer",
+                  "constable"
+                ],
+                "label": "Police officer"
+              },
+              {
+                "patterns": [
+                  "pathologist"
+                ],
+                "label": "Pathologist"
+              },
+              {
+                "patterns": [
+                  "forensic",
+                  "dna specialist",
+                  "specialist",
+                  "scientist"
+                ],
+                "label": "Forensic specialist"
+              },
+              {
+                "patterns": [
+                  "doctor",
+                  "physician",
+                  "psychiatrist"
+                ],
+                "label": "Doctor"
+              },
+              {
+                "patterns": [
+                  "prosecutor",
+                  "barrister",
+                  "counsel"
+                ],
+                "label": "Prosecutor"
+              },
+              {
+                "patterns": [
+                  "judge",
+                  "justice"
+                ],
+                "label": "Judge"
+              },
+              {
+                "patterns": [
+                  "registrar"
+                ],
+                "label": "Registrar"
+              },
+              {
+                "patterns": [
+                  "journalist",
+                  "reporter"
+                ],
+                "label": "Journalist"
+              },
+              {
+                "patterns": [
+                  "worker",
+                  "workman"
+                ],
+                "label": "Worker"
+              },
+              {
+                "patterns": [
+                  "neighbour",
+                  "neighbor"
+                ],
+                "label": "Neighbour"
+              },
+              {
+                "patterns": [
+                  "witness"
+                ],
+                "label": "Witness"
+              }
+            ],
+            "plain": {
+              "officer": "Police officer",
+              "pathologist": "Pathologist",
+              "judge": "Judge",
+              "witness": "Witness",
+              "family": "Relative",
+              "child": "Witness"
+            },
+            "skip_words": [
+              "the",
+              "who",
+              "that",
+              "a",
+              "an"
+            ]
+          },
+          "de": {
+            "owner_unknown": "Opfer",
+            "possessive": "{owner}s {relation}",
+            "possessive_unknown": "{relation} des Opfers",
+            "separator": " ",
+            "descriptor_join": ", ",
+            "culprit_word": "der Verdächtige",
+            "victim_word": "das Opfer",
+            "relations": {
+              "mother": [
+                "mutter"
+              ],
+              "father": [
+                "vater"
+              ],
+              "sister": [
+                "schwester"
+              ],
+              "brother": [
+                "bruder"
+              ],
+              "daughter": [
+                "tochter"
+              ],
+              "son": [
+                "sohn"
+              ],
+              "friend": [
+                "freund",
+                "freundin"
+              ],
+              "neighbour": [
+                "nachbar",
+                "nachbarin"
+              ],
+              "parents": [
+                "eltern"
+              ]
+            },
+            "relation_words": {
+              "mother": "Mutter",
+              "father": "Vater",
+              "sister": "Schwester",
+              "brother": "Bruder",
+              "daughter": "Tochter",
+              "son": "Sohn",
+              "friend": "Freund",
+              "neighbour": "Nachbar",
+              "parents": "Eltern"
+            },
+            "kinds": [
+              {
+                "patterns": [
+                  "hund"
+                ],
+                "label": "Passant, der die Überreste fand"
+              },
+              {
+                "patterns": [
+                  "kriminalhauptkommissar"
+                ],
+                "label": "Kriminalhauptkommissar"
+              },
+              {
+                "patterns": [
+                  "kommissar",
+                  "kommissarin",
+                  "ermittler",
+                  "ermittlerin"
+                ],
+                "label": "Kommissar"
+              },
+              {
+                "patterns": [
+                  "polizist",
+                  "polizistin",
+                  "beamte",
+                  "beamter"
+                ],
+                "label": "Polizeibeamter"
+              },
+              {
+                "patterns": [
+                  "pathologe",
+                  "pathologin",
+                  "rechtsmediziner",
+                  "rechtsmedizinerin"
+                ],
+                "label": "Rechtsmediziner"
+              },
+              {
+                "patterns": [
+                  "gutachter",
+                  "gutachterin",
+                  "spezialist",
+                  "spezialistin"
+                ],
+                "label": "Gutachter"
+              },
+              {
+                "patterns": [
+                  "arzt",
+                  "ärztin",
+                  "ärztinnen"
+                ],
+                "label": "Arzt"
+              },
+              {
+                "patterns": [
+                  "staatsanwalt",
+                  "staatsanwältin"
+                ],
+                "label": "Staatsanwalt"
+              },
+              {
+                "patterns": [
+                  "richter",
+                  "richterin"
+                ],
+                "label": "Richter"
+              },
+              {
+                "patterns": [
+                  "arbeiter",
+                  "arbeiterin"
+                ],
+                "label": "Arbeiter"
+              },
+              {
+                "patterns": [
+                  "nachbar",
+                  "nachbarin"
+                ],
+                "label": "Nachbar"
+              },
+              {
+                "patterns": [
+                  "zeuge",
+                  "zeugin"
+                ],
+                "label": "Zeuge"
+              }
+            ],
+            "skip_words": [
+              "der",
+              "die",
+              "das",
+              "den",
+              "dem",
+              "des",
+              "der",
+              "ein",
+              "eine",
+              "die",
+              "der",
+              "das",
+              "wer",
+              "wie",
+              "die"
+            ],
+            "plain": {
+              "officer": "Polizeibeamter",
+              "pathologist": "Rechtsmediziner",
+              "judge": "Richter",
+              "witness": "Zeuge",
+              "family": "Angehöriger",
+              "child": "Zeuge"
+            },
+            "note": "label words written by the developer, not checked by a native speaker"
+          },
+          "es": {
+            "owner_unknown": "la víctima",
+            "possessive": "{relation} de {owner}",
+            "possessive_unknown": "{relation} de la víctima",
+            "separator": " ",
+            "descriptor_join": ", ",
+            "culprit_word": "el sospechoso",
+            "victim_word": "la víctima",
+            "relations": {
+              "mother": [
+                "madre"
+              ],
+              "father": [
+                "padre"
+              ],
+              "sister": [
+                "hermana"
+              ],
+              "brother": [
+                "hermano"
+              ],
+              "daughter": [
+                "hija"
+              ],
+              "son": [
+                "hijo"
+              ],
+              "friend": [
+                "amigo",
+                "amiga"
+              ],
+              "neighbour": [
+                "vecino",
+                "vecina"
+              ],
+              "parents": [
+                "padres"
+              ]
+            },
+            "relation_words": {
+              "mother": "Madre",
+              "father": "Padre",
+              "sister": "Hermana",
+              "brother": "Hermano",
+              "daughter": "Hija",
+              "son": "Hijo",
+              "friend": "Amigo",
+              "neighbour": "Vecino",
+              "parents": "Padres"
+            },
+            "kinds": [
+              {
+                "patterns": [
+                  "perro"
+                ],
+                "label": "Transeúnte que encontró los restos"
+              },
+              {
+                "patterns": [
+                  "inspector jefe"
+                ],
+                "label": "Inspector jefe"
+              },
+              {
+                "patterns": [
+                  "inspector",
+                  "inspectora",
+                  "detective"
+                ],
+                "label": "Detective"
+              },
+              {
+                "patterns": [
+                  "agente",
+                  "policía"
+                ],
+                "label": "Agente de policía"
+              },
+              {
+                "patterns": [
+                  "patólogo",
+                  "patóloga",
+                  "forense"
+                ],
+                "label": "Médico forense"
+              },
+              {
+                "patterns": [
+                  "especialista",
+                  "perito"
+                ],
+                "label": "Especialista forense"
+              },
+              {
+                "patterns": [
+                  "médico",
+                  "médica",
+                  "doctor",
+                  "doctora"
+                ],
+                "label": "Médico"
+              },
+              {
+                "patterns": [
+                  "fiscal"
+                ],
+                "label": "Fiscal"
+              },
+              {
+                "patterns": [
+                  "juez",
+                  "jueza"
+                ],
+                "label": "Juez"
+              },
+              {
+                "patterns": [
+                  "trabajador",
+                  "trabajadora",
+                  "obrero"
+                ],
+                "label": "Trabajador"
+              },
+              {
+                "patterns": [
+                  "vecino",
+                  "vecina"
+                ],
+                "label": "Vecino"
+              },
+              {
+                "patterns": [
+                  "testigo"
+                ],
+                "label": "Testigo"
+              }
+            ],
+            "skip_words": [
+              "el",
+              "la",
+              "los",
+              "las",
+              "que",
+              "quien",
+              "un",
+              "una"
+            ],
+            "plain": {
+              "officer": "Agente de policía",
+              "pathologist": "Médico forense",
+              "judge": "Juez",
+              "witness": "Testigo",
+              "family": "Familiar",
+              "child": "Testigo"
+            },
+            "note": "label words written by the developer, not checked by a native speaker"
+          },
+          "it": {
+            "owner_unknown": "la vittima",
+            "possessive": "{relation} di {owner}",
+            "possessive_unknown": "{relation} della vittima",
+            "separator": " ",
+            "descriptor_join": ", ",
+            "culprit_word": "il sospettato",
+            "victim_word": "la vittima",
+            "relations": {
+              "mother": [
+                "madre"
+              ],
+              "father": [
+                "padre"
+              ],
+              "sister": [
+                "sorella"
+              ],
+              "brother": [
+                "fratello"
+              ],
+              "daughter": [
+                "figlia"
+              ],
+              "son": [
+                "figlio"
+              ],
+              "friend": [
+                "amico",
+                "amica"
+              ],
+              "neighbour": [
+                "vicino",
+                "vicina"
+              ],
+              "parents": [
+                "genitori"
+              ]
+            },
+            "relation_words": {
+              "mother": "Madre",
+              "father": "Padre",
+              "sister": "Sorella",
+              "brother": "Fratello",
+              "daughter": "Figlia",
+              "son": "Figlio",
+              "friend": "Amico",
+              "neighbour": "Vicino",
+              "parents": "Genitori"
+            },
+            "kinds": [
+              {
+                "patterns": [
+                  "cane"
+                ],
+                "label": "Passante che trovò i resti"
+              },
+              {
+                "patterns": [
+                  "ispettore capo"
+                ],
+                "label": "Ispettore capo"
+              },
+              {
+                "patterns": [
+                  "ispettore",
+                  "ispettrice",
+                  "detective",
+                  "investigatore",
+                  "investigatrice"
+                ],
+                "label": "Investigatore"
+              },
+              {
+                "patterns": [
+                  "agente",
+                  "poliziotto",
+                  "poliziotta"
+                ],
+                "label": "Agente di polizia"
+              },
+              {
+                "patterns": [
+                  "patologo",
+                  "patologa",
+                  "medico legale"
+                ],
+                "label": "Medico legale"
+              },
+              {
+                "patterns": [
+                  "specialista",
+                  "perito"
+                ],
+                "label": "Specialista forense"
+              },
+              {
+                "patterns": [
+                  "medico",
+                  "dottore",
+                  "dottoressa"
+                ],
+                "label": "Medico"
+              },
+              {
+                "patterns": [
+                  "pubblico ministero",
+                  "procuratore"
+                ],
+                "label": "Pubblico ministero"
+              },
+              {
+                "patterns": [
+                  "giudice"
+                ],
+                "label": "Giudice"
+              },
+              {
+                "patterns": [
+                  "operaio",
+                  "operaia",
+                  "lavoratore"
+                ],
+                "label": "Operaio"
+              },
+              {
+                "patterns": [
+                  "vicino",
+                  "vicina"
+                ],
+                "label": "Vicino"
+              },
+              {
+                "patterns": [
+                  "testimone"
+                ],
+                "label": "Testimone"
+              }
+            ],
+            "skip_words": [
+              "il",
+              "la",
+              "lo",
+              "i",
+              "le",
+              "gli",
+              "che",
+              "un",
+              "una"
+            ],
+            "plain": {
+              "officer": "Agente di polizia",
+              "pathologist": "Medico legale",
+              "judge": "Giudice",
+              "witness": "Testimone",
+              "family": "Familiare",
+              "child": "Testimone"
+            },
+            "note": "label words written by the developer, not checked by a native speaker"
+          },
+          "fr": {
+            "owner_unknown": "la victime",
+            "possessive": "{relation} de {owner}",
+            "possessive_unknown": "{relation} de la victime",
+            "separator": " ",
+            "descriptor_join": ", ",
+            "culprit_word": "le suspect",
+            "victim_word": "la victime",
+            "relations": {
+              "mother": [
+                "mère"
+              ],
+              "father": [
+                "père"
+              ],
+              "sister": [
+                "sœur",
+                "soeur"
+              ],
+              "brother": [
+                "frère"
+              ],
+              "daughter": [
+                "fille"
+              ],
+              "son": [
+                "fils"
+              ],
+              "friend": [
+                "ami",
+                "amie"
+              ],
+              "neighbour": [
+                "voisin",
+                "voisine"
+              ],
+              "parents": [
+                "parents"
+              ]
+            },
+            "relation_words": {
+              "mother": "Mère",
+              "father": "Père",
+              "sister": "Sœur",
+              "brother": "Frère",
+              "daughter": "Fille",
+              "son": "Fils",
+              "friend": "Ami",
+              "neighbour": "Voisin",
+              "parents": "Parents"
+            },
+            "kinds": [
+              {
+                "patterns": [
+                  "chien"
+                ],
+                "label": "Passant qui a trouvé les restes"
+              },
+              {
+                "patterns": [
+                  "commissaire"
+                ],
+                "label": "Commissaire"
+              },
+              {
+                "patterns": [
+                  "inspecteur",
+                  "inspectrice",
+                  "enquêteur",
+                  "enquêtrice",
+                  "détective"
+                ],
+                "label": "Enquêteur"
+              },
+              {
+                "patterns": [
+                  "policier",
+                  "policière",
+                  "agent"
+                ],
+                "label": "Policier"
+              },
+              {
+                "patterns": [
+                  "médecin légiste",
+                  "légiste",
+                  "pathologiste"
+                ],
+                "label": "Médecin légiste"
+              },
+              {
+                "patterns": [
+                  "spécialiste",
+                  "expert",
+                  "experte"
+                ],
+                "label": "Spécialiste en médecine légale"
+              },
+              {
+                "patterns": [
+                  "médecin",
+                  "docteur"
+                ],
+                "label": "Médecin"
+              },
+              {
+                "patterns": [
+                  "procureur",
+                  "procureure"
+                ],
+                "label": "Procureur"
+              },
+              {
+                "patterns": [
+                  "juge"
+                ],
+                "label": "Juge"
+              },
+              {
+                "patterns": [
+                  "ouvrier",
+                  "ouvrière"
+                ],
+                "label": "Ouvrier"
+              },
+              {
+                "patterns": [
+                  "voisin",
+                  "voisine"
+                ],
+                "label": "Voisin"
+              },
+              {
+                "patterns": [
+                  "témoin"
+                ],
+                "label": "Témoin"
+              }
+            ],
+            "skip_words": [
+              "le",
+              "la",
+              "les",
+              "l'",
+              "qui",
+              "que",
+              "un",
+              "une"
+            ],
+            "plain": {
+              "officer": "Policier",
+              "pathologist": "Médecin légiste",
+              "judge": "Juge",
+              "witness": "Témoin",
+              "family": "Proche",
+              "child": "Témoin"
+            },
+            "note": "label words written by the developer, not checked by a native speaker"
+          },
+          "pt": {
+            "owner_unknown": "da vítima",
+            "possessive": "{relation} de {owner}",
+            "possessive_unknown": "{relation} da vítima",
+            "separator": " ",
+            "descriptor_join": ", ",
+            "culprit_word": "o suspeito",
+            "victim_word": "a vítima",
+            "relations": {
+              "mother": [
+                "mãe"
+              ],
+              "father": [
+                "pai"
+              ],
+              "sister": [
+                "irmã"
+              ],
+              "brother": [
+                "irmão"
+              ],
+              "daughter": [
+                "filha"
+              ],
+              "son": [
+                "filho"
+              ],
+              "friend": [
+                "amigo",
+                "amiga"
+              ],
+              "neighbour": [
+                "vizinho",
+                "vizinha"
+              ],
+              "parents": [
+                "pais"
+              ]
+            },
+            "relation_words": {
+              "mother": "Mãe",
+              "father": "Pai",
+              "sister": "Irmã",
+              "brother": "Irmão",
+              "daughter": "Filha",
+              "son": "Filho",
+              "friend": "Amigo",
+              "neighbour": "Vizinho",
+              "parents": "Pais"
+            },
+            "kinds": [
+              {
+                "patterns": [
+                  "cão",
+                  "cachorro"
+                ],
+                "label": "Transeunte que encontrou os restos"
+              },
+              {
+                "patterns": [
+                  "inspetor-chefe",
+                  "inspector-chefe"
+                ],
+                "label": "Inspetor-chefe"
+              },
+              {
+                "patterns": [
+                  "inspetor",
+                  "inspetora",
+                  "detetive",
+                  "investigador",
+                  "investigadora"
+                ],
+                "label": "Detetive"
+              },
+              {
+                "patterns": [
+                  "agente",
+                  "polícia",
+                  "policial"
+                ],
+                "label": "Agente da polícia"
+              },
+              {
+                "patterns": [
+                  "patologista",
+                  "médico legista",
+                  "legista"
+                ],
+                "label": "Médico legista"
+              },
+              {
+                "patterns": [
+                  "especialista",
+                  "perito",
+                  "perita"
+                ],
+                "label": "Especialista forense"
+              },
+              {
+                "patterns": [
+                  "médico",
+                  "médica",
+                  "doutor",
+                  "doutora"
+                ],
+                "label": "Médico"
+              },
+              {
+                "patterns": [
+                  "procurador",
+                  "procuradora",
+                  "promotor"
+                ],
+                "label": "Procurador"
+              },
+              {
+                "patterns": [
+                  "juiz",
+                  "juíza"
+                ],
+                "label": "Juiz"
+              },
+              {
+                "patterns": [
+                  "trabalhador",
+                  "trabalhadora",
+                  "operário"
+                ],
+                "label": "Trabalhador"
+              },
+              {
+                "patterns": [
+                  "vizinho",
+                  "vizinha"
+                ],
+                "label": "Vizinho"
+              },
+              {
+                "patterns": [
+                  "testemunha"
+                ],
+                "label": "Testemunha"
+              }
+            ],
+            "skip_words": [
+              "o",
+              "a",
+              "os",
+              "as",
+              "que",
+              "um",
+              "uma"
+            ],
+            "plain": {
+              "officer": "Agente da polícia",
+              "pathologist": "Médico legista",
+              "judge": "Juiz",
+              "witness": "Testemunha",
+              "family": "Familiar",
+              "child": "Testemunha"
+            },
+            "note": "label words written by the developer, not checked by a native speaker"
+          },
+          "tr": {
+            "owner_unknown": "Kurban",
+            "possessive": "{owner}'in {relation}",
+            "possessive_unknown": "Kurbanın {relation}",
+            "separator": " ",
+            "descriptor_join": ", ",
+            "culprit_word": "şüpheli",
+            "victim_word": "kurban",
+            "relations": {
+              "mother": [
+                "anne"
+              ],
+              "father": [
+                "baba"
+              ],
+              "sister": [
+                "kız kardeş",
+                "abla"
+              ],
+              "brother": [
+                "erkek kardeş",
+                "abi"
+              ],
+              "daughter": [
+                "kızı"
+              ],
+              "son": [
+                "oğlu"
+              ],
+              "friend": [
+                "arkadaş"
+              ],
+              "neighbour": [
+                "komşu"
+              ],
+              "parents": [
+                "ebeveyn",
+                "anne babası"
+              ]
+            },
+            "relation_words": {
+              "mother": "annesi",
+              "father": "babası",
+              "sister": "kız kardeşi",
+              "brother": "erkek kardeşi",
+              "daughter": "kızı",
+              "son": "oğlu",
+              "friend": "arkadaşı",
+              "neighbour": "komşusu",
+              "parents": "anne babası"
+            },
+            "kinds": [
+              {
+                "patterns": [
+                  "köpek"
+                ],
+                "label": "Kalıntıları bulan yoldan geçen"
+              },
+              {
+                "patterns": [
+                  "başkomiser"
+                ],
+                "label": "Başkomiser"
+              },
+              {
+                "patterns": [
+                  "komiser",
+                  "müfettiş",
+                  "dedektif",
+                  "dedektifi"
+                ],
+                "label": "Dedektif"
+              },
+              {
+                "patterns": [
+                  "polis",
+                  "memur"
+                ],
+                "label": "Polis memuru"
+              },
+              {
+                "patterns": [
+                  "patolog",
+                  "adli tıp"
+                ],
+                "label": "Adli tıp uzmanı"
+              },
+              {
+                "patterns": [
+                  "uzman"
+                ],
+                "label": "Adli uzman"
+              },
+              {
+                "patterns": [
+                  "doktor",
+                  "hekim"
+                ],
+                "label": "Doktor"
+              },
+              {
+                "patterns": [
+                  "savcı"
+                ],
+                "label": "Savcı"
+              },
+              {
+                "patterns": [
+                  "hâkim",
+                  "hakim"
+                ],
+                "label": "Hâkim"
+              },
+              {
+                "patterns": [
+                  "işçi"
+                ],
+                "label": "İşçi"
+              },
+              {
+                "patterns": [
+                  "komşu"
+                ],
+                "label": "Komşu"
+              },
+              {
+                "patterns": [
+                  "tanık"
+                ],
+                "label": "Tanık"
+              }
+            ],
+            "skip_words": [
+              "bir",
+              "ve",
+              "ki"
+            ],
+            "plain": {
+              "officer": "Polis memuru",
+              "pathologist": "Adli tıp uzmanı",
+              "judge": "Hâkim",
+              "witness": "Tanık",
+              "family": "Yakını",
+              "child": "Tanık"
+            },
+            "note": "label words written by the developer, not checked by a native speaker"
+          },
+          "ar": {
+            "owner_unknown": "الضحية",
+            "possessive": "{relation} {owner}",
+            "possessive_unknown": "{relation} الضحية",
+            "separator": " ",
+            "descriptor_join": ", ",
+            "culprit_word": "المشتبه به",
+            "victim_word": "الضحية",
+            "relations": {
+              "mother": [
+                "أم",
+                "والدة"
+              ],
+              "father": [
+                "أب",
+                "والد"
+              ],
+              "sister": [
+                "أخت"
+              ],
+              "brother": [
+                "أخ"
+              ],
+              "daughter": [
+                "ابنة",
+                "بنت"
+              ],
+              "son": [
+                "ابن"
+              ],
+              "friend": [
+                "صديق",
+                "صديقة"
+              ],
+              "neighbour": [
+                "جار",
+                "جارة"
+              ],
+              "parents": [
+                "والدا",
+                "والدين"
+              ]
+            },
+            "relation_words": {
+              "mother": "والدة",
+              "father": "والد",
+              "sister": "أخت",
+              "brother": "أخ",
+              "daughter": "ابنة",
+              "son": "ابن",
+              "friend": "صديق",
+              "neighbour": "جار",
+              "parents": "والدا"
+            },
+            "kinds": [
+              {
+                "patterns": [
+                  "الكلب"
+                ],
+                "label": "عابر سبيل عثر على البقايا"
+              },
+              {
+                "patterns": [
+                  "مفتش"
+                ],
+                "label": "مفتش"
+              },
+              {
+                "patterns": [
+                  "محقق",
+                  "محققة",
+                  "المحقق"
+                ],
+                "label": "محقق"
+              },
+              {
+                "patterns": [
+                  "شرطي",
+                  "ضابط"
+                ],
+                "label": "ضابط شرطة"
+              },
+              {
+                "patterns": [
+                  "الطبيب الشرعي",
+                  "طبيب شرعي",
+                  "أخصائي علم الأمراض"
+                ],
+                "label": "طبيب شرعي"
+              },
+              {
+                "patterns": [
+                  "خبير"
+                ],
+                "label": "خبير جنائي"
+              },
+              {
+                "patterns": [
+                  "طبيب",
+                  "طبيبة"
+                ],
+                "label": "طبيب"
+              },
+              {
+                "patterns": [
+                  "المدعي",
+                  "مدع"
+                ],
+                "label": "المدعي العام"
+              },
+              {
+                "patterns": [
+                  "القاضي",
+                  "قاض"
+                ],
+                "label": "القاضي"
+              },
+              {
+                "patterns": [
+                  "عامل"
+                ],
+                "label": "عامل"
+              },
+              {
+                "patterns": [
+                  "جار"
+                ],
+                "label": "جار"
+              },
+              {
+                "patterns": [
+                  "شاهد"
+                ],
+                "label": "شاهد"
+              }
+            ],
+            "skip_words": [
+              "ال",
+              "الذي",
+              "التي"
+            ],
+            "plain": {
+              "officer": "ضابط شرطة",
+              "pathologist": "طبيب شرعي",
+              "judge": "القاضي",
+              "witness": "شاهد",
+              "family": "قريب",
+              "child": "شاهد"
+            },
+            "note": "label words written by the developer, not checked by a native speaker"
+          }
+        }
+      }
     },
     "film_adaptation": {
       "enabled": true,
