@@ -343,7 +343,7 @@ def _moment_clip(db, case, plan, gap, language="en", seconds=30.0):
 
     asset = VisualAsset(case_id=case.id, asset_code=f"M{uuid4().hex[:6]}", local_path="x.mp4", asset_type="video",
                         duration_seconds=seconds, clip_start=0.0, clip_end=seconds, relevance_tier=2,
-                        asset_role="context", spec_json=json.dumps({"moment": {"order": 0}}))
+                        asset_role="context", title="Footage at the Flynn house", spec_json=json.dumps({"moment": {"order": 0}}))
     db.add(asset)
     db.commit()
     key = MC.moment_key(gap["beat"], gap["said"])

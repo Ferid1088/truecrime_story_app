@@ -133,8 +133,11 @@ async def stage_library_and_verify(db: Session, case: Case, plan: VisualPlan) ->
     built = build_candidates(db, plan, requirements)
     owner = await OP.attach(db, case, plan, entities_with_dossiers(db, case, requirements))      # the owner's own photos are approved
     released = VF.release_watermark_blocks(db, case.id)       # verdicts of the old watermark rule
+    from app.documentary.visual_selection import gates
+
+    refused_videos = gates.reject_unrelated_videos(db, case.id, entities_with_dossiers(db, case, requirements))      # a video that is not provably about the case is never in a film
     verified = await verify_pending(db, case, plan, requirements)
-    return {**built, **verified, "owner_photos": owner, "watermark_blocks_released": released}
+    return {**built, **verified, "owner_photos": owner, "watermark_blocks_released": released, "unrelated_videos_refused": len(refused_videos)}
 
 
 async def stage_research(db: Session, case: Case, plan: VisualPlan) -> dict:

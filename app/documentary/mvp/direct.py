@@ -16,7 +16,15 @@ from sqlalchemy.orm import Session
 
 from app.agents.runner import run_agent
 from app.core.ai_config import ai_config
-from app.db.models import Case, EditorialBlueprint, MvpCandidate, MvpRequirement, RevealNode, VisualAsset, VisualPlan
+from app.db.models import (
+    Case,
+    EditorialBlueprint,
+    MvpCandidate,
+    MvpRequirement,
+    RevealNode,
+    VisualAsset,
+    VisualPlan,
+)
 from app.documentary.mvp import crime_maps as CM
 from app.documentary.mvp import crime_scenes as CS
 from app.documentary.mvp import describe as DS
@@ -28,6 +36,7 @@ from app.documentary.mvp.coverage import counted_requirements
 from app.documentary import names as NS
 from app.documentary.production.picture_rules import NameForms, mentions
 from app.documentary.mvp.needs import fold
+from app.documentary.visual_selection.gates import PersonGate, sweep_gaps
 from app.documentary.visuals.usage import UsageTracker, asset_facts
 from app.providers.generation import get_generation_provider
 from app.providers.generation.base import GenerationError
@@ -152,6 +161,28 @@ def reference_items(db: Session, plan: VisualPlan) -> dict[str, list[Item]]:
     return {key: items for key, items in out.items() if items}
 
 
+def _film_allowed(db: Session, plan: VisualPlan) -> Callable[[VisualAsset], bool]:
+    """The hard gates of the pictures a film may use: what the owner saw when he approved (items added later wait for his approval), and videos only when they are
+    provably about the case and, when they show people, tied to it (visual_selection/gates.py)."""
+    from app.documentary.mvp import visual_gate as VG
+    from app.documentary.visual_selection import gates
+
+    unseen = {a.id for a in VG.unseen_items(db, plan.case_id)}
+    entities = json.loads(plan.requirements_json or "{}").get("entities") or []
+    verdicts: dict[int, bool] = {}
+
+    def allowed(asset: VisualAsset) -> bool:
+        if asset.id in unseen:
+            return False
+        if asset.asset_type == "video" and asset.provider != "generated":
+            if asset.id not in verdicts:
+                verdicts[asset.id] = gates.video_verdict(db, asset, entities)[0]
+            return verdicts[asset.id]
+        return True
+
+    return allowed
+
+
 def approved_items(db: Session, plan: VisualPlan) -> dict[str, list[Item]]:
     """beat_id -> approved items, evidence before context, best priority first, deduplicated. A film in a language other than English has
     only what the English film's plan approved (mvp/reference.py)."""
@@ -166,9 +197,10 @@ def approved_items(db: Session, plan: VisualPlan) -> dict[str, list[Item]]:
             .order_by(MvpCandidate.id)             # a total order: items of equal priority and role keep the order they were approved in, whatever the database returns
             .all())
     out: dict[str, list[Item]] = {}
+    allowed = _film_allowed(db, plan)
     for cand, req in sorted(rows, key=lambda x: (priority[x[1].priority], ROLE_RANK.get(x[0].role or "", 3))):
         asset = db.get(VisualAsset, cand.visual_asset_id)
-        if asset is None or asset.local_path is None:
+        if asset is None or asset.local_path is None or not allowed(asset):
             continue
         existing = next((i for i in out.get(req.beat_id, []) if i.asset.id == asset.id), None)
         if existing is not None:
@@ -205,9 +237,8 @@ def earlier_approvals(db: Session, plan: VisualPlan, here: dict[str, list[Item]]
     them where the words name their person or place, or where they relate to a bare moment). A picture the owner rejected last, or
     that this plan judged and refused, is left out. Only plans made for an English story count: the English film's approvals are the
     ones every film may use."""
-    from app.documentary.mvp import verify as VF
-
     from app.documentary.mvp import reference as REF
+    from app.documentary.mvp import verify as VF
 
     have = {i.asset.id for group in here.values() for i in group}
     rows = (db.query(MvpCandidate, MvpRequirement).join(MvpRequirement, MvpRequirement.id == MvpCandidate.requirement_id)
@@ -217,6 +248,7 @@ def earlier_approvals(db: Session, plan: VisualPlan, here: dict[str, list[Item]]
     for cand, req in rows:
         by_asset.setdefault(cand.visual_asset_id, []).append((cand, req))
     out: list[Item] = []
+    allowed = _film_allowed(db, plan)
     for asset_id, entries in by_asset.items():
         if asset_id in have:
             continue
@@ -231,7 +263,7 @@ def earlier_approvals(db: Session, plan: VisualPlan, here: dict[str, list[Item]]
             continue                       # this plan looked at the picture and did not approve it
         cand, req = approved[0]
         asset = db.get(VisualAsset, asset_id)
-        if asset is None or asset.local_path is None or req.function == "moment":
+        if asset is None or asset.local_path is None or req.function == "moment" or not allowed(asset):
             continue
         out.append(Item(asset, cand.role or "context", req.entity_key, 9, []))
     return out
@@ -783,6 +815,13 @@ async def _direct_pass(db: Session, case: Case, plan: VisualPlan, manifest: dict
     cfg = ai_config.mvp().shots
     language = json.loads(target.validation_json or "{}").get("mvp", {}).get("language")
     forms = NS.load(db, case.id, language) if language else None       # how this language's narration writes the names
+    gate = PersonGate.for_film(db, case, manifest["timeline"].get("sentences") or [], entities, forms)      # no photo or clip of a person before the film names them
+    starts = {w["beat_id"]: w["start"] for w in beat_windows(manifest)}
+
+    def blocked(bid: str, asset: VisualAsset) -> bool:
+        """The story has not told what the picture shows at this beat, or a person it shows is first named only later in this beat or after it."""
+        return reveal_blocked(db, graph_id, beat_order, bid, asset) or gate.blocks_at(asset, starts.get(bid, 0.0))
+
     items = approved_items(db, plan)
     tracker = UsageTracker({i.code: asset_facts(i.asset) for group in items.values() for i in group})
     moment_clips = [i for group in items.values() for i in group if i.moment and i.moment.get("language") == language]
@@ -809,7 +848,7 @@ async def _direct_pass(db: Session, case: Case, plan: VisualPlan, manifest: dict
         "repeat": ai_config.visual_direction.model_dump(), "neighbour_cover": cover_approved(plan), "cover_last": cover_last,
         "timeline": {b: [[c["action_key"], c["start"], c["end"]] for c in cs]
                      for b, cs in sorted(timeline.cards_by_beat.items())},
-        "sequence": sorted((sequence or {}).items()),
+        "sequence": sorted((sequence or {}).items()), "person_gate": sorted((k, round(v, 1) if v != float("inf") else -1) for k, v in gate.earned.items()),
         "hints": sorted([h["asset"], h["entity_key"], h["rank"]] for h in person_hints or []),
         "moment_clips": sorted([i.code, i.moment["beat"], i.moment["key"]] for i in moment_clips),
         "topical": {k: [[c, s_] for c, s_, _w in rows] for k, rows in sorted((topical or {}).items())}}, sort_keys=True).encode()).hexdigest()
@@ -829,20 +868,19 @@ async def _direct_pass(db: Session, case: Case, plan: VisualPlan, manifest: dict
             continue
         if not slots:
             continue
-        pool = [i for i in items.get(bid, []) if not reveal_blocked(db, graph_id, beat_order, bid, i.asset)]
+        pool = [i for i in items.get(bid, []) if not blocked(bid, i.asset)]
         beat_text = " ".join(x["speech"] for x in window["sentences"])
-        named = [i for i in named_in_text(items, pool, beat_text, forms) if not reveal_blocked(db, graph_id, beat_order, bid, i.asset)]
+        named = [i for i in named_in_text(items, pool, beat_text, forms) if not blocked(bid, i.asset)]
         named_codes = {i.code for i in named}
         pool += named
         first_here = first_mentions_in(person_hints or [], window)         # the inspector's photos for the persons named here first
         hinted = [i for code, i in every_item.items() if code in first_here and code not in {p.code for p in pool}
-                  and not reveal_blocked(db, graph_id, beat_order, bid, i.asset)]
+                  and not blocked(bid, i.asset)]
         pool += hinted
         named_codes |= {i.code for i in hinted}
         near = [i for other, group in items.items() if abs(beat_order.get(other, 99) - beat_order.get(bid, 0)) <= 2
                 and other != bid for i in group
-                if i.entity in {p.entity for p in pool} and not reveal_blocked(
-                    db, graph_id, beat_order, bid, i.asset)]
+                if i.entity in {p.entity for p in pool} and not blocked(bid, i.asset)]
         slots = coalesce_slots(slots, len(pool) + len(near), cfg.max_still_seconds)
         chosen: dict[int, Item] = {}
         pool_key = hashlib.sha256(json.dumps(
@@ -914,19 +952,20 @@ async def _direct_pass(db: Session, case: Case, plan: VisualPlan, manifest: dict
     crime = CM.enforce(out_beats, window_of, scenes, region, map_seconds(), gap_runs, crime_cfg) if crime_cfg.enabled else None
     cut_in = place_moment_clips(out_beats, window_of, moment_clips, tracker)
     topical_in = place_topical(out_beats, window_of, items, topical or {}, tracker,
-                               lambda bid, item: reveal_blocked(db, graph_id, beat_order, bid, item.asset))
+                               lambda bid, item: blocked(bid, item.asset))
     if cover_approved(plan):          # a picture is shown again only as the fallback, after the owner's second review
         repeat_for_gaps(out_beats, window_of, items, tracker, names,
-                        lambda bid, item: reveal_blocked(db, graph_id, beat_order, bid, item.asset))
+                        lambda bid, item: blocked(bid, item.asset))
     covered = NC.NeighbourCover(out_beats, window_of, items, tracker, names, beat_order,
-                                lambda bid, item: reveal_blocked(db, graph_id, beat_order, bid, item.asset),
+                                lambda bid, item: blocked(bid, item.asset),
                                 related, _shot).run() \
         if cover else []
     satisfied = SA.RequirementPass(out_beats, window_of, items, counted_requirements(db, plan), tracker,
-                                   lambda bid, item: reveal_blocked(db, graph_id, beat_order, bid, item.asset),
+                                   lambda bid, item: blocked(bid, item.asset),
                                    fits, _shot).run()
+    swept = sweep_gaps(out_beats, window_of, {i.code: i.asset for group in items.values() for i in group} | {i.code: i.asset for i in moment_clips}, gate)    # whatever path placed it
     gaps = bare_stretches(out_beats, window_of)
-    report = {"fingerprint": fingerprint, "beat_cache": new_cache, "beats": len(out_beats), "shots": sum(len(b["shots"]) for b in out_beats),
+    report = {"person_gate": swept, "fingerprint": fingerprint, "beat_cache": new_cache, "beats": len(out_beats), "shots": sum(len(b["shots"]) for b in out_beats),
               "gaps": gaps, "crime_maps": crime, "neighbour_cover": covered, "requirements_placed": satisfied, "gap_seconds": round(sum(g["end"] - g["start"] for g in gaps), 1),
               "agent_directed_beats": agent_used, "moment_clips_placed": cut_in, "topical_placed": topical_in, "alternatives": card_seconds_by_kind(timeline), "assets_used": len({c for c in tracker.facts if tracker.appearances(c)}),
               "reuse": {c: tracker.appearances(c) for c in tracker.facts if tracker.appearances(c) > 1}}

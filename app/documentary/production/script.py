@@ -52,6 +52,7 @@ from app.documentary.production import outro as OUTRO
 from app.documentary.production import picture_rules as PR
 from app.documentary.production import preflight as PF
 from app.documentary.visual_selection import labels as VSL
+from app.documentary.visual_selection.gates import PersonGate, person_gate_problems, sweep_shots, unapproved_shots
 from app.documentary.visuals import rights as R
 from app.documentary.visuals import spoilers as SP
 from app.documentary.visuals.generated import LABELS, localize_texts
@@ -1047,7 +1048,7 @@ def compose(manifest: dict, plan: dict, assets: dict[str, VisualAsset],
             reveal_blocks: dict[str, list[str]] | None = None,
             cards: dict | None = None, board: dict | None = None,
             detective_actions: list[dict] | None = None, person_hints: list[dict] | None = None,
-            names: PR.NameForms | None = None) -> dict:
+            names: PR.NameForms | None = None, person_gate: PersonGate | None = None) -> dict:
     """Pure function: manifest (audio timeline) + visual plan + localized
     texts -> production timeline. `incident_beat`: where the story's first
     incident happens (voice performance arc) — no investigation pictures
@@ -1303,6 +1304,7 @@ def compose(manifest: dict, plan: dict, assets: dict[str, VisualAsset],
     # where the story is still before the moment it happens
     guard = SP.Firewall(before_incident | ({incident_beat} if incident_beat in order else set()),
                         planfw.custody, reveal_blocks, order)
+    guard.person_gate, guard.beat_starts = person_gate, {sp["beat_id"]: sp["start"] for sp in spans}      # no photo of a person before the film names them
     # the whole film at once: a fill never takes a picture shown later
     tracker = UsageTracker.from_shots(shots, facts)
     _hold_zoom_maps(shots)
@@ -1324,6 +1326,12 @@ def compose(manifest: dict, plan: dict, assets: dict[str, VisualAsset],
     graphics_dropped = finalize_graphics(final, language)
     if graphics_dropped:                   # a card that no longer fits leaves a stretch no shot covers: the timeline is made sound again
         picture_fixes["after_dropped_graphics"] = PF.repair(final, duration, board_appearances)
+    picture_fixes["person_gate"] = sweep_shots(final, assets, person_gate)       # the hard gate: a photo, clip or board card of a person before the film names them is never in the film
+    if picture_fixes["person_gate"]:
+        picture_fixes["after_person_gate"] = PF.repair(final, duration, board_appearances)
+        picture_fixes["person_gate"] += sweep_shots(final, assets, person_gate)
+    if breaks := person_gate_problems(final, assets, person_gate):
+        raise RuntimeError("A person is shown or named before the film names them: " + "; ".join(breaks[:5]))
     if order_errors := board_before_logo(final, intro):          # the order is guaranteed by the schedule; a repair that broke it stops the film
         raise RuntimeError("The film's order is wrong: " + "; ".join(order_errors))
     for n, sh in enumerate(final):
@@ -1525,7 +1533,15 @@ async def build_production_script(db: Session, version: StoryVersion, plan_row: 
                      reveal_blocks=SP.reveal_blocks(blueprint),
                      case_status=getattr(case, "resolution_status", None),
                      production_type=production_type or "original", opening_strategy=opening,
-                     person_hints=PE.hints_of(db, version.case_id, language), names=NS.load(db, version.case_id, language))
+                     person_hints=PE.hints_of(db, version.case_id, language), names=NS.load(db, version.case_id, language),
+                     person_gate=PersonGate.for_film(db, case, manifest["timeline"].get("sentences") or [],
+                                                     json.loads(plan_row.requirements_json or "{}").get("entities") or [], NS.load(db, version.case_id, language)))
+    from app.documentary.mvp import direct as DR
+
+    needs = db.get(VisualPlan, (json.loads(plan_row.validation_json or "{}").get("mvp") or {}).get("needs_plan_id") or plan_row.id)
+    approved = {i.code for group in DR.approved_items(db, needs).values() for i in group}
+    if unapproved := unapproved_shots(script["shots"], assets, approved):          # only what the owner approved (or the app made) is in a film
+        raise RuntimeError(f"The film shows {len(unapproved)} picture(s) or clip(s) that were never approved: " + "; ".join(unapproved[:6]))
     script["audio"] = {"path": (manifest.get("mix") or {}).get("files", {}).get("documentary_wav")
                        or manifest["files"].get("narration_wav")}
     script["requirements_placed"] = satisfy_requirements(db, plan_row, script, assets)
@@ -1553,6 +1569,9 @@ async def build_production_script(db: Session, version: StoryVersion, plan_row: 
     script = ensure_pipeline_member_ids(f"production-script:{version.id}:{language}", script)
     film_key = film_key_of(plan_row, manifest)
     script["film_key"] = film_key
+    from app.documentary import film_integrity
+
+    film_integrity.assert_script_clean(db, db.get(Case, version.case_id), version, script)          # the Poirot rule over everything the viewer reads: subtitles, overlays, the opening
     count = db.query(ProductionScript).filter(
         ProductionScript.story_version_id == version.id).count()
     row = ProductionScript(

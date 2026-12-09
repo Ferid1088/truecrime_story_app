@@ -506,6 +506,63 @@
         "Higher angle looking down over the area"
       ],
       "ledger_note": "gap fill of the English film"
+    },
+    "person_gate": {
+      "gated_roles": [
+        "culprit",
+        "suspect",
+        "defendant"
+      ],
+      "story_plan_status": "approved",
+      "accused_terms": [
+        "arrested",
+        "charged",
+        "suspect",
+        "convicted",
+        "guilty",
+        "pleaded",
+        "sentenced",
+        "defendant",
+        "accused",
+        "on trial"
+      ],
+      "min_last_name_chars": 4,
+      "min_gap_seconds": 0.0
+    },
+    "video_gate": {
+      "proof_min_name_chars": 4,
+      "person_terms": [
+        "man",
+        "woman",
+        "men",
+        "women",
+        "person",
+        "people",
+        "boy",
+        "girl",
+        "suspect",
+        "officer",
+        "officers",
+        "crowd",
+        "onlookers",
+        "pedestrian",
+        "driver",
+        "face",
+        "faces",
+        "couple",
+        "child",
+        "children"
+      ],
+      "owner_flag": "owner_confirmed_relevance",
+      "identity_flag": "identity_verified",
+      "reject_reason": "the video is not provably about the case: its source names no person or specific place of the case"
+    },
+    "seen_items": {
+      "exempt_providers": [
+        "generated",
+        "upload",
+        "owned"
+      ]
     }
   }
 }

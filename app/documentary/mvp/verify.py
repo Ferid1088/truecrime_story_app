@@ -309,6 +309,16 @@ async def verify_asset(db: Session, case: Case, asset: VisualAsset,
     requirement). An uncertain exact identity is escalated, once per picture, to the independent second
     verifier; if the two disagree the conflict is stored and the candidate waits for review."""
     cfg = ai_config.mvp().verification
+    if asset.asset_type == "video" and asset.provider != "generated":
+        from app.documentary.visual_selection import gates
+
+        allowed, why = gates.video_verdict(db, asset, entities)          # a video must be provably about the case before a model is asked what it shows
+        if not allowed:
+            for cand, _req in items:
+                cand.final_status, cand.identity_status = "rejected", "rejected"
+                cand.reasons_json = json.dumps([why])
+            db.commit()
+            return [c for c, _r in items]
     wanted = {req.entity_key for _c, req in items}
     shown = [entity_view(e) for e in entities if e["key"] in wanted][:cfg.max_requirements_per_asset]
     judge = judge or (lambda c, a, e, f, agent: model_judge(c, a, e, f, agent, db))

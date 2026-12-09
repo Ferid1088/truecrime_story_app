@@ -211,8 +211,13 @@ class MomentCutter:
                 counts[parent] = counts.get(parent, 0) + 1
         sources = {s.asset_code: s for s in self.db.query(VisualAsset).filter(
             VisualAsset.case_id == self.case.id, VisualAsset.asset_type == PC.SOURCE_TYPE).all()}
+        from app.db.models import VisualPlan
+        from app.documentary.visual_selection import gates
+
+        entities = json.loads(self.db.get(VisualPlan, self.plan_id).requirements_json or "{}").get("entities") or []
         return {code: sources[code] for code, n in counts.items()
                 if code in sources and n >= self.cfg.trusted_min_approved
+                and gates.video_verdict(self.db, sources[code], entities)[0]          # provably about the case: one approved piece of a video is no proof
                 and VF.rights_decision(sources[code])[0] != "blocked"
                 and (p := storage.resolve(sources[code].local_path)) is not None and p.exists()}
 

@@ -36,12 +36,12 @@ def _case_with_footage(db):
     bp = EditorialBlueprint(case_id=case.id, story_version_id=sv.id, blueprint_json="{}")
     db.add(bp)
     db.commit()
-    plan = VisualPlan(case_id=case.id, blueprint_id=bp.id, version=1, validation_json="{}")
+    plan = VisualPlan(case_id=case.id, blueprint_id=bp.id, version=1, validation_json="{}", requirements_json=json.dumps({"entities": [{"key": "house", "type": "place", "name": "Elm House"}]}))
     db.add(plan)
     db.commit()
     code = f"VS{uuid4().hex[:6]}"
     source = VisualAsset(case_id=case.id, asset_code=code, asset_type="video_source", local_path="x.mp4",
-                         sha256="abc", source_url="https://example.org/v", provider="web", title="Bodycam", duration_seconds=300.0, rights_status="public_domain",
+                         sha256="abc", source_url="https://example.org/v", provider="web", title="Bodycam at Elm House", duration_seconds=300.0, rights_status="public_domain",
                          spec_json=json.dumps({"scene_changes": [100.0, 110.0, 120.0, 140.0]}))
     pieces = []
     for n, (a, b, desc) in enumerate([(100.0, 140.0, "Night bodycam: officers walk up to a house and check a door"),

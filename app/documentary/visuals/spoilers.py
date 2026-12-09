@@ -148,6 +148,8 @@ class Firewall:
         self.custody = set(custody or ())
         self.reveals = {b: set(v) for b, v in (reveals or {}).items() if v}
         self.order = list(order or ())          # the film's beats in order (for the story-timing label)
+        self.person_gate = None                 # visual_selection.gates.PersonGate: no photo of a person before the film names them
+        self.beat_starts: dict[str, float] = {}
 
     def blocks(self, beat: str | None, a) -> bool:
         return self.why(beat, a) is not None
@@ -159,6 +161,8 @@ class Firewall:
             return "shows the investigation before the incident"
         if beat in self.custody and shows_custody(a):
             return "shows custody/court before the story reaches the arrest"
+        if self.person_gate is not None and beat in self.beat_starts and (why := self.person_gate.reason_at(a, self.beat_starts[beat])):
+            return why
         if self.order and TM.blocks(a, self.order, beat):
             return f"shows what the story tells only later ({TM.stored(a).phase}, from {TM.stored(a).not_before})"
         early = self.reveals.get(beat, set()) & revealed_by(a)
