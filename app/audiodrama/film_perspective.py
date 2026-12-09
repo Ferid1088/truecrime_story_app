@@ -29,10 +29,11 @@ from app.audiodrama.models import Line
 from app.audiodrama.performance import count_fillers
 from app.core.prompts import prompt
 from app.db.models import Case, StoryVersion
-from app.documentary.spoken import _fold, lost_names
+from app.documentary.spoken import _fold, lost_names, named_anchors
 from app.providers.generation.base import GenerationError
 
 _DIGIT = re.compile(r"\d")
+_WORDS = re.compile(r"[\w']+")
 KEPT = ("blueprint_id", "source_version_id", "beat_sections", "pilot_seconds", "pilot_beat_ids", "evidence_fingerprint")      # what a spoken version's structure carries besides the text
 
 
@@ -207,7 +208,7 @@ class FilmPerspective(Staged):
             else:
                 raise CastRefused(f"the cast of beats {part[0]}-{part[-1]} was refused after the repair round: " + "; ".join(refused[:8]))
             roles.update({r: v for r, v in found.items() if r not in roles})
-            plan += self._trim_formal({**roles}, more, paras, total)
+            plan += self._trim_formal({**roles}, self._after_scene(more, plan, ids[0]), paras, total)
             self.cast_notes += soft or []
         plan = self._split(plan, paras)
         planned = sum(len(p.split()) for a in plan for p in paras[a.beat][a.first - 1:a.last]) / max(1, sum(len(p.split()) for rows in paras.values() for p in rows))
@@ -238,6 +239,21 @@ class FilmPerspective(Staged):
             introduce = t.role not in last_beat or at - last_beat[t.role] >= self.cfg.film_perspective.lead_in_gap_beats
             out.append(Turn(t.beat, t.paragraph, t.role, t.lead_in if t.lead_in and introduce and previous is not None and previous not in covered else "", "", t.parts))
             last_beat[t.role] = at
+        return out
+
+    @staticmethod
+    def _after_scene(part: list[Assignment], before: list[Assignment], opening: str = "") -> list[Assignment]:
+        """A person's first run never starts at the first paragraph of a beat: that paragraph is the narrator's, it sets the scene (the date, the place, who the person is) and the narrator hands over to the person after it."""
+        seen = {a.role for a in before}
+        out = []
+        for a in part:
+            first = a.first
+            scene = 2 if a.beat == opening else 1          # the first beat starts with the disclosure: its narrator paragraph that sets the scene is the second
+            if a.role not in seen and first <= scene:
+                first = scene + 1
+            seen.add(a.role)
+            if first <= a.last:
+                out.append(Assignment(a.beat, first, a.last, a.role))
         return out
 
     def _trim_formal(self, roles: dict[str, dict], plan: list[Assignment], paras: dict[str, list[str]], total: int) -> list[Assignment]:
@@ -345,7 +361,7 @@ class FilmPerspective(Staged):
                 break
             payload = {"language": language, "narrator": "the narrator", "cast": {r: {"gender": v["gender"], "age": v["age"], "kind": v["filler_class"], "hesitation": v["hesitation"], "who": v["who"], "lived": v.get("lived", "")} for r, v in roles.items()},
                        "beats": [{"id": b, "paragraphs": {str(i): p for i, p in enumerate(paras[b], 1)}} for b in chunk],
-                       "write": [{"beat": a.beat, "paragraphs": list(range(a.first, a.last + 1)), "role": a.role, "target_words": self._target(a, paras), "lead_in": "none: this person has spoken before or follows another person's turn" if (a.role in spoke or any(t.beat == a.beat and t.last + 1 == a.first for t in [*before, *accepted.values()])) else "one plain sentence of the narrator that names the person and hands over"} for a in left],
+                       "write": [{"beat": a.beat, "paragraphs": list(range(a.first, a.last + 1)), "role": a.role, "target_words": self._target(a, paras), "lead_in": "none: this person has spoken before or follows another person's turn" if (a.role in spoke or any(t.beat == a.beat and t.last + 1 == a.first for t in [*before, *accepted.values()])) else "one or two plain sentences of the narrator that say who the person is and hand over"} for a in left],
                        "your_last_answer_was_refused_fix_this": refused}
             user = json.dumps(payload, ensure_ascii=False)
             data = await self._ask(f"Film turns {chunk[0]}-{chunk[-1]}", "audiodrama/film_perspective", user, f"film{self.case_id or ''}:perspective:{language}", language)
@@ -463,10 +479,10 @@ class FilmPerspective(Staged):
             why.append("questions: a person tells and may ask himself or herself one question, never a string of questions to the listener")
         introduced = any(o.role == t.role and (o.beat, o.paragraph) < (t.beat, t.paragraph) for o in others or [])
         before_is_turn = any(o.beat == t.beat and o.last + 1 == t.paragraph for o in others or [])
-        if t.lead_in and (len(t.lead_in.split()) > 25 or len(re.findall(r"[.!?]", t.lead_in)) > 2):
-            why.append("the lead_in is one plain sentence (at most 25 words) of the narrator that names the role and hands over")
+        if t.lead_in and (len(t.lead_in.split()) > rules.max_lead_in_words or len(re.findall(r"[.!?]", t.lead_in)) > 3):
+            why.append(f"the lead_in is one or two plain sentences (at most {rules.max_lead_in_words} words) of the narrator that say who the person is and hand over")
         if not t.lead_in and not introduced and not before_is_turn:
-            why.append("the first turn of a person needs a lead_in: one plain sentence of the narrator that names the person and hands over")
+            why.append("the first turn of a person needs a lead_in: the narrator says who the person is and hands over")
         ids = list(paras)
         previous = ids[ids.index(t.beat) - 1] if ids.index(t.beat) > 0 else None
         carries = (t.paragraph >= 2 and not before_is_turn) or (t.paragraph == 1 and previous is not None and not any(o.beat == previous and o.last == len(paras[previous]) for o in others or []))
@@ -481,9 +497,11 @@ class FilmPerspective(Staged):
         original = " ".join(paras[t.beat][t.paragraph - 1:t.last])
         rest = " ".join(p for i, p in enumerate(paras[t.beat], 1) if not t.paragraph <= i <= t.last)
         exempt = set(rules.lost_name_exempt.get(language, []))
-        lost = [n for n in lost_names(original, f"{t.text} {t.lead_in} {rest}") if n not in exempt]
+        before = paras[t.beat][t.paragraph - 2] if t.paragraph >= 2 else ""          # what the narrator said just before need not be said again
+        lost = [n for n in lost_names(original, f"{t.text} {t.lead_in} {rest} {before}") if n not in exempt]
         if lost:
             why.append(f"the facts of the paragraph must still be said: missing {', '.join(lost)}")
+        why += self._repeats_narrator(t, paras, language)
         low = t.text.lower()
         record = [p for p in rules.record_phrases.get(language, []) if re.search(rf"\b{re.escape(p)}\b", low)] if role["filler_class"] not in rules.expert_classes else []        # an officer, examiner or judge may tell what was found, concluded or documented
         if record:
@@ -497,6 +515,20 @@ class FilmPerspective(Staged):
         if limit and sentences and len(t.text.split()) / len(sentences) > limit:
             why.append(f"sentences of {len(t.text.split()) / len(sentences):.0f} words on average, at most {limit:g} for this kind of person: broken, short, concrete sentences")
         return why
+
+    def _repeats_narrator(self, t: Turn, paras: dict[str, list[str]], language: str) -> list[str]:
+        """A person tells his or her own experience and does not say again what the narrator said just before (the narrator's paragraph before the turn and the hand-over sentence): the names of places and people and the months that stand there are not in the turn."""
+        ids = list(paras)
+        at = ids.index(t.beat)
+        before = paras[t.beat][t.paragraph - 2] if t.paragraph >= 2 else (paras[ids[at - 1]][-1] if at else "")
+        said = {_fold(w) for w in _WORDS.findall(t.text)}
+        dates = self.cfg.dialogue.craft.date_recital.get(language)
+        months = {m.lower() for m in dates.months} if dates else set()
+        context = f"{before} {t.lead_in}"
+        names = set(named_anchors(context)) - set(self.culprits) if t.lead_in else set()          # the names of the story's people are spoken by those who know them; the places the narrator has just given are not said again right after a hand-over
+        known = names | {_fold(m) for m in months if m in context.lower()}
+        again = sorted(known & said)
+        return [f"the turn says again what the narrator just said ({', '.join(again)}): the narrator gives the date, the place and who the person is; the person tells only what he or she saw, did and felt"] if again else []
 
     def _windows(self, t: Turn, role: dict) -> list[Line]:
         """The turn cut in stretches of `repeat_scale_words` words: a feeling word said again and again shows inside a stretch (the diversity of a long turn as a whole is naturally lower)."""

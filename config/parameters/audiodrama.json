@@ -5729,7 +5729,8 @@
       "cast_part_min_share": 0.2,
       "max_questions_per_turn": 1,
       "lead_in_gap_beats": 3,
-      "max_person_share": 0.3
+      "max_person_share": 0.3,
+      "max_lead_in_words": 45
     },
     "film_adaptation": {
       "enabled": true,

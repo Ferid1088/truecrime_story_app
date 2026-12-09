@@ -88,7 +88,7 @@ def test_the_cast_pass_then_the_writing_pass_make_a_turn_over_several_paragraphs
     assert meta["paragraphs"] == {"B03": {"2": "the keeper", "3": "the keeper"}} and meta["roles"]["the keeper"]["voice_id"] != CFG.narrator_voice_id and meta["turns"] == 1
     assert meta["first_pass"]["assigned"] == 1 and meta["first_pass"]["ok_first"] == 1 and meta["first_pass"]["dropped"] == 0 and meta["share"]["people"] == 1
     assert gen.calls[1]["cast"]["the keeper"]["kind"] == "witness"
-    assert gen.calls[1]["write"][0]["lead_in"].startswith("one plain sentence")
+    assert gen.calls[1]["write"][0]["lead_in"].startswith("one or two plain sentences")
     again = asyncio.run(lenient(FilmPerspective(db_session, case.id, gen)).apply(db_session, case, master, new, "en"))
     assert again.id == new.id and len(gen.calls) == 2
 
@@ -471,3 +471,19 @@ def test_a_mother_who_names_her_grief_in_one_word_is_refused_in_the_other_ways_t
     mother = {"gender": "female", "age": "old", "filler_class": "family", "hesitation": 0.6, "who": "her mother", "standing": "family"}
     for said in ("I used one word for how I felt.", "Broken. That was the word I had for it.", "She was my daughter. Broken. That is all."):
         assert any("no voice may say" in w for w in fp._turn_problems(Turn("B03", 2, "her mother", "She says it.", said), mother, paras, craft, "en", "her mother")), said
+
+
+def test_a_person_does_not_say_again_what_the_narrator_just_gave_and_a_first_run_never_starts_at_a_beats_first_paragraph():
+    fp = FilmPerspective(None, None, object())
+    paras = {"B01": ["On April second a man walks his dog in Rowdown Fields. It is nine.", "Someone calls the police.", "Officers find a bone."], "B02": ["x y"]}
+    craft = __import__("app.audiodrama.dialogue_craft", fromlist=["CraftChecker"]).CraftChecker(CFG, "en")
+    man = {"gender": "male", "age": "middle_aged", "filler_class": "witness", "hesitation": 0.3}
+    again = fp._turn_problems(Turn("B01", 2, "the man", "He is a dog walker from the area.", "I was in Rowdown Fields on April second when I rang the police and watched them come."), man, paras, craft, "en", "the man")
+    assert any("says again what the narrator just said" in w and "rowdown" in w and "april" in w for w in again), again
+    fine = fp._turn_problems(Turn("B01", 2, "the man", "He is a dog walker from the area.", "I rang the police straight away and stayed where I was with the dog on the lead, and I watched them come across the grass."), man, paras, craft, "en", "the man")
+    assert not any("says again" in w for w in fine)
+    plan = [Assignment("B01", 1, 2, "the man"), Assignment("B02", 1, 1, "the man"), Assignment("B02", 1, 1, "the officer")]
+    kept = fp._after_scene(plan, [])
+    assert [(a.beat, a.first, a.role) for a in kept] == [("B01", 2, "the man"), ("B02", 1, "the man")]
+    opening = fp._after_scene([Assignment("B01", 2, 3, "the finder")], [], "B01")
+    assert [(a.first, a.last) for a in opening] == [(3, 3)]          # in the first beat paragraph 1 is the disclosure and paragraph 2 the narrator's scene-setting: the finder starts at 3          # the man's first run starts after the narrator's paragraph; his second may start a beat at once; the officer's single first paragraph is dropped

@@ -260,6 +260,7 @@ class FilmPerspectiveSettings(BaseModel):
     max_questions_per_turn: int = Field(ge=0)               # a person may ask himself or herself a question ("What was I supposed to do?"); more than this many is the narration's habit
     lead_in_gap_beats: int = Field(ge=1)                     # the narrator introduces a person again only when the person comes back after this many beats
     max_person_share: float = Field(gt=0, le=1)             # no one person tells more than this share of the words a part of the story gives to the people (one detective must not tell the whole investigation)
+    max_lead_in_words: int = Field(ge=5)                    # the narrator's hand-over (who the person is, how the person is connected to the story) is at most this long
     cast_beats: int = Field(ge=2)                           # the cast pass reads the story this many beats at a time (a call over the whole story is cut off by the gateway); the cast so far is given to the next part
     min_turn_words: int = Field(ge=1)
     max_turn_words: int = Field(ge=10)

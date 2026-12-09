@@ -413,14 +413,14 @@
     ],
     "disclosure_required": true,
     "disclosure": {
-      "en": "This film is based on a true story; some scenes and dialogues are reconstructed.",
-      "de": "Dieser Film beruht auf einer wahren Geschichte; einige Szenen und Dialoge sind rekonstruiert.",
-      "ar": "يستند هذا الفيلم إلى قصة حقيقية؛ وبعض المشاهد والحوارات أُعيد بناؤها.",
-      "es": "Esta película se basa en una historia real; algunas escenas y diálogos han sido reconstruidos.",
-      "it": "Questo film è tratto da una storia vera; alcune scene e dialoghi sono ricostruiti.",
-      "fr": "Ce film s'inspire d'une histoire vraie ; certaines scènes et certains dialogues sont reconstitués.",
-      "pt": "Este filme é baseado numa história real; algumas cenas e diálogos são reconstruídos.",
-      "tr": "Bu film gerçek bir hikâyeye dayanır; bazı sahneler ve diyaloglar yeniden kurgulanmıştır."
+      "en": "This film is based on a true story. Some scenes and dialogues are reconstructed, and all voices are artificially generated.",
+      "de": "Dieser Film beruht auf einer wahren Geschichte. Einige Szenen und Dialoge sind rekonstruiert, und alle Stimmen sind künstlich erzeugt.",
+      "ar": "يستند هذا الفيلم إلى قصة حقيقية. بعض المشاهد والحوارات أُعيد بناؤها، وجميع الأصوات مولَّدة اصطناعيا.",
+      "es": "Esta película se basa en una historia real. Algunas escenas y diálogos han sido reconstruidos, y todas las voces están generadas artificialmente.",
+      "it": "Questo film è tratto da una storia vera. Alcune scene e dialoghi sono ricostruiti, e tutte le voci sono generate artificialmente.",
+      "fr": "Ce film s'inspire d'une histoire vraie. Certaines scènes et certains dialogues sont reconstitués, et toutes les voix sont générées artificiellement.",
+      "pt": "Este filme é baseado numa história real. Algumas cenas e diálogos são reconstruídos, e todas as vozes são geradas artificialmente.",
+      "tr": "Bu film gerçek bir hikâyeye dayanır. Bazı sahneler ve diyaloglar yeniden kurgulanmıştır ve tüm sesler yapay olarak üretilmiştir."
     }
   },
   "opening": {
