@@ -120,16 +120,22 @@ def test_config_rejects_a_window_outside_its_limits():
         type(CFG).model_validate(raw)
 
 
-def test_the_approved_english_is_the_one_wording_and_a_derived_text_waits_for_the_owner():
+def test_every_language_has_an_approved_wording_with_its_channel_name_and_persian_has_none():
     en = CFG.wording_for("en")
     assert en.status == "approved" and en.text.startswith("We make these films slowly, and with care.") and "ClueVera" in en.text
     assert CFG.usable_wording("en") is en
-    derived = {code: w for code, w in CFG.wording.items() if code != "en"}
-    assert derived and all(w.status == "derived_pending_owner_check" and ai_config.channels[code].name in w.text and w.headline.count("{brand}") == 1
-                           for code, w in derived.items())
-    assert CFG.allow_unapproved_wording is False and all(CFG.usable_wording(code) is None for code in derived)
+    others = {code: w for code, w in CFG.wording.items() if code != "en"}
+    assert others and all(w.status == "approved" and ai_config.channels[code].name in w.text and w.headline.count("{brand}") == 1
+                          for code, w in others.items())
+    assert all(CFG.usable_wording(code) is w for code, w in others.items())
     with pytest.raises(KeyError):
         CFG.wording_for("fa")
+
+
+def test_a_derived_text_the_owner_has_not_checked_is_never_used(monkeypatch):
+    derived = CFG.wording_for("de").model_copy(update={"status": "derived_pending_owner_check"})
+    monkeypatch.setitem(CFG.wording, "de", derived)
+    assert CFG.allow_unapproved_wording is False and CFG.usable_wording("de") is None
 
 
 def test_overlay_is_invisible_outside_its_window_and_fades_slowly():
@@ -244,6 +250,7 @@ def test_the_voice_stage_splices_the_cta_after_the_pause_and_moves_everything_af
 
 def test_a_language_without_an_approved_wording_or_a_story_map_or_a_pilot_gets_none(monkeypatch):
     voice = FakeVoice()
+    monkeypatch.setitem(CFG.wording, "de", CFG.wording_for("de").model_copy(update={"status": "derived_pending_owner_check"}))
     info, *_ = run_stage(monkeypatch, language="de", voice=voice)
     assert not info["placed"] and "approved" in info["why"] and voice.calls == 0
     info, blocks, *_ = run_stage(monkeypatch, blueprint=False)

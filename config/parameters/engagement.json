@@ -21,49 +21,49 @@
         "subline": "It costs nothing"
       },
       "de": {
-        "status": "derived_pending_owner_check",
+        "status": "approved",
         "text": "Wir nehmen uns Zeit für diese Filme und arbeiten mit Sorgfalt. Wenn Sie mehr sehen möchten, abonnieren Sie Fallspur. Das kostet nichts und hilft uns mehr, als Sie vielleicht denken.",
         "headline": "Abonnieren Sie {brand}",
         "subline": "Das kostet nichts",
         "back_translation": "We take time for these films and work with care. If you would like to see more, subscribe to Fallspur. It costs nothing and helps us more than you might think."
       },
       "ar": {
-        "status": "derived_pending_owner_check",
+        "status": "approved",
         "text": "نُعدّ أفلامنا بتأنٍّ وعناية. إن رغبت في مشاهدة المزيد، اشترك في قناة أثر خفي. الاشتراك مجاني، ويساعدنا أكثر مما تتصور.",
         "headline": "اشترك في قناة {brand}",
         "subline": "الاشتراك مجاني",
         "back_translation": "We make our films with deliberation and care. If you would like to watch more, subscribe to the أثر خفي channel. Subscribing is free, and it helps us more than you imagine."
       },
       "es": {
-        "status": "derived_pending_owner_check",
+        "status": "approved",
         "text": "Hacemos estos documentales sin prisas y con cuidado. Si quiere ver más, suscríbase a Tras la Pista. Es gratis y nos ayuda más de lo que imagina.",
         "headline": "Suscríbase a {brand}",
         "subline": "Es gratis",
         "back_translation": "We make these documentaries without rushing and with care. If you want to see more, subscribe to Tras la Pista. It's free and helps us more than you imagine."
       },
       "it": {
-        "status": "derived_pending_owner_check",
+        "status": "approved",
         "text": "Realizziamo questi documentari con calma e cura. Se desidera vederne altri, si iscriva a Tracce Nascoste. È gratis e ci aiuta più di quanto immagini.",
         "headline": "Si iscriva a {brand}",
         "subline": "È gratis",
         "back_translation": "We make these documentaries with patience and care. If you would like to see more of them, subscribe to Tracce Nascoste. It's free and helps us more than you imagine."
       },
       "fr": {
-        "status": "derived_pending_owner_check",
+        "status": "approved",
         "text": "Nous prenons le temps de réaliser ces films avec soin. Pour en voir d’autres, abonnez-vous à Pistes Cachées. C’est gratuit, et cela nous aide plus que vous ne le pensez.",
         "headline": "Abonnez-vous à {brand}",
         "subline": "C’est gratuit",
         "back_translation": "We take the time to make these films carefully. To see more, subscribe to Pistes Cachées. It’s free, and it helps us more than you think."
       },
       "pt": {
-        "status": "derived_pending_owner_check",
+        "status": "approved",
         "text": "Fazemos estes filmes sem pressa e com cuidado. Se quiser ver mais, inscreva-se no Pistas Ocultas. Não custa nada e nos ajuda mais do que imagina.",
         "headline": "Inscreva-se no {brand}",
         "subline": "Não custa nada",
         "back_translation": "We make these films without rushing and with care. If you want to see more, subscribe to Pistas Ocultas. It costs nothing and helps us more than you imagine."
       },
       "tr": {
-        "status": "derived_pending_owner_check",
+        "status": "approved",
         "text": "Bu filmleri acele etmeden, özenle hazırlıyoruz. Daha fazlasını izlemek isterseniz Gizli İzler kanalına abone olun. Abone olmak ücretsizdir ve bize düşündüğünüzden daha çok destek olur.",
         "headline": "{brand} kanalına abone olun",
         "subline": "Abone olmak ücretsizdir",
