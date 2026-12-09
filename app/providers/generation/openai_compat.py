@@ -344,7 +344,10 @@ class OpenAICompatibleGenerationProvider(GenerationProvider):
                         json=body,
                     )
                     r.raise_for_status()
-                    data = r.json()
+                    try:
+                        data = r.json()
+                    except ValueError as e:          # an empty or non-JSON body with a 200: the gateway's upstream failed; retried like a 5xx
+                        raise GenerationError("provider_error", f"{self.label} answered with a body that is not JSON (HTTP {r.status_code}, {len(r.content)} bytes).") from e
                     data["gateway_request_id"] = r.headers.get(GATEWAY_REQUEST_ID_HEADER)
         except httpx.HTTPStatusError as e:
             raise self._map_http_error(e) from e

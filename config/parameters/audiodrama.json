@@ -3394,10 +3394,11 @@
         "slight",
         "clear"
       ],
-      "listener_attempts": 2,
+      "listener_attempts": 1,
       "listener_backoff_s": [
         5
-      ]
+      ],
+      "listener_checks_enabled": true
     }
   }
 }

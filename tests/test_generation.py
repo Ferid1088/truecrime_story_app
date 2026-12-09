@@ -813,3 +813,16 @@ def test_no_writing_role_runs_on_or_falls_back_to_a_cheap_model():
     raw["generation_providers"]["apimaster"]["fallbacks"]["premium"] = ["writer"]
     with pytest.raises(Exception, match="fall back to the cheap model"):
         AIConfig.model_validate(raw)
+
+
+def test_an_empty_body_with_a_200_is_a_provider_error_not_a_json_crash(monkeypatch):
+    import httpx as httpx_module
+
+    from app.providers.generation.base import GenerationError
+
+    provider = _provider()
+    gen = ai_config.generation_for("fact_extractor")
+    monkeypatch.setattr("app.providers.generation.openai_compat.httpx.AsyncClient", _mock_client(lambda request: httpx_module.Response(200, content=b"")))
+    with pytest.raises(GenerationError) as caught:
+        asyncio.run(provider._chat("claude-haiku-4-5", "sys", "user", gen))
+    assert caught.value.kind == "provider_error"

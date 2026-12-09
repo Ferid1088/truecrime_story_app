@@ -434,7 +434,7 @@ class VoiceRenderer:
                     heard = await asyncio.to_thread(self.asr.transcribe, str(wav), language)
                 asr = compare_transcript(" ".join(w["word"] for w in words), heard["text"], language, self.asr_cfg)
                 asr["heard_text"] = heard["text"]
-            except (ASRUnavailable, OSError, RuntimeError) as error:
+            except Exception as error:          # any failure of the speech check leaves it unavailable, recorded and flagged, never the film dead
                 log.warning("turn %s: the speech check is unavailable: %s", b["block_id"], error)
                 checks.append({"unchecked": [{"check": "asr", "unavailable": str(error)}]})
         paid = people.studio.paid_characters - before

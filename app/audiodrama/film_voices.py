@@ -28,7 +28,6 @@ from app.audiodrama.studio import TakeStudio
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt
 from app.providers.generation import get_generation_provider
-from app.providers.generation.base import GenerationError
 
 _SENTENCE_END = re.compile(r"(?<=[.!?…])\s+")
 
@@ -181,13 +180,15 @@ class FilmVoices:
     async def _hiss(self, take: Take) -> dict | None:
         """The noise listener hears the turn alone: a hiss or a tape-like sound is a finding. The listener model is tried `listener_attempts` times (an empty provider answer is an error); when it stays unavailable the
         answer is `{"check": "hiss", "unavailable": ...}`: the turn is kept and the missing check is recorded openly, never silently and never fatal."""
-        gen = get_generation_provider()
         rules = self.cfg.film_perspective
+        if not rules.listener_checks_enabled:
+            return {"check": "hiss", "unavailable": "listener checks off by config (film_perspective.listener_checks_enabled)"}
+        gen = get_generation_provider()
         data = "data:audio/mpeg;base64," + base64.b64encode(Path(take.path).read_bytes()).decode()
         for attempt in range(rules.listener_attempts):
             try:
                 got, _ = await run_agent("audiodrama_noise_listener", gen, json.dumps({"variant": "a person's turn, voice only"}), system=prompt("audiodrama/noise_listener"), images=[data])
-            except GenerationError as error:
+            except Exception as error:          # any failure of the listener route (an error, a timeout, an empty or broken answer) leaves the check unavailable, never the film dead
                 if attempt + 1 == rules.listener_attempts:
                     return {"check": "hiss", "unavailable": f"the noise listener failed {rules.listener_attempts} times: {error}"}
                 await asyncio.sleep(rules.listener_backoff_s[min(attempt, len(rules.listener_backoff_s) - 1)])

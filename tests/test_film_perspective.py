@@ -327,3 +327,25 @@ def test_an_unavailable_listener_is_recorded_on_the_turn_and_never_kills_it(work
     people = film_voices.FilmVoices(None, 9, "en", {}, workdir / "p", studio=object())
     found = asyncio.run(people._hiss(Take(line_id="B03", path=str(sound), words=[], duration=1.0, voice_id=OFFICER)))
     assert len(calls) == CFG.film_perspective.listener_attempts and "unavailable" in found
+
+
+def test_any_listener_failure_and_the_config_switch_leave_the_check_unavailable_without_a_call(workdir, monkeypatch):
+    import app.audiodrama.film_voices as film_voices
+
+    sound = workdir / "t.mp3"
+    asyncio.run(_silence(sound))
+    calls = []
+
+    async def broken(*args, **kwargs):
+        calls.append(1)
+        raise ValueError("Expecting value: line 1 column 1 (char 0)")
+
+    monkeypatch.setattr(film_voices, "run_agent", broken)
+    monkeypatch.setattr(film_voices, "get_generation_provider", lambda: object())
+    people = film_voices.FilmVoices(None, 9, "en", {}, workdir / "p", studio=object())
+    take = Take(line_id="B03", path=str(sound), words=[], duration=1.0, voice_id=OFFICER)
+    assert "unavailable" in asyncio.run(people._hiss(take)) and calls
+    calls.clear()
+    people.cfg = people.cfg.model_copy(update={"film_perspective": people.cfg.film_perspective.model_copy(update={"listener_checks_enabled": False})})
+    found = asyncio.run(people._hiss(take))
+    assert "off by config" in found["unavailable"] and not calls
