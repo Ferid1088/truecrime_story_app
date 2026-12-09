@@ -3398,7 +3398,7 @@
       "listener_backoff_s": [
         5
       ],
-      "listener_checks_enabled": true
+      "listener_checks_enabled": false
     }
   }
 }
