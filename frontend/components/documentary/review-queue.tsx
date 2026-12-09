@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ApiError, apiFileUrl, mvpApi } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { VisualApprovalBar } from "./visual-approval";
+import { FilmItemsPanel } from "./film-items";
 import { UploadDialog } from "./tabs/visual-library";
 import { UploadedMedia } from "./uploaded-media";
 import { Badge } from "@/components/ui/badge";
@@ -351,6 +352,7 @@ export function ReviewQueuePage({
   return (
     <Frame className={embedded ? "w-full" : "w-full px-6 py-5"} data-testid="review-queue-page">
       <VisualApprovalBar caseId={caseId} />
+      <FilmItemsPanel caseId={caseId} />
       <UploadDialog
         caseId={caseId}
         open={adding}

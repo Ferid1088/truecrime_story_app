@@ -23,7 +23,7 @@ export function VisualApprovalBar({ caseId }: { caseId: number }) {
       <span className="font-medium">Case pictures and videos</span>
       <Badge variant={data.open ? "success" : data.state === "none" ? "default" : "warning"} data-testid="visual-approval-state">{LABEL[data.state]}</Badge>
       <span className="text-muted-foreground">
-        {data.open ? `Approved ${data.approved_at ? new Date(data.approved_at).toLocaleString() : ""}. Every language may be directed and rendered; a change to the pictures asks for a new approval.`
+        {data.open ? `Approved ${data.approved_at ? new Date(data.approved_at).toLocaleString() : ""}. Every language may be directed and rendered. Only the pictures you saw are used: anything added later waits for your approval.`
           : `${data.reason ?? ""} No film is directed or rendered before you approve.`}
       </span>
       {data.open

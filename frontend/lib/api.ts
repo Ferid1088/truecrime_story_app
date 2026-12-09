@@ -1263,10 +1263,30 @@ export const shortClipsApi = {
   overview: (caseId: number) => request<ShortClipsOverview>(`/api/cases/${caseId}/short-clips`),
 };
 
-export type VisualApproval = { state: "none" | "awaiting_owner" | "changed" | "approved"; open: boolean; reason?: string; approved_at?: string; note?: string | null };
+export type VisualApproval = {
+  state: "none" | "awaiting_owner" | "changed" | "approved"; open: boolean; reason?: string; approved_at?: string; note?: string | null;
+  /** Pictures and clips added after the approval: they stay out of every film until the owner approves again. */
+  unseen_items?: number; unseen_item_codes?: string[];
+};
+
+export type FilmItem = {
+  asset_id: number; asset_code: string; kind: "photo" | "video" | "reconstruction"; asset_type: string; title: string | null; description: string | null; provider: string;
+  source_name: string | null; source_url: string | null; source_title: string | null; parent_code: string | null;
+  rights: string; rights_reason: string | null; licence: string | null; verification: string;
+  relevance: { provably_about_the_case: boolean; why: string } | null;
+  clip_start: number | null; clip_end: number | null; duration_seconds: number | null;
+  moments: { beat_id: string; beat: string; requirement: string; function: string; need: string }[]; moment_count: number;
+  unseen: boolean; film_state: string; film_state_reason: string;
+  reconstruction: { category: string; transparency_class: string; label: string | null; continuity_key: string | null } | null;
+  thumb_url: string; file_url: string;
+};
+export type FilmItems = { state: string; photos: FilmItem[]; videos: FilmItem[]; reconstructions: FilmItem[]; unseen: string[]; refused_videos?: string[] };
+export type FilmItemShots = { script_id: number | null; shots: number; mapped: number; unmapped: { asset: string; start: number; kind: string; title: string | null }[] };
 
 export const mvpApi = {
   visualApproval: (caseId: number) => request<VisualApproval>(`/api/cases/${caseId}/mvp/visual-approval`),
+  filmItems: (caseId: number) => request<FilmItems>(`/api/cases/${caseId}/mvp/film-items`),
+  filmItemShots: (caseId: number, scriptId?: number) => request<FilmItemShots>(`/api/cases/${caseId}/mvp/film-items/shots${scriptId ? `?script_id=${scriptId}` : ""}`),
   uploads: (caseId: number) => request<import("./types").UploadedMedia[]>(`/api/cases/${caseId}/mvp/uploads`),
   approveVisualPackage: (caseId: number, note?: string) => post<VisualApproval>(`/api/cases/${caseId}/mvp/visual-approval`, { note: note ?? null }),
   withdrawVisualApproval: (caseId: number) => request<VisualApproval>(`/api/cases/${caseId}/mvp/visual-approval`, { method: "DELETE" }),

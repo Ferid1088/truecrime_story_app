@@ -7,7 +7,6 @@ import json
 import uuid
 from datetime import UTC, datetime, timedelta
 
-import pytest
 from factories import make_blueprint, make_story_version
 
 from app.db.models import Case, MvpCandidate, MvpRequirement, StoryPlan, VisualAsset, VisualPlan
@@ -45,10 +44,10 @@ def story_plan(db, case, names):
 
 # --- the person gate -----------------------------------------------------------------------------------------------------------------------------------------
 
-def test_gated_persons_come_from_the_story_plan_and_leave_the_victim_free(db_session):
+def test_gated_persons_come_from_the_story_plan_victim_and_culprits(db_session):
     case = make_case(db_session)
     story_plan(db_session, case, [{"name": "Jane Roe", "role": "victim", "reveal_act": "act2"}, {"name": "Max Doe", "role": "culprit", "reveal_act": "act6"}])
-    assert G.gated_persons(db_session, case, ENTITIES) == {"max_doe": "culprit"}
+    assert G.gated_persons(db_session, case, ENTITIES) == {"jane_roe": "victim", "max_doe": "culprit"}
 
 
 def test_without_a_story_plan_the_people_the_facts_call_accused_are_gated(db_session):
@@ -295,8 +294,96 @@ def test_compose_stops_a_film_that_names_a_culprit_early_and_sweeps_what_it_can(
     assert "unapproved_shots" in inspect.getsource(script.build_production_script)
 
 
-@pytest.mark.parametrize("name", ["gated_roles"])
-def test_the_victim_is_not_gated_by_default(name):
+def test_the_victim_is_gated_by_the_config():
     from app.documentary.visual_selection.settings import settings
 
-    assert "victim" not in settings()["person_gate"][name]
+    assert {"victim", "culprit"} <= set(settings()["person_gate"]["gated_roles"])
+
+
+def test_a_photo_or_clip_of_the_victim_may_not_open_the_film_before_she_is_named(db_session):
+    case = make_case(db_session)
+    story_plan(db_session, case, [{"name": "Jane Roe", "role": "victim", "reveal_act": "act2"}, {"name": "Max Doe", "role": "culprit", "reveal_act": "act6"}])
+    gate = G.PersonGate.for_film(db_session, case, SENTENCES, ENTITIES)
+    portrait = photo(db_session, case, "P1", "Jane Roe, 38", entities=["Jane Roe"])
+    footage = photo(db_session, case, "V1", "Jane Roe walking", subject="person", asset_type="video", entities=["Jane Roe"])
+    assets = {"P1": portrait, "V1": footage}
+    opening = [{"kind": "image", "asset_id": "P1", "start": 5.0, "end": 20.0, "beat_id": "B1"}, {"kind": "video", "asset_id": "V1", "start": 20.0, "end": 30.0, "beat_id": "B1"},
+               {"kind": "image", "asset_id": "P1", "start": 120.0, "end": 140.0, "beat_id": "B2"}]
+    assert len(G.person_gate_problems(opening, assets, gate)) == 2             # the cold open and the context before act 2 may not show her
+    G.sweep_shots(opening, assets, gate)
+    assert [s["kind"] for s in opening] == ["black", "black", "image"]
+
+
+# --- the owner's review lists everything that can be in a film -------------------------------------------------------------------------------------------------
+
+def _reviewed_case(db):
+    """A case whose needs plan has an approved photo, an approved clip of a case video, an approved clip of an unrelated video, a late photo and an app-made reconstruction."""
+    case = make_case(db)
+    story = make_story_version(db, case)
+    bp = make_blueprint(db, case, story_version=story)
+    bp.blueprint_json = json.dumps({"beats": [{"id": "B1", "summary": "Police search Mill Lane."}]})
+    keep = photo(db, case, "P1", "Mill Lane at dusk", subject="place", source_name="news.example")
+    source(db, case, "S1", "Max Doe at Mill Lane", source_url="https://video.example/watch?v=1", source_name="Example News")
+    good = clip(db, case, "V1", "Officers at the lane", "S1")
+    source(db, case, "S2", "King Charles III Comes To Croydon!", source_url="https://video.example/watch?v=2")
+    bad = clip(db, case, "V2", "Officers escort a man", "S2")
+    late = photo(db, case, "P2", "Mill Lane again", subject="place")
+    made = photo(db, case, "G1", "Illustrative reconstruction: street", subject="place", provider="generated",
+                 spec={"visual_selection": {"category": "C", "transparency_class": "ILLUSTRATIVE_RECONSTRUCTION", "label_key": "illustrative_reconstruction", "continuity_key": "vs:place:x"}})
+    plan, _ = _plan_with_candidates(db, case, [keep, good, bad, late, made], asset_ids=[keep.id, good.id, bad.id])
+    plan.requirements_json = json.dumps({"entities": ENTITIES, "beats": []})
+    plan.blueprint_id = bp.id
+    db.commit()
+    return case, plan
+
+
+def test_the_review_lists_every_video_clip_with_its_source_moment_rights_and_relevance(db_session):
+    from app.documentary.mvp import film_items as FI
+
+    case, _ = _reviewed_case(db_session)
+    listed = FI.film_items(db_session, case.id)
+    videos = {v["asset_code"]: v for v in listed["videos"]}
+    assert set(videos) == {"V1", "V2"}
+    good, bad = videos["V1"], videos["V2"]
+    assert good["parent_code"] == "S1" and good["source_title"] == "Max Doe at Mill Lane" and good["source_url"] == "https://video.example/watch?v=1" and good["rights"] == "editorial_review_required"
+    assert good["relevance"]["provably_about_the_case"] is True and good["film_state"] == "in the film's pool"
+    assert good["moments"][0]["beat_id"] == "B1" and "Police search" in good["moments"][0]["beat"]
+    assert bad["relevance"]["provably_about_the_case"] is False and bad["film_state"].startswith("refused") and listed["refused_videos"] == ["V2"]
+
+
+def test_the_review_keeps_pictures_videos_and_app_made_reconstructions_in_separate_groups_and_marks_what_was_added(db_session):
+    from app.documentary.mvp import film_items as FI
+
+    case, _ = _reviewed_case(db_session)
+    listed = FI.film_items(db_session, case.id)
+    assert {p["asset_code"] for p in listed["photos"]} == {"P1", "P2"}
+    assert [r["asset_code"] for r in listed["reconstructions"]] == ["G1"] and listed["reconstructions"][0]["reconstruction"]["label"] == "Illustrative Reconstruction"
+    late = next(p for p in listed["photos"] if p["asset_code"] == "P2")
+    assert late["unseen"] and "added since your approval" in late["film_state"] and listed["unseen"] == ["P2"]
+    assert VG.status(db_session, case.id)["unseen_item_codes"] == ["P2"]
+
+
+def test_every_shot_of_a_film_maps_to_an_item_the_review_shows(db_session):
+    from app.db.models import ProductionScript
+    from app.documentary.mvp import film_items as FI
+
+    case, plan = _reviewed_case(db_session)
+    shots = [{"kind": "image", "asset_id": "P1", "start": 1.0}, {"kind": "video", "asset_id": "V1", "start": 5.0}, {"kind": "image", "asset_id": "G1", "start": 9.0},
+             {"kind": "map", "asset_id": "M1", "start": 12.0}, {"kind": "video", "asset_id": "V2", "start": 20.0}, {"kind": "image", "asset_id": "NOPE", "start": 30.0}]
+    from app.db.models import EditorialBlueprint
+
+    story_id = db_session.get(EditorialBlueprint, plan.blueprint_id).story_version_id
+    db_session.add(ProductionScript(case_id=case.id, story_version_id=story_id, language="en", script_json=json.dumps({"shots": shots})))
+    db_session.commit()
+    result = FI.shot_map(db_session, case.id)
+    assert result["shots"] == 5 and result["mapped"] == 4          # photo, clips (a refused one is shown, marked), reconstruction; the map is app-made
+    assert [u["asset"] for u in result["unmapped"]] == ["NOPE"]
+
+
+def test_the_film_items_api_serves_the_review(client, db_session):
+    case, _ = _reviewed_case(db_session)
+    body = client.get(f"/api/cases/{case.id}/mvp/film-items").json()
+    assert set(body) >= {"photos", "videos", "reconstructions", "unseen"} and body["unseen"] == ["P2"]
+    assert client.get(f"/api/cases/{case.id}/mvp/film-items/shots").json()["script_id"] is None
+    state = client.get(f"/api/cases/{case.id}/mvp/visual-approval").json()
+    assert state["unseen_items"] == 1 and state["unseen_item_codes"] == ["P2"]

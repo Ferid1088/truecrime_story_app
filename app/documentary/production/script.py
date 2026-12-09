@@ -999,17 +999,21 @@ def _carve(shots: list[dict], card: dict) -> None:
 
 def _picture_rules(final: list[dict], manifest: dict, spans: list[dict], plan: dict, assets: dict[str, VisualAsset],
                    order: list[str], guard: SP.Firewall, person_hints: list[dict] | None = None,
-                   names: PR.NameForms | None = None) -> dict:
+                   names: PR.NameForms | None = None, approved: set[str] | None = None) -> dict:
     """The audience can follow the pictures: a named person is shown, a repeat fits its text, no picture is held too long."""
     sentences = manifest["timeline"].get("sentences") or []
     facts = _facts(assets)
     persons: dict[str, list[str]] = {}
     for code, f in facts.items():
+        if approved is not None and code not in approved and assets[code].provider not in ("generated", "upload", "owned"):
+            continue                    # a photo the owner rejected or never approved is not shown to name a person
         if f.get("entity_type") == "person" and assets[code].asset_type == "photo":
             for entity in f["entities"]:
                 persons.setdefault(entity, []).append(code)
     preferred: dict[str, list[str]] = {}
     for hint in sorted(person_hints or [], key=lambda h: (h["entity_key"], h["rank"])):       # the inspector's photos, best first
+        if approved is not None and hint["asset"] not in approved:
+            continue
         preferred.setdefault(hint["entity_key"], []).append(hint["asset"])
         if hint["asset"] in assets and hint["asset"] not in persons.setdefault(hint["entity_key"], []):
             persons[hint["entity_key"]].append(hint["asset"])
@@ -1048,7 +1052,7 @@ def compose(manifest: dict, plan: dict, assets: dict[str, VisualAsset],
             reveal_blocks: dict[str, list[str]] | None = None,
             cards: dict | None = None, board: dict | None = None,
             detective_actions: list[dict] | None = None, person_hints: list[dict] | None = None,
-            names: PR.NameForms | None = None, person_gate: PersonGate | None = None) -> dict:
+            names: PR.NameForms | None = None, person_gate: PersonGate | None = None, approved_codes: set[str] | None = None) -> dict:
     """Pure function: manifest (audio timeline) + visual plan + localized
     texts -> production timeline. `incident_beat`: where the story's first
     incident happens (voice performance arc) — no investigation pictures
@@ -1312,7 +1316,7 @@ def compose(manifest: dict, plan: dict, assets: dict[str, VisualAsset],
     shots = _cap_black(shots, plan, assets, order, guard, att.max_black_seconds,
                        starts, tracker, named_sents)
     final = _vary_long_holds(shots, plan, assets, order, guard, starts, tracker, named_sents)
-    picture_fixes = _picture_rules(final, manifest, spans, plan, assets, order, guard, person_hints, names)
+    picture_fixes = _picture_rules(final, manifest, spans, plan, assets, order, guard, person_hints, names, approved_codes)
     cards_left_out, intro = insert_chapter_cards(final, cards, spans, overlays)
     board_appearances = insert_detective_board_cards(final, board, spans, overlays, language, logo_sequence_end(final, intro))
     detective_graphics = []
@@ -1527,7 +1531,11 @@ async def build_production_script(db: Session, version: StoryVersion, plan_row: 
 
         detective_design_reviews = await review_resolved_actions(
             db, version.case_id, detective_actions, language, text_version=plan_row.version)
-    script = compose(manifest, plan, assets, texts, language, incident_beat=incident,
+    from app.documentary.mvp import direct as DR
+
+    needs = db.get(VisualPlan, (json.loads(plan_row.validation_json or "{}").get("mvp") or {}).get("needs_plan_id") or plan_row.id)
+    approved_pics = {i.code for group in DR.approved_items(db, needs).values() for i in group}
+    script = compose(manifest, plan, assets, texts, language, incident_beat=incident, approved_codes=approved_pics,
                      cards=cards, board=board, detective_actions=detective_actions,
                      arrest_beat=SP.arrest_beat(blueprint),
                      reveal_blocks=SP.reveal_blocks(blueprint),
@@ -1536,11 +1544,7 @@ async def build_production_script(db: Session, version: StoryVersion, plan_row: 
                      person_hints=PE.hints_of(db, version.case_id, language), names=NS.load(db, version.case_id, language),
                      person_gate=PersonGate.for_film(db, case, manifest["timeline"].get("sentences") or [],
                                                      json.loads(plan_row.requirements_json or "{}").get("entities") or [], NS.load(db, version.case_id, language)))
-    from app.documentary.mvp import direct as DR
-
-    needs = db.get(VisualPlan, (json.loads(plan_row.validation_json or "{}").get("mvp") or {}).get("needs_plan_id") or plan_row.id)
-    approved = {i.code for group in DR.approved_items(db, needs).values() for i in group}
-    if unapproved := unapproved_shots(script["shots"], assets, approved):          # only what the owner approved (or the app made) is in a film
+    if unapproved := unapproved_shots(script["shots"], assets, approved_pics):          # only what the owner approved (or the app made) is in a film
         raise RuntimeError(f"The film shows {len(unapproved)} picture(s) or clip(s) that were never approved: " + "; ".join(unapproved[:6]))
     script["audio"] = {"path": (manifest.get("mix") or {}).get("files", {}).get("documentary_wav")
                        or manifest["files"].get("narration_wav")}

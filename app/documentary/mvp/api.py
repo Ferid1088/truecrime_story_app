@@ -18,6 +18,7 @@ from app.documentary.mvp import overlays as OV
 from app.documentary.mvp import rejected_media as RM
 from app.documentary.mvp import review as RV
 from app.documentary.mvp import verify as VF
+from app.documentary.mvp import film_items as FI
 from app.documentary.mvp import visual_gate as VG
 from app.documentary.visuals import storage_budget as SB
 
@@ -59,6 +60,19 @@ def approve_visual_package(case_id: int, payload: VisualApproval, db: Session = 
 @router.delete("/api/cases/{case_id}/mvp/visual-approval")
 def withdraw_visual_approval(case_id: int, db: Session = Depends(get_db)):
     return VG.withdraw(db, case_id)
+
+
+@router.get("/api/cases/{case_id}/mvp/film-items")
+def film_items(case_id: int, db: Session = Depends(get_db)):
+    """Everything that can be in a film, for the owner's review: pictures, videos and moment clips (with their source video, link, story moments, rights and whether they are
+    provably about the case), the app-made reconstructions in a group of their own, and what was added since his approval."""
+    return FI.film_items(db, case_id)
+
+
+@router.get("/api/cases/{case_id}/mvp/film-items/shots")
+def film_item_shots(case_id: int, script_id: int | None = None, db: Session = Depends(get_db)):
+    """Every picture, clip and document shot of a film's production script and whether the review shows its item (unmapped: none may be)."""
+    return FI.shot_map(db, case_id, script_id)
 
 
 @router.get("/api/cases/{case_id}/mvp/reviews")

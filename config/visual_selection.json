@@ -509,6 +509,7 @@
     },
     "person_gate": {
       "gated_roles": [
+        "victim",
         "culprit",
         "suspect",
         "defendant"
