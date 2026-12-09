@@ -7,7 +7,12 @@ import json
 from sqlalchemy.orm import Session
 
 from app.autopilot import state as S
-from app.autopilot.runner import approved_final, explain_unapproved
+from app.autopilot.runner import (
+    adaptation_source_language,
+    approved_final,
+    explain_unapproved,
+    is_adapted,
+)
 from app.core.ai_config import ai_config
 from app.db.models import (
     AutopilotRun,
@@ -147,7 +152,9 @@ def _live_texts_detail(db: Session, case_id: int, languages: list[str]) -> str:
     snapshot while the text keeps changing underneath it. Recomputed live on every read instead."""
     parts = []
     for lang in languages:
-        if approved_final(db, case_id, lang) is not None:
+        if is_adapted(lang):
+            parts.append(f"{lang}: adapted from the {adaptation_source_language()} spoken text (no story of its own)")
+        elif approved_final(db, case_id, lang) is not None:
             parts.append(f"{lang}: approved")
         else:
             parts.append(f"{lang}: {explain_unapproved(db, case_id, lang) or 'not yet approved'}")

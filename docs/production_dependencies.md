@@ -24,10 +24,11 @@ switch and is off).
  English final story  ◄──────── rewrite ─► inspect ─► final ─► (a) verify/fidelity/length gates ──┐
         │            ENGLISH FINAL-STORY GATE (the first and only text gate)                      │ a failed English final starts no other language
         ▼
- ┌──────────────── all selected languages write their own final text, in parallel (asyncio.gather) ───────────────┐
- │  de      ar      es      it      fr      pt      tr      (en is already final; Persian is off)                         │
+ English spoken text (voice-ready, first-person turns) = the first step of the English film job; the other languages write NO story of their own (owner order 2026-12-09)
+ ┌──────── every other language adapts the English spoken text natively, in parallel, inside its own film job ───────┐
+ │  de      ar      es      it      fr      pt      tr      (the English spoken text is the source; Persian is off)          │
  └───────┬────────┬────────────────────────────────────────────────────────────────────────────────────────────────┘
-         │ each language, the moment ITS OWN final text is approved (autopilot tick, about 20 s):
+         │ each language, the moment the English spoken text with its turns exists (autopilot tick, 3 s):
          ▼
  one film job per language (DocumentaryJob). Inside a job:
    ┌─ voice-ready text ─► performance ─► VOICE  [slot voice_stage 9] ─► [slot elevenlabs_tts 4 requests] ─► (a) listening check [asr 1] ─► mix [mix 1]
@@ -52,12 +53,13 @@ switch and is off).
 
 | Runs concurrently | Waits for |
 |---|---|
-| Texts of all languages | The English final story |
-| Voice of every language (up to 9) | Its own approved final text (no voice approval gate) |
-| The film jobs of all languages (cap `jobs` 9, admitted by the machine guard) | Their own text |
+| Story text | English only: the English final story. The other languages write no story (`story_languages` leaves out every adapted language) |
+| Spoken text of a language other than English | The English spoken text with its first-person turns (`source_spoken_ready`); it is adapted natively inside that language's own film job (`FilmAdaptation.adapt`); a failed adaptation stops only that language's job |
+| Voice of every language (up to 9) | Its own spoken text (English: from the final story; others: the adapted one); no voice approval gate |
+| The film jobs of all languages (cap `jobs` 9, admitted by the machine guard) | English: its approved final. Others: the English spoken text exists (they are made from the English final as master, with its blueprint, audio plan and pictures) |
 | Film direction/render of a language | Case-level picture approval |
 | Audio drama | Its own version (kind `drama`, written from the approved plan and the English final). **Gate [H]: the owner's voice review in the app (documentary page > Audio drama voices tab, `audiodrama.review_languages`)**: the lines are the blocks, the dry takes are take 1, a correction voices one line; "Approve the drama voices" records the takes he heard. `DramaProduction.render` (`scripts/audiodrama_render.py --drama-version`) is refused without that approval and when a take is not the one he heard; any change reopens the review. Nothing is mixed or generated before |
-| Titles of a language | Its approved final text (not its film). **English first (owner decision 2026-12-08, replacing the Persian-first rule of 2026-12-01):** the English film title, film cover text and every Short's title and cover text are made first and alone and shown to the owner (Title Review page; `covers.text_review_languages` = ["en"], `creative_pack.source_language` = "en"); no English cover is made before his release, and every other language's titles and cover texts are written as native versions of the released English texts only after it (`pack.settled_source`) |
+| Titles of a language | Its own text (English: its approved final; others: its adapted spoken version; not its film). **English first (owner decision 2026-12-08, replacing the Persian-first rule of 2026-12-01):** the English film title, film cover text and every Short's title and cover text are made first and alone and shown to the owner (Title Review page; `covers.text_review_languages` = ["en"], `creative_pack.source_language` = "en"); no English cover is made before his release, and every other language's titles and cover texts are written as native versions of the released English texts only after it (`pack.settled_source`) |
 | Shorts of a language | Its finished film (the clips are cut from it; the script uses the words actually spoken there) |
 | The dry-run publish queue of a language | Its rendered film, its titles, its settled Shorts |
 | Real publishing | The Publishing Plan approvals in the Publishing Studio; nothing in the Autopilot publishes |
@@ -144,3 +146,18 @@ Enforced in the prompts only (`prompts/agents/story/design.md`, `language_pipeli
 
 ## One picture approval (owner rule, 2026-11-27)
 The owner approves the case's pictures and videos once (`/api/cases/{id}/mvp/visual-approval`). After that nothing asks again: a changed package (a picture added, replaced or withdrawn, a new story plan) is reported as `changed_since_approval` and does not close the gate, the trimmed-and-cut review (review 2) is gone, and a language's plan counts the case approval as its review 1. Withdrawing the approval stays the owner's own act. Missing pencil portraits still stop a film, since that is a gap, not an approval.
+
+## Adapted languages: no story of their own (owner order, 2026-12-09)
+After the English final story passed its gate, only the English spoken text is written. Every other language (config `audiodrama.film_adaptation.languages`: de, ar, es, it, fr, pt, tr) adapts it natively; Persian is off.
+
+| Step | Now |
+|---|---|
+| Language story (draft, review, critique, final approval per language: `LanguagePipeline.run_case` for the other languages) | **Removed** for an adapted language (`runner.story_languages`); the texts phase waits for the English final only |
+| Editorial blueprint, audio plan, pictures, board, maps of a language | **Shared**: the English blueprint structure, plan and approved picture package (an adapted language's film job has the English final as its master, `jobs._adapted_from`) |
+| Spoken text of a language | **Adapted** from the English spoken text with its turns, inside the language's film job (`FilmAdaptation`); same beat ids, paragraphs, people and facts, native wording; its own checks and the safety gates (`film_integrity`: disclosure first, no withheld name before its act) stay |
+| When a language's film job starts | When the English spoken text with its turns exists (`runner.source_spoken_ready`), all languages in the same pass; the job's first step is the adaptation, so the film's voice step starts once the adapted text passed its checks |
+| Titles, tags, descriptions, chapters, Shorts of a language | Read the language's own text: the adapted spoken version (`runner.own_text_ready`); titles and cover texts still wait for the owner's release of the English ones |
+| Failure | A failed adaptation fails only that language's job (a `film_stopped` need for that language); the others go on; nothing falls back to an own story |
+| The switch back | `audiodrama.film_adaptation.enabled` false: every language writes its own story again from the English final (the old path); default on |
+Tests: `tests/test_autopilot_adapted.py` (ordering and isolation); the old path is tested in `test_autopilot_runner.py` and `test_parallel_production.py` with the switch off.
+The manual route `POST /api/cases/{id}/documentary/jobs` for an adapted language picks no final by itself (it has none): pass `final_version_id` of the English final; `create_job` accepts it for an adapted language only.

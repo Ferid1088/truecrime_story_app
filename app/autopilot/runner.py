@@ -114,11 +114,11 @@ class Ports:
 
 
 def story_languages(selected: list[str]) -> list[str]:
-    """The languages whose story is written once the English final is approved: every autopilot language, not only the ones saved for a film. The stories of all of them are written
-    in parallel from the English version; which films are made stays the owner's saved choice."""
+    """The languages that write a story of their own once the English final is approved. An adapted language (config audiodrama.film_adaptation) writes none: its spoken text is adapted from the
+    English spoken text inside its film job. The others (all of them when `film_adaptation.enabled` is false, the explicit switch back) are written in parallel; which films are made stays the owner's saved choice."""
     from app.autopilot import service as SV
 
-    return list(dict.fromkeys([*selected, *SV.default_languages()]))
+    return [lang for lang in dict.fromkeys([*selected, *SV.default_languages()]) if not is_adapted(lang)]
 
 
 def approved_final(db: Session, case_id: int, language: str) -> StoryVersion | None:
@@ -127,6 +127,46 @@ def approved_final(db: Session, case_id: int, language: str) -> StoryVersion | N
                     StoryVersion.language == language, StoryVersion.approved_at.isnot(None),
                     StoryVersion.status != "retired")
             .order_by(StoryVersion.id.desc()).first())
+
+
+def is_adapted(language: str) -> bool:
+    """A language whose spoken text is adapted from the source language's spoken text (config audiodrama.film_adaptation): it writes no story of its own."""
+    from app.audiodrama.film_adapt import uses_adaptation
+
+    return uses_adaptation(language)
+
+
+def adaptation_source_language() -> str:
+    return ai_config.audiodrama_settings().film_adaptation.source_language
+
+
+def source_spoken_ready(db: Session, case_id: int) -> StoryVersion | None:
+    """The source language's (English) spoken version of the film with its first-person turns, made from its approved final: what every adapted language waits for. None while it does not exist."""
+    from app.documentary.blueprint import latest_blueprint
+    from app.documentary.jobs import latest_spoken
+
+    final = approved_final(db, case_id, adaptation_source_language())
+    blueprint = latest_blueprint(db, final.id) if final is not None else None
+    if blueprint is None:
+        return None
+    spoken = latest_spoken(db, final, adaptation_source_language(), blueprint.id, whole_film=True)
+    if spoken is None or not (json.loads(spoken.narrative_structure or "{}").get("perspective")):
+        return None
+    return spoken
+
+
+def own_text_ready(db: Session, case_id: int, language: str) -> bool:
+    """A language's own text is there: its approved final story, or for an adapted language its adapted spoken version of the source language's final (written by its film job)."""
+    if not is_adapted(language):
+        return approved_final(db, case_id, language) is not None
+    final = approved_final(db, case_id, adaptation_source_language())
+    if final is None:
+        return False
+    row = (db.query(StoryVersion)
+           .filter(StoryVersion.case_id == case_id, StoryVersion.kind == "spoken", StoryVersion.language == language,
+                   StoryVersion.master_version_id == final.id, StoryVersion.status != "archived")
+           .order_by(StoryVersion.id.desc()).first())
+    return row is not None and bool(json.loads(row.narrative_structure or "{}").get("perspective"))
 
 
 def live_titles(db: Session, case_id: int, language: str) -> list[CaseTitleCandidate]:
@@ -379,6 +419,7 @@ class AutopilotRunner:
         self._texts_tasks[run.id] = asyncio.create_task(self._write_texts(case.id, list(languages)))
 
     async def _texts(self, db: Session, run: AutopilotRun, case: Case, languages) -> bool:
+        languages = [lang for lang in languages if not is_adapted(lang)]          # an adapted language writes no story: its spoken text comes after the English spoken text, inside its film job
         if all(approved_final(db, case.id, lang) is not None for lang in languages):
             await self._other_stories(db, run, case, languages)
             return True
@@ -479,9 +520,15 @@ class AutopilotRunner:
 
         english = ai_config.language_pipeline.draft_language
         for lang in sorted(languages, key=lambda lg: lg != english):
-            final = approved_final(db, case.id, lang)
-            if final is None or lang in ids:
-                continue          # a language's film starts the moment its own final text is approved: its voice needs nothing from another language
+            if lang in ids:
+                continue
+            if is_adapted(lang):
+                # the English final is the master of an adapted language's film; its job begins with the adaptation, which needs the English spoken text (the job refuses to start without it)
+                final = approved_final(db, case.id, adaptation_source_language()) if source_spoken_ready(db, case.id) is not None else None
+            else:
+                final = approved_final(db, case.id, lang)
+            if final is None:
+                continue          # a language's film starts the moment its own text is there: its final story, or for an adapted language the English spoken text it is adapted from
             self._budget(db, case)
             await self.ports.authorize()
             job = J.create_job(db, case, final, [lang], "full", None, self.cfg.render_profile)
@@ -514,6 +561,9 @@ class AutopilotRunner:
                            f"The {lang} film (job {film.id}) is {film.status}: "
                            f"{film.error or 'no reason recorded'}", language=lang)
         detail = f"{finished} of {len(languages)} films finished"
+        waiting = [lang for lang in languages if lang not in ids and is_adapted(lang)]
+        if waiting:
+            detail += f"; {', '.join(waiting)} wait for the {adaptation_source_language()} spoken text they are adapted from"
         if not VG.status(db, case.id)["open"]:
             detail += "; no film is directed or rendered before you approve the case's pictures and videos"
         S.set_step(run, "films", "running", detail)
@@ -584,7 +634,7 @@ class AutopilotRunner:
         from app.shortform import pack as creative_pack
 
         target = ai_config.case_naming.candidates_per_language
-        ready = [lang for lang in languages if approved_final(db, case.id, lang) is not None]      # a title needs the case and the language's approved final text, not its film
+        ready = [lang for lang in languages if own_text_ready(db, case.id, lang)]      # a title needs the case and the language's own text (its final story, or its adapted spoken text), not its film
         tried = S.recall(run, "titles", "tried", [])
         source = ai_config.creative_pack.source_language
         source_settled = source not in languages or self._source_texts_settled(db, case)

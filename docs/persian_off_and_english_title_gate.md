@@ -49,3 +49,6 @@ No new mechanism: the existing text gate (`app/covers/text_gate.py`) is generic 
 - Source of the names: the case record (`cases.people_json` from discovery, `cases.aliases_json` from discovery and research). No role is guessed in code: the model identifies victim and perpetrator from the verified facts, code only checks that every listed name is present.
 - **Spoiler rule kept:** tags are the hidden keyword field. The visible description and its hashtags still follow `description.json`/`youtube_description.reveal_issue` (no culprit, no outcome) and are not changed; no name is added to them.
 - Not done: Short/Facebook/Instagram "keywords" of the Publishing Plan (`publishing/intelligence`) are written by a different agent and do not use this dossier; they are unchanged.
+
+## Later order (2026-12-09): the other languages adapt the English spoken text
+See "Adapted languages: no story of their own" in `docs/production_dependencies.md`. Persian stays off; the other seven languages write no story of their own.

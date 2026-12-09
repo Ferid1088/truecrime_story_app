@@ -56,6 +56,15 @@ class FakePorts(R.Ports):
 
 
 @pytest.fixture(autouse=True)
+def own_story_path(monkeypatch):
+    """These tests are about the path where every language writes its own story from the English final (config audiodrama.film_adaptation.enabled false, the explicit switch). The adapted path has its own
+    tests in test_autopilot_adapted.py."""
+    from app.core.ai_config import ai_config
+
+    monkeypatch.setattr(ai_config.audiodrama_settings().film_adaptation, "enabled", False)
+
+
+@pytest.fixture(autouse=True)
 def english_first(monkeypatch):
     """Most tests here are about the rule that English is made and approved before the other languages; the rule has its own switch."""
     monkeypatch.setattr(ai_config.mvp().review, "require_english_first", True)

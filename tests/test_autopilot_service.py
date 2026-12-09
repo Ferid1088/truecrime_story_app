@@ -8,6 +8,12 @@ from app.autopilot import state as S
 from app.core.ai_config import ai_config
 from app.db.models import AutopilotRun, Case, DocumentaryJob, StoryVersion
 
+@pytest.fixture(autouse=True)
+def own_story_path(monkeypatch):
+    """The old path where every language writes its own story (config audiodrama.film_adaptation.enabled false, the explicit switch); the adapted path is tested in test_autopilot_adapted.py."""
+    monkeypatch.setattr(ai_config.audiodrama_settings().film_adaptation, "enabled", False)
+
+
 LANGS = ["en", "de", "tr", "ar"]
 
 
