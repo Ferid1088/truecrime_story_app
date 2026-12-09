@@ -3393,6 +3393,10 @@
       "hiss_levels_retaken": [
         "slight",
         "clear"
+      ],
+      "listener_attempts": 2,
+      "listener_backoff_s": [
+        5
       ]
     }
   }

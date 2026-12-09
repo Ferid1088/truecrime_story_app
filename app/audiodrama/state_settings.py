@@ -271,6 +271,8 @@ class FilmPerspectiveSettings(BaseModel):
     blocked_nonverbal: list[str]                           # sounds of the nonverbal table a person's performance never gets (a sound-model sound that is heard as another speaker: a swallow)
     craft_checks: list[str]                                # the craft checker's checks (methods of `CraftChecker`) every turn is held to; a finding makes the performer redo the pass
     hiss_levels_retaken: list[str]                         # the noise listener's hiss answers for which a turn is voiced again
+    listener_attempts: int = Field(ge=1)                    # tries of a listener model call on a turn (a provider answer that is empty or an error is tried again)
+    listener_backoff_s: list[float]                         # the waits between those tries; the last one is repeated
     person_register: str                                   # the register line of every person's card
     record_phrases: dict[str, list[str]]                   # per language: phrases of a record, a court or a press release; a turn that holds one restates the record instead of telling what a person lived
     personal_words: dict[str, list[str]]                   # per language: the first person singular (I, my, me): a turn holds at least one

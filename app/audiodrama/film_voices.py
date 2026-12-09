@@ -4,6 +4,7 @@ take studio voices the segments (voice settings per delivery, the nonverbal soun
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import json
@@ -27,6 +28,7 @@ from app.audiodrama.studio import TakeStudio
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt
 from app.providers.generation import get_generation_provider
+from app.providers.generation.base import GenerationError
 
 _SENTENCE_END = re.compile(r"(?<=[.!?…])\s+")
 
@@ -124,7 +126,7 @@ class FilmVoices:
         return "Film turns\nCast\n" + "\n".join(rows) + "\n\n" + "\n".join(parts), cards
 
     def _cache(self, blocks: list[dict]) -> Path:
-        key = hashlib.sha256(json.dumps([[b["block_id"], b["text"], b["speaker"], self.roles[b["speaker"]]] for b in blocks] + [self.cfg.film_perspective.model_dump()], ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:20]
+        key = hashlib.sha256(json.dumps([[b["block_id"], b["text"], b["speaker"], self.roles[b["speaker"]]] for b in blocks] + [self.cfg.film_perspective.model_dump(include={"blocked_nonverbal", "craft_checks", "person_state", "person_register"})], ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:20]
         return self.work / f"performed_{key}.txt"
 
     async def prepare(self, blocks: list[dict]) -> None:
@@ -161,23 +163,36 @@ class FilmVoices:
         alone = Script(title="", characters=self.script.characters, scenes=[Scene(id=line.id, title="", items=[line])], language=self.language)
         quality = QualityChecker(Mixer(self.cfg.mix, self.cfg.seed, self.cfg.loudness), self.cfg)
         tries: list[tuple[int, Take, list[dict]]] = []
+        unchecked: list[dict] = []
         for attempt in range(self.cfg.checks.max_fix_rounds + 1):
             take = await self.studio.take(character, line, self.language, attempt)
             found = [{"check": f.kind, "message": f.message} for f in quality.takes(alone, {line.id: take})]
             heard = await self._hiss(take)
-            if heard:
+            if heard and "unavailable" in heard:
+                unchecked.append(heard)
+            elif heard:
                 found.append(heard)
             tries.append((len(found), take, found))
             if not found:
                 break
         _, best, report = min(tries, key=lambda t: t[0])
-        return best, [{"attempts": len(tries), "findings": report}]
+        return best, [{"attempts": len(tries), "findings": report, "unchecked": unchecked[-1:]}]
 
     async def _hiss(self, take: Take) -> dict | None:
-        """The noise listener hears the turn alone: a hiss or a tape-like sound is a finding."""
+        """The noise listener hears the turn alone: a hiss or a tape-like sound is a finding. The listener model is tried `listener_attempts` times (an empty provider answer is an error); when it stays unavailable the
+        answer is `{"check": "hiss", "unavailable": ...}`: the turn is kept and the missing check is recorded openly, never silently and never fatal."""
         gen = get_generation_provider()
+        rules = self.cfg.film_perspective
         data = "data:audio/mpeg;base64," + base64.b64encode(Path(take.path).read_bytes()).decode()
-        got, _ = await run_agent("audiodrama_noise_listener", gen, json.dumps({"variant": "a person's turn, voice only"}), system=prompt("audiodrama/noise_listener"), images=[data])
-        if isinstance(got, dict) and (got.get("hiss") in self.cfg.film_perspective.hiss_levels_retaken or got.get("tape_like")):
-            return {"check": "hiss", "message": f"hiss {got.get('hiss')}, tape-like {got.get('tape_like')}: {got.get('note') or got.get('heard')}"}
+        for attempt in range(rules.listener_attempts):
+            try:
+                got, _ = await run_agent("audiodrama_noise_listener", gen, json.dumps({"variant": "a person's turn, voice only"}), system=prompt("audiodrama/noise_listener"), images=[data])
+            except GenerationError as error:
+                if attempt + 1 == rules.listener_attempts:
+                    return {"check": "hiss", "unavailable": f"the noise listener failed {rules.listener_attempts} times: {error}"}
+                await asyncio.sleep(rules.listener_backoff_s[min(attempt, len(rules.listener_backoff_s) - 1)])
+                continue
+            if isinstance(got, dict) and (got.get("hiss") in rules.hiss_levels_retaken or got.get("tape_like")):
+                return {"check": "hiss", "message": f"hiss {got.get('hiss')}, tape-like {got.get('tape_like')}: {got.get('note') or got.get('heard')}"}
+            return None
         return None

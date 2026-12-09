@@ -304,3 +304,26 @@ def test_the_first_line_of_each_person_is_not_stepped_from_a_guessed_start_but_t
     second = StateRecord(line="L006", role="the officer", phase="after_death", layer="present", out=State(G=0.1, T=0.0, A=0.1, V=0.7), grief_class="professional", trigger="x")
     chain.link([officer, second], {"the officer": chain.seed("neutral", "professional", "after_death")})
     assert any("arousal moves" in h or "valence moves" in h for h in chain.problems([officer, second])[0])
+
+
+def test_an_unavailable_listener_is_recorded_on_the_turn_and_never_kills_it(workdir, monkeypatch):
+    import app.audiodrama.film_voices as film_voices
+    from app.providers.generation.base import GenerationError
+
+    sound = workdir / "t.mp3"
+    asyncio.run(_silence(sound))
+    calls = []
+
+    async def broken(*args, **kwargs):
+        calls.append(1)
+        raise GenerationError("unavailable", "empty response from Gemini API")
+
+    async def no_wait(seconds):
+        return None
+
+    monkeypatch.setattr(film_voices, "run_agent", broken)
+    monkeypatch.setattr(film_voices.asyncio, "sleep", no_wait)
+    monkeypatch.setattr(film_voices, "get_generation_provider", lambda: object())
+    people = film_voices.FilmVoices(None, 9, "en", {}, workdir / "p", studio=object())
+    found = asyncio.run(people._hiss(Take(line_id="B03", path=str(sound), words=[], duration=1.0, voice_id=OFFICER)))
+    assert len(calls) == CFG.film_perspective.listener_attempts and "unavailable" in found

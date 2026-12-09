@@ -429,10 +429,14 @@ class VoiceRenderer:
             cursor = end
         asr = None
         if self.asr is not None and ai_config.listens_after_voice(language):
-            async with slot("asr"):
-                heard = await asyncio.to_thread(self.asr.transcribe, str(wav), language)
-            asr = compare_transcript(" ".join(w["word"] for w in words), heard["text"], language, self.asr_cfg)
-            asr["heard_text"] = heard["text"]
+            try:
+                async with slot("asr"):
+                    heard = await asyncio.to_thread(self.asr.transcribe, str(wav), language)
+                asr = compare_transcript(" ".join(w["word"] for w in words), heard["text"], language, self.asr_cfg)
+                asr["heard_text"] = heard["text"]
+            except (ASRUnavailable, OSError, RuntimeError) as error:
+                log.warning("turn %s: the speech check is unavailable: %s", b["block_id"], error)
+                checks.append({"unchecked": [{"check": "asr", "unavailable": str(error)}]})
         paid = people.studio.paid_characters - before
         if paid and self.db is not None and self.budget_case_id is not None:
             from app.services.budget import BudgetService
@@ -444,7 +448,7 @@ class VoiceRenderer:
         return {"cache_key": Path(take.path).stem, "cache_hit": paid == 0, "seed": people.cfg.seed, "raw_path": take.path, "wav_path": str(wav), "raw_duration": round(take.duration, 3),
                 "trimmed": {"start": round(t0, 3), "end": round(t1, 3)}, "duration": round(duration, 3), "words": words,
                 "beats": [{"beat_id": bt["beat_id"], "start": span[0], "end": span[1]} for bt in (b.get("beats") or [])], "sentences": spread,
-                "character_cost": paid or None, "request_id": None, "checks": checks, "asr": asr, "text": " ".join(w["word"] for w in words), "alignment": None, "edges": None}
+                "character_cost": paid or None, "request_id": None, "checks": checks, "unchecked": [u["check"] for c in checks for u in c.get("unchecked", [])], "asr": asr, "text": " ".join(w["word"] for w in words), "alignment": None, "edges": None}
 
     async def speak_block(self, b: dict, language: str, lang_cfg, settings: dict, seed: int,
                           blocks_dir: Path) -> dict:
@@ -735,6 +739,7 @@ class VoiceRenderer:
                                    else "asr_name_or_number_warning")
             if dev is not None and abs(dev) > self.loud.max_block_deviation_lu:
                 block_flags.append("loudness_outlier")
+            block_flags += [f"{check}_check_unavailable" for check in take.get("unchecked", [])]          # a listener or speech check that could not run is shown, never silent
             if b.get("oversize"):
                 block_flags.append("oversize_sentence")
             if b["block_id"] in {h["block_id"] for h in held}:
