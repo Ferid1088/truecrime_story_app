@@ -299,4 +299,6 @@ class FilmAdaptationSettings(BaseModel):
     max_rounds: int = Field(ge=0)
     min_length_ratio: float = Field(gt=0)
     max_length_ratio: float = Field(gt=0)
+    english_only_words: list[str]            # words of the source language that no other Latin-script language uses: one left in an adapted text (not in the names the model listed) is an unadapted word
+    class_forbidden_words: dict[str, dict[str, list[str]]]      # language -> filler class (or "narrator") -> spoken forms that kind of speaker never uses (an officer's clean speech, the narrator's plain style)
     not_names: list[str]                      # capitalized words of the source that are no names (months, weekdays), folded: they are written in the language's own way and not checked as names

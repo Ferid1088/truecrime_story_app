@@ -4594,7 +4594,119 @@
         "november",
         "december",
         "god"
-      ]
+      ],
+      "english_only_words": [
+        "her",
+        "his",
+        "she",
+        "him",
+        "the",
+        "they",
+        "their",
+        "them",
+        "these",
+        "those",
+        "with",
+        "would",
+        "could",
+        "should",
+        "were",
+        "been",
+        "which",
+        "there",
+        "your",
+        "what",
+        "when",
+        "then",
+        "than",
+        "from",
+        "into",
+        "about",
+        "after",
+        "before",
+        "because",
+        "while",
+        "just",
+        "only",
+        "still",
+        "never"
+      ],
+      "class_forbidden_words": {
+        "pt": {
+          "officer": [
+            "tava",
+            "tavam",
+            "tô",
+            "né"
+          ],
+          "pathologist": [
+            "tava",
+            "tavam",
+            "tô",
+            "né"
+          ],
+          "judge": [
+            "tava",
+            "tavam",
+            "tô",
+            "né"
+          ],
+          "narrator": [
+            "tava",
+            "tavam",
+            "tô",
+            "né"
+          ]
+        },
+        "fr": {
+          "officer": [
+            "j'sais",
+            "chuis",
+            "y'a",
+            "t'as"
+          ],
+          "pathologist": [
+            "j'sais",
+            "chuis",
+            "y'a",
+            "t'as"
+          ],
+          "judge": [
+            "j'sais",
+            "chuis",
+            "y'a",
+            "t'as"
+          ],
+          "narrator": [
+            "j'sais",
+            "chuis",
+            "y'a",
+            "t'as"
+          ]
+        },
+        "es": {
+          "officer": [
+            "pa'",
+            "pos",
+            "ná"
+          ],
+          "pathologist": [
+            "pa'",
+            "pos",
+            "ná"
+          ],
+          "judge": [
+            "pa'",
+            "pos",
+            "ná"
+          ],
+          "narrator": [
+            "pa'",
+            "pos",
+            "ná"
+          ]
+        }
+      }
     }
   }
 }

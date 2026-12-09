@@ -8,6 +8,7 @@ of `FilmPerspective`, the filler table, the turn rules (config `film_perspective
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 
@@ -23,6 +24,7 @@ from app.audiodrama.dialogue_craft import CraftChecker
 from app.audiodrama.film_perspective import KEPT, FilmPerspective, Turn
 from app.audiodrama.models import Line
 from app.audiodrama.performance import count_fillers
+from app.core.ai_config import ai_config
 from app.core.prompts import prompt
 from app.db.models import Case, StoryVersion
 from app.documentary.spoken import _fold
@@ -46,7 +48,29 @@ def names_of(text: str) -> dict[str, str]:
     return found
 
 
+def uses_adaptation(language: str, cfg=None) -> bool:
+    """Whether a language's spoken text of a film is adapted from the source language's (config `film_adaptation`), not written anew from the final story."""
+    rules = (cfg or ai_config.audiodrama_settings()).film_adaptation
+    return rules.enabled and language in rules.languages
+
+
+async def adaptation_source(languages: list[str], spoken: dict, source_done: asyncio.Event, newest, cfg=None):
+    """The spoken version an adapted language is made from. When the job also makes the source language, its branch is waited for (`source_done`) and its version is the source; otherwise `newest()` finds the
+    source language's newest spoken version of this film. No source is an error with the reason, never another text."""
+    source_language = (cfg or ai_config.audiodrama_settings()).film_adaptation.source_language
+    if source_language in languages:
+        await source_done.wait()
+    row = spoken.get(source_language) or newest(source_language)
+    if row is None:
+        raise AdaptationError(f"no {source_language} spoken version exists for this film: the {source_language} text comes first and the other languages are adapted from it (config audiodrama.film_adaptation)")
+    return row
+
+
 class FilmAdaptation(FilmPerspective):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.titles: dict[str, dict[str, str]] = {}            # an English role key -> its title and one line of who it is, in the language
+
     async def adapt(self, db, case: Case, master: StoryVersion, source: StoryVersion, language: str) -> StoryVersion:
         rules = self.cfg.film_adaptation
         struct = json.loads(source.narrative_structure or "{}")
@@ -65,13 +89,15 @@ class FilmAdaptation(FilmPerspective):
             adapted.update(got)
             open_findings += left
         new = [{"id": s["id"], "text": "\n\n".join(adapted[s["id"]])} for s in sections]
-        roles = {r: {k: v for k, v in x.items() if not k.startswith("voice_")} for r, x in meta["roles"].items()}
-        turns = [Turn(beat, int(n), role, "", "") for beat, rows in meta["paragraphs"].items() for n, role in rows.items()]
+        titled = {r: {**{k: v for k, v in x.items() if not k.startswith("voice_")}, "who": self.titles.get(r, {}).get("who") or x.get("who", "")} for r, x in meta["roles"].items()}
+        name = {r: self.titles[r]["title"] if r in self.titles else r for r in titled}           # the people are known by their title in the language everywhere downstream (performer, screenplay, speaker names)
+        roles = {name[r]: x for r, x in titled.items()}
+        turns = [Turn(beat, int(n), name[role], "", "") for beat, rows in meta["paragraphs"].items() for n, role in rows.items()]
         voices = self._voices(roles, turns, language)
         missing = sorted(set(roles) - set(voices))
         if missing:
             open_findings.append(f"no voice of the {language} pool fits {', '.join(missing)}: their turns stay with the narrator in the text but have no own voice")
-        paragraphs = {sid: {n: r for n, r in rows.items() if r in voices} for sid, rows in meta["paragraphs"].items()}
+        paragraphs = {sid: {n: name[r] for n, r in rows.items() if name[r] in voices} for sid, rows in meta["paragraphs"].items()}
         new_meta = {"roles": {r: {**roles[r], **voices[r]} for r in voices}, "paragraphs": {sid: rows for sid, rows in paragraphs.items() if rows},
                     "turns": sum(len(rows) for rows in paragraphs.values()), "open_findings": open_findings, "language": language, "adapted_from": source.id}
         critique = json.loads(source.critic_notes or "{}")
@@ -90,7 +116,8 @@ class FilmAdaptation(FilmPerspective):
                    "beats": [{"id": b, "paragraphs": {str(i): p for i, p in enumerate(paras[b], 1)},
                               "turns": {n: {"role": r, "kind": meta["roles"][r].get("filler_class"), "age": meta["roles"][r].get("age"), "standing": meta["roles"][r].get("standing")}
                                         for n, r in (meta["paragraphs"].get(b) or {}).items()},
-                              "withheld_until": self._withheld_in(b)} for b in chunk]}
+                              "withheld_until": self._withheld_in(b)} for b in chunk],
+                   "role_titles_so_far": {r: t["title"] for r, t in self.titles.items()}}
         accepted: dict[str, list[str]] = {}
         refused: list[str] = []
         for _ in range(rules.max_rounds + 1):
@@ -106,6 +133,7 @@ class FilmAdaptation(FilmPerspective):
                     continue
                 rows = [self._marks(str(p).strip(), language) for p in row.get("paragraphs") or []]
                 why = self._problems_of(beat, rows, paras[beat], meta, language, row.get("names") or {})
+                why += self._titles_of(beat, data, meta, language)
                 if why:
                     refused += [f"{beat}: {w}" for w in why]
                 else:
@@ -114,6 +142,34 @@ class FilmAdaptation(FilmPerspective):
             if all(b in accepted for b in chunk):
                 return accepted, []
         raise AdaptationError(f"the adaptation of {chunk[0]}-{chunk[-1]} into {language} was refused after {rules.max_rounds + 1} rounds: " + "; ".join(refused[:8]))
+
+    def _titles_of(self, beat: str, data: dict, meta: dict, language: str) -> list[str]:
+        """The people of this beat's turns need a title and a line of who they are in the language (no English reaches the performer); a title given once stays."""
+        given = {str(k): v for k, v in ((data.get("roles") if isinstance(data, dict) else None) or {}).items() if isinstance(v, dict)}
+        why = []
+        for role in dict.fromkeys((meta["paragraphs"].get(beat) or {}).values()):
+            if role in self.titles:
+                continue
+            row = given.get(role) or {}
+            title, who = self._marks(str(row.get("title") or "").strip(), language), self._marks(str(row.get("who") or "").strip(), language)
+            if not title or not who:
+                why.append(f"roles: give the person «{role}» a title as the narrator says it in the language and one sentence of who the person is, both in the language")
+            elif self._english(f"{title} {who}", language):
+                why.append(f"roles: the title or the line of «{role}» holds English words: {', '.join(self._english(f'{title} {who}', language))}")
+            else:
+                self.titles.setdefault(role, {"title": title, "who": who})
+        return why
+
+    def _english(self, text: str, language: str) -> list[str]:
+        """What is left of the source language in an adapted text: Latin letters in an Arabic-script language, else words of `english_only_words`."""
+        if language in self.cfg.punctuation.arabic_script_languages:
+            return sorted(set(re.findall(r"[A-Za-z]+", text)))
+        banned = set(self.cfg.film_adaptation.english_only_words)
+        return sorted({w for w in _WORD.findall(text.lower()) if w in banned})
+
+    @staticmethod
+    def _class(role: str, meta: dict) -> str:
+        return str(meta["roles"][role].get("filler_class") or "")
 
     def _withheld_in(self, beat: str) -> list[str]:
         act = self.beat_acts.get(beat, 0)
@@ -131,6 +187,18 @@ class FilmAdaptation(FilmPerspective):
             if _DIGIT.search(new):
                 why.append(f"paragraph {n}: digits; numbers, years and times are written in words")
         text = " ".join(rows)
+        listed = {t for value in written.values() for t in re.findall(r"[\w']+", str(value).lower())}
+        left = [w for w in self._english(text, language) if w.lower() not in listed]
+        if left:
+            why.append(f"English words left in the text: {', '.join(left)}; write everything in the language (only real names stay)")
+        turns = meta["paragraphs"].get(beat) or {}
+        by_kind: dict[str, list[str]] = {}
+        for n, new in enumerate(rows, 1):
+            by_kind.setdefault(self._class(turns[str(n)], meta) if str(n) in turns else "narrator", []).append(new)
+        for kind, spoken in by_kind.items():
+            found = [w for w in self.cfg.film_adaptation.class_forbidden_words.get(language, {}).get(kind, []) if re.search(rf"(?<![\w']){re.escape(w)}(?![\w'])", " ".join(spoken).lower())]
+            if found:
+                why.append(f"{kind}: the spoken forms {', '.join(found)} are not used by this kind of speaker (clean, plain speech)")
         have = {_fold(w) for w in _WORD.findall(text)}
         for folded, name in names_of(" ".join(source)).items():
             if folded in rules.not_names:

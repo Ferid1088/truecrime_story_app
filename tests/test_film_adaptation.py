@@ -32,7 +32,7 @@ def german(source, *, turn=None, drop_name=False, digit=False):
         if digit and section["id"] == "B04":
             rows[0] += " Es waren 3 Boote."
         out.append({"id": section["id"], "paragraphs": rows, "names": {"Arlo": "Arlo", "Marsh": "Marsh", "Light": "Light"}})
-    return {"beats": out}
+    return {"beats": out, "roles": {"the keeper": {"title": "der Wärter", "who": "Der Mann, der das Licht betreute und es erlöschen sah."}}}
 
 
 def answers(source, **kw):
@@ -55,7 +55,7 @@ class ByBeat(ScriptedGen):
 
     async def generate_structured(self, role, system, user, **extra):
         asked = {b["id"] for b in json.loads(user)["beats"]}
-        data = {"beats": [b for b in self.full["beats"] if b["id"] in asked]}
+        data = {"beats": [b for b in self.full["beats"] if b["id"] in asked], "roles": self.full.get("roles", {})}
         self.calls.append(json.loads(user))
         from app.providers.generation.base import GenerationResult
 
@@ -70,9 +70,10 @@ def test_the_adapted_version_has_the_same_beats_paragraphs_and_people_and_its_ow
     assert [s["id"] for s in stored_sections(new)] == [s["id"] for s in stored_sections(source)]
     assert [len(s["text"].split("\n\n")) for s in stored_sections(new)] == [len(s["text"].split("\n\n")) for s in stored_sections(source)]
     meta, old = speakers_of(new), speakers_of(source)
-    assert meta["paragraphs"] == old["paragraphs"] and meta["adapted_from"] == source.id and meta["language"] == "de"
+    assert meta["paragraphs"] == {sid: {n: "der Wärter" for n in rows} for sid, rows in old["paragraphs"].items()} and meta["adapted_from"] == source.id and meta["language"] == "de"
     pool = {v.id: v for v in CFG.pool("de")}
-    assert meta["roles"]["the keeper"]["voice_id"] in pool and meta["roles"]["the keeper"]["voice_id"] != CFG.narrator_voice_id
+    assert "the keeper" not in meta["roles"] and meta["roles"]["der Wärter"]["who"].startswith("Der Mann")           # no English role key or description is left for the performer
+    assert meta["roles"]["der Wärter"]["voice_id"] in pool and meta["roles"]["der Wärter"]["voice_id"] != CFG.narrator_voice_id
     struct = json.loads(new.narrative_structure)
     assert struct["blueprint_id"] == json.loads(source.narrative_structure)["blueprint_id"] and struct["perspective_source_version_id"] == source.id
 
@@ -143,3 +144,63 @@ def test_every_adapted_language_has_a_native_speech_layer_with_working_patterns_
         assert layer.prompt_block(2, 5)
         if language != "de":
             assert "checked by a native speaker" in layer.data["provenance_note"] and all(not row["verified"] for row in layer.data["address_forms"])
+
+
+def test_an_english_word_a_latin_letter_in_arabic_and_a_register_slip_are_refused_in_code():
+    fa = FilmAdaptation(None, None, object())
+    meta = {"paragraphs": {"B02": {"2": "o policial"}}, "roles": {"o policial": {"filler_class": "officer", "hesitation": 0.1}}}
+    source = ["Hello there.", "I was already looking into a killing. Her name was not public.", "Then it ended."]
+    es = fa._problems_of("B02", ["Hola a todos aquí.", "Yo ya investigaba un asesinato. Su nombre, Her, no era público.", "Luego terminó."], source, meta, "es", {})
+    assert any("English words left" in p and "her" in p for p in es), es
+    assert not [p for p in fa._problems_of("B02", ["Hola a todos aquí.", "Yo ya investigaba un asesinato. Su nombre, Her, no era público.", "Luego terminó."], source, meta, "es", {"Her": "Her"}) if "English words" in p]
+    ar = fa._problems_of("B02", ["مرحبا بكم هنا.", "كنت أحقق في جريمة. اسمها Sarah لم يكن معروفا.", "ثم انتهى."], source, meta, "ar", {})
+    assert any("English words left" in p and "Sarah" in p for p in ar), ar
+    pt = fa._problems_of("B02", ["Olá a todos aqui.", "Eu tava investigando um assassinato. O nome dela não era público.", "Depois acabou."], source, meta, "pt", {})
+    assert any("officer: the spoken forms tava" in p for p in pt), pt
+    narrator_pt = fa._problems_of("B02", ["Ele tava lá o tempo todo.", "Eu investigava um assassinato. O nome dela não era público.", "Depois acabou."], source, meta, "pt", {})
+    assert any("narrator: the spoken forms tava" in p for p in narrator_pt), narrator_pt
+
+
+def test_a_person_needs_a_title_and_a_line_in_the_language_and_no_english_reaches_the_performer(db_session):
+    case, master, source = english_with_turn(db_session)
+    fa = FilmAdaptation(db_session, case.id, object())
+    fa.titles = {}
+    meta = speakers_of(source)
+    assert any("give the person" in p for p in fa._titles_of("B03", {"beats": []}, meta, "de"))
+    assert any("English words" in p for p in fa._titles_of("B03", {"roles": {"the keeper": {"title": "the keeper", "who": "who was there with her"}}}, meta, "de"))
+    assert not fa._titles_of("B03", {"roles": {"the keeper": {"title": "der Wärter", "who": "Der Mann am Licht."}}}, meta, "de") and fa.titles["the keeper"]["title"] == "der Wärter"
+
+
+def test_an_adapted_language_waits_for_the_source_branch_and_a_missing_source_is_an_error_not_another_text():
+    from app.audiodrama.film_adapt import adaptation_source, uses_adaptation
+
+    assert uses_adaptation("de") and not uses_adaptation("en") and not uses_adaptation("fa")
+    off = CFG.model_copy(update={"film_adaptation": CFG.film_adaptation.model_copy(update={"enabled": False})})
+    assert not uses_adaptation("de", off)
+
+    async def scenario():
+        spoken, done = {}, asyncio.Event()
+        task = asyncio.ensure_future(adaptation_source(["en", "de"], spoken, done, lambda code: "NEWEST"))
+        await asyncio.sleep(0.05)
+        assert not task.done()                      # the job makes English too: German waits for that branch
+        spoken["en"] = "THE JOBS ENGLISH"
+        done.set()
+        assert await task == "THE JOBS ENGLISH"
+        assert await adaptation_source(["de"], {}, asyncio.Event(), lambda code: "NEWEST") == "NEWEST"          # a job of other languages only: the newest English spoken version of the film
+        with pytest.raises(AdaptationError, match="no en spoken version"):
+            await adaptation_source(["de"], {}, asyncio.Event(), lambda code: None)
+        done2 = asyncio.Event()
+        done2.set()
+        with pytest.raises(AdaptationError, match="no en spoken version"):
+            await adaptation_source(["en", "de"], {}, done2, lambda code: None)                # the English branch failed: no silent own text
+
+    asyncio.run(scenario())
+
+
+def test_the_language_film_job_routes_through_the_adaptation_helpers():
+    import inspect
+
+    from app.documentary import jobs
+
+    source = inspect.getsource(jobs.DocumentaryPipeline.run)
+    assert "uses_adaptation(lang)" in source and "adaptation_source(langs, spoken, source_done" in source and "source_done.set()" in source and "adapt_spoken if adapted else make_spoken" in source

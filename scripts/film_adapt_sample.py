@@ -33,9 +33,10 @@ async def main(args) -> None:
         for beat in wanted:
             for number, role in (meta["paragraphs"].get(beat) or {}).items():
                 text = adapted[beat][int(number) - 1]
-                print(f"[{args.language}] {beat} {role}: {text}")
-                blocks.append({"block_id": f"{beat}_{number}", "speaker": role, "text": text})
-                roles[role] = {k: v for k, v in meta["roles"][role].items() if not k.startswith("voice_")}
+                title = adapter.titles[role]["title"]
+                print(f"[{args.language}] {beat} {title}: {text}")
+                blocks.append({"block_id": f"{beat}_{number}", "speaker": title, "text": text})
+                roles[title] = {**{k: v for k, v in meta["roles"][role].items() if not k.startswith("voice_")}, "who": adapter.titles[role]["who"]}
         turns = [Turn(b["block_id"].split("_")[0], int(b["block_id"].split("_")[1]), b["speaker"], "", "") for b in blocks]
         voices = adapter._voices(roles, turns, args.language)
         print("voices:", {r: v["voice_name"] + "/" + v["voice_tone"] for r, v in voices.items()})

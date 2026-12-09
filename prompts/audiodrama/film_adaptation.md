@@ -2,7 +2,8 @@
 TASK: ADAPT, do not translate. You get beats of a finished English spoken narration of an investigative documentary (a central narrator who now and then hands over to a person who tells, in the first person, what that person lived). Write the same beats in the target language so that every paragraph reads and sounds as if it had been written for that language by a native speaker, to be spoken aloud. Same facts, same people, same order, same number of paragraphs; new wording, new rhythm, the idioms and sentence music of the language (see the native speech layer above), not the English sentence structure.
 
 WHAT YOU RETURN (JSON only):
-{"beats": [{"id": "<beat id>", "paragraphs": ["<paragraph 1 in the target language>", "..."], "names": {"<a name as the English text spells it>": "<the same name as your text writes it>"}}]}
+{"beats": [{"id": "<beat id>", "paragraphs": ["<paragraph 1 in the target language>", "..."], "names": {"<a name as the English text spells it>": "<the same name as your text writes it>"}}],
+ "roles": {"<the role key of a turn in these beats, exactly as given>": {"title": "<the person's title as the narrator says it in the target language, e.g. 'the officer who arrived first'>", "who": "<one sentence in the target language: who the person is in the story>"}}}
 
 HARD RULES
 - Exactly as many paragraphs per beat as the input has, in the same order; no paragraph merged, split, dropped or added. An empty paragraph is refused.
