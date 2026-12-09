@@ -107,7 +107,7 @@ class PageTurn(BaseModel):
 
 class Block(BaseModel):
     """The block put into the narration: page turn, the spoken call-to-action, page turn, then this much silence before the story goes on."""
-    silence_after_seconds: float = Field(ge=0.0)
+    silence_after_voice_seconds: float = Field(ge=0.0)
     page_turn: PageTurn
 
 

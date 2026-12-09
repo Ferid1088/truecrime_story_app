@@ -161,7 +161,7 @@
       "min_film_minutes": 12.0
     },
     "block": {
-      "silence_after_seconds": 3.0,
+      "silence_after_voice_seconds": 3.0,
       "page_turn": {
         "prompt": "A single page of a book being turned slowly in a quiet room: soft paper lifted, a gentle swish and a light settle, about one second, close to the microphone, no voice, no music, no other sound",
         "seconds": 1.5,

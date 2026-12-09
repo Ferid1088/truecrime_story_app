@@ -130,5 +130,5 @@ class EngagementStage:
                           "block_id": "cta"})          # the subtitles are made from the sentences: the spoken call-to-action is read too
         sentences.sort(key=lambda sn: sn["start"])
         return {"placed": True, "after_beat": plan.moment.after_beat, "after_block": block["block_id"], "start": start, "end": round(start + audio.active_seconds, 3),
-                "block_seconds": d, "silence_after_seconds": self.cfg.block.silence_after_seconds, "score": plan.moment.score, "why": plan.moment.why, "text": text,
+                "block_seconds": d, "silence_after_voice_seconds": self.cfg.block.silence_after_voice_seconds, "score": plan.moment.score, "why": plan.moment.why, "text": text,
                 "status": wording.status, "wav": str(audio.wav), "characters_paid": audio.characters_paid, "sound_eur_assumed": audio.sound_eur_assumed}

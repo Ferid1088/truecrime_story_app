@@ -14,7 +14,7 @@ from app.engagement.voice import CtaVoice
 from app.providers.voice import VoiceRenderResult
 
 CFG = ai_config.engagement_settings()
-BLOCK = 15.5          # seconds of the block: page turn, voice, page turn, 3 s of silence
+BLOCK = 16.1          # seconds of the block: page turn, voice, 3 s of silence, page turn
 
 
 def beat(i, words=200, purpose="investigation", emotion="low", mystery="low", pause="none", opens=(), act="a1", cue=None, answers=()):
@@ -242,7 +242,7 @@ def story_raw():
 def test_the_voice_stage_splices_the_cta_after_the_pause_and_moves_everything_after_it(monkeypatch):
     before = narration()
     info, blocks, words, sentences, spans, pieces = run_stage(monkeypatch)
-    assert info["placed"] and info["start"] >= 600 and info["start"] + BLOCK <= 1200 and info["block_seconds"] == BLOCK and info["silence_after_seconds"] == 3.0
+    assert info["placed"] and info["start"] >= 600 and info["start"] + BLOCK <= 1200 and info["block_seconds"] == BLOCK and info["silence_after_voice_seconds"] == 3.0
     index = next(i for i, b in enumerate(blocks) if b["block_id"] == info["after_block"])
     old = before[0]
     assert blocks[index]["end"] == old[index]["end"] and info["start"] == pytest.approx(old[index]["end"] + 1.2)
@@ -250,7 +250,7 @@ def test_the_voice_stage_splices_the_cta_after_the_pause_and_moves_everything_af
     assert all(b["start"] == o["start"] for b, o in zip(blocks[:index + 1], old[:index + 1], strict=True))
     assert words[-1]["end"] == pytest.approx(before[1][-1]["end"] + BLOCK) and sentences[0]["start"] == 0.0
     assert pieces.index("/block.wav") == before[5][index]                                      # after the block and its pause, before the next block
-    assert len(pieces) == len(before[4]) + 1 and info["end"] - info["start"] == 12.5          # the card stops with the second page turn, not with the silence
+    assert len(pieces) == len(before[4]) + 1 and info["end"] - info["start"] == 12.5          # the card stops after the last spoken word (and its fade), not with the silence or the closing page turn
 
 
 def test_a_language_without_an_approved_wording_or_a_story_map_or_a_pilot_gets_none(monkeypatch):
@@ -314,7 +314,7 @@ def tone(path, seconds, hz=220, volume=0.3):
     return path
 
 
-def test_the_block_is_page_turn_voice_page_turn_and_three_seconds_of_silence(tmp_path):
+def test_the_block_is_page_turn_voice_three_seconds_of_silence_page_turn(tmp_path):
     from app.documentary import audio as A
     from app.engagement.block import CtaBlockMaker
     from app.engagement.sound import PageTurnSound
@@ -333,12 +333,15 @@ def test_the_block_is_page_turn_voice_page_turn_and_three_seconds_of_silence(tmp
             return PageTurnSound(page, 0.5, False, 0.0)
 
     block = asyncio.run(CtaBlockMaker(Voice(), Sounds()).make("en"))
-    assert block.seconds == pytest.approx(0.5 + 4.0 + 0.5 + CFG.block.silence_after_seconds, abs=0.02)
-    assert block.active_seconds == pytest.approx(5.0) and block.speech_start == pytest.approx(0.5 + CFG.narrator.lead_silence_s)
+    assert block.seconds == pytest.approx(0.5 + 4.0 + 0.5 + CFG.block.silence_after_voice_seconds, abs=0.02)
+    assert block.active_seconds == pytest.approx(0.5 + 4.0 - CFG.narrator.tail_silence_s + CFG.animation.fade_out_seconds)         # the card stays to the last word, then fades out
+    assert block.speech_end == pytest.approx(0.5 + 4.0 - CFG.narrator.tail_silence_s) and block.speech_start == pytest.approx(0.5 + CFG.narrator.lead_silence_s)
     x = A.decode_f32(block.wav, 44100)
     rms = lambda a, b: float(np.sqrt((x[int(a * 44100):int(b * 44100)] ** 2).mean()))      # noqa: E731
-    assert rms(0.05, 0.45) > 0.003 and rms(0.6, 4.4) > 0.01 and rms(4.55, 4.95) > 0.003          # page turn, voice, page turn
-    assert rms(5.05, block.seconds - 0.05) < 1e-4                                              # then silence to the end of the block
+    silence = CFG.block.silence_after_voice_seconds
+    assert rms(0.05, 0.45) > 0.003 and rms(0.6, 4.4) > 0.01                                    # page turn, voice
+    assert rms(4.55, 4.5 + silence - 0.05) < 1e-4                                              # then 3 s of silence
+    assert rms(4.5 + silence + 0.05, block.seconds - 0.05) > 0.003                             # then the closing page turn, the very end of the block
     assert abs(x).max() < 1.0
 
 

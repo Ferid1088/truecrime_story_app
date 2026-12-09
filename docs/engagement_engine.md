@@ -79,16 +79,15 @@ Rule (owner, 2026-12-08): the detective board never comes before the channel log
 - **Script:** `script["engagement"]["windows"]` comes from the manifest; the opening block and the host opening move it with everything else; the renderer draws the card there.
 - **Pictures:** a beat's window runs to the next beat's start (`beat_windows`), so the pictures of the beat before the CTA are held through it, with the existing 20 s limit on a still.
 
-## The block (owner review of the English film v2, 2026-12-09)
+## The block (owner decisions 2026-12-09)
 
-Order built: [page turn] [the spoken CTA by the narrator] [page turn] [3 s of silence] [the story goes on]. (The owner's words, "at the beginning and at the end of the subscribe part (after the 3 seconds)",
-could also mean the closing page turn comes after the 3 s; the default order above was built, which is one config change away: the silence and the sounds are separate pieces in `block.py`.)
+Order (owner): [page turn] [the spoken CTA by the narrator, with the card] [3 s of silence] [page turn] [the story goes on].
 
 - **Sound:** one soft paper page turn made once by the documentary's sound provider (`sound.py`, config `block.page_turn`: prompt, cut to its audible part with short fades, levelled to -18 LUFS with a true peak of at most -3 dB, i.e. softer than the voice
   at -16 LUFS), kept in `data/engagement/sounds/` and used by every film and language. A changed prompt or setting makes a new file by hash. Its cost is booked at the sound provider's assumed price (`sound:cta`, estimated).
-- **Block:** `block.py` joins page turn, the language's cached voice (with its own 0.25 s lead and 0.35 s tail of silence), page turn and `block.silence_after_seconds` (3 s) into one wav per language (cached). The card is on from the start of the block to the end of the second page turn;
-  the silence belongs to the block but not to the card. The spoken text is also a sentence of the narration, so the subtitles show it.
-- **Planner:** it takes the real length of the block. A line is allowed only if the whole block (starting after the pause that follows the beat) lies inside minutes 10 to 20; only when no line fits does the window widen, a minute at a time, inside the documented limits (8 to 22 min). All refusals and the busy stretches (logo sequence, board appearances) are unchanged and now apply to the whole block.
+- **Block:** `block.py` joins page turn, the language's cached voice (with its own 0.25 s lead and 0.35 s tail of silence), `block.silence_after_voice_seconds` (3 s) and the page turn into one wav per language (cached).
+- **Card:** on from the start of the block to the last spoken word, then it fades out (the card's usual 1.4 s fade-out) into the silence; the silence and the closing page turn are not on the card. The spoken text is also a sentence of the narration, so the subtitles show it.
+- **Planner:** it takes the real length of the block. A line is allowed only if the whole block (starting after the pause that follows the beat) lies inside minutes 10 to 20; only when no line fits does the window widen, a minute at a time, inside the documented limits (8 to 22 min). All refusals and the busy stretches (logo sequence, board appearances) are unchanged and apply to the whole block.
 
 ## Not done / not verified
 

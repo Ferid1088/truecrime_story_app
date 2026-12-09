@@ -11,6 +11,7 @@ from app.documentary.production.script import (
 from app.engagement.planner import Busy, EngagementPlanner, beats_from_blueprint, busy_stretches
 
 GAP = ai_config.detective_board.min_gap_after_logo_seconds
+BLOCK = 16.1
 
 
 def spans(n=12, length=60.0):
@@ -76,13 +77,13 @@ def story(n=30):
 def test_the_cta_never_lands_on_the_logo_sequence_or_a_board_appearance():
     beats = beats_from_blueprint(story(), 150.0)
     planner = EngagementPlanner(ai_config.engagement_settings())
-    free = planner.plan(beats, "en").moment
+    free = planner.plan(beats, "en", BLOCK).moment
     busy = [Busy(free.time - 5.0, free.time + 5.0, "detective board")]
-    moved = planner.plan(beats, "en", busy).moment
+    moved = planner.plan(beats, "en", BLOCK, busy).moment
     assert moved.time != free.time and not any(b.start <= moved.time <= b.end for b in busy)
-    assert planner.check(planner.plan(beats, "en"), beats, busy)                            # the old plan is refused against the busy stretch
+    assert planner.check(planner.plan(beats, "en", BLOCK), beats, busy)                            # the old plan is refused against the busy stretch
     window_start = ai_config.engagement_settings().window.from_minutes * 60
-    assert planner.plan(beats, "en", [Busy(0.0, window_start + 5.0, "logo sequence")]).moment.time > window_start + 5.0
+    assert planner.plan(beats, "en", BLOCK, [Busy(0.0, window_start + 5.0, "logo sequence")]).moment.time > window_start + 5.0
 
 
 def test_busy_stretches_follow_the_production_schedule():
