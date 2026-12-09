@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import re
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -75,7 +73,7 @@ def test_windows_never_cut_a_turn_and_keep_the_bounds() -> None:
 
 
 def test_chosen_shorts_share_no_turn_and_a_shortfall_is_flagged_not_filled() -> None:
-    selection = choose(story())
+    selection = choose(story(), count=5)
     ids = [c.ids() for c in selection.chosen]
     assert selection.chosen and all(a.isdisjoint(b) for i, a in enumerate(ids) for b in ids[i + 1:])
     assert len(selection.chosen) < selection.requested
@@ -137,8 +135,3 @@ def test_from_drama_reads_real_placement_times_and_the_cast() -> None:
     tl = from_drama(script, report, {"L001": 4.0, "L002": 12.0}, {"roles": [{"role": "officer", "introduction": {"tokens": ["Officer"]}}]}, "/m.mp3", "en")
     assert [(t.id, t.start, t.end, t.kind) for t in tl.turns] == [("L001", 5.0, 9.0, "narrator"), ("L002", 10.0, 22.0, "character")]
     assert tl.turns[1].hesitations == 2 and tl.role("officer").tokens == ["officer"] and tl.has_speakers()
-
-
-def test_the_existing_shorts_path_does_not_depend_on_the_character_module() -> None:
-    for path in Path("app/shortform").glob("*.py"):
-        assert not re.search(r"shortform\.character|from app\.shortform import character", path.read_text(encoding="utf-8")), path.name

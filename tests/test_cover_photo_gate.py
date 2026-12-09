@@ -27,13 +27,13 @@ def test_finishing_needs_an_approved_photograph_and_records_the_approved_ones(db
 def test_finishing_makes_each_cover_with_the_photograph_the_owner_chose_for_it_and_reports_what_it_could_not(db_session, client, monkeypatch):
     case, _, _ = _plan_story(db_session)
     db_session.query(CoverPhotoApproval).delete()
-    for key in ("long", "C1", "C2", "C3"):
+    for key in ("long", "C1", "C2"):
         _cover(db_session, case, "en", key)
     db_session.commit()
     used = []
 
     def render(db, c, language, key, **kw):
-        if key == "C2":
+        if key == "C1":
             raise V.VariantError("plate_missing", "no host picture")
         used.append((language, key, kw["photo_asset_id"], kw["subject_entity"]))
         return [object()]
@@ -52,11 +52,11 @@ def test_finishing_makes_each_cover_with_the_photograph_the_owner_chose_for_it_a
         return {"faces": 1, "face_is": "female", "ok": True, "why": ""}
 
     monkeypatch.setattr(PG.FR, "inspect", passed)
-    done = client.post(f"/api/cases/{case.id}/cover-photos/finished", json={"approved_by": "owner", "assignment": {"long": 11, "C1": 22, "C2": 22}})
+    done = client.post(f"/api/cases/{case.id}/cover-photos/finished", json={"approved_by": "owner", "assignment": {"long": 11, "C1": 22}})
     body = done.json()
-    assert done.status_code == 200 and body["finished"] is True and body["assignment"] == {"long": 11, "C1": 22, "C2": 22} and body["photo_ids"] == [11, 22] and body["made"] == 2
-    assert used == [("en", "long", 11, "victim"), ("en", "C1", 22, "victim")]
-    assert body["skipped"] == [{"language": "en", "key": "C2", "reason": "plate_missing"}, {"language": "en", "key": "C3", "reason": "no_photo_chosen"}]          # no photograph chosen: not made, and said so
+    assert done.status_code == 200 and body["finished"] is True and body["assignment"] == {"long": 11, "C1": 22} and body["photo_ids"] == [11, 22] and body["made"] == 1
+    assert used == [("en", "long", 11, "victim")]
+    assert body["skipped"] == [{"language": "en", "key": "C1", "reason": "plate_missing"}, {"language": "en", "key": "C2", "reason": "no_photo_chosen"}]          # no photograph chosen: not made, and said so
     assert client.delete(f"/api/cases/{case.id}/cover-photos/finished").json()["finished"] is False
     assert client.get("/api/cases/999999/cover-photos/finished").status_code == 404 and uuid.uuid4()
 
@@ -136,7 +136,7 @@ def test_the_app_chooses_photographs_with_a_woman_on_them_itself_and_never_repla
 
     monkeypatch.setattr(PG.FR, "inspect_all", inspect_all)
     done = asyncio.run(PG.choose_automatically(db_session, case))
-    assert done["assignment"] == {"long": 2, "C1": 1, "C2": 2, "C3": 1, "C4": 2, "C5": 1}          # the one-woman photograph first; the one without a woman never
+    assert done["assignment"] == {"long": 2, "C1": 1, "C2": 2}          # the one-woman photograph first; the one without a woman never
     assert done["override"] == [1] and "owner's rule" in done["approved_by"]
     assert asyncio.run(PG.choose_automatically(db_session, case)) is None          # a choice that exists stays
 

@@ -11,6 +11,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from test_short_turns import ACTS, film_script
 
 from app.core import media_tools
 from app.db.models import (
@@ -18,31 +19,30 @@ from app.db.models import (
     Case,
     DocumentaryJob,
     EditLog,
-    EditorialBlueprint,
+    ProductionScript,
     ShortCandidate,
     StoryVersion,
     Video,
 )
 from app.documentary.jobs import plan_stages
-from app.providers.generation.base import GenerationResult
-from app.shortform import export, pipeline
-from app.shortform.agents import MockShortsTextAdapter
+from app.shortform import export, pipeline, turns_media
 from app.shortform.selection import evaluate_candidate
 
 
 @pytest.fixture(autouse=True)
-def _voiced_without_a_provider(monkeypatch, tmp_path):
-    """The hook of a Short and its voice come from paid providers: fakes stand in here (the voiced path itself is proved in test_voiced_short.py)."""
-    monkeypatch.setattr(pipeline.H, "hook_at", lambda db, case, index: "The log fixed the last known time")
+def _cut_without_a_provider(monkeypatch, tmp_path):
+    """The narrator's closing line is a paid voice, the cut is ffmpeg on the film's audio and the pictures come from the approved photographs: fakes stand in here (the real cut is proved in test_short_turns.py)."""
+    (tmp_path / "film.wav").write_bytes(b"film audio")
+    real_resolve = pipeline.storage.resolve
+    monkeypatch.setattr(pipeline.storage, "resolve", lambda path: tmp_path / "film.wav" if path == "film.wav" else real_resolve(path))
+    monkeypatch.setattr(pipeline, "_film_gate", lambda db, job, language: ({}, ACTS, {}))
+    monkeypatch.setattr(turns_media, "closing_voice", lambda language: (tmp_path / "closing.wav", pipeline.TU.closing_text(language)))
 
-    def voiced(db, job, candidate, script):
-        audio = tmp_path / f"voice_{candidate.stable_key}_{script.language}.m4a"
-        audio.write_bytes(b"audio")
-        cues = [{"start": 0.1, "end": 1.0, "text": script.hook}]
-        script.caption_text, script.captions_json = script.hook, json.dumps(cues)
-        return pipeline.V.Voiced(voices={}, starts={}, seconds=16.0, cues=cues, audio=audio)
+    def cut(source, start, end, closing, out):
+        out.write_bytes(b"audio")
+        return 40.0, 31.0
 
-    monkeypatch.setattr(pipeline, "_voice_script", voiced)
+    monkeypatch.setattr(turns_media, "cut_audio", cut)
     monkeypatch.setattr(pipeline, "_women_pictures", lambda db, job, candidate, language, seconds: [{"asset_id": 1, "code": "VIS_1", "faces": 1, "female_faces": 1, "box": None, "path": "x.jpg"}])
     monkeypatch.setattr(pipeline.studio_clip, "sync", lambda db, render, seconds=None: None)         # the Studio's clip is proved in test_voiced_short.py
 
@@ -63,15 +63,11 @@ def _job(db, tmp_path, status="completed"):
                          status=status, stages_json=json.dumps(plan_stages(["en", "de"])))
     db.add(job)
     db.flush()
-    db.add(EditorialBlueprint(
-        case_id=case.id, story_version_id=story.id, status="valid",
-        blueprint_json=json.dumps({"beats": [
-            {"id": "B1", "text": "The log fixes the last known time", "start_seconds": 3, "end_seconds": 30},
-            {"id": "B2", "text": "A second record contradicts the first", "start_seconds": 31, "end_seconds": 58},
-        ]}),
-    ))
     for language in ("en", "de"):
-        db.add(Video(case_id=case.id, job_id=job.id, language=language, state="rendered"))
+        script = ProductionScript(case_id=case.id, story_version_id=story.id, language=language, script_json=json.dumps(film_script(language)))
+        db.add(script)
+        db.flush()
+        db.add(Video(case_id=case.id, job_id=job.id, language=language, state="rendered", production_script_id=script.id))
     db.commit()
     return job
 
@@ -209,7 +205,7 @@ def test_finished_job_is_persisted_in_durable_queue(db_session):
     assert db_session.query(pipeline.ShortProductionJob).filter_by(film_job_id=job.id).count() == 1
 
 
-def test_caption_edit_scope_rebuilds_only_one_language_short(db_session, tmp_path, monkeypatch):
+def test_a_scoped_rebuild_cuts_only_one_language_short_again(db_session, tmp_path, monkeypatch):
     job = _job(db_session, tmp_path)
     monkeypatch.setattr(pipeline.ai_config.documentary, "storage_dir", str(tmp_path / "cases"))
     monkeypatch.setattr(pipeline.storage, "rel", lambda path: str(Path(path).resolve().relative_to(tmp_path)))
@@ -226,14 +222,12 @@ def test_caption_edit_scope_rebuilds_only_one_language_short(db_session, tmp_pat
     artifact = next((row for row in artifacts
                      if json.loads(row.scope_json or "{}").get("short_id") == candidate.stable_key), None)
     assert artifact is not None
-    before = {row.id: row.content_hash for row in db_session.query(pipeline.RenderedShort)
-              .filter_by(film_job_id=job.id).all()}
+    before = {row.id: row.retry_count for row in db_session.query(pipeline.RenderedShort).filter_by(film_job_id=job.id).all()}
     edit = EditLog(
         actor="test", scope_type="short_form", scope_id=str(target.id), status="previewed",
         scope_preview_json=json.dumps({
             "job_id": job.id, "artifact_ids": [artifact.id],
-            "stage_names": ["short_render:de"], "action": "edit",
-            "edit": {"caption": "A revised German caption."},
+            "stage_names": ["short_render:de"], "action": "rebuild",
         }), result_json="{}",
     )
     db_session.add(edit)
@@ -241,12 +235,9 @@ def test_caption_edit_scope_rebuilds_only_one_language_short(db_session, tmp_pat
 
     pipeline._update_scoped_stage(db_session, edit)
 
-    after = {row.id: row.content_hash for row in db_session.query(pipeline.RenderedShort)
-             .filter_by(film_job_id=job.id).all()}
-    assert after[target.id] != before[target.id]
-    assert {key: value for key, value in after.items() if key != target.id} == {
-        key: value for key, value in before.items() if key != target.id
-    }
+    after = {row.id: row.retry_count for row in db_session.query(pipeline.RenderedShort).filter_by(film_job_id=job.id).all()}
+    assert after[target.id] == before[target.id] + 1
+    assert {key: value for key, value in after.items() if key != target.id} == {key: value for key, value in before.items() if key != target.id}
 
 
 def _run_queued_selection(db_session, job, monkeypatch):
@@ -259,20 +250,48 @@ def _run_queued_selection(db_session, job, monkeypatch):
         film_job_id=job.id, stage="script_render").order_by(pipeline.ShortProductionJob.id).all()
 
 
-def test_provider_adapter_counter_and_native_language_payload(db_session, tmp_path, monkeypatch):
+def test_the_two_shorts_of_a_film_are_cut_from_its_own_words_in_every_language_and_closed_by_the_channels_line(db_session, tmp_path, monkeypatch):
     job = _job(db_session, tmp_path)
     monkeypatch.setattr(pipeline.ai_config.documentary, "storage_dir", str(tmp_path / "cases"))
     monkeypatch.setattr(pipeline.storage, "rel", lambda path: str(Path(path).resolve().relative_to(tmp_path)))
     monkeypatch.setattr(pipeline, "build_export_package", _fake_export)
-    adapter = MockShortsTextAdapter()
 
-    result = pipeline.produce_for_job(db_session, job, adapter=adapter)
+    result = pipeline.produce_for_job(db_session, job)
 
-    assert result["status"] == "completed"
-    assert adapter.call_counts["shorts.write"] == result["renders"]
-    scripts = db_session.query(pipeline.ShortFormScript).filter(
-        pipeline.ShortFormScript.language == "de").all()
-    assert scripts and all("Die Akte" in script.body for script in scripts)
+    assert result["status"] == "completed" and result["selected"] == 2 and result["renders"] == 4
+    candidates = db_session.query(ShortCandidate).filter_by(film_job_id=job.id).order_by(ShortCandidate.source_start_seconds).all()
+    assert len(candidates) == 2 and all(json.loads(c.selection_json)["turns"]["anchors"] for c in candidates)
+    german = [s for s in db_session.query(pipeline.ShortFormScript).filter_by(language="de") if s.candidate_id in {c.id for c in candidates}]
+    assert len(german) == 2 and all("(de)" in s.body and s.cta == pipeline.TU.closing_text("de") for s in german)
+    assert all(json.loads(s.captions_json)[-1]["text"] and s.cta.endswith(json.loads(s.captions_json)[-1]["text"]) for s in german)
+
+
+def test_a_film_with_no_people_speaking_selects_nothing_and_says_why(db_session, tmp_path):
+    job = _job(db_session, tmp_path)
+    script = db_session.query(ProductionScript).filter_by(case_id=job.case_id, language="en").one()
+    data = json.loads(script.script_json)
+    data["overlays"] = [o for o in data["overlays"] if o.get("kind") != "speaker"]
+    script.script_json = json.dumps(data)
+    db_session.commit()
+
+    result = pipeline._prepare_for_job(db_session, job)
+
+    assert result["status"] == "failed" and "no first-person turns" in result["error"]
+    assert db_session.query(ShortCandidate).filter_by(film_job_id=job.id).count() == 0
+    stages = {row["name"]: row for row in json.loads(job.stages_json)}
+    assert stages["short_selection"]["status"] == "failed" and "first-person turns" in stages["short_selection"]["detail"]["reason"]
+
+
+def test_a_film_whose_shorts_were_chosen_before_the_rule_keeps_them_and_gets_no_new_ones(db_session, tmp_path):
+    job = _job(db_session, tmp_path)
+    for n in range(5):
+        db_session.add(ShortCandidate(case_id=job.case_id, film_job_id=job.id, stable_key=f"old-{n}", status="selected", selection_json="{}"))
+    db_session.commit()
+
+    result = pipeline._prepare_for_job(db_session, job)
+
+    assert result["status"] == "skipped" and "before the two-Shorts rule" in result["reason"]
+    assert db_session.query(ShortCandidate).filter_by(film_job_id=job.id).count() == 5
 
 
 def test_reveal_firewall_rejects_a_short_that_spoils(db_session):
@@ -291,8 +310,6 @@ def test_durable_queue_auto_start_and_restart_reuses_rows(db_session, tmp_path, 
     monkeypatch.setattr(pipeline.ai_config.documentary, "storage_dir", str(tmp_path / "cases"))
     monkeypatch.setattr(pipeline.storage, "rel", lambda path: str(Path(path).resolve().relative_to(tmp_path)))
     monkeypatch.setattr(pipeline, "build_export_package", _fake_export)
-    adapter = MockShortsTextAdapter()
-    monkeypatch.setattr(pipeline, "ProviderShortsTextAdapter", lambda: adapter)
 
     queue_rows = _run_queued_selection(db_session, job, monkeypatch)
     first = queue_rows[0]
@@ -335,8 +352,6 @@ def test_durable_failure_isolated_from_film_and_other_language(db_session, tmp_p
             raise RuntimeError("injected durable Shorts failure")
         return _fake_export(output_dir, **kwargs)
     monkeypatch.setattr(pipeline, "build_export_package", fail_german)
-    adapter = MockShortsTextAdapter()
-    monkeypatch.setattr(pipeline, "ProviderShortsTextAdapter", lambda: adapter)
 
     queue_rows = _run_queued_selection(db_session, job, monkeypatch)
     for row in queue_rows:
@@ -350,115 +365,6 @@ def test_durable_failure_isolated_from_film_and_other_language(db_session, tmp_p
     assert db_session.query(pipeline.RenderedShort).filter_by(film_job_id=job.id, language="de", status="failed").count() > 0
 
 
-class _RecordedProvider:
-    """Recorded structured responses used to exercise the provider adapter offline."""
-
-    name = "recorded-provider"
-
-    def __init__(self, writer, *, cost=0.01):
-        self.writer = writer
-        self.cost = cost
-        self.calls = []
-
-    def is_configured(self):
-        return True
-
-    async def check_health(self):
-        return True
-
-    async def generate_text(self, role, system, user, images=None):  # pragma: no cover - structured only
-        raise AssertionError(f"unexpected text generation for {role}")
-
-    async def generate_structured(self, role, system, user, images=None):
-        self.calls.append(role)
-        payload = self.writer
-        return payload, GenerationResult(
-            text=json.dumps(payload), model="recorded-model", provider=self.name,
-            input_tokens=100, output_tokens=50, total_tokens=150, cost_usd=self.cost,
-            generation_id=f"recorded-{len(self.calls)}",
-        )
-
-
-def _recorded_queue_row(db_session, tmp_path, provider, monkeypatch, *, cap=None, language=None):
-    job = _job(db_session, tmp_path)
-    if cap is not None:
-        from app.db.models import AppSetting
-
-        db_session.add(AppSetting(key=f"shorts:cost_cap:{job.case_id}",
-                                  value_json=json.dumps({"max_cost_usd": cap})))
-        db_session.commit()
-    monkeypatch.setattr(pipeline.ai_config.documentary, "storage_dir", str(tmp_path / "cases"))
-    monkeypatch.setattr(pipeline.storage, "rel", lambda path: str(Path(path).resolve().relative_to(tmp_path)))
-    monkeypatch.setattr(pipeline, "build_export_package", _fake_export)
-    rows = _run_queued_selection(db_session, job, monkeypatch)
-    row = next(row for row in rows if language is None or row.language == language)
-    from app.utils import utc_now
-
-    row.status, row.worker_id, row.attempts = "running", "recorded-worker", row.attempts + 1
-    row.heartbeat_at = row.lease_until = utc_now()
-    db_session.commit()
-    result = pipeline._process_short_job(
-        db_session, db_session.get(pipeline.ShortProductionJob, row.id),
-        adapter=pipeline.ProviderShortsTextAdapter(provider),
-    )
-    db_session.refresh(row)
-    db_session.refresh(job)
-    return job, row, result
-
-
-def test_recorded_provider_empty_answer_is_failed_with_persisted_reason(db_session, tmp_path, monkeypatch):
-    provider = _RecordedProvider({})
-    _, row, result = _recorded_queue_row(db_session, tmp_path, provider, monkeypatch, language="en")
-    assert result["status"] == row.status == "failed"
-    assert "incomplete" in row.error
-    assert row.provider_cost_usd == pytest.approx(0.03)
-    assert row.provider_call_count == 3
-
-
-def test_recorded_provider_wrong_language_is_failed_with_persisted_reason(db_session, tmp_path, monkeypatch):
-    writer = {
-        "hook": "What happened next?",
-        "body": "The evidence shows the final timeline and the record contradicts the first account clearly.",
-        "cta": "Watch the full story.",
-        "captions": [{"start": 0.1, "end": 4.0, "text": "The evidence shows the final timeline."}],
-    }
-    provider = _RecordedProvider(writer)
-    job, row, result = _recorded_queue_row(db_session, tmp_path, provider, monkeypatch)
-    assert result["status"] == row.status == "failed"
-    assert "requested language de" in row.error
-    assert job.status == "completed"
-
-
-def test_recorded_provider_over_length_answer_is_failed_with_persisted_reason(db_session, tmp_path, monkeypatch):
-    body = " ".join(["evidence"] * 106)
-    writer = {"hook": "What happened next?", "body": body}
-    provider = _RecordedProvider(writer)
-    _, row, result = _recorded_queue_row(
-        db_session, tmp_path, provider, monkeypatch, language="en"
-    )
-    assert result["status"] == row.status == "failed"
-    assert "must be 15 to 25 s" in row.error
-
-
-def test_provider_cost_cap_skips_short_without_blocking_long_film(db_session, tmp_path, monkeypatch):
-    writer = {
-        "hook": "What happened next?",
-        "body": "The evidence shows the final timeline and the record contradicts the first account clearly.",
-        "cta": "Watch the full story.",
-        "captions": [{"start": 0.1, "end": 4.0, "text": "The evidence shows the final timeline."}],
-    }
-    provider = _RecordedProvider(writer, cost=0.01)
-    job, row, result = _recorded_queue_row(
-        db_session, tmp_path, provider, monkeypatch, cap=0.005, language="en"
-    )
-    assert result["status"] == row.status == "skipped", row.error
-    assert "cost cap reached" in row.error
-    assert row.provider_cost_usd == pytest.approx(0.01)
-    assert row.provider_call_count == 1
-    assert job.status == "completed"
-    assert db_session.query(pipeline.RenderedShort).filter_by(film_job_id=job.id, status="done").count() == 0
-
-
 def test_postgres_worker_death_requeues_and_renders_once(db_session, tmp_path, monkeypatch):
     from app.db.base import engine
 
@@ -468,7 +374,6 @@ def test_postgres_worker_death_requeues_and_renders_once(db_session, tmp_path, m
     monkeypatch.setattr(pipeline.ai_config.documentary, "storage_dir", str(tmp_path / "cases"))
     monkeypatch.setattr(pipeline.storage, "rel", lambda path: str(Path(path).resolve().relative_to(tmp_path)))
     monkeypatch.setattr(pipeline, "build_export_package", _fake_export)
-    monkeypatch.setattr(pipeline, "ProviderShortsTextAdapter", lambda: MockShortsTextAdapter())
     rows = _run_queued_selection(db_session, job, monkeypatch)
     queue = rows[0]
 
@@ -514,7 +419,7 @@ time.sleep(600)
     ).count() == 1
 
 
-def test_the_short_is_told_from_the_films_own_spoken_version_with_status_ready(db_session, tmp_path):
+def test_the_shorts_are_cut_from_the_films_own_spoken_version_with_status_ready(db_session, tmp_path):
     job = _job(db_session, tmp_path)
     older = StoryVersion(case_id=job.case_id, version=9, kind="final", language="en",
                          narrative_angle="x", story_text="An older, unrelated English story.",
@@ -527,8 +432,8 @@ def test_the_short_is_told_from_the_films_own_spoken_version_with_status_ready(d
                             status="needs_revision", master_version_id=job.master_version_id)
     db_session.add_all([older, spoken, rejected])
     db_session.commit()
-    assert pipeline._spoken_text(db_session, job, "en") == "The film's own spoken words."
-    assert pipeline._spoken_text(db_session, job, "de") == "Die Akte legt die letzte Zeit fest."
+    assert pipeline._spoken_version(db_session, job, "en").story_text == "The film's own spoken words."
+    assert pipeline._spoken_version(db_session, job, "de") is None
 
 
 def test_a_pilot_that_covers_every_beat_is_not_cut_and_a_shorter_one_keeps_host_and_logo():

@@ -34,7 +34,6 @@ from app.db.models import (
     Case,
     DocumentaryJob,
     EditLog,
-    EditorialBlueprint,
     ProductionScript,
     RenderedShort,
     ShortCandidate,
@@ -43,28 +42,23 @@ from app.db.models import (
     ShortProductionJob,
     StoryVersion,
     Video,
-    VisualAsset,
 )
+from app.documentary import film_integrity as FI
 from app.documentary import storage
 from app.services.artifacts import ArtifactRegistry
-from app.shortform import hooks as H
-from app.shortform import voice_approval as VA
 from app.shortform import short_pictures as SP
 from app.shortform import studio_clip, studio_texts
+from app.shortform import turns as TU
+from app.shortform import turns_media as TM
+from app.shortform import voice_approval as VA
 from app.shortform import voiced as V
-from app.shortform.agents import MockShortsTextAdapter, ProviderShortsTextAdapter, ShortsTextAdapter, _sync
-from app.shortform.director import ShortFormDirectorAgent
+from app.shortform.character.settings import settings as character_settings
 from app.shortform.export import CAPTION_ALIGNMENT, build_export_package
 from app.shortform.platform_packages import build_platform_packages
-from app.shortform.selection import evaluate_candidate, select_candidates
-from app.utils import detect_language, language_quality, utc_now
+from app.utils import utc_now
 
 log = logging.getLogger(__name__)
 SHORT_QUEUE_LEASE_SECONDS = 120
-
-
-class ShortsCostCapReached(RuntimeError):
-    pass
 
 
 def _json(value: Any) -> str:
@@ -98,34 +92,6 @@ def _short_cost_cap(db: Session, case_id: int) -> float:
     return float(ai_config.short_form.production.max_cost_usd_per_case)
 
 
-def _case_provider_spend(db: Session, case_id: int) -> float:
-    from sqlalchemy import func
-
-    total = db.query(func.coalesce(func.sum(ShortProductionJob.provider_cost_usd), 0.0)).filter(
-        ShortProductionJob.case_id == case_id
-    ).scalar()
-    return float(total or 0.0)
-
-
-def _record_provider_result(db: Session, queue: ShortProductionJob,
-                            result: Any) -> None:
-    if result is None:
-        return
-    queue.provider_call_count = int(queue.provider_call_count or 0) + 1
-    reported = getattr(result, "cost_usd", None)
-    if reported is not None:
-        queue.provider_cost_usd = round(
-            float(queue.provider_cost_usd or 0.0) + max(0.0, float(reported)), 8
-        )
-    queue.updated_at = utc_now()
-    db.commit()
-    cap = queue.cost_cap_usd
-    if cap is not None and _case_provider_spend(db, queue.case_id) >= cap:
-        raise ShortsCostCapReached(
-            f"provider cost cap reached (${_case_provider_spend(db, queue.case_id):.4f} / ${cap:.4f})"
-        )
-
-
 def set_enabled(db: Session, case_id: int, enabled: bool) -> None:
     setting = db.get(AppSetting, f"shorts:enabled:{case_id}")
     if setting is None:
@@ -139,41 +105,6 @@ def set_enabled(db: Session, case_id: int, enabled: bool) -> None:
 def _finished_films(db: Session, job: DocumentaryJob) -> list[Video]:
     return (db.query(Video).filter(Video.job_id == job.id, Video.state == "rendered")
             .order_by(Video.language, Video.id).all())
-
-
-def _latest_blueprint(db: Session, job: DocumentaryJob) -> EditorialBlueprint:
-    master = db.get(StoryVersion, job.master_version_id)
-    if master is None:
-        raise RuntimeError("finished film has no master story")
-    row = (db.query(EditorialBlueprint)
-           .filter(EditorialBlueprint.case_id == job.case_id,
-                   EditorialBlueprint.story_version_id == master.id,
-                   EditorialBlueprint.status != "invalid")
-           .order_by(EditorialBlueprint.version.desc(), EditorialBlueprint.id.desc())
-           .first())
-    if row is None:
-        raise RuntimeError("finished film has no valid editorial blueprint")
-    return row
-
-
-def _asset_details(db: Session, case_id: int) -> list[dict]:
-    return [{
-        "id": asset.asset_code,
-        "asset_id": asset.asset_code,
-        "rights_status": asset.rights_status,
-        "platform_claim_risk": getattr(asset, "platform_claim_risk", "low"),
-        "human_signoff": bool(getattr(asset, "human_signoff", False) or asset.human_override),
-        "requires_ai_disclosure": bool(getattr(asset, "requires_ai_disclosure", False)),
-        "reveals": json.loads(asset.reveals_json or "[]"),
-    } for asset in db.query(VisualAsset).filter(VisualAsset.case_id == case_id).all()]
-
-
-def _candidate_payload(db: Session, candidate: dict, assets: list[dict]) -> dict:
-    details = [a for a in assets if a["asset_id"] in candidate.get("asset_ids", [])]
-    payload = {**candidate, "asset_details": details, "duration": ai_config.short_form.production.target_seconds,
-               "cta": "Watch the full evidence-led story.", "synthetic_voice": False,
-               "disclosure_flags": {}}
-    return evaluate_candidate(payload)
 
 
 def _film_script(db: Session, film: Video | None) -> dict | None:
@@ -258,7 +189,7 @@ def _upsert_candidate(db: Session, job: DocumentaryJob, film: Video | None,
         "gate_results_json": _json(candidate.get("gate_results", {})),
         "claims_json": _json(candidate.get("claims", [])),
         "selection_json": _json({"soft_scores": candidate.get("soft_scores", {}),
-                                  "passed_hard_gates": candidate.get("passed_hard_gates", False)}),
+                                  "passed_hard_gates": candidate.get("passed_hard_gates", False), "turns": candidate.get("turns")}),
         "status": candidate.get("status", "generated"),
         "rejection_reason": "; ".join(candidate.get("rejection_reasons", [])) or None,
         "content_hash": _hash(candidate),
@@ -317,142 +248,84 @@ def _set_stage(db: Session, job: DocumentaryJob, name: str, status: str,
 READY_STATUSES = ("ready", "approved", "complete", "completed")
 
 
-def _spoken_text(db: Session, job: DocumentaryJob, language: str) -> str:
-    """Return only the finished film's own spoken text for ``language``: the spoken version
-    told from the film's final version, else the language's newest approved story."""
-    told = (db.query(StoryVersion)
+def _spoken_version(db: Session, job: DocumentaryJob, language: str) -> StoryVersion | None:
+    """The finished film's own spoken version for ``language``: the one told from the film's final version."""
+    return (db.query(StoryVersion)
             .filter(StoryVersion.case_id == job.case_id, StoryVersion.language == language,
                     StoryVersion.kind == "spoken", StoryVersion.master_version_id == job.master_version_id,
                     StoryVersion.status.in_(READY_STATUSES))
             .order_by(StoryVersion.version.desc(), StoryVersion.id.desc()).first())
-    if told is not None and (told.story_text or "").strip():
-        return told.story_text
-    rows = (db.query(StoryVersion)
-            .filter(StoryVersion.case_id == job.case_id,
-                    StoryVersion.language == language,
-                    StoryVersion.status.in_(("approved", "complete", "completed")))
-            .order_by(StoryVersion.is_best.desc(), StoryVersion.version.desc(), StoryVersion.id.desc())
-            .all())
-    if rows:
-        return rows[0].story_text or ""
-    # The master is the source of the English branch only.  Never use it to
-    # silently populate a non-English short.
-    if language == "en":
-        master = db.get(StoryVersion, job.master_version_id)
-        return master.story_text if master and master.status in ("approved", "complete", "completed") else ""
-    return ""
 
 
-class ShortFeedback(RuntimeError):
-    """A script that does not fit the Short (too many words, too long or too short): the writer is asked again with these problems."""
+def _film_gate(db: Session, job: DocumentaryJob, language: str) -> tuple[dict[str, int], dict[str, int], dict[str, str]]:
+    """What the film's own gate knows about its spoken version: (each withheld name -> the act that reveals it, each beat -> its act, the names as this language writes them)."""
+    version = _spoken_version(db, job, language)
+    if version is None:
+        raise RuntimeError(f"the finished {language} film has no spoken version: its Shorts cannot be cut")
+    struct = json.loads(version.narrative_structure or "{}")
+    names, acts = FI.withheld(db, db.get(Case, job.case_id), struct)
+    return names, acts, (struct.get("perspective") or {}).get("names") or {}
 
-    def __init__(self, problems: list[str], previous: dict):
-        super().__init__("; ".join(problems))
-        self.problems, self.previous = problems, previous
 
-
-def _write_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
-                  language: str, adapter: ShortsTextAdapter,
-                  on_provider_result=None, feedback: ShortFeedback | None = None) -> tuple[ShortFormScript, dict]:
-    """The words of one Short in its language (the native writer): the hook of the Short's place in the film (the opening director's hook, written
-    again in the language), a body about the gripping stretch of the film, and the channel's invitation to the full story. The estimated length must fit the Short."""
-    spoken_text = _spoken_text(db, job, language)
-    if not spoken_text.strip():
-        raise RuntimeError(f"finished film has no approved spoken text for {language}")
-    voiced = ai_config.short_form.voiced
-    case = db.get(Case, job.case_id)
-    writer_payload = {
-        "candidate": candidate.id, "language": language, "hook_seed": H.hook_at(db, case, H.index_of(db, job, candidate)),
-        "hook_max_words": voiced.hook_max_words, "words": list(V.word_budget(language)),
-        "spoken_text": spoken_text, "allowed_reveals": json.loads(candidate.gate_results_json or "{}").get(
-            "RevealFirewall", {}).get("metadata", {}).get("allowed_reveals", []),
-        "claims": json.loads(candidate.claims_json or "[]"),
-    }
-    film = (db.query(Video).filter_by(job_id=job.id, language=language, state="rendered")
-            .order_by(Video.id.desc()).first())
-    cues = _cues_for(db, film, candidate)
-    if cues:       # the words really spoken in the gripping stretch of the film
-        writer_payload["window_narration"] = " ".join(c["text"] for c in cues)
-    asked = {**writer_payload, "previous": feedback.previous, "problems": feedback.problems} if feedback else writer_payload
-    draft, writer_result = adapter.write(db, job.case_id, asked)
-    if on_provider_result is not None:
-        on_provider_result(writer_result)
-    draft = draft if isinstance(draft, dict) else {}
-    hook = str(draft.get("hook") or "").strip()
-    body = str(draft.get("body") or "").strip()
-    if not hook or not body:
-        raise RuntimeError("short writer returned an incomplete script")
-    cta = V.invitation(language)
-    detected, confidence = detect_language(" ".join([hook, body]), min_chars=30)
-    if detected is not None and detected != language and confidence >= 0.6:
-        raise RuntimeError(f"short writer returned {detected} text for requested language {language}")
-    quality = ai_config.language_quality_for(language)
-    if quality is not None and not language_quality(" ".join([hook, body]), language, quality)["pass"]:
-        raise RuntimeError(f"short writer returned text outside the {language} language-quality limits")
-    problems = []
-    if len(hook.split()) > voiced.hook_max_words:
-        problems.append(f"the hook has {len(hook.split())} words; at most {voiced.hook_max_words}")
-    guess, prod = V.estimate_seconds(hook, body, language), ai_config.short_form.production
-    if not prod.min_seconds - 0.5 <= guess <= prod.max_seconds + 0.5:
-        problems.append(f"hook and body would make a Short of about {guess} s; it must be {prod.min_seconds} to {prod.max_seconds} s: write {V.word_budget(language)[0]} to {V.word_budget(language)[1]} words in all")
-    if problems:
-        raise ShortFeedback(problems, {"hook": hook, "body": body})
-    payload = {"candidate": candidate.id, "language": language, "hook": hook, "body": body, "cta": cta, "spoken_text_hash": _hash(spoken_text)}
-    digest = _hash(payload)
+def _short_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate, language: str, hook: str, body: str, cta: str, digest: str) -> ShortFormScript:
+    """The words of a Short as the Studio and the covers read them: the words of the film's own takes and the narrator's closing line (nothing is written for a Short)."""
+    prod = ai_config.short_form.production
     existing = (db.query(ShortFormScript)
-                .filter(ShortFormScript.candidate_id == candidate.id,
-                        ShortFormScript.language == language)
+                .filter(ShortFormScript.candidate_id == candidate.id, ShortFormScript.language == language)
                 .order_by(ShortFormScript.id.desc()).first())
-    audit_note = _json({"writer_adapter": type(adapter).__name__})
+    audit_note = _json({"cut_from_film": True})
     if existing is None:
-        # Existing legacy schema requires concept_id.  A production candidate
-        # has no legacy concept row, so create a linked compatibility concept.
         concept = ShortFormConcept(case_id=job.case_id, concept_type=candidate.concept_type,
                                    source_beat_ids_json=candidate.source_beat_ids_json,
-                                   evidence_ids_json=candidate.claims_json,
-                                   claims_json=candidate.claims_json)
+                                   evidence_ids_json=candidate.claims_json, claims_json=candidate.claims_json)
         db.add(concept)
         db.flush()
-        existing = ShortFormScript(
-            concept_id=concept.id, candidate_id=candidate.id, language=language,
-            hook=hook, body=body, cta=cta, target_duration=prod.target_seconds,
-            caption_text="", captions_json="[]", content_hash=digest,
-            audit_json=audit_note, status="approved", approval_state="pending")
+        existing = ShortFormScript(concept_id=concept.id, candidate_id=candidate.id, language=language, hook=hook, body=body, cta=cta, target_duration=prod.target_seconds,
+                                   caption_text="", captions_json="[]", content_hash=digest, audit_json=audit_note, status="approved", approval_state="pending")
         db.add(existing)
     else:
+        if VA.required(language) and existing.content_hash != digest:
+            existing.approval_state = "pending"            # a Short whose words or sound changed needs the owner's voice approval again
         existing.hook, existing.body, existing.cta = hook, body, cta
         existing.caption_text, existing.captions_json = "", "[]"
         existing.content_hash, existing.status = digest, "approved"
-        if VA.required(language):
-            existing.approval_state = "pending"            # a Short written again needs the owner's voice approval again
         existing.audit_json = audit_note
     db.flush()
-    return existing, payload
+    return existing
 
 
-def _voice_script(db: Session, job: DocumentaryJob, candidate: ShortCandidate, script: ShortFormScript) -> V.Voiced:
-    """The voice of a written Short, its subtitles and its audio (the narrator over a music bed). The measured length must be 15 to 17 seconds, else the writer is asked again with it."""
-    key = candidate.stable_key
-    voices = _sync(V.speak(db, job.case_id, script.language, key, {"hook": script.hook, "body": script.body, "cta": script.cta}))
-    starts, seconds = V.timeline(voices)
-    try:
-        V.checked_length(seconds)
-    except V.ShortLengthError as exc:
-        cfg, prod = ai_config.short_form.voiced, ai_config.short_form.production
-        said = sum(voices[p]["seconds"] for p in ("hook", "body"))
-        words = len(script.hook.split()) + len(script.body.split())
-        wanted = round(words * (prod.target_seconds - voices["cta"]["seconds"] - 2 * cfg.gap_seconds - cfg.tail_seconds) / said)
-        raise ShortFeedback([f"the voice of this text is {exc.seconds:.1f} s long; the Short must be {exc.low:g} to {exc.high:g} s: "
-                             f"hook and body have {words} words and take {said:.1f} s in this voice; write {wanted} words in all (about {wanted - len(script.hook.split())} in the body)"],
-                            {"hook": script.hook, "body": script.body}) from exc
-    cues = V.cues_of(voices, starts)
-    music = V.music_for(db, job.case_id, key)
-    digest = _hash({"voices": {p: v["path"] for p, v in voices.items()}, "music": music["code"]})[:16]
-    audio = V.mix(voices, starts, seconds, music["path"], V.folder(job.case_id, script.language) / f"mix_{key}_{digest}.m4a")
-    script.caption_text, script.captions_json = " ".join(c["text"] for c in cues), _json(cues)
-    script.content_hash = _hash({"script": [script.hook, script.body, script.cta], "voices": digest})
+def _cut_short(db: Session, job: DocumentaryJob, candidate: ShortCandidate, language: str, film: Video | None) -> tuple[ShortFormScript, dict, V.Voiced]:
+    """One Short in one language: the turns of the chosen Short found in this language's film, its sound cut from the film's own audio and closed by the narrator's line to the full film and the channel,
+    the film's subtitles of that stretch, the label of every person who speaks and the film's disclosure sentence. The film's gate (no withheld name before its act) is checked on everything shown."""
+    script = _film_script(db, film)
+    if script is None or not (script.get("audio") or {}).get("path"):
+        raise RuntimeError(f"the finished {language} film has no production script with audio: its Shorts cannot be cut")
+    names, acts, written = _film_gate(db, job, language)
+    timeline = TU.film_timeline(script, language)
+    spec = json.loads(candidate.selection_json or "{}").get("turns")
+    if not spec:
+        raise RuntimeError(f"candidate {candidate.stable_key} carries no turns to cut")
+    turns = TU.window_of(timeline, spec, names, acts, written)
+    start, end = TU.bounds(timeline, turns)
+    source = storage.resolve(script["audio"]["path"])
+    if source is None or not source.is_file():
+        raise RuntimeError(f"the audio of the finished {language} film is missing: {script['audio']['path']}")
+    closing, closing_line = TM.closing_voice(language)
+    if problems := FI.text_issues(closing_line, 0, names, written):
+        raise RuntimeError(f"the closing line names {problems}: it cannot be said before its act")
+    out = V.folder(job.case_id, language) / f"short_{candidate.stable_key}_{_hash([turns[0].id, turns[-1].id, start, end, closing.name])[:12]}.m4a"
+    seconds, closing_at = TM.cut_audio(source, start, end, closing, out)
+    V.checked_length(seconds)
+    cues = [*window_cues(script, start, end), *TM.closing_cues(closing_line, closing_at, seconds)]
+    disclosure = {"start": 0.0, "end": character_settings().video.disclosure_seconds, "text": FI.disclosure(language)}
+    voiced = V.Voiced(seconds=seconds, cues=cues, labels=[disclosure], speakers=TM.speaker_labels(script, start, end), audio=out)
+    spoken = " ".join(t.text for t in turns)
+    payload = {"candidate": candidate.id, "language": language, "turns": [t.id for t in turns], "start": round(start, 3), "end": round(end, 3), "closing": closing_line, "audio": out.name}
+    hook = " ".join(turns[0].text.split()[:10])
+    row = _short_script(db, job, candidate, language, hook, spoken, closing_line, _hash({"script": [hook, spoken, closing_line], "audio": out.name, "speakers": voiced.speakers}))
+    row.caption_text, row.captions_json = " ".join(c["text"] for c in cues), _json(cues)
     db.flush()
-    return V.Voiced(voices=voices, starts=starts, seconds=seconds, cues=cues, audio=audio)
+    return row, payload, voiced
 
 
 def _women_pictures(db: Session, job: DocumentaryJob, candidate: ShortCandidate, language: str, seconds: float) -> list[dict]:
@@ -461,7 +334,7 @@ def _women_pictures(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
     for other in db.query(RenderedShort).filter(RenderedShort.film_job_id == job.id, RenderedShort.language == language, RenderedShort.candidate_id != candidate.id, RenderedShort.status == "done"):
         used.update(p["asset_id"] for p in json.loads(other.files_json or "{}").get("pictures") or [])
     count = max(2, math.ceil(seconds / ai_config.short_form.voiced.picture_seconds))
-    return _sync(SP.with_women(db, db.get(Case, job.case_id), count, used, ai_config.short_form.voiced.picture_min_count))
+    return V.run_sync(SP.with_women(db, db.get(Case, job.case_id), count, used, ai_config.short_form.voiced.picture_min_count))
 
 
 def _cues_for(db: Session, film: Video | None, candidate: ShortCandidate) -> list[dict] | None:
@@ -488,6 +361,7 @@ def _render_one(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
     pictures = _women_pictures(db, job, candidate, script.language, voiced.seconds)
     render_input = {"candidate": candidate.content_hash, "script": script.content_hash,
                     "caption_text": script.caption_text, "audio": voiced.audio.name, "seconds": voiced.seconds,
+                    "speakers": voiced.speakers, "labels": voiced.labels,
                     "pictures": [p["code"] for p in pictures],
                     "language": script.language, "config": ai_config.short_form.production.model_dump(),
                     "layout": {"caption_alignment": CAPTION_ALIGNMENT}}
@@ -510,7 +384,7 @@ def _render_one(db: Session, job: DocumentaryJob, candidate: ShortCandidate,
             narration=[script.hook, script.body, script.cta], audio_source=voiced.audio,
             duration_seconds=voiced.seconds,
             rights_status="cleared", rights_source=f"film:{film.id if film else job.id}",
-            rights_human_signoff=True, pictures=pictures, cues=voiced.cues,
+            rights_human_signoff=True, pictures=pictures, cues=voiced.cues, labels=voiced.labels, speakers=voiced.speakers,
         )
         final_dir.parent.mkdir(parents=True, exist_ok=True)
         if final_dir.exists():
@@ -626,6 +500,22 @@ def reap_short_jobs(db: Session, *, lease_seconds: float = SHORT_QUEUE_LEASE_SEC
     return ids
 
 
+def _already_made_before_the_rule(db: Session, job: DocumentaryJob) -> bool:
+    """A film whose Shorts were chosen before the two-Shorts rule (they have no turns): what it has is kept, nothing is chosen again."""
+    rows = db.query(ShortCandidate).filter(ShortCandidate.film_job_id == job.id, ShortCandidate.status == "selected").all()
+    return any(not (json.loads(r.selection_json or "{}").get("turns")) for r in rows)
+
+
+def _choose_pair(db: Session, job: DocumentaryJob) -> list[TU.Pick]:
+    """The two Shorts of the film, chosen on the English film (English is made first and the other languages follow it)."""
+    english = (db.query(Video).filter_by(job_id=job.id, language="en", state="rendered").order_by(Video.id.desc()).first())
+    script = _film_script(db, english)
+    if script is None:
+        raise TU.NoPair("the English film is not rendered yet: the Shorts of every language are chosen on it")
+    names, acts, written = _film_gate(db, job, "en")
+    return TU.choose(TU.film_timeline(script, "en"), names, acts, written)
+
+
 def _prepare_for_job(db: Session, job: DocumentaryJob, language: str | None = None) -> dict:
     if job.status not in ("completed", "completed_warnings"):
         return {"status": "skipped", "reason": "long film is not finished"}
@@ -642,48 +532,31 @@ def _prepare_for_job(db: Session, job: DocumentaryJob, language: str | None = No
     if not films or not languages:
         _set_stage(db, job, "short_selection", "skipped", {"reason": "no finished language film"})
         return {"status": "skipped", "reason": "no finished language film"}
-    blueprint = _latest_blueprint(db, job)
-    blueprint_data = json.loads(blueprint.blueprint_json or "{}")
-    if job.mode == "pilot":
-        # Shorts selection is part of the pilot editorial target: candidates
-        # must come from the same opening beats shown by the film, not from the
-        # full master story that the pilot deliberately did not narrate.
-        from app.documentary.jobs import pilot_beats
-
-        focus = set(pilot_beats(
-            blueprint_data, job.pilot_seconds or ai_config.documentary.pilot_seconds
-        ))
-        blueprint_data = {
-            **blueprint_data,
-            "beats": [b for b in blueprint_data.get("beats") or []
-                      if b.get("id") in focus],
-        }
-    candidates = ShortFormDirectorAgent().generate_from_blueprint(
-        blueprint_data, assets=db.query(VisualAsset).filter(VisualAsset.case_id == job.case_id).all())
-    evaluated = [_candidate_payload(db, c, _asset_details(db, job.case_id)) for c in candidates]
-    selection = select_candidates(evaluated, target_count=ai_config.short_form.production.target_count)
-    selected_ids = {c.get("id") for c in selection["selected"]}
+    if _already_made_before_the_rule(db, job):
+        _set_stage(db, job, "short_selection", "skipped", {"reason": "this film's Shorts were chosen before the two-Shorts rule; they are kept"})
+        return {"status": "skipped", "reason": "this film's Shorts were chosen before the two-Shorts rule"}
+    try:
+        picks = _choose_pair(db, job)
+    except (TU.NoPair, RuntimeError) as exc:
+        _set_stage(db, job, "short_selection", "failed", {"reason": str(exc)})
+        return {"status": "failed", "error": str(exc)}
     film_by_lang = {film.language: film for film in films}
     anchor = film_by_lang.get("en") or films[0]
-    rows = [_upsert_candidate(db, job, anchor, {**c, "status": "selected" if c.get("id") in selected_ids else c.get("status", "rejected")}) for c in evaluated]
+    rows = [_upsert_candidate(db, job, anchor, {
+        "id": p.key, "concept_type": "TURNS", "source_beat_ids": sorted({a.split(":")[0] for a in p.anchors}), "source_start_seconds": p.start, "source_end_seconds": p.end,
+        "hook": p.opening, "cta": "", "gate_results": {"film_gate": {"passed": True}, "people": p.people, "flags": p.flags}, "claims": [], "soft_scores": p.scores,
+        "passed_hard_gates": True, "turns": p.spec(), "status": "selected"}) for p in picks]
     db.commit()
+    selection = [{"key": p.key, "turns": p.spec(), "start": p.start, "end": p.end, "total": p.total, "people": p.people, "flags": p.flags} for p in picks]
     _register(db, job, "short_moment_selection", language=None, short_id=None,
-              inputs={"film_job_id": job.id, "film_ids": [f.id for f in films],
-                      "blueprint_id": blueprint.id, "pilot_beat_ids": sorted(focus)
-                      if job.mode == "pilot" else None, "selection": selection,
-                      "config": ai_config.short_form.production.model_dump()},
+              inputs={"film_job_id": job.id, "film_ids": [f.id for f in films], "selection": selection, "config": ai_config.short_form.turns.model_dump()},
               output_ref=None, output_hash=_hash(selection))
-    _set_stage(db, job, "short_selection", "done", {
-        "candidate_ids": [row.id for row in rows],
-        "selected": len(selected_ids),
-        "selection_hash": _hash(selection),
-    })
-    selected = [row for row in rows if row.stable_key in selected_ids]
+    _set_stage(db, job, "short_selection", "done", {"candidate_ids": [row.id for row in rows], "selected": len(rows), "selection_hash": _hash(selection)})
     queue_ids = []
     for language in languages:
         _set_stage(db, job, f"short_script:{language}", "queued", None)
         _set_stage(db, job, f"short_render:{language}", "queued", None)
-        for candidate in selected:
+        for candidate in rows:
             render = (db.query(RenderedShort)
                       .filter_by(candidate_id=candidate.id, language=language).one_or_none())
             if render is None:
@@ -698,11 +571,11 @@ def _prepare_for_job(db: Session, job: DocumentaryJob, language: str | None = No
                            language=language, input_hash=candidate.content_hash)
             queue_ids.append(queue.id)
     db.commit()
-    return {"status": "queued", "candidates": len(rows), "selected": len(selected),
+    return {"status": "queued", "candidates": len(rows), "selected": len(rows),
             "queue_ids": queue_ids, "renders": 0, "errors": {}}
 
 
-def _process_short_job(db: Session, queue: ShortProductionJob, *, adapter: ShortsTextAdapter) -> dict:
+def _process_short_job(db: Session, queue: ShortProductionJob) -> dict:
     job = db.get(DocumentaryJob, queue.film_job_id)
     candidate = db.get(ShortCandidate, queue.candidate_id) if queue.candidate_id else None
     if job is None or candidate is None or queue.language is None:
@@ -715,52 +588,17 @@ def _process_short_job(db: Session, queue: ShortProductionJob, *, adapter: Short
                   .one_or_none())
     if render is None:
         raise RuntimeError("short queue item has no rendered-short row")
-    queue.cost_cap_usd = queue.cost_cap_usd or _short_cost_cap(db, job.case_id)
-    if _case_provider_spend(db, job.case_id) >= queue.cost_cap_usd:
-        reason = (
-            f"provider cost cap reached (${_case_provider_spend(db, job.case_id):.4f} / "
-            f"${queue.cost_cap_usd:.4f})"
-        )
-        render.status, render.error = "skipped", reason
-        queue.status, queue.error = "skipped", reason
-        db.commit()
-        _refresh_language_stage(db, job, queue.language)
-        return {"status": "skipped", "error": reason}
-    script = voiced = None
-    last_error: Exception | None = None
-    feedback: ShortFeedback | None = None
-    held = VA.held_script(db, candidate, queue.language)       # the owner's words are never written over: approved, they are filmed as they are; edited, they are voiced as they are
-    for _attempt in range(ai_config.short_form.production.max_redos + 1):
-        try:
-            if held is not None:
-                script, script_payload = held, {"candidate": candidate.id, "language": queue.language, "hook": held.hook, "body": held.body, "cta": held.cta}
-            else:
-                script, script_payload = _write_script(
-                    db, job, candidate, queue.language, adapter,
-                    on_provider_result=lambda result: _record_provider_result(db, queue, result), feedback=feedback,
-                )
-            voiced = _voice_script(db, job, candidate, script)
-            _register(db, job, "short_script_captions", language=queue.language,
-                      short_id=candidate.stable_key, inputs=script_payload,
-                      output_ref=None, output_hash=script.content_hash)
-            break
-        except Exception as exc:
-            last_error, script, voiced = exc, None, None
-            if held is not None and held.approval_state == VA.EDITED:
-                break                         # the owner's own words that cannot be voiced (too long, too short) come back to him with the reason
-            held = None                       # an approved script that cannot be voiced is written again
-            feedback = exc if isinstance(exc, ShortFeedback) else None
-            if isinstance(exc, ShortsCostCapReached):
-                break
-    if script is None:
-        render.status = "skipped" if isinstance(
-            last_error, ShortsCostCapReached
-        ) else "failed"
-        render.error = f"{type(last_error).__name__}: {last_error}"[:1000]
+    try:
+        script, script_payload, voiced = _cut_short(db, job, candidate, queue.language, film)
+    except Exception as exc:
+        render.status, render.error = "failed", f"{type(exc).__name__}: {exc}"[:1000]
         queue.status, queue.error = render.status, render.error
         db.commit()
         _refresh_language_stage(db, job, queue.language)
         return {"status": render.status, "error": render.error}
+    _register(db, job, "short_script_captions", language=queue.language,
+              short_id=candidate.stable_key, inputs=script_payload,
+              output_ref=None, output_hash=script.content_hash)
     if VA.required(queue.language) and script.approval_state != "approved":
         VA.park(db, queue, script, voiced)
         _refresh_language_stage(db, job, queue.language)
@@ -796,16 +634,14 @@ def _refresh_language_stage(db: Session, job: DocumentaryJob, language: str) -> 
     _set_stage(db, job, f"short_render:{language}", status, detail)
 
 
-def produce_for_job(db: Session, job: DocumentaryJob, *, adapter: ShortsTextAdapter | None = None) -> dict:
+def produce_for_job(db: Session, job: DocumentaryJob) -> dict:
     """Synchronous composition entry point used by unit tests and operators.
 
-    Production uses the durable queue and ``ProviderShortsTextAdapter``;
-    callers that explicitly invoke this helper may inject a test adapter.
+    Production uses the durable queue; this helper runs the same steps in order.
     """
     result = _prepare_for_job(db, job)
     if result.get("status") != "queued":
         return result
-    adapter = adapter or MockShortsTextAdapter()
     errors: dict[str, str] = {}
     rendered = 0
     for queue_id in result.get("queue_ids", []):
@@ -816,7 +652,7 @@ def produce_for_job(db: Session, job: DocumentaryJob, *, adapter: ShortsTextAdap
         queue.attempts += 1
         db.commit()
         try:
-            outcome = _process_short_job(db, queue, adapter=adapter)
+            outcome = _process_short_job(db, queue)
             if outcome["status"] == "done":
                 rendered += 1
             elif outcome.get("error"):
@@ -849,10 +685,11 @@ def run_short_queue_job(queue_id: int, session_factory=SessionLocal) -> dict:
         if queue.stage == "selection":
             result = _prepare_for_job(db, job, language=queue.language)
             queue.status = "done" if result.get("status") == "queued" else result.get("status", "skipped")
+            queue.error = result.get("error")
             queue.output_hash = _hash(result)
             db.commit()
             return result
-        return _process_short_job(db, queue, adapter=ProviderShortsTextAdapter())
+        return _process_short_job(db, queue)
     except Exception as exc:
         log.exception("shorts queue item %s failed", queue_id)
         if 'queue' in locals() and queue is not None:
@@ -878,11 +715,11 @@ def run_one(db: Session, rendered_id: int, *, force: bool = True) -> RenderedSho
         raise ValueError("rendered short not found")
     job = db.get(DocumentaryJob, row.film_job_id)
     candidate = db.get(ShortCandidate, row.candidate_id)
-    script = db.get(ShortFormScript, row.script_id) if row.script_id else None
     film = db.get(Video, row.film_version_id) if row.film_version_id else None
-    if job is None or candidate is None or script is None:
+    if job is None or candidate is None:
         raise ValueError("short render is missing production inputs")
-    return _render_one(db, job, candidate, script, film, _voice_script(db, job, candidate, script), force=force)
+    script, _, voiced = _cut_short(db, job, candidate, row.language, film)
+    return _render_one(db, job, candidate, script, film, voiced, force=force)
 
 
 def _update_scoped_stage(db: Session, edit: EditLog) -> dict:
@@ -909,26 +746,7 @@ def _update_scoped_stage(db: Session, edit: EditLog) -> dict:
         if render is not None:
             render_ids.append(render.id)
     changed: list[str] = []
-    edit_values = payload.get("edit") or {}
     for rendered_id in render_ids:
-        render = db.get(RenderedShort, rendered_id)
-        script = db.get(ShortFormScript, render.script_id) if render else None
-        if script and payload.get("action") == "edit":
-            caption = edit_values.get("caption") or edit_values.get("caption_text")
-            cta = edit_values.get("cta")
-            if isinstance(caption, str) and caption.strip():
-                script.caption_text = caption.strip()
-                cues = json.loads(script.captions_json or "[]")
-                if cues:
-                    cues[0]["text"] = caption.strip()[:42]
-                    script.captions_json = _json(cues)
-            if isinstance(cta, str) and cta.strip():
-                script.cta = cta.strip()
-            script.content_hash = _hash({"hook": script.hook, "body": script.body,
-                                         "caption_text": script.caption_text,
-                                         "cta": script.cta, "captions": script.captions_json,
-                                         "language": script.language})
-            db.commit()
         run_one(db, rendered_id, force=True)
         changed.append(str(rendered_id))
     stages = json.loads(job.stages_json or "[]")

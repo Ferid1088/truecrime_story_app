@@ -17,7 +17,13 @@ from app.shortform import clips as C
 from app.shortform import pack as PK
 
 LANGUAGES = ["en", "de", "es", "tr", "fr", "it", "pt", "ar"]
-KEYS = ["C1", "C2", "C3", "C4", "C5"]
+PRODUCTION_KEYS = list(ai_config.creative_pack.clip_keys)          # the films' own count (two since 2026-12-09)
+KEYS = ["C1", "C2", "C3", "C4", "C5"]                               # the pack machinery is proved with more slots than production has
+
+
+@pytest.fixture(autouse=True)
+def _five_slots(monkeypatch):
+    monkeypatch.setattr(ai_config.creative_pack, "clip_keys", KEYS)
 
 
 @pytest.fixture()
@@ -40,7 +46,7 @@ def test_exactly_one_gpt6_request_and_one_luna_request_make_a_complete_pack(stor
     assert [r for r, _ in gen.calls] == ["creative_pack", "creative_polisher"] and out["usage"]["calls_made"] == 2 and out["cache"] == "miss" and out["fallback"] is None and out["problems"] == {}
 
 
-def test_all_selected_languages_and_five_shorts_are_kept_with_one_final_title_and_cover_each(story_of):
+def test_all_selected_languages_and_every_short_slot_are_kept_with_one_final_title_and_cover_each(story_of):
     case, master, story = story_of
     out = run(PackGen(), story)
     assert out["languages"] == LANGUAGES and set(out["pack"]["languages"]) == set(LANGUAGES)
@@ -359,9 +365,9 @@ def test_the_pack_never_touches_a_voice_or_a_publishing_provider(story_of, monke
     PK.store(db_session, case, master, run(PackGen(), story))
 
 
-def test_the_configuration_asks_for_the_two_models_and_five_free_shorts():
+def test_the_configuration_asks_for_the_two_models_and_two_free_shorts():
     cfg = ai_config.creative_pack
-    assert cfg.languages == LANGUAGES and cfg.clip_keys == KEYS and cfg.target_seconds == [15, 17] and cfg.short_title_max_characters == 100
+    assert cfg.languages == LANGUAGES and cfg.clip_keys == KEYS and PRODUCTION_KEYS == ["C1", "C2"] and cfg.target_seconds == [15, 17] and cfg.short_title_max_characters == 100
     assert ai_config.alias_for("creative_pack") == "sol" and ai_config.alias_for("creative_polisher") == "luna"
     assert ai_config.generation_provider().models["luna"] == "gpt-5.6-luna" and ai_config.covers_settings().title["min_words"] == 8 and ai_config.case_naming.min_words == 8
     assert ai_config.agents["creative_polisher"].output == "text" and FILL

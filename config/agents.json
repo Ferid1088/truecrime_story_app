@@ -147,13 +147,6 @@
       "description": "Short native-language detective-board card titles.",
       "used_by": "app/agents/detective_board.py"
     },
-    "shorts.write": {
-      "role": "chapter_writer",
-      "prompt": "shortform/writer",
-      "output": "json",
-      "description": "Write one native-language Shorts script.",
-      "used_by": "app/shortform/agents.py"
-    },
     "documentary.voice_arc": {
       "role": "voice_performance_director",
       "prompt": "documentary/voice_performance/arc_system",

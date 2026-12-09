@@ -139,12 +139,12 @@ def test_every_writer_keeps_an_act_inside_its_own_purpose():
 
 
 def test_every_title_cover_and_short_prompt_names_rape_sexual_assault_and_abuse_when_the_story_documents_them():
-    for name in ("covers/theme_writer", "covers/theme_judge", "shortform/writer", "publishing/title_standard"):
+    for name in ("covers/theme_writer", "covers/theme_judge", "publishing/title_standard"):
         assert "rape" in prompt(name) and "sexual assault" in prompt(name) and "abuse" in prompt(name), name
 
 
 def test_every_title_cover_and_short_prompt_names_lust_betrayal_and_the_beauty_of_the_woman_without_sexualising_her():
-    for name in ("covers/theme_writer", "covers/theme_judge", "shortform/writer", "publishing/title_standard"):
+    for name in ("covers/theme_writer", "covers/theme_judge", "publishing/title_standard"):
         text = prompt(name)
         assert "lust" in text and "betrayal" in text and "beauty of the woman" in text and "never sexualised" in text, name
 

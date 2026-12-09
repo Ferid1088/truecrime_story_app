@@ -13,7 +13,7 @@ from app.covers import theme_gate as TH
 from app.covers import variants as V
 from app.db.models import CoverProposal, ShortClip, TextApproval
 
-KEYS = ["long", "C1", "C2", "C3", "C4", "C5"]
+KEYS = ["long", "C1", "C2"]
 
 
 @pytest.fixture()
@@ -76,12 +76,12 @@ def test_no_cover_is_made_before_the_release_and_the_release_is_bound_to_the_tex
 
 
 def test_a_correction_is_kept_as_the_owners_version_and_written_where_the_text_lives(db_session, review):
-    TG.edit(db_session, review, "en", "cover_text", "C3", "متن اصلاح شده توسط مالک برای جلد سوم با کلمات کافی")
-    TG.edit(db_session, review, "en", "short_title", "C4", "عنوان تازه که مالک نوشت")
+    TG.edit(db_session, review, "en", "cover_text", "C2", "متن اصلاح شده توسط مالک برای جلد سوم با کلمات کافی")
+    TG.edit(db_session, review, "en", "short_title", "C1", "عنوان تازه که مالک نوشت")
     TG.edit(db_session, review, "en", "film_title", "film", "عنوان تازه فیلم که مالک نوشت برای آزمایش")
     current = {t["key"] + ":" + t["kind"]: t["text"] for t in TG.items(db_session, review, "en")}
-    assert current["C3:cover_text"].startswith("متن اصلاح شده") and current["C4:short_title"] == "عنوان تازه که مالک نوشت" and current["film:film_title"].startswith("عنوان تازه فیلم")
-    newest = db_session.query(CoverProposal).filter_by(case_id=review.id, language="en", cover_key="C3").order_by(CoverProposal.id.desc()).first()
+    assert current["C2:cover_text"].startswith("متن اصلاح شده") and current["C1:short_title"] == "عنوان تازه که مالک نوشت" and current["film:film_title"].startswith("عنوان تازه فیلم")
+    newest = db_session.query(CoverProposal).filter_by(case_id=review.id, language="en", cover_key="C2").order_by(CoverProposal.id.desc()).first()
     assert (newest.source, newest.version) == ("owner", 2)
 
 
@@ -102,7 +102,7 @@ def test_a_bad_correction_is_refused_and_an_empty_text_blocks_the_release(db_ses
     assert short["text"] == "کوتاه" and short["theme"] == "refused"
     with pytest.raises(TG.TextError):
         TG.edit(db_session, review, "en", "short_title", "C1", "   ")
-    clip = db_session.query(ShortClip).filter_by(case_id=review.id, language="en", clip_key="C5").one()
+    clip = db_session.query(ShortClip).filter_by(case_id=review.id, language="en", clip_key="C2").one()
     clip.script_json = json.dumps({"package": {"title": ""}})
     db_session.commit()
     _pass_theme(db_session, review)

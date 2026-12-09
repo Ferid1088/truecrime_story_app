@@ -17,7 +17,7 @@ from app.covers import variants as V
 from app.db.models import Case, CoverPhotoApproval, VisualAsset
 
 log = logging.getLogger(__name__)
-KEYS = ("long", *ai_config.creative_pack.clip_keys)           # the film's cover and the five Shorts'
+KEYS = ("long", *ai_config.creative_pack.clip_keys)           # the film's cover and the Shorts'
 
 
 class PhotoGateError(Exception):

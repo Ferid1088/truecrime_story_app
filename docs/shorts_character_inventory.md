@@ -1,6 +1,6 @@
 # Character-driven Shorts: inventory and design (2026-12-08)
 
-Owner task "Character-Driven Cinematic Shorts": five Shorts per documentary, each cut from the documentary's own audio, each with at least one meaningful first-person character contribution.
+Owner task "Character-Driven Cinematic Shorts": two Shorts per documentary since 2026-12-09 (it was five), each cut from the documentary's own audio, each with at least one meaningful first-person character contribution.
 
 ## What exists today (read in the code, not assumed)
 | component | file | reusable for this task |
@@ -26,3 +26,9 @@ Only in the multi-perspective story mode (the 5-minute English pilot of case 448
 - `render.py`: cut of the mix at turn boundaries, spoken invitation, burned-in speaker label, disclosure and words; encoded with `clip_video.encode_args` and `loudness_filter`.
 - `scripts/character_shorts_pilot.py`: plan and example for the pilot, read only.
 The existing Shorts path imports nothing from the new package (tested).
+
+## Production wiring (2026-12-09, owner rule: two Shorts per film and language)
+The package is now the production path for Shorts: `app/shortform/turns.py` reads a finished film's production script (subtitle cues with real times, speaker labels, beats) as a `SpeakerTimeline`, scores its runs with this package's rubric and
+picks the two really different Shorts; `app/shortform/pipeline.py` cuts them (`turns_media.py`) from the film's own audio and closes each with the narrator's line to the full film and the channel (config `short_form.turns.closing`).
+The old path (a newly written narration per Short, `OpeningWriter.short_hooks`, `shorts.write`, the word budget) is removed. Rules, the check for "really different" and the gates: `docs/production_dependencies.md`, section "Two Shorts per film".
+`render.py` and `plan.py` of this package (the pilot example with a plain background) are not used by production. `count` in `config/parameters/character_shorts.json` is 2 and the selection window is 20 to 45 s.

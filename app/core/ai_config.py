@@ -4956,17 +4956,30 @@ class ShortFormProductionConfig(BaseModel):
         return self
 
 
-class ShortFormVoicedConfig(BaseModel):
-    """A Short is told by the narrator for the Short itself: a hook, a few words about a gripping stretch of the film, and the invitation to the full story (10 to 12 seconds all in all)."""
+class ShortFormTurnsConfig(BaseModel):
+    """The two Shorts of a film: cut from the film's own takes (the narrator and the first-person turns of the people), closed by the narrator's line to the full film and the channel."""
 
-    hook_count: int = Field(default=5, ge=1, le=10)                        # different hooks asked from the opening director, one for each Short of the film
-    hook_max_words: int = Field(default=10, ge=3, le=30)
-    gap_seconds: float = Field(default=0.25, ge=0, le=2)                    # silence between hook, body and invitation
-    tail_seconds: float = Field(default=0.4, ge=0, le=3)                    # picture and music go on after the last word
-    music_volume: float = Field(default=0.16, ge=0, le=2)
-    music_fade_seconds: float = Field(default=0.6, ge=0, le=3)
-    caption_words: int = Field(default=4, ge=1, le=10)
-    caption_chars: int = Field(default=30, ge=8, le=42)
+    count: int = Field(default=2, ge=1, le=2)
+    pool: int = Field(default=60, ge=2)                              # best-scored candidate sequences the pair is searched in
+    narrator_turn_seconds: float = Field(default=3.0, gt=0)          # a narrator turn ends at the first sentence end after this many seconds
+    narrator_gap_seconds: float = Field(default=0.8, gt=0)           # or at a pause this long between two subtitle cues
+    min_gap_seconds: float = Field(default=90.0, ge=0)               # the two Shorts lie at least this far apart in the film
+    max_word_overlap: float = Field(default=0.2, ge=0, le=1)         # shared share of the words of the two Shorts (Jaccard) above which they are the same moment
+    opening_words: int = Field(default=4, ge=1)                      # the first words of the two Shorts must differ
+    closing_gap_seconds: float = Field(default=0.35, ge=0)           # silence between the film's last take and the narrator's closing line
+    closing: dict[str, str] = Field(default_factory=dict)            # the closing line per language ("{brand}" is the language's channel name)
+
+    @model_validator(mode="after")
+    def _closing(self):
+        bad = [lang for lang, text in self.closing.items() if text.count("{brand}") != 1]
+        if bad:
+            raise ValueError(f"short_form.turns.closing must name the channel once ({{brand}}) in {bad}")
+        return self
+
+
+class ShortFormVoicedConfig(BaseModel):
+    """What a Short shows: approved photographs with a woman's face, slowly pushed in, over the sound of the film's own takes."""
+
     picture_min_count: int = Field(default=3, ge=2, le=10)                   # fewest distinct pictures a Short needs; with fewer than the length asks for, each stays longer
     picture_seconds: float = Field(default=3.2, gt=0.5, le=10)               # how long one approved picture stays on screen
     zoom: float = Field(default=0.12, ge=0, le=0.5)                          # the slow push-in on each picture (share of its size over its time on screen)
@@ -4977,12 +4990,11 @@ class ShortFormVoicedConfig(BaseModel):
     sharp_px: int = Field(default=1100, ge=100)                              # a photograph whose cut (around the face) is at least this tall fills the frame; a smaller one is shown whole over a blurred copy of itself
     blur: int = Field(default=38, ge=0, le=200)
     face_checks_max: int = Field(default=60, ge=1, le=300)                   # most photographs of a case looked at (vision check) to find the ones with a woman's face
-    words_per_minute: dict[str, int] = {}                                    # measured speaking rate of the Short's voice where it differs from host.words_per_minute
-    invitation: dict[str, str] = {}                                          # "click the link, and I will tell you the whole story" in each language's own manner
 
 class ShortFormConfig(BaseModel):
     production: ShortFormProductionConfig = Field(default_factory=ShortFormProductionConfig)
     voiced: ShortFormVoicedConfig = Field(default_factory=ShortFormVoicedConfig)
+    turns: ShortFormTurnsConfig = Field(default_factory=ShortFormTurnsConfig)
     candidate_multiplier: float = Field(default=1.75, gt=0.0, le=10.0)
     publish_target: int = Field(default=8, ge=0, le=20)
     distribution: dict[str, ShortFormPlatformConfig] = Field(default_factory=lambda: {
@@ -5020,9 +5032,11 @@ class ShortFormConfig(BaseModel):
         lo, hi = self.release_window_days
         if lo <= 0 or hi < lo:
             raise ValueError("short_form.release_window_days must be positive ascending bounds")
-        missing = [lang for lang in self.production.languages if not self.voiced.invitation.get(lang, "").strip()]
+        missing = [lang for lang in self.production.languages if lang not in self.turns.closing]
         if missing:
-            raise ValueError(f"short_form.voiced.invitation has no text for {missing}")
+            raise ValueError(f"short_form.turns.closing has no text for {missing}")
+        if self.turns.count != self.production.target_count:
+            raise ValueError("short_form.turns.count must equal short_form.production.target_count")
         return self
 
     def candidate_count(self) -> int:

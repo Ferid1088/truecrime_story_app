@@ -31,7 +31,7 @@ def test_the_page_lists_the_cases_with_english_texts_and_finds_one_by_a_word_of_
 def test_a_case_shows_the_film_and_each_short_with_their_texts_and_photograph_choice(db_session, review, client):  # noqa: F811
     _pass_theme(db_session, review)
     body = client.get(f"/api/cases/{review.id}/title-review").json()
-    assert [c["key"] for c in body["covers"]] == ["long", "C1", "C2", "C3", "C4", "C5"] and body["covers"][0]["label"] == "Full film" and body["covers"][1]["label"] == "Short 1"
+    assert [c["key"] for c in body["covers"]] == ["long", "C1", "C2"] and body["covers"][0]["label"] == "Full film" and body["covers"][1]["label"] == "Short 1"
     assert body["covers"][0]["title"]["kind"] == "film_title" and body["covers"][0]["cover_text"]["kind"] == "cover_text" and body["covers"][1]["title"]["kind"] == "short_title"
     assert body["review"] == "waiting" and body["language"] == "en" and body["propagation"] == {"state": "idle"}
     assert all({"asset_id", "person", "code", "image_url", "face_ok"} <= set(photo) for photo in body["photos"])          # every approved photograph of the case, with the person it shows

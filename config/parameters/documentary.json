@@ -783,12 +783,12 @@
   },
   "short_form": {
     "production": {
-      "min_count": 3,
-      "max_count": 5,
-      "target_count": 5,
-      "min_seconds": 15,
-      "max_seconds": 25,
-      "target_seconds": 16,
+      "min_count": 2,
+      "max_count": 2,
+      "target_count": 2,
+      "min_seconds": 20,
+      "max_seconds": 58,
+      "target_seconds": 40,
       "voice_approval_languages": [],
       "width": 1080,
       "height": 1920,
@@ -1013,29 +1013,27 @@
     ],
     "learning_min_published_shorts": 30,
     "learning_min_episodes": 5,
+    "turns": {
+      "count": 2,
+      "pool": 60,
+      "narrator_turn_seconds": 3.0,
+      "narrator_gap_seconds": 0.8,
+      "min_gap_seconds": 90.0,
+      "max_word_overlap": 0.2,
+      "opening_words": 4,
+      "closing_gap_seconds": 0.35,
+      "closing": {
+        "en": "That is what happened, and what was said, up to here. To see the whole story, click through to the full film, and subscribe to {brand}.",
+        "de": "So weit das, was geschehen ist und was gesagt wurde. Die ganze Geschichte sehen Sie im vollständigen Film: klicken Sie darauf und abonnieren Sie {brand}.",
+        "ar": "هذا ما جرى وما قيل حتى الآن. لمشاهدة القصة كاملة، اضغط على الفيلم الكامل واشترك في قناة {brand}.",
+        "es": "Hasta aquí, lo que ocurrió y lo que se dijo. Para ver la historia completa, pulse en la película completa y suscríbase a {brand}.",
+        "it": "Fin qui, ciò che è accaduto e ciò che è stato detto. Per vedere tutta la storia, clicchi sul film completo e si iscriva a {brand}.",
+        "fr": "Voilà ce qui s'est passé, et ce qui a été dit, jusqu'ici. Pour voir toute l'histoire, cliquez sur le film complet et abonnez-vous à {brand}.",
+        "pt": "Até aqui, foi isto que aconteceu e que foi dito. Para ver a história completa, clique no filme completo e inscreva-se no {brand}.",
+        "tr": "Şimdiye kadar olanlar ve söylenenler bunlar. Hikâyenin tamamı için tam filme tıklayın ve {brand} kanalına abone olun."
+      }
+    },
     "voiced": {
-      "hook_count": 5,
-      "hook_max_words": 10,
-      "gap_seconds": 0.25,
-      "tail_seconds": 0.4,
-      "music_volume": 0.16,
-      "music_fade_seconds": 0.6,
-      "caption_words": 4,
-      "caption_chars": 30,
-      "words_per_minute": {
-        "ar": 118
-      },
-      "invitation": {
-        "en": "Click the link, and I'll tell you the whole story.",
-        "fa": "روی لینک کلیک کن تا داستان کامل رو واست تعریف کنم.",
-        "de": "Klick auf den Link, und ich erzähle dir die ganze Geschichte.",
-        "ar": "اضغط على الرابط لأحكي لك القصة كاملة.",
-        "es": "Haz clic en el enlace y te cuento la historia completa.",
-        "it": "Clicca sul link e ti racconto tutta la storia.",
-        "fr": "Clique sur le lien et je te raconte toute l'histoire.",
-        "pt": "Clique no link e eu te conto a história completa.",
-        "tr": "Linke tıkla, hikâyenin tamamını sana anlatayım."
-      },
       "picture_min_count": 3,
       "other_photo_case_ids": [446],
       "picture_seconds": 3.2,

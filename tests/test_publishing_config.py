@@ -276,8 +276,8 @@ def test_the_social_distribution_file_and_the_release_plan_are_unchanged_in_beha
 def test_cover_and_short_clip_configuration_is_untouched():
     from app.core.ai_config import ai_config
 
-    assert ai_config.covers_settings().shorts_per_episode == 5
-    assert len(ai_config.creative_pack.clip_keys) == 5 and ai_config.short_clips_settings().video.width == 1080
+    assert ai_config.covers_settings().shorts_per_episode == 2
+    assert len(ai_config.creative_pack.clip_keys) == 2 and ai_config.short_clips_settings().video.width == 1080
 
 
 def test_a_missing_or_unreadable_configuration_file_is_an_error(tmp_path, monkeypatch):

@@ -88,7 +88,7 @@ channel's logo/branding; same verified facts in all languages.
 ## Reuse in documentary and Shorts
 Authentic photos/key visuals may repeat when it serves a purpose; do not generate just to avoid legitimate reuse. Detect/avoid excessive
 consecutive repetition, long irrelevant stretches, repeated generic environments without purpose, mechanical identical sequences. Keep
-five Shorts per documentary; reuse suitable originals in Shorts, matching each Short's own content.
+two Shorts per documentary (since 2026-12-09); reuse suitable originals in Shorts, matching each Short's own content.
 
 ## Planning metadata (extend existing visual plan; reuse existing fields)
 segment id, scene id, speaker id, narrative purpose, selected category, visual description, selection rationale, authentic availability,

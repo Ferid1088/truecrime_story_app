@@ -1,4 +1,4 @@
-"""A finished Short in the Publishing Studio. The Studio plays and publishes the case's short clips (`ShortClip`, C1 to C5 of each language); the Shorts of `pipeline` are made as `RenderedShort`
+"""A finished Short in the Publishing Studio. The Studio plays and publishes the case's short clips (`ShortClip`, C1 and C2 of each language; a film made before the two-Shorts rule has up to C5); the Shorts of `pipeline` are made as `RenderedShort`
 files. Each finished Short becomes the newest version of the clip at its place in the film (C1 for the first, in the film's order), with the Short's own words and its video, so the Studio shows and
 publishes exactly the file that was made. A clip the Short replaces keeps its older versions."""
 
@@ -9,16 +9,25 @@ import subprocess
 
 from sqlalchemy.orm import Session
 
-from app.documentary import storage
 from app.core.media_tools import ffprobe_bin
 from app.db.models import DocumentaryJob, RenderedShort, ShortCandidate, ShortClip, ShortFormScript
+from app.documentary import storage
 from app.shortform import clips as C
-from app.shortform import hooks as H
 
 
 def _seconds(path) -> float:
     out = subprocess.run([ffprobe_bin(), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)], capture_output=True, text=True, check=True).stdout
     return round(float(out.strip()), 2)
+
+
+def index_of(db: Session, job: DocumentaryJob, candidate: ShortCandidate) -> int:
+    """The place of a Short among the Shorts of its film job (those with a render row; in the film's order): its clip key (C1 for the first)."""
+    rows = (db.query(ShortCandidate).join(RenderedShort, RenderedShort.candidate_id == ShortCandidate.id)
+            .filter(RenderedShort.film_job_id == job.id).distinct().order_by(ShortCandidate.source_start_seconds, ShortCandidate.id).all())
+    keys = [row.id for row in rows]
+    if candidate.id not in keys:
+        raise RuntimeError(f"candidate {candidate.stable_key} is not one of the Shorts of film job {job.id}")
+    return keys.index(candidate.id)
 
 
 def sync(db: Session, render: RenderedShort, seconds: float | None = None) -> ShortClip | None:
@@ -27,7 +36,7 @@ def sync(db: Session, render: RenderedShort, seconds: float | None = None) -> Sh
     if render.status != "done" or not render.video_path or render.script_id is None:
         return None
     job, script, candidate = db.get(DocumentaryJob, render.film_job_id), db.get(ShortFormScript, render.script_id), db.get(ShortCandidate, render.candidate_id)
-    key = f"C{H.index_of(db, job, candidate) + 1}"
+    key = f"C{index_of(db, job, candidate) + 1}"
     narration = " ".join(part for part in (script.hook, script.body, script.cta) if part)
     video = storage.resolve(render.video_path)
     media = {"video": {"path": render.video_path, "seconds": seconds if seconds is not None else _seconds(video), "bytes": video.stat().st_size, "rendered_short_id": render.id}}

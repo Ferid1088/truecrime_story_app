@@ -31,8 +31,3 @@ THE PICTURES (shown while the hook and the context are spoken)
 
 Return JSON only:
 {"candidates": [{"text": "...", "kind": "quote|moment|question", "why": "..."}], "chosen": 0, "context": "...", "music": {"mood": "tension", "prompt": "..."}, "scenes": ["...", "..."]}
-
-SHORT HOOKS (only when the input has "mode": "short_hooks")
-13. The channel also cuts short videos from the film, ten to twelve seconds each, and every one of them opens with its own hook. In this mode you write only hooks: return {"candidates": [{"text": "...", "kind": "quote|moment|question", "why": "..."}]} with exactly "candidates" of them, and nothing else (no context, no music, no scenes, no "chosen").
-14. Every hook obeys rules 1 to 4 and has at most "hook_max_words" words. Each one must be a different thing: a different fact, person, object or question, never the same statement in other words. None may say what any text in "already_used" says (those are the film's own hook and the hooks already taken). Mix the kinds. OWNER RULE: every Short hook is about the erotic, sexual or betrayal side of THIS case (the affair, forbidden desire, secret relationship, infidelity, seduction, jealousy) and puts it at the centre, in a paranoid, unsettling tone, as far as the story supports it; invent no affair, act or motive, and never sexualise a victim or eroticise violence.
-

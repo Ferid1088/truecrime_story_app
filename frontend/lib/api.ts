@@ -343,8 +343,6 @@ export const api = {
     post<{ id: number; language: string | null; status: string }>(`/api/short-form/${caseId}/queue/${queueId}/retry`),
   shortVoicesWaiting: (caseId: number, language: string) =>
     request<ShortVoiceWaiting[]>(`/api/short-form/${caseId}/voice-approval?language=${encodeURIComponent(language)}`),
-  editShortWords: (caseId: number, queueId: number, payload: { hook: string; body: string }) =>
-    post<{ id: number; status: string; language: string | null }>(`/api/short-form/${caseId}/voice-approval/${queueId}/edit`, payload),
   decideShortVoice: (caseId: number, queueId: number, decision: "approve" | "rewrite") =>
     post<{ id: number; status: string; language: string | null }>(`/api/short-form/${caseId}/voice-approval/${queueId}/${decision}`),
   shortFormCandidatePreview: (caseId: number, candidateId: number, payload: unknown) =>

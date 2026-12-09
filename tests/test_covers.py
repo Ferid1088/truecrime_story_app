@@ -1,4 +1,4 @@
-"""The covers of a film: the configuration (a theme for every channel, 5 shorts, the platform cover ways marked to_test), the title rules and the avatar's portrait. The covers
+"""The covers of a film: the configuration (a theme for every channel, 2 shorts, the platform cover ways marked to_test), the title rules and the avatar's portrait. The covers
 themselves are drawn by the three-shape composer (test_cover_triptych.py)."""
 
 from __future__ import annotations
@@ -15,10 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTFIT = ROOT / "data" / "outfits" / "en" / "navyBlazerBeigeChinos" / "en_navyBlazerBeigeChinos_front.png"
 
 
-def test_the_configuration_has_a_theme_for_every_channel_and_five_shorts():
+def test_the_configuration_has_a_theme_for_every_channel_and_two_shorts():
     cfg = ai_config.covers_settings()
     assert set(cfg.themes) == set(ai_config.channels)
-    assert cfg.shorts_per_episode == 5 == len(ai_config.creative_pack.clip_keys)
+    assert cfg.shorts_per_episode == 2 == len(ai_config.creative_pack.clip_keys)
     assert (cfg.formats["long"].width, cfg.formats["long"].height) == (3840, 2160)
     assert (cfg.formats["short"].width, cfg.formats["short"].height) == (2160, 3840)
     assert (cfg.formats["short"].video_width, cfg.formats["short"].video_height) == (1080, 1920)      # the video and its cover are not the same size

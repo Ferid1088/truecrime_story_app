@@ -19,8 +19,8 @@ from app.core.ai_config import ai_config
 from app.core.media_tools import ffmpeg_bin, ffprobe_bin
 
 ASS_CANVAS_WIDTH, ASS_CANVAS_HEIGHT = 384, 288
-# libass style Alignment (the SSA numbering): 2 = bottom centre (captions), 6 = top centre (the label)
-CAPTION_ALIGNMENT, LABEL_ALIGNMENT = 2, 6
+# libass style Alignment (the SSA numbering): 2 = bottom centre (captions), 6 = top centre (the label), 9 = middle left (who is speaking, as in the film)
+CAPTION_ALIGNMENT, LABEL_ALIGNMENT, SPEAKER_ALIGNMENT = 2, 6, 9
 WIDTH = ai_config.short_form.production.width
 HEIGHT = ai_config.short_form.production.height
 SAFE_X = 96
@@ -211,7 +211,7 @@ def _write_srt(path: Path, cues: list[SubtitleCue]) -> None:
     ) + "\n", encoding="utf-8")
 
 
-def _burn_in(output_dir: Path, subtitles: Path, language: str, labels: list[dict] | None) -> str:
+def _burn_in(output_dir: Path, subtitles: Path, language: str, labels: list[dict] | None, speakers: list[dict] | None = None) -> str:
     """The filters that burn the subtitles (and the labels) into the picture, starting with a comma. libass handles Arabic/Persian shaping and bidi ordering; the capability check makes it a
     fail-closed requirement."""
     prod = ai_config.short_form.production
@@ -232,6 +232,15 @@ def _burn_in(output_dir: Path, subtitles: Path, language: str, labels: list[dict
                        f"FontSize={prod.caption_font_px * down * 0.6:.2f},"
                        f"MarginV={round(SAFE_TOP * 1.1 * down)},Outline={3 * down:.2f},Shadow=0")
         out += "," + subtitles_filter(label_srt, language, label_style)
+    if speakers:
+        # who is speaking, in the middle of the left side on a dark plate, as in the film (never for the narrator)
+        speaker_srt = output_dir / "speakers.srt"
+        _write_srt(speaker_srt, [SubtitleCue(float(x["start"]), float(x["end"]), str(x["text"])) for x in speakers])
+        speaker_style = (f"FontName={_caption_font_family(language)},Alignment={SPEAKER_ALIGNMENT},"
+                         f"FontSize={prod.caption_font_px * down * 0.5:.2f},"
+                         f"MarginL={round(SAFE_X * 0.5 * across)},MarginR={round(WIDTH * 0.45 * across)},"
+                         f"BorderStyle=3,Outline={4 * down:.2f},BackColour=&H99000000,Shadow=0")
+        out += "," + subtitles_filter(speaker_srt, language, speaker_style)
     return out
 
 
@@ -292,6 +301,7 @@ def build_export_package(
     cues: list[dict] | None = None,
     labels: list[dict] | None = None,
     pictures: list[dict] | None = None,
+    speakers: list[dict] | None = None,
 ) -> dict:
     """Build a small, inspectable, watchable pilot package offline."""
     executable = ffmpeg_bin()
@@ -339,7 +349,7 @@ def build_export_package(
         if audio is None or not audio.is_file():
             raise ValueError("a Short made from pictures needs the narrator's audio")
         frames = [_picture_frame(picture, output_dir / f"frame_{n}.png") for n, picture in enumerate(pictures)]
-        subprocess.run(_pictures_command(executable, frames, audio, duration_seconds, _burn_in(output_dir, subtitles, language, labels) if burned else "", video), check=True)
+        subprocess.run(_pictures_command(executable, frames, audio, duration_seconds, _burn_in(output_dir, subtitles, language, labels, speakers) if burned else "", video), check=True)
         for frame in frames:
             frame.unlink()
     elif source and source.is_file():
@@ -353,7 +363,7 @@ def build_export_package(
             audio = source
         video_filter = f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,crop={WIDTH}:{HEIGHT}"
         if burned:
-            video_filter += _burn_in(output_dir, subtitles, language, labels)
+            video_filter += _burn_in(output_dir, subtitles, language, labels, speakers)
         command = inputs + ["-t", str(duration_seconds), "-vf", video_filter,
                             "-map", "0:v:0", "-map", "1:a:0" if separate_audio else "0:a:0",
                             "-r", "30", "-c:v", "libx264", "-pix_fmt", "yuv420p",

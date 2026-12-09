@@ -1,8 +1,8 @@
 {
   "character_shorts": {
-    "count": 5,
+    "count": 2,
     "languages": ["en", "de", "es", "tr", "fr", "it", "pt", "ar"],
-    "seconds": {"min": 20.0, "max": 60.0, "lead": 0.35, "tail": 0.6, "fade": 0.12, "cta_gap": 0.35},
+    "seconds": {"min": 20.0, "max": 45.0, "lead": 0.35, "tail": 0.6, "fade": 0.12, "cta_gap": 0.35},
     "min_character_words": 8,
     "score": {
       "weights": {

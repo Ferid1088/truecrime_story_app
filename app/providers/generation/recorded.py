@@ -72,7 +72,7 @@ class RecordedE2EGenerationProvider(GenerationProvider):
                     "angles": ["The documented sequence of events"],
                 })
             return ({"candidates": candidates}, self._result(role))
-        if role in {"shorts.write", "chapter_writer"}:
+        if role == "chapter_writer":
             spoken = str(payload.get("spoken_text") or "Recorded evidence-led short.").strip()
             language_code = str(payload.get("language") or "en")
             hook = str(payload.get("hook") or spoken[:96]) if language_code == "en" else spoken[:96]
