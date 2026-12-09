@@ -15,3 +15,7 @@ roles not in the cast plan: {roles}: every speaking role and every background vo
 the court scene lacks the functions {missing}: a role may hold several functions (write them in the cast row's function separated by commas, for example "usher, clerk"), and every required function is spoken by a role of the scene
 ## act_without_scene
 act {act} has only narrator bridges: an act of facts, news or press is dramatised in at least one played scene in which people live through it (a briefing room, a family hearing it, colleagues reacting, a call); the narrator is only the bridge between scenes
+## add_turns
+the people tell {told:.0%} of the words of these beats, at least {target:.0%}: ADD turns worth about {need} more words (the accepted ones stay), longer ones of {low} to {high} words over several paragraphs in a row, by the people who WERE there (finders, witnesses, relatives, the officers who found, searched or told, the examiner, the detective who read the messages, a person whom the documents say spoke): what each saw, did, found, felt or knew, built only from the facts the paragraphs already state; the narrator keeps only what no person could know
+## lead_in_has_no_paragraph
+a lead_in is appended to the narrator's paragraph before the turn, so there must be one: not right after another person's turn and not at the very first paragraph of the film (leave the lead_in empty there)

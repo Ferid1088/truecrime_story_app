@@ -6,7 +6,7 @@ import asyncio
 import json
 
 import pytest
-from test_film_perspective import FilmPerspective, ScriptedGen, good_answer, master_and_spoken, speakers_of
+from test_film_perspective import FilmPerspective, ScriptedGen, good_answer, lenient, master_and_spoken, speakers_of
 
 from app.agents.story import stored_sections
 from app.audiodrama.film_adapt import AdaptationError, FilmAdaptation, names_of
@@ -17,7 +17,7 @@ CFG = ai_config.audiodrama_settings()
 
 def english_with_turn(db):
     case, master, spoken = master_and_spoken(db)
-    source = asyncio.run(FilmPerspective(db, case.id, ScriptedGen([good_answer()])).apply(db, case, master, spoken, "en"))
+    source = asyncio.run(lenient(FilmPerspective(db, case.id, ScriptedGen([good_answer()]))).apply(db, case, master, spoken, "en"))
     return case, master, source
 
 

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.agents.runner import run_agent
 from app.core.ai_config import ai_config
 from app.db.models import Case, EditorialBlueprint, FilmOpening, StoryVersion
+from app.documentary import film_integrity
 from app.documentary import opening_block as OB
 from app.documentary.host import _pack, voiced_prompt
 from app.documentary.host_firewall import open_questions, visible_facts
@@ -39,6 +40,18 @@ class OpeningWriter:
     def _story(self, db: Session, case: Case, version: StoryVersion, bp_row: EditorialBlueprint | None) -> HostStory:
         return load_story(db, case, version, _pack(db, case.id), bp_row)
 
+    @staticmethod
+    def _label(story: HostStory, withheld: dict[str, int]) -> str:
+        """The case's title for the opening writer: a title that holds a name the story withholds is not given (the writer would say it in the first sentence)."""
+        return "the case" if film_integrity.text_issues(story.case_title, 0, withheld) else story.case_title
+
+    @staticmethod
+    def _gate(issues: list[dict]) -> None:
+        """A name the story withholds in the opening stays an error after the repairs: the opening is not used."""
+        named = [i for i in issues if i.get("type") == "names_before_reveal"]
+        if named:
+            raise film_integrity.PoirotViolation("the opening says a withheld name after the repairs: " + "; ".join(i["fix"] for i in named))
+
     def _first_act(self, story: HostStory) -> str:
         return " ".join(a.text for a in story.visible(max(self.cfg.knowledge_acts, 1)))
 
@@ -60,8 +73,9 @@ class OpeningWriter:
         story = self._story(db, case, version, bp_row)
         language = version.language or "en"
         told = self._first_act(story)
+        withheld, _ = film_integrity.withheld(db, case, {})
         payload = {
-            "case": story.case_title, "central_question": story.central_question, "open_questions": open_questions(story, 0),
+            "case": self._label(story, withheld), "central_question": story.central_question, "open_questions": open_questions(story, 0),
             "story_first_act": told, "facts_you_may_use": visible_facts(story, self.cfg.knowledge_acts),
             "later_titles": [a.title for a in story.hidden(self.cfg.knowledge_acts)], "quotes": quotes_of(told),
             "limits": {"hook_max_words": OB.hook_max_words(language, self.cfg), "context_min_words": OB.context_limits(language, self.cfg)[0],
@@ -70,14 +84,15 @@ class OpeningWriter:
         system = voiced_prompt("documentary/opening/director_system", language)
         raw, res = await self._json(db, case.id, "Opening Director", "opening_director", system, payload)
         opening, problems = OB.parse_master(raw, self.cfg)
-        issues = problems + (OB.opening_issues(opening, story, language, self.cfg) if not problems else [])
+        issues = problems + (OB.opening_issues(opening, story, language, self.cfg, withheld) if not problems else [])
         repairs = 0
         while issues and repairs < self.cfg.repairs:
             repairs += 1
             raw, res = await self._json(db, case.id, f"Opening Director repair {repairs}", "opening_director", system,
                                         {**payload, "previous": raw, "problems_to_fix": issues})
             opening, problems = OB.parse_master(raw, self.cfg)
-            issues = problems + (OB.opening_issues(opening, story, language, self.cfg) if not problems else [])
+            issues = problems + (OB.opening_issues(opening, story, language, self.cfg, withheld) if not problems else [])
+        self._gate(issues)
         return self._store(db, case, version, language, "master", opening, issues, repairs, getattr(res, "model", None))
 
     async def short_hooks(self, db: Session, case: Case, version: StoryVersion, taken: list[str], count: int, max_words: int,
@@ -109,8 +124,9 @@ class OpeningWriter:
         story = self._story(db, case, version, bp_row)
         language = version.language or "en"
         english = json.loads(master.opening_json or "{}")
+        withheld, _ = film_integrity.withheld(db, case, {})
         payload = {
-            "language": language, "case": story.case_title,
+            "language": language, "case": self._label(story, withheld),
             "limits": {"hook_max_words": OB.hook_max_words(language, self.cfg), "context_min_words": OB.context_limits(language, self.cfg)[0],
                        "context_max_words": OB.context_limits(language, self.cfg)[1]},
             "english_opening": {"hook": english.get("hook"), "context": english.get("context")},
@@ -119,12 +135,13 @@ class OpeningWriter:
         system = voiced_prompt("documentary/opening/native_system", language)
         raw, res = await self._json(db, case.id, f"Opening Native Writer ({language})", "opening_native_writer", system, payload)
         opening = OB.parse_native(raw, english)
-        issues = OB.opening_issues(opening, story, language, self.cfg)
+        issues = OB.opening_issues(opening, story, language, self.cfg, withheld)
         repairs = 0
         while issues and repairs < self.cfg.repairs:
             repairs += 1
             raw, res = await self._json(db, case.id, f"Opening Native Writer ({language}) repair {repairs}", "opening_native_writer", system,
                                         {**payload, "previous": raw, "problems_to_fix": issues})
             opening = OB.parse_native(raw, english)
-            issues = OB.opening_issues(opening, story, language, self.cfg)
+            issues = OB.opening_issues(opening, story, language, self.cfg, withheld)
+        self._gate(issues)
         return self._store(db, case, version, language, "native", opening, issues, repairs, getattr(res, "model", None), master.id)

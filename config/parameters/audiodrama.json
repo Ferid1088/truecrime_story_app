@@ -807,6 +807,24 @@
       ],
       "de": [
         {
+          "name": "Susi",
+          "id": "v3V1d2rk6528UrLKRuy8",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, conversational; chosen for a grieving relative",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Otto",
+          "id": "FTNCalFNG5bRnkkaP5Ug",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for an officer or examiner",
+          "label_source": "ElevenLabs voice library voice labelled for de (accent standard, locale de-DE), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
+          "tone": "neutral"
+        },
+        {
           "name": "Daniel",
           "id": "onwK4e9ZLuTAKqWW03F9",
           "gender": "male",
@@ -916,6 +934,24 @@
         }
       ],
       "ar": [
+        {
+          "name": "Sana",
+          "id": "mRdG9GYEjJmIzqbYTidv",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for a grieving relative",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Hijazi",
+          "id": "fkqevZRU7Xj52dY1CTkq",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "professional, narrative_story; chosen for an officer or examiner",
+          "label_source": "ElevenLabs voice library voice labelled for ar (accent modern standard, locale ar-SA), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
+          "tone": "neutral"
+        },
         {
           "name": "Daniel",
           "id": "onwK4e9ZLuTAKqWW03F9",
@@ -1027,6 +1063,24 @@
       ],
       "es": [
         {
+          "name": "Tatiana Martin",
+          "id": "2rigMbVWLdqtBSCahJFX",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for a grieving relative",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent latin american, locale es-AR), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Enrique Mondragón",
+          "id": "iDEmt5MnqUotdwCIVplo",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for an officer or examiner",
+          "label_source": "ElevenLabs voice library voice labelled for es (accent mexican, locale es-MX), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
+          "tone": "neutral"
+        },
+        {
           "name": "Daniel",
           "id": "onwK4e9ZLuTAKqWW03F9",
           "gender": "male",
@@ -1136,6 +1190,24 @@
         }
       ],
       "it": [
+        {
+          "name": "Aurora",
+          "id": "3LTv5xMEHTJYUIMl1jBR",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, conversational; chosen for a grieving relative",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent milanese, locale it-IT), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Alessandro",
+          "id": "PSp7S6ST9fDNXDwEzX0m",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, informative_educational; chosen for an officer or examiner",
+          "label_source": "ElevenLabs voice library voice labelled for it (accent standard, locale it-IT), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
+          "tone": "neutral"
+        },
         {
           "name": "Daniel",
           "id": "onwK4e9ZLuTAKqWW03F9",
@@ -1247,6 +1319,24 @@
       ],
       "fr": [
         {
+          "name": "Camille Martin",
+          "id": "hFgOzpmS0CMtL2to8sAl",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for a grieving relative",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent standard, locale fr-FR), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Nicolas",
+          "id": "aQROLel5sQbj1vuIVi6B",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "professional, narrative_story; chosen for an officer or examiner",
+          "label_source": "ElevenLabs voice library voice labelled for fr (accent parisian, locale fr-FR), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
+          "tone": "neutral"
+        },
+        {
           "name": "Daniel",
           "id": "onwK4e9ZLuTAKqWW03F9",
           "gender": "male",
@@ -1357,6 +1447,24 @@
       ],
       "pt": [
         {
+          "name": "Scheila",
+          "id": "cyD08lEy76q03ER1jZ7y",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, conversational; chosen for a grieving relative",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Will (library)",
+          "id": "CstacWqMhJQlnfLPxRG4",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for an officer or examiner",
+          "label_source": "ElevenLabs voice library voice labelled for pt (accent brazilian, locale pt-BR), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
+          "tone": "neutral"
+        },
+        {
           "name": "Daniel",
           "id": "onwK4e9ZLuTAKqWW03F9",
           "gender": "male",
@@ -1466,6 +1574,24 @@
         }
       ],
       "tr": [
+        {
+          "name": "Melda",
+          "id": "xtOBdZK8IsBvJfCFGpWa",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "neutral, narrative_story; chosen for a grieving relative",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
+          "tone": "subdued"
+        },
+        {
+          "name": "Adam",
+          "id": "J17lijyP1BHYcM7ld0Rg",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "deep, informative_educational; chosen for an officer or examiner",
+          "label_source": "ElevenLabs voice library voice labelled for tr (accent istanbul, locale tr-TR), added to the account on 2026-12-09 (Creator plan, one voice slot each); picked by library labels and usage; our adapted sample turn voiced with it; NOT heard by a model or a person yet: unverified",
+          "tone": "neutral"
+        },
         {
           "name": "Daniel",
           "id": "onwK4e9ZLuTAKqWW03F9",
@@ -4296,18 +4422,15 @@
         "tr"
       ],
       "chunk_beats": 10,
-      "min_turn_words": 8,
-      "max_turn_words": 70,
-      "min_character_word_share": 0.06,
-      "max_character_word_share": 0.3,
-      "max_consecutive_beats_with_turn": 2,
+      "min_turn_words": 40,
+      "max_turn_words": 160,
       "skip_first_beats": 0,
       "skip_last_beats": 1,
-      "max_roles": 8,
+      "max_roles": 14,
       "max_rounds": 4,
       "handover_pause_ms": 350,
-      "max_fillers_per_turn": 2,
-      "min_filler_role_words": 20,
+      "max_fillers_per_turn": 3,
+      "min_filler_role_words": 40,
       "record_phrases": {
         "en": [
           "announced",
@@ -4486,7 +4609,6 @@
           "verdächtig"
         ]
       },
-      "min_turn_share_of_beats": 0.2,
       "voice_tones": {
         "family": [
           "subdued"
@@ -4555,7 +4677,53 @@
       "listener_backoff_s": [
         5
       ],
-      "listener_checks_enabled": false
+      "listener_checks_enabled": false,
+      "target_share": 0.5,
+      "min_share": 0.5,
+      "share_rounds": 4,
+      "exchange_min_words": 8,
+      "plural_first_person": {
+        "en": [
+          "we",
+          "we're",
+          "we'd",
+          "we've",
+          "our",
+          "us",
+          "ours"
+        ]
+      },
+      "lost_name_exempt": {
+        "en": [
+          "metropolitan",
+          "police",
+          "scotland",
+          "yard",
+          "london",
+          "court",
+          "crown",
+          "january",
+          "february",
+          "march",
+          "april",
+          "may",
+          "june",
+          "july",
+          "august",
+          "september",
+          "october",
+          "november",
+          "december",
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday",
+          "sunday"
+        ]
+      },
+      "repeat_scale_words": 40
     },
     "film_adaptation": {
       "enabled": true,

@@ -370,9 +370,20 @@
     "max_repair_iterations": 0,
     "max_repairs_per_beat": 2,
     "max_redos": 0,
-    "text_order": ["en", "fa", "de"],
+    "text_order": [
+      "en",
+      "fa",
+      "de"
+    ],
     "text_order_wait_s": 1800,
-    "anchor_languages": ["en", "es", "fr", "it", "pt", "tr"],
+    "anchor_languages": [
+      "en",
+      "es",
+      "fr",
+      "it",
+      "pt",
+      "tr"
+    ],
     "max_missing_name_share": 0.25,
     "max_style_problems": 2,
     "beats_per_call": 6,
@@ -399,7 +410,18 @@
     "own_script_only": [
       "fa",
       "ar"
-    ]
+    ],
+    "disclosure_required": true,
+    "disclosure": {
+      "en": "This film is based on a true story; some scenes and dialogues are reconstructed.",
+      "de": "Dieser Film beruht auf einer wahren Geschichte; einige Szenen und Dialoge sind rekonstruiert.",
+      "ar": "يستند هذا الفيلم إلى قصة حقيقية؛ وبعض المشاهد والحوارات أُعيد بناؤها.",
+      "es": "Esta película se basa en una historia real; algunas escenas y diálogos han sido reconstruidos.",
+      "it": "Questo film è tratto da una storia vera; alcune scene e dialoghi sono ricostruiti.",
+      "fr": "Ce film s'inspire d'une histoire vraie ; certaines scènes et certains dialogues sont reconstitués.",
+      "pt": "Este filme é baseado numa história real; algumas cenas e diálogos são reconstruídos.",
+      "tr": "Bu film gerçek bir hikâyeye dayanır; bazı sahneler ve diyaloglar yeniden kurgulanmıştır."
+    }
   },
   "opening": {
     "strategies": {

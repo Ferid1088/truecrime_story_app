@@ -485,10 +485,14 @@ class DocumentaryPipeline(StageRunner):
                     raise SpokenRejected(
                         f"spoken version not approved after {outcome.attempts - 1} redo(s): "
                         + ", ".join(map(str, outcome.reasons)))
+                from app.documentary import film_integrity
+
+                current = film_integrity.ensure_disclosure(db, case, master, current, lang)          # the first thing the narrator says: a true story, some scenes and dialogues reconstructed
                 if lang in ai_config.audiodrama_settings().film_perspective.languages:      # owner order 2026-12-09: the film is told by a narrator who hands over to the people who lived it
                     from app.audiodrama.film_perspective import FilmPerspective
 
                     current = await FilmPerspective(db, case.id).apply(db, case, master, current, lang)
+                film_integrity.assert_clean(db, case, current, lang)          # the gate: the disclosure first and no withheld name before its act, in every beat, turn and lead-in
                 v = current
                 gates = json.loads(v.critic_notes or "{}").get("quality_gates") or {}
                 result = {"version_id": v.id, "status": v.status,
@@ -892,6 +896,13 @@ def _load_manifest(case_id: int, version: StoryVersion) -> dict:
 # ---------------------------------------------------------------------------
 
 
+def _adapted_from(master: StoryVersion, language: str) -> bool:
+    """A language whose spoken text is adapted (config audiodrama.film_adaptation) is made from the source language's final story: that final is the master of its film."""
+    from app.audiodrama.film_adapt import uses_adaptation
+
+    return uses_adaptation(language) and master.language == ai_config.audiodrama_settings().film_adaptation.source_language
+
+
 def create_job(db: Session, case: Case, master: StoryVersion | None, languages: list[str],
                mode: str, pilot_seconds: float | None, profile: str,
                refresh_visuals: bool = False, from_zero: bool = False,
@@ -901,7 +912,7 @@ def create_job(db: Session, case: Case, master: StoryVersion | None, languages: 
         raise ValueError("A job needs the final version of its language unless it starts from zero.")
     if len(languages) != 1:
         raise ValueError("A documentary job belongs to one language.")
-    if master is not None and master.language != languages[0]:
+    if master is not None and master.language != languages[0] and not _adapted_from(master, languages[0]):
         raise ValueError("The final version must be in the job's language.")
     effective_target_minutes = (float(pilot_seconds) / 60.0
                                 if mode == "pilot" and pilot_seconds else target_minutes)

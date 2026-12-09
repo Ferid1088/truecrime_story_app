@@ -27,6 +27,7 @@ from app.audiodrama.performance import count_fillers
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt
 from app.db.models import Case, StoryVersion
+from app.documentary import film_integrity
 from app.documentary.spoken import _fold
 
 _DIGIT = re.compile(r"\d")
@@ -79,6 +80,8 @@ class FilmAdaptation(FilmPerspective):
             raise AdaptationError(f"the {source.language} spoken version {source.id} has no first-person turns to adapt: the film's English text must come first")
         sections = stored_sections(source)
         paras = {s["id"]: _paragraphs(s["text"]) for s in sections}
+        first = sections[0]["id"]
+        paras[first][0] = film_integrity.strip_disclosure(paras[first][0], source.language)          # the disclosure is the program's, put in again in the language's own words
         self.culprits, self.beat_acts = self._poirot(db, case, struct)
         ids = [s["id"] for s in sections]
         adapted: dict[str, list[str]] = {}
@@ -99,14 +102,17 @@ class FilmAdaptation(FilmPerspective):
             open_findings.append(f"no voice of the {language} pool fits {', '.join(missing)}: their turns stay with the narrator in the text but have no own voice")
         paragraphs = {sid: {n: name[r] for n, r in rows.items() if name[r] in voices} for sid, rows in meta["paragraphs"].items()}
         new_meta = {"roles": {r: {**roles[r], **voices[r]} for r in voices}, "paragraphs": {sid: rows for sid, rows in paragraphs.items() if rows},
-                    "turns": sum(len(rows) for rows in paragraphs.values()), "open_findings": open_findings, "language": language, "adapted_from": source.id}
+                    "turns": sum(len(rows) for rows in paragraphs.values()), "open_findings": open_findings, "language": language, "adapted_from": source.id, "share": meta.get("share")}
         critique = json.loads(source.critic_notes or "{}")
         plan = structure_without_text(json.loads(master.narrative_structure or "{}"))
-        return save_story_version(
+        saved = save_story_version(
             db, case, plan, new, "\n\n".join(s["text"] for s in new), 0.0, None, "not_evaluated", critique, language, None, kind="spoken",
             writer_prompt="audiodrama/film_adaptation", master_version_id=master.id, native_quality_score=source.native_quality_score,
             semantic_consistency_score=source.semantic_consistency_score, factual_consistency_score=source.factual_consistency_score,
             extra_structure={**{k: struct[k] for k in KEPT if k in struct}, "perspective": new_meta, "perspective_source_version_id": source.id, "adapted_from_version_id": source.id})
+        saved = film_integrity.ensure_disclosure(db, case, master, saved, language)
+        film_integrity.assert_clean(db, case, saved, language)
+        return saved
 
     # -- one chunk of beats, with its repair rounds ---------------------------------------------------------------------------
     async def _chunk(self, chunk: list[str], paras: dict[str, list[str]], meta: dict, language: str) -> tuple[dict[str, list[str]], list[str]]:

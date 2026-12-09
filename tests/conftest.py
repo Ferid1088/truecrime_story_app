@@ -135,6 +135,17 @@ def _no_text_review(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_film_perspective_in_other_tests(request, monkeypatch):
+    """The first-person turns (gate: the people tell at least half of the film) and the disclosure sentence are made by models and the program in every real film; the other tests run their pipelines with fake models
+    that make no turns, so these two stages are off there. The film perspective, adaptation and integrity tests (modules test_film_*) run them."""
+    from app.core.ai_config import ai_config
+
+    if not request.module.__name__.startswith("test_film_"):
+        monkeypatch.setattr(ai_config.audiodrama_settings().film_perspective, "languages", [])
+        monkeypatch.setattr(ai_config.spoken, "disclosure_required", False)
+
+
+@pytest.fixture(autouse=True)
 def _no_transient_retries(monkeypatch):
     """A gateway that refuses a call for a moment is asked again after a pause of seconds (config limits.generation): the other tests fail or fall back at once. Their own tests switch it on."""
     from app.core.ai_config import ai_config

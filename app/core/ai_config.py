@@ -1959,6 +1959,9 @@ class SpokenConfig(BaseModel):
     natively per language, facts and uncertainty unchanged."""
 
     languages: list[str] = ["en", "de", "ar", "es", "it", "fr", "pt", "tr"]
+    # The disclosure every film begins with (the first sentence of the spoken text, in the language's own words): the film is based on a true story and some scenes and dialogues are reconstructed.
+    disclosure_required: bool = True
+    disclosure: dict[str, str] = {}
     # A narrative style's own block of the spoken writer's prompt (style name -> prompt file): the riddle of the Poirot structure, told aloud.
     narrative_style_blocks: dict[str, str] = {}
     # Owner decision 2026-12-05 (light flow, quality comes from the writer): the checks of a spoken text are ONE pass of ONE reviewer (role spoken_reviewer, premium) per language: facts

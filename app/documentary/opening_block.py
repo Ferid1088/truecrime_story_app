@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.ai_config import OpeningBlockConfig, ai_config
 from app.db.models import FilmOpening
+from app.documentary import film_integrity
 from app.documentary.host import _SENTENCE_END
 from app.documentary.host_firewall import reveal_issues
 from app.documentary.host_story import HostStory, words_of
@@ -52,7 +53,7 @@ def copied_run(text: str, source: str, run: int) -> str | None:
     return None
 
 
-def opening_issues(opening: dict, story: HostStory, language: str, cfg: OpeningBlockConfig | None = None) -> list[dict]:
+def opening_issues(opening: dict, story: HostStory, language: str, cfg: OpeningBlockConfig | None = None, withheld: dict[str, int] | None = None) -> list[dict]:
     """What is wrong with a hook and a context text: empty or too long or too short, a greeting, digits written as digits, something only a later act
     tells, or words copied from the narration that follows. Every issue carries the fix the writer is told."""
     cfg = cfg or ai_config.opening_block_settings()
@@ -74,6 +75,9 @@ def opening_issues(opening: dict, story: HostStory, language: str, cfg: OpeningB
         issues.append({"type": "context_too_short", "words": n, "min": lo, "fix": f"The context text has at least {lo} words."})
     elif n > hi:
         issues.append({"type": "context_too_long", "words": n, "max": hi, "fix": f"The context text has at most {hi} words."})
+    for label, text in (("hook", hook), ("context", context)):
+        for name, reveal in film_integrity.text_issues(text, 0, withheld or {}):          # the opening is before every act: no name the story withholds (the Poirot rule)
+            issues.append({"type": "names_before_reveal", "part": label, "fix": f"Do not say «{name}»: the story names this person only in act {reveal}. Say 'the woman', 'the victim' or 'the man' instead."})
     rules = ai_config.host.language_rules.get(language)
     for label, text in (("hook", hook), ("context", context)):
         if rules and any(re.search(p, text, re.IGNORECASE) for p in rules.greeting_patterns):

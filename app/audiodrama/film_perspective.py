@@ -10,7 +10,6 @@ the craft checks (`CraftChecker`: calendar dates, calques, repeated words, grief
 from __future__ import annotations
 
 import json
-import math
 import re
 from dataclasses import dataclass
 
@@ -38,11 +37,29 @@ KEPT = ("blueprint_id", "source_version_id", "beat_sections", "pilot_seconds", "
 
 @dataclass
 class Turn:
+    """A person's turn: one or several paragraphs in a row of a beat that the person tells in the first person (`parts`, one text per paragraph; `text` is the run). `paragraph` is the first of them (1-based);
+    `lead_in` is the narrator's one sentence that hands over (appended to the narrator paragraph before the turn), empty when the person speaks again or follows another person's turn."""
+
     beat: str
-    paragraph: int            # 1-based, at least 2
+    paragraph: int
     role: str
     lead_in: str
     text: str
+    parts: tuple[str, ...] = ()
+
+    def __post_init__(self):
+        if not self.parts:
+            self.parts = (self.text,)
+        else:
+            self.text = " ".join(self.parts)
+
+    @property
+    def last(self) -> int:
+        return self.paragraph + len(self.parts) - 1
+
+    @property
+    def key(self) -> str:
+        return f"{self.beat}:{self.paragraph}"
 
 
 class FilmPerspective(Staged):
@@ -65,10 +82,11 @@ class FilmPerspective(Staged):
         turns = [t for t in turns if t.role in voices]
         if not turns:
             return version
+        report = share_report(turns, paras)
         new = self._rewrite(sections, paras, turns)
         meta = {"roles": {r: {**roles[r], **voices[r]} for r in sorted({t.role for t in turns})},
-                "paragraphs": {sid: {str(t.paragraph): t.role for t in turns if t.beat == sid} for sid in paras if any(t.beat == sid for t in turns)},
-                "turns": len(turns), "open_findings": open_findings, "language": language}
+                "paragraphs": {sid: {str(n): t.role for t in turns if t.beat == sid for n in range(t.paragraph, t.last + 1)} for sid in paras if any(t.beat == sid for t in turns)},
+                "turns": len(turns), "open_findings": open_findings, "language": language, "share": report}
         critique = json.loads(version.critic_notes or "{}")
         plan = structure_without_text(json.loads(master.narrative_structure or "{}"))
         return save_story_version(
@@ -130,21 +148,47 @@ class FilmPerspective(Staged):
             roles.update(new_roles)
             turns += kept
             open_findings += left
+        for _ in range(rules.share_rounds):                      # the people tell too little: more turns in the beats with the most narration, until the share is reached
+            if share_of(turns, paras) >= rules.min_share:
+                break
+            more = self._free_beats(paras, turns, ids)[:rules.chunk_beats]
+            if not more:
+                break
+            kept, new_roles, left = await self._chunk(sorted(more, key=ids.index), more, paras, roles, turns, ids, language, more_voices=True)
+            if not kept:
+                break
+            roles.update(new_roles)
+            turns += kept
+            open_findings += left
+        achieved = share_of(turns, paras)
+        if achieved < rules.min_share:
+            raise ShareTooLow(f"the people tell {achieved:.0%} of the story, at least {rules.min_share:.0%} are required (config film_perspective.min_share): {len(turns)} turns by {len({t.role for t in turns})} people after {rules.share_rounds} extra rounds")
         return roles, turns, open_findings
 
-    async def _chunk(self, chunk: list[str], allowed: list[str], paras: dict[str, list[str]], roles: dict[str, dict], before: list[Turn], ids: list[str], language: str
+    @staticmethod
+    def _free_beats(paras: dict[str, list[str]], turns: list[Turn], ids: list[str]) -> list[str]:
+        """The beats by the narrator words that no turn covers yet, most first (the last beat keeps its narrator)."""
+        free = {}
+        for beat in ids[:-1]:
+            taken = {n for t in turns if t.beat == beat for n in range(t.paragraph, t.last + 1)}
+            free[beat] = sum(len(p.split()) for n, p in enumerate(paras[beat], 1) if n not in taken)
+        return [b for b in sorted(free, key=lambda b: -free[b]) if free[b] > 0]
+
+    async def _chunk(self, chunk: list[str], allowed: list[str], paras: dict[str, list[str]], roles: dict[str, dict], before: list[Turn], ids: list[str], language: str, more_voices: bool = False
                      ) -> tuple[list[Turn], dict[str, dict], list[str]]:
         rules = self.cfg.film_perspective
-        payload = {"language": language, "narrator": self.cfg.narrator_names[0], "beats": [{"id": b, "paragraphs": {str(i): p for i, p in enumerate(paras[b], 1)}, "may_have_a_turn": b in allowed} for b in chunk],
+        have = {t.key: t for t in before}
+        payload = {"language": language, "narrator": self.cfg.narrator_names[0],
+                   "beats": [{"id": b, "paragraphs": {str(i): p for i, p in enumerate(paras[b], 1)}, "may_have_a_turn": b in allowed,
+                              "turns_already_there": [{"paragraph": f"{t.paragraph}-{t.last}", "role": t.role} for t in before if t.beat == b]} for b in chunk],
                    "cast_so_far": {r: {"gender": v["gender"], "age": v["age"], "who": v.get("who", "")} for r, v in roles.items()},
-                   "rules": {"turn_words": [rules.min_turn_words, rules.max_turn_words], "max_roles_in_all": rules.max_roles, "roles_so_far": len(roles),
-                             "beats_in_a_row_with_a_turn_at_most": rules.max_consecutive_beats_with_turn}}
-        last_beats = {t.beat for t in before}
+                   "rules": {"turn_words": [rules.min_turn_words, rules.max_turn_words], "exchange_turn_min_words": rules.exchange_min_words, "max_roles_in_all": rules.max_roles, "roles_so_far": len(roles),
+                             "share_of_words_the_people_tell": rules.target_share, "add_to_what_is_there": more_voices}}
         accepted: dict[str, Turn] = {}          # the turns that passed, kept from round to round: a later round only adds
         new_roles: dict[str, dict] = {}
         refused: list[str] = []
         for _ in range(rules.max_rounds + 1):
-            payload = {**payload, "accepted_turns": [{"beat": t.beat, "paragraph": t.paragraph, "role": t.role} for t in accepted.values()],
+            payload = {**payload, "accepted_turns": [{"beat": t.beat, "paragraph": f"{t.paragraph}-{t.last}", "role": t.role} for t in accepted.values()],
                        "your_last_answer_was_refused_fix_this": refused}
             user = json.dumps(payload, ensure_ascii=False)
             data, _ = await self._run(f"Film perspective {chunk[0]}-{chunk[-1]}", lambda user=user: run_agent(
@@ -152,14 +196,14 @@ class FilmPerspective(Staged):
                 cache_key=f"film{self.case_id or ''}:perspective:{language}"), "drama_writer")
             round_roles, turns = self._read(data, language)
             known = {**roles, **new_roles, **round_roles}
-            held = last_beats | set(accepted)
-            bad = self._turn_level([t for t in turns if t.beat not in accepted], known, paras, allowed, held, language)
+            fresh = [t for t in turns if t.key not in accepted]
+            bad = self._turn_level(fresh, known, paras, allowed, list(before) + list(accepted.values()), language)
             wrong = {where for where, _ in bad}
-            for t in turns:
-                if t.beat not in accepted and t.beat not in wrong and f"{t.beat}:{t.paragraph}" not in wrong:
-                    accepted[t.beat] = t
+            for t in fresh:
+                if t.beat not in wrong and t.key not in wrong:
+                    accepted[t.key] = t
             new_roles.update({r: v for r, v in round_roles.items() if any(t.role == r for t in accepted.values())})
-            short = self._chunk_level(list(accepted.values()), {**roles, **new_roles}, ids, allowed, last_beats)
+            short = self._chunk_level(list(accepted.values()), {**roles, **new_roles}, paras, chunk, allowed, have)
             if not short:
                 return list(accepted.values()), new_roles, []
             refused = [f"{where}: {why}" for where, why in bad + short]
@@ -180,56 +224,67 @@ class FilmPerspective(Staged):
         turns = []
         for t in (data.get("turns") if isinstance(data, dict) else None) or []:
             try:
-                turns.append(Turn(str(t["beat"]), int(t["paragraph"]), self._marks(str(t["role"]).strip(), language), self._marks(str(t.get("lead_in") or "").strip(), language), self._marks(str(t["text"]).strip(), language)))
+                parts = tuple(self._marks(str(x).strip(), language) for x in (t.get("paragraphs") or [t["text"]]))
+                turns.append(Turn(str(t["beat"]), int(t["paragraph"]), self._marks(str(t["role"]).strip(), language), self._marks(str(t.get("lead_in") or "").strip(), language), "", parts))
             except (KeyError, TypeError, ValueError):
                 continue
-        return roles, turns
+        return roles, self._merged(turns)
+
+    @staticmethod
+    def _merged(turns: list[Turn]) -> list[Turn]:
+        """Turns of one person on paragraphs that follow each other are one turn (the model often answers paragraph by paragraph): the first one's lead_in, all the words."""
+        out: list[Turn] = []
+        for t in sorted(turns, key=lambda x: (x.beat, x.paragraph)):
+            last = out[-1] if out else None
+            if last and last.beat == t.beat and last.role == t.role and last.last + 1 == t.paragraph:
+                out[-1] = Turn(last.beat, last.paragraph, last.role, last.lead_in, "", (*last.parts, *t.parts))
+            else:
+                out.append(t)
+        return out
 
     # -- the checks (deterministic) ---------------------------------------------------------------------------------------
-    def _problems(self, turns: list[Turn], roles: dict[str, dict], paras: dict[str, list[str]], ids: list[str], allowed: list[str], last_beats: set[str], language: str) -> list[tuple[str, str]]:
-        return self._turn_level(turns, roles, paras, allowed, last_beats, language) + self._chunk_level(turns, roles, ids, allowed, last_beats)
+    def _problems(self, turns: list[Turn], roles: dict[str, dict], paras: dict[str, list[str]], ids: list[str], allowed: list[str], language: str) -> list[tuple[str, str]]:
+        return self._turn_level(turns, roles, paras, allowed, [], language) + self._chunk_level(turns, roles, paras, ids, allowed, {})
 
-    def _turn_level(self, turns: list[Turn], roles: dict[str, dict], paras: dict[str, list[str]], allowed: list[str], held: set[str], language: str) -> list[tuple[str, str]]:
-        """What is wrong with each single turn (`held`: beats that already have a turn, which a beat may not get twice)."""
-        rules, found = self.cfg.film_perspective, []
+    def _turn_level(self, turns: list[Turn], roles: dict[str, dict], paras: dict[str, list[str]], allowed: list[str], others: list[Turn], language: str) -> list[tuple[str, str]]:
+        """What is wrong with each single turn (`others`: the turns that already stand: a paragraph is in one turn only)."""
+        found = []
         craft = CraftChecker(self.cfg, language)
-        seen: set[str] = set()
+        taken = {(t.beat, n) for t in others for n in range(t.paragraph, t.last + 1)}
         for t in turns:
-            where = f"{t.beat}:{t.paragraph}"
+            where = t.key
             if t.beat not in paras or t.beat not in allowed:
                 found.append((t.beat, "no turn is allowed in this beat (the last beat and beats outside the chunk keep the narrator)"))
                 continue
-            if t.beat in seen:
-                found.append((where, "one turn per beat at most"))
-            seen.add(t.beat)
-            if not 2 <= t.paragraph <= len(paras[t.beat]):
-                found.append((where, "the paragraph must be at least 2 and inside the beat: the narrator's paragraph before it carries the lead_in"))
+            if t.paragraph < 1 or t.last > len(paras[t.beat]):
+                found.append((where, "the paragraphs of a turn must lie inside the beat"))
                 continue
+            if any((t.beat, n) in taken for n in range(t.paragraph, t.last + 1)):
+                found.append((where, "a paragraph belongs to one turn only (the turns that are there stay)"))
+                continue
+            taken |= {(t.beat, n) for n in range(t.paragraph, t.last + 1)}
             if t.role not in roles:
                 found.append((where, f"the role {t.role!r} is not in roles or cast_so_far"))
                 continue
-            found += [(where, why) for why in self._turn_problems(t, roles[t.role], paras, craft, language, t.role)]
-        has, window = {t.beat for t in turns} | held, rules.max_consecutive_beats_with_turn + 1
-        ids = list(paras)
-        for k in range(len(ids) - window + 1):
-            if all(ids[k + j] in has for j in range(window)) and ids[k + window - 1] in {t.beat for t in turns}:
-                found.append((ids[k + window - 1], f"more than {rules.max_consecutive_beats_with_turn} beats in a row with a turn"))
+            found += [(where, why) for why in self._turn_problems(t, roles[t.role], paras, craft, language, t.role, others)]
         return found
 
-    def _chunk_level(self, turns: list[Turn], roles: dict[str, dict], ids: list[str], allowed: list[str], last_beats: set[str]) -> list[tuple[str, str]]:
-        """What is wrong with the chunk as a whole: the share of experts, the number of people and the number of turns."""
+    def _chunk_level(self, turns: list[Turn], roles: dict[str, dict], paras: dict[str, list[str]], chunk: list[str], allowed: list[str], have: dict[str, Turn]) -> list[tuple[str, str]]:
+        """What is wrong with the chunk as a whole: the share of the words the people tell, of experts among them and the number of people."""
         rules, found = self.cfg.film_perspective, []
-        experts = [t for t in turns if roles.get(t.role, {}).get("filler_class") in rules.expert_classes]
-        if len(turns) >= 2 and len(experts) / len(turns) > rules.max_expert_turn_share:
-            found.append(("roles", f"{len(experts)} of {len(turns)} turns are by officers, examiners or judges, at most {rules.max_expert_turn_share:.0%}: the finders, witnesses and relatives the story shows speak too (or fewer turns)"))
-        need = math.ceil(rules.min_turn_share_of_beats * len(allowed))
-        if len(turns) < need:
-            found.append(("turns", f"{len(turns)} turns for {len(allowed)} beats, at least {need}: ADD turns (the accepted ones stay) for the people who WERE there in these beats (the officers who found or searched, the detective who examined, the examiner who could or could not say, relatives, neighbours, finders), each a short turn of what he or she saw, did or felt, built only from the facts the paragraph already states"))
+        mine = [t for t in turns if t.beat in chunk]
+        experts = [t for t in mine if roles.get(t.role, {}).get("filler_class") in rules.expert_classes]
+        if len(mine) >= 2 and len(experts) / len(mine) > rules.max_expert_turn_share:
+            found.append(("roles", f"{len(experts)} of {len(mine)} turns are by officers, examiners or judges, at most {rules.max_expert_turn_share:.0%}: the finders, witnesses and relatives the story shows speak too"))
+        words = sum(len(p.split()) for b in chunk for p in paras[b])
+        told = sum(len(t.text.split()) for t in mine) + sum(len(t.text.split()) for t in have.values() if t.beat in chunk and t not in mine)
+        if allowed and words and told / words < rules.target_share:
+            found.append(("turns", finding("add_turns", told=told / words, target=rules.target_share, need=round(rules.target_share * words - told), low=rules.min_turn_words, high=rules.max_turn_words)))
         if len(roles) > rules.max_roles:
             found.append(("roles", f"{len(roles)} people, at most {rules.max_roles} in all"))
         return found
 
-    def _turn_problems(self, t: Turn, role: dict, paras: dict[str, list[str]], craft: CraftChecker, language: str, title: str = "") -> list[str]:
+    def _turn_problems(self, t: Turn, role: dict, paras: dict[str, list[str]], craft: CraftChecker, language: str, title: str = "", others: list[Turn] | None = None) -> list[str]:
         rules, why = self.cfg.film_perspective, []
         blocked_words = [w for w in rules.blocked_role_words.get(language, []) if re.search(rf"\b{re.escape(w)}", f"{title} {role.get('who', '')}".lower())]
         if role.get("standing") in rules.blocked_standings or blocked_words:
@@ -239,29 +294,44 @@ class FilmPerspective(Staged):
             why.append("this says what no voice may say: a grief label such as 'I am broken', a confession in a killer's voice, or sexual violence")
         why += [f"{name} is named before the story reveals the culprits' names (act {act}) or a culprit is named in a person's turn" for name, act in self._named_early(t)]
         words = len(t.text.split())
-        if not rules.min_turn_words <= words <= rules.max_turn_words:
-            why.append(f"{words} words, between {rules.min_turn_words} and {rules.max_turn_words}")
+        neighbour = any(o.beat == t.beat and o.role != t.role and (o.last + 1 == t.paragraph or t.last + 1 == o.paragraph) for o in others or [])
+        low_words = rules.exchange_min_words if neighbour else rules.min_turn_words
+        if not low_words <= words <= rules.max_turn_words:
+            why.append(f"{words} words, between {low_words} and {rules.max_turn_words} (a turn is several paragraphs in a row; short only inside a documented exchange of different people)")
         if _DIGIT.search(t.text) or _DIGIT.search(t.lead_in):
             why.append("digits: numbers are written in words")
         if "?" in t.text:
             why.append("a question: a person tells, never asks the listener")
-        if not t.lead_in or len(t.lead_in.split()) > 25 or len(re.findall(r"[.!?]", t.lead_in)) > 2:
+        introduced = any(o.role == t.role and (o.beat, o.paragraph) < (t.beat, t.paragraph) for o in others or [])
+        before_is_turn = any(o.beat == t.beat and o.last + 1 == t.paragraph for o in others or [])
+        if t.lead_in and (len(t.lead_in.split()) > 25 or len(re.findall(r"[.!?]", t.lead_in)) > 2):
             why.append("the lead_in is one plain sentence (at most 25 words) of the narrator that names the role and hands over")
+        if not t.lead_in and not introduced and not before_is_turn:
+            why.append("the first turn of a person needs a lead_in: one plain sentence of the narrator that names the person and hands over")
+        ids = list(paras)
+        previous = ids[ids.index(t.beat) - 1] if ids.index(t.beat) > 0 else None
+        carries = (t.paragraph >= 2 and not before_is_turn) or (t.paragraph == 1 and previous is not None and not any(o.beat == previous and o.last == len(paras[previous]) for o in others or []))
+        if t.lead_in and not carries:
+            why.append(finding("lead_in_has_no_paragraph"))
+
         line = Line(id="T", speaker=t.role, text=t.text)
-        why += [m.split(": ", 1)[-1] for m in craft.months([line]) + craft.sources([line]) + craft.calques([line]) + craft.self_repeats([line]) + craft.grief_loops([line])]
-        if count_fillers(t.text, self.cfg, language) > rules.max_fillers_per_turn:
+        scaled = CraftChecker(self._scaled(words), language) if words > rules.repeat_scale_words else craft
+        why += [m.split(": ", 1)[-1] for m in craft.months([line]) + craft.sources([line]) + craft.calques([line]) + scaled.self_repeats([line]) + craft.grief_loops([line])]
+        if count_fillers(t.text, self.cfg, language) > rules.max_fillers_per_turn * max(1, round(words / rules.max_turn_words * 2)):
             why.append(f"more than {rules.max_fillers_per_turn} hesitation sounds in one turn: a tic")
-        original = paras[t.beat][t.paragraph - 1]
-        rest = " ".join(p for i, p in enumerate(paras[t.beat], 1) if i != t.paragraph)
-        lost = lost_names(original, f"{t.text} {t.lead_in} {rest}")
+        original = " ".join(paras[t.beat][t.paragraph - 1:t.last])
+        rest = " ".join(p for i, p in enumerate(paras[t.beat], 1) if not t.paragraph <= i <= t.last)
+        exempt = set(rules.lost_name_exempt.get(language, []))
+        lost = [n for n in lost_names(original, f"{t.text} {t.lead_in} {rest}") if n not in exempt]
         if lost:
             why.append(f"the facts of the paragraph must still be said: missing {', '.join(lost)}")
         low = t.text.lower()
-        record = [p for p in rules.record_phrases.get(language, []) if re.search(rf"\b{re.escape(p)}\b", low)]
+        record = [p for p in rules.record_phrases.get(language, []) if re.search(rf"\b{re.escape(p)}\b", low)] if role["filler_class"] not in rules.expert_classes else []        # an officer, examiner or judge may tell what was found, concluded or documented
         if record:
             why.append(finding("restates_record", words=", ".join(record)))
         pronouns = {w.lower() for w in rules.personal_words.get(language, [])}
-        if pronouns and not (pronouns & set(re.findall(r"[\w']+", low))):
+        pronouns |= {w.lower() for w in rules.plural_first_person.get(language, [])}          # "we" of the officers who searched, of the parents who were told
+        if pronouns and role["filler_class"] != "judge" and not (pronouns & set(re.findall(r"[\w']+", low))):
             why.append("no first person singular (I, my, me): a turn is what this one person lived, not what 'we' or the record says")
         limit = rules.avg_sentence_words.get(role["filler_class"])
         sentences = [x for x in re.split(r"(?<=[.!?…])\s+", t.text) if x.strip()]
@@ -271,6 +341,11 @@ class FilmPerspective(Staged):
         if witness and words >= self.cfg.film_perspective.min_filler_role_words and not count_fillers(t.text, self.cfg, language):
             why.append("a witness or relative of this kind has a hesitation (an «Um...», «Er...», a restart) in a turn of this length")
         return why
+
+    def _scaled(self, words: int):
+        """The config with the repeated-word limits of the craft rules grown for a longer turn."""
+        craft, k = self.cfg.dialogue.craft, max(1, round(words / self.cfg.film_perspective.repeat_scale_words))
+        return self.cfg.model_copy(update={"dialogue": self.cfg.dialogue.model_copy(update={"craft": craft.model_copy(update={"max_word_in_scene": craft.max_word_in_scene * k, "max_phrase_in_scene": craft.max_phrase_in_scene * k})})})
 
     def _named_early(self, t: Turn) -> list[tuple[str, int]]:
         """The withheld names (culprits) that the turn, its lead-in or its role title say in a beat that comes before the act that reveals them (the Poirot rule holds for everything that is spoken); a beat whose act is unknown counts as before."""
@@ -289,16 +364,34 @@ class FilmPerspective(Staged):
     # -- the new text -------------------------------------------------------------------------------------------------------
     @staticmethod
     def _rewrite(sections: list[dict], paras: dict[str, list[str]], turns: list[Turn]) -> list[dict]:
-        by_beat = {t.beat: t for t in turns}
-        out = []
-        for s in sections:
-            rows = list(paras[s["id"]])
-            t = by_beat.get(s["id"])
-            if t is not None:
-                rows[t.paragraph - 2] = f"{rows[t.paragraph - 2].rstrip()} {t.lead_in.strip()}"
-                rows[t.paragraph - 1] = t.text.strip()
-            out.append({"id": s["id"], "text": "\n\n".join(rows)})
-        return out
+        rows = {s["id"]: list(paras[s["id"]]) for s in sections}
+        ids = [s["id"] for s in sections]
+        for t in turns:
+            for i, part in enumerate(t.parts):
+                rows[t.beat][t.paragraph - 1 + i] = part.strip()
+        for t in turns:
+            if t.lead_in:           # the narrator's sentence that hands over ends the paragraph before the turn (the last one of the beat before, for a turn at the first paragraph)
+                beat, n = (t.beat, t.paragraph - 2) if t.paragraph >= 2 else (ids[ids.index(t.beat) - 1], len(rows[ids[ids.index(t.beat) - 1]]) - 1)
+                rows[beat][n] = f"{rows[beat][n].rstrip()} {t.lead_in.strip()}"
+        return [{"id": s["id"], "text": "\n\n".join(rows[s["id"]])} for s in sections]
+
+
+def share_of(turns: list[Turn], paras: dict[str, list[str]]) -> float:
+    """The share of the film's words that the people tell in their own voices."""
+    total = sum(len(p.split()) for rows in paras.values() for p in rows)
+    return sum(len(p.split()) for t in turns for p in paras[t.beat][t.paragraph - 1:t.last]) / total if total else 0.0
+
+
+def share_report(turns: list[Turn], paras: dict[str, list[str]]) -> dict:
+    """What the people tell: the share of the words, the turns, the people and the words (of the source paragraphs) per person."""
+    per: dict[str, int] = {}
+    for t in turns:
+        per[t.role] = per.get(t.role, 0) + sum(len(p.split()) for p in paras[t.beat][t.paragraph - 1:t.last])
+    return {"share": round(share_of(turns, paras), 3), "turns": len(turns), "people": len(per), "words_per_person": per}
+
+
+class ShareTooLow(RuntimeError):
+    """The people of the film tell less of it than the config requires: the stage stops with the share and the reason."""
 
 
 def speakers_of(version: StoryVersion) -> dict:

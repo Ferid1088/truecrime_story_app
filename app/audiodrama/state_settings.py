@@ -256,9 +256,10 @@ class FilmPerspectiveSettings(BaseModel):
     chunk_beats: int = Field(ge=2)
     min_turn_words: int = Field(ge=1)
     max_turn_words: int = Field(ge=10)
-    min_character_word_share: float = Field(ge=0, lt=1)
-    max_character_word_share: float = Field(gt=0, le=1)
-    max_consecutive_beats_with_turn: int = Field(ge=1)
+    target_share: float = Field(gt=0, le=1)                 # the share of the film's words that the people tell in their own voices (the owner wants half): each chunk is asked for it
+    min_share: float = Field(gt=0, le=1)                    # the gate: a film whose people tell less than this share of its words after `share_rounds` extra rounds is refused (the stage stops with the share and the reason)
+    share_rounds: int = Field(ge=0)                         # extra rounds over the beats with the most narration, adding turns until the share is reached
+    exchange_min_words: int = Field(ge=1)                   # a turn inside a documented exchange (turns of different people in a row inside one beat) may be this short
     skip_first_beats: int = Field(ge=0)
     skip_last_beats: int = Field(ge=0)
     max_roles: int = Field(ge=1)
@@ -277,8 +278,10 @@ class FilmPerspectiveSettings(BaseModel):
     person_register: str                                   # the register line of every person's card
     record_phrases: dict[str, list[str]]                   # per language: phrases of a record, a court or a press release; a turn that holds one restates the record instead of telling what a person lived
     personal_words: dict[str, list[str]]                   # per language: the first person singular (I, my, me): a turn holds at least one
+    plural_first_person: dict[str, list[str]]             # per language: "we" words that count as the first person of an officer, examiner or judge who speaks for a group ("the officers who searched")
+    lost_name_exempt: dict[str, list[str]]                # per language: capitalized words of an institution that a person may leave out when telling it (the facts check does not ask for them)
+    repeat_scale_words: int = Field(ge=1)                 # the craft rules on repeated words are made for a short line: they grow with every this many words of a longer turn
     expert_classes: list[str]                              # filler classes of officers, examiners and judges
-    min_turn_share_of_beats: float = Field(ge=0, le=1)     # a chunk needs at least this share of its beats (rounded up) as turns: the film has a rhythm of voices, not three of them
     max_expert_turn_share: float = Field(gt=0, le=1)       # of the turns of a chunk (from two turns) at most this share by those roles: the people who lived it (finders, witnesses, relatives) speak too
     blocked_statements: dict[str, list[str]]               # per language, regular expressions of what no first-person turn may say: a grief label the owner removed ("I am broken"), a confession in a killer's voice, sexual violence
     blocked_standings: list[str]                           # roles whose standing the model gives as one of these (a perpetrator, a defendant, a suspect) get no turn: convicted persons never speak in a voice of their own
