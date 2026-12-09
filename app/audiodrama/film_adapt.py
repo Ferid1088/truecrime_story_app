@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import re
 
 from app.agents.runner import run_agent
@@ -124,13 +125,17 @@ class FilmAdaptation(FilmPerspective):
                    "beats": [{"id": b, "paragraphs": {str(i): p for i, p in enumerate(paras[b], 1)},
                               "turns": {n: {"role": r, "kind": meta["roles"][r].get("filler_class"), "age": meta["roles"][r].get("age"), "standing": meta["roles"][r].get("standing")}
                                         for n, r in (meta["paragraphs"].get(b) or {}).items()},
+                              "words_allowed": {str(i): self._budget(p) for i, p in enumerate(paras[b], 1)},
+                              "hesitation_sound_required_in_turns_of_at_least_words": self._hesitation_roles(b, meta),
                               "withheld_until": self._withheld_in(b)} for b in chunk],
                    "role_titles_so_far": {r: t["title"] for r, t in self.titles.items()}}
         accepted: dict[str, list[str]] = {}
         refused: list[str] = []
+        last: dict[str, list[str]] = {}
         for _ in range(rules.max_rounds + 1):
             todo = [b for b in chunk if b not in accepted]
-            user = json.dumps({**payload, "beats": [x for x in payload["beats"] if x["id"] in todo], "your_last_answer_was_refused_fix_this": refused}, ensure_ascii=False)
+            user = json.dumps({**payload, "beats": [x for x in payload["beats"] if x["id"] in todo], "your_last_answer_was_refused_fix_this": refused,
+                               "your_last_answer_for_these_beats": {b: last[b] for b in todo if b in last}}, ensure_ascii=False)
             data, _ = await self._run(f"Film adaptation {chunk[0]}-{chunk[-1]} {language}", lambda user=user: run_agent(
                 "audiodrama_director", self.gen, user, system=prompt("audiodrama/film_adaptation"), prefix=DialogueWriter._prefix(language),
                 cache_key=f"film{self.case_id or ''}:adaptation:{language}"), "drama_writer")
@@ -140,6 +145,7 @@ class FilmAdaptation(FilmPerspective):
                 if beat not in todo:
                     continue
                 rows = [self._marks(str(p).strip(), language) for p in row.get("paragraphs") or []]
+                last[beat] = rows
                 why = self._problems_of(beat, rows, paras[beat], meta, language, row.get("names") or {})
                 if not why:
                     self.written_names.update({str(k): str(v) for k, v in (row.get("names") or {}).items() if v})
@@ -152,6 +158,17 @@ class FilmAdaptation(FilmPerspective):
             if all(b in accepted for b in chunk):
                 return accepted, []
         raise AdaptationError(f"the adaptation of {chunk[0]}-{chunk[-1]} into {language} was refused after {rules.max_rounds + 1} rounds: " + "; ".join(refused[:8]))
+
+    def _budget(self, source: str) -> list[int]:
+        """The fewest and the most words an adapted paragraph may have (the length ratio of config `film_adaptation` applied to the English paragraph), told to the model so that it does not have to guess."""
+        rules, words = self.cfg.film_adaptation, len(source.split())
+        return [math.ceil(words * rules.min_length_ratio), math.floor(words * rules.max_length_ratio)]
+
+    def _hesitation_roles(self, beat: str, meta: dict) -> dict[str, int]:
+        """The turns of this beat whose speaker must have a hesitation sound once the turn has `min_filler_role_words` words (the same rule `_problems_of` applies), by paragraph number."""
+        fp = self.cfg.film_perspective
+        return {n: fp.min_filler_role_words for n, r in (meta["paragraphs"].get(beat) or {}).items()
+                if self._class(r, meta) in ("witness", "family", "child") and float(meta["roles"][r].get("hesitation") or 0) >= 0.4}
 
     def _titles_of(self, beat: str, data: dict, meta: dict, language: str) -> list[str]:
         """The people of this beat's turns need a title and a line of who they are in the language (no English reaches the performer); a title given once stays."""

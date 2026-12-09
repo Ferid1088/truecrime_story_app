@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 
 import pytest
 from test_film_perspective import (
@@ -222,3 +223,30 @@ def test_an_english_form_of_address_left_in_an_adapted_judge_turn_is_a_problem(d
     meta = {"paragraphs": {"B01": {"1": "the judge"}}, "roles": {"the judge": {"filler_class": "judge", "gender": "female", "hesitation": 0.3}}}
     why = adapter._problems_of("B01", ["Ich bin Richterin Mrs Justice Cutts."], ["I am Mrs Justice Cutts."], meta, "de", {})
     assert any("form of address" in w for w in why)
+
+
+def test_the_model_is_told_the_word_budget_and_the_hesitation_rule_and_gets_its_refused_answer_back(db_session):
+    case, master, source = english_with_turn(db_session)
+    bad = german(source, digit=True)
+    good = german(source)
+
+    class Then(ByBeat):
+        async def generate_structured(self, role, system, user, **extra):
+            self.full = bad if not self.calls else good
+            return await super().generate_structured(role, system, user, **extra)
+
+    gen = Then(bad)
+    asyncio.run(FilmAdaptation(db_session, case.id, gen).adapt(db_session, case, master, source, "de"))
+    first, retry = gen.calls[0], next(c for c in gen.calls if c.get("your_last_answer_was_refused_fix_this"))
+    rules = CFG.film_adaptation
+    beat = first["beats"][0]
+    words = [len(p.split()) for p in stored_paragraphs(source, beat["id"])]
+    assert [beat["words_allowed"][str(i)] for i in range(1, len(words) + 1)] == [[math.ceil(w * rules.min_length_ratio), math.floor(w * rules.max_length_ratio)] for w in words]
+    assert "hesitation_sound_required_in_turns_of_at_least_words" in beat
+    assert retry["your_last_answer_for_these_beats"]["B04"] == bad["beats"][3]["paragraphs"]
+
+
+def stored_paragraphs(source, beat):
+    from app.agents.story import _paragraphs
+
+    return _paragraphs(next(s["text"] for s in stored_sections(source) if s["id"] == beat))
