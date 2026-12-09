@@ -1605,6 +1605,19 @@ def test_a_job_waits_for_the_owner_to_approve_the_final_version(db_session, docu
     assert "Approve the final version" in json.loads(job.result_json)["failure"]["next_action"]
 
 
+def test_an_adapted_language_passes_final_approval_with_the_english_final(db_session, documentary_env):
+    from app.documentary import jobs as J
+
+    case, master = _story(db_session)
+    master.approved_at = master.approved_by = None
+    db_session.commit()
+    job = J.create_job(db_session, case, master, ["de"], "pilot", 60.0, "preview")
+    asyncio.run(J.run_job(job.id))
+    db_session.expire_all()
+    job = db_session.get(DocumentaryJob, job.id)
+    assert "not approved yet" in job.error and "must start from" not in job.error
+
+
 def test_full_film_refuses_short_stories(db_session, documentary_env):
     from app.documentary import jobs as J
 

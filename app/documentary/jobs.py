@@ -382,7 +382,8 @@ class DocumentaryPipeline(StageRunner):
             # nothing goes into production before the owner approved this language's
             # final version; other languages are not affected
             final = db.get(StoryVersion, job.master_version_id)
-            if final is None or final.kind != "final" or final.language not in langs:
+            if final is None or final.kind != "final" or (
+                    final.language not in langs and not any(_adapted_from(final, l) for l in langs)):
                 raise RuntimeError("The job must start from the final version of its language.")
             if final.approved_at is None:
                 raise AwaitingApproval(
@@ -682,7 +683,6 @@ class DocumentaryPipeline(StageRunner):
 
         async def visual_chain():
             from app.documentary.mvp import pipeline as MVP
-
             from app.documentary.mvp import reference as REF
 
             try:
