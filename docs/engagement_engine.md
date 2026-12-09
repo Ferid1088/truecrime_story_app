@@ -8,7 +8,7 @@ Tests: `tests/test_engagement.py`. Samples for the owner: `scripts/engagement_de
 
 ## What a film gets (owner decision 2026-12-08, config `window`)
 
-One call-to-action per film: the narrator's spoken CTA together with the discreet animation, 9 s, best moment between minute 10 and minute 20 (absolute
+One call-to-action per film: the narrator's spoken CTA together with the discreet animation, as one block (see below), best moment such that the whole block lies between minute 10 and minute 20 (absolute
 minutes). No early or late reminder, no closing CTA; the end of the film (`outro.json`, the sign-off) is not touched.
 
 - If no line in the window is allowed, the window widens a minute at a time, never beyond `widen_limits_minutes` (8 to 22).
@@ -79,8 +79,20 @@ Rule (owner, 2026-12-08): the detective board never comes before the channel log
 - **Script:** `script["engagement"]["windows"]` comes from the manifest; the opening block and the host opening move it with everything else; the renderer draws the card there.
 - **Pictures:** a beat's window runs to the next beat's start (`beat_windows`), so the pictures of the beat before the CTA are held through it, with the existing 20 s limit on a still.
 
+## The block (owner review of the English film v2, 2026-12-09)
+
+Order built: [page turn] [the spoken CTA by the narrator] [page turn] [3 s of silence] [the story goes on]. (The owner's words, "at the beginning and at the end of the subscribe part (after the 3 seconds)",
+could also mean the closing page turn comes after the 3 s; the default order above was built, which is one config change away: the silence and the sounds are separate pieces in `block.py`.)
+
+- **Sound:** one soft paper page turn made once by the documentary's sound provider (`sound.py`, config `block.page_turn`: prompt, cut to its audible part with short fades, levelled to -18 LUFS with a true peak of at most -3 dB, i.e. softer than the voice
+  at -16 LUFS), kept in `data/engagement/sounds/` and used by every film and language. A changed prompt or setting makes a new file by hash. Its cost is booked at the sound provider's assumed price (`sound:cta`, estimated).
+- **Block:** `block.py` joins page turn, the language's cached voice (with its own 0.25 s lead and 0.35 s tail of silence), page turn and `block.silence_after_seconds` (3 s) into one wav per language (cached). The card is on from the start of the block to the end of the second page turn;
+  the silence belongs to the block but not to the card. The spoken text is also a sentence of the narration, so the subtitles show it.
+- **Planner:** it takes the real length of the block. A line is allowed only if the whole block (starting after the pause that follows the beat) lies inside minutes 10 to 20; only when no line fits does the window widen, a minute at a time, inside the documented limits (8 to 22 min). All refusals and the busy stretches (logo sequence, board appearances) are unchanged and now apply to the whole block.
+
 ## Not done / not verified
 
-- The music mix is made from the manifest's beat times after the CTA is in; a cue placed in the pause after that beat (a sting, a bridge) could sound under the CTA's first seconds. The mixer does not yet keep the CTA window free.
-- No real film was assembled with it yet: it was run on the real timeline of case 448's English narration (read only, cached voice) and in unit tests. A render is needed to see and hear it.
-- The derived texts need the owner's check. How the card looks on a real TV is not verified.
+- The page turn and the block were measured (levels, silence, structure) but not heard by the author; the sound itself is a generated sound and needs the owner's ear.
+- The music mix is made from the manifest's beat times after the CTA is in; a cue placed in the pause after that beat (a sting, a bridge) could sound under the CTA's first seconds. The mixer does not yet keep the CTA block free.
+- Plan sentences are placed in a beat by fraction of its window: the beat before the CTA has a window that now includes the block, so its sentence-entity anchors (which picture shows which name) are stretched by the block's length.
+- No real film was assembled with it: it was built on the real timeline of case 448's English narration (read only) and as a test snippet.

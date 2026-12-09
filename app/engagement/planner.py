@@ -33,14 +33,16 @@ class Beat:
     unresolved: list[str]
     summary: str = ""
     cue_after: str | None = None
+    gap: float = 0.0          # the pause after the beat: the block begins this long after the beat's last word
     start: float = 0.0
     end: float = 0.0
 
 
 @dataclass
 class Moment:
-    """The call-to-action: spoken, with the animation, after beat `after_beat` at `time` seconds of the film."""
+    """The call-to-action block: it begins `start` seconds into the film, after beat `after_beat` (which ends at `time`) and its pause, and is `seconds` long."""
     time: float
+    start: float
     after_beat: str
     seconds: float
     score: float
@@ -71,7 +73,8 @@ def beats_from_blueprint(blueprint: dict, words_per_minute: float, cues: dict[st
         beat = Beat(beat_id=raw["id"], act_id=str(raw.get("act_id") or ""), words=int(raw.get("words") or 0), purpose=raw.get("purpose") or "",
                     emotional_load=raw.get("emotional_load") or "medium", mystery_intensity=raw.get("mystery_intensity") or "medium",
                     pause_after=raw.get("pause_after") or "none", opens=list(raw.get("opens") or []), answers=list(raw.get("answers") or []),
-                    unresolved=list(raw.get("unresolved") or []), summary=raw.get("summary") or "", cue_after=cues.get(raw["id"]))
+                    unresolved=list(raw.get("unresolved") or []), summary=raw.get("summary") or "", cue_after=cues.get(raw["id"]),
+                    gap=pauses.get(raw["id"], 0.0))
         if timeline and beat.beat_id in timeline:
             beat.start, beat.end = timeline[beat.beat_id]
         else:
@@ -140,7 +143,7 @@ class EngagementPlanner:
         s += r.centre_of_window * centre_closeness
         return s, why
 
-    def plan(self, beats: list[Beat], language: str, busy: list[Busy] | None = None) -> Plan:
+    def plan(self, beats: list[Beat], language: str, block_seconds: float, busy: list[Busy] | None = None) -> Plan:
         film = beats[-1].end
         out = Plan(film_seconds=film)
         w = self.cfg.window
@@ -149,12 +152,12 @@ class EngagementPlanner:
         elif film / 60.0 < w.min_film_minutes:
             out.warnings.append(f"the film is {film / 60:.1f} min, shorter than {w.min_film_minutes:g} min: it gets no call-to-action")
         else:
-            out.moment = self._place(beats, film, out, busy or [])
+            out.moment = self._place(beats, film, out, busy or [], block_seconds)
             if out.moment is None:
                 out.warnings.append("no allowed line between beats in or near the window; the film gets no call-to-action, it is never forced")
         return out
 
-    def _place(self, beats: list[Beat], film: float, out: Plan, busy: list[Busy]) -> Moment | None:
+    def _place(self, beats: list[Beat], film: float, out: Plan, busy: list[Busy], block_seconds: float) -> Moment | None:
         w = self.cfg.window
         floor, ceiling = w.widen_limits_minutes[0] * 60.0, min(w.widen_limits_minutes[1] * 60.0, film - self.cfg.min_distance_from_end_seconds)
         step, widen = max(w.widen_step_minutes * 60.0, 1.0), 0.0
@@ -165,17 +168,18 @@ class EngagementPlanner:
             best: Moment | None = None
             for i, before in enumerate(beats[:-1]):
                 after, t = beats[i + 1], before.end
-                if not lo <= t <= hi:
+                start = t + before.gap
+                if not (lo <= start and start + block_seconds <= hi):          # the whole block lies inside the window
                     continue
-                why_not = self.refusal(before, after) or next((f"the {b.what} is on from {b.start:.0f}s to {b.end:.0f}s" for b in busy if b.start <= t <= b.end), None)
+                why_not = self.refusal(before, after) or self.busy_with(start, block_seconds, busy)
                 if why_not:
                     entry = {"after_beat": before.beat_id, "time": round(t, 1), "reason": why_not}
                     if entry not in out.refused:
                         out.refused.append(entry)
                     continue
-                value, why = self.score(before, after, 1.0 - abs(t - centre) / half)
+                value, why = self.score(before, after, 1.0 - abs(start + block_seconds / 2 - centre) / half)
                 if best is None or value > best.score:
-                    best = Moment(t, before.beat_id, w.seconds, round(value, 2), why or ["a calm line between two beats"])
+                    best = Moment(t, round(start, 3), before.beat_id, block_seconds, round(value, 2), why or ["a calm line between two beats"])
             if best is not None:
                 if widen:
                     best.why.append(f"the window was widened by {widen / 60:.0f} min")
@@ -183,6 +187,10 @@ class EngagementPlanner:
             if lo <= floor and hi >= ceiling:
                 return None
             widen += step
+
+    @staticmethod
+    def busy_with(start: float, seconds: float, busy: list[Busy]) -> str | None:
+        return next((f"the {b.what} is on from {b.start:.0f}s to {b.end:.0f}s" for b in busy if start <= b.end and start + seconds >= b.start), None)
 
     def check(self, plan: Plan, beats: list[Beat], busy: list[Busy] | None = None) -> list[str]:
         """The placed moment tested again against the rules (a plan on a story that changed since)."""
@@ -192,6 +200,5 @@ class EngagementPlanner:
         index = {b.beat_id: i for i, b in enumerate(beats)}.get(m.after_beat)
         if index is None or index + 1 >= len(beats):
             return [f"no line after beat {m.after_beat}"]
-        t = beats[index].end
-        why_not = self.refusal(beats[index], beats[index + 1]) or next((f"the {b.what} is on from {b.start:.0f}s to {b.end:.0f}s" for b in busy or [] if b.start <= t <= b.end), None)
+        why_not = self.refusal(beats[index], beats[index + 1]) or self.busy_with(m.start, m.seconds, busy or [])
         return [f"after {m.after_beat}: {why_not}"] if why_not else []

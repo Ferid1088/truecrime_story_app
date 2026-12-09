@@ -30,14 +30,13 @@ class LanguageWording(BaseModel):
 
 
 class Window(BaseModel):
-    """The one call-to-action of a film: it goes between `from_minutes` and `to_minutes` of the film. If no line there is allowed the window widens a
-    minute at a time, never beyond `widen_limits_minutes`. A film shorter than `min_film_minutes` gets none."""
+    """The one call-to-action of a film: the whole block (sound, voice, sound, silence) lies between `from_minutes` and `to_minutes` of the film. If no
+    line there is allowed the window widens a minute at a time, never beyond `widen_limits_minutes`. A film shorter than `min_film_minutes` gets none."""
     from_minutes: float = Field(gt=0.0)
     to_minutes: float = Field(gt=0.0)
     widen_limits_minutes: tuple[float, float]
     widen_step_minutes: float = Field(ge=0.0)
     min_film_minutes: float = Field(ge=0.0)
-    seconds: float = Field(gt=0.0)
 
     @model_validator(mode="after")
     def _ordered(self):
@@ -89,6 +88,29 @@ class Animation(BaseModel):
     opacity: float = Field(gt=0.0, le=1.0)
 
 
+class PageTurn(BaseModel):
+    """The page-turn sound at the start and the end of the call-to-action: made once from this prompt by the sound generator, cut, levelled and kept for all films and languages."""
+    prompt: str
+    seconds: float = Field(gt=0.0)
+    prompt_influence: float = Field(ge=0.0, le=1.0)
+    trim_floor_db: float
+    lead_keep_ms: int = Field(ge=0)
+    tail_keep_ms: int = Field(ge=0)
+    fade_in_ms: int = Field(ge=0)
+    fade_out_ms: int = Field(ge=0)
+    target_lufs: float
+    true_peak_db: float
+    lra: float
+    assumed_eur_per_minute: float = Field(ge=0.0)
+    cache_dir: str
+
+
+class Block(BaseModel):
+    """The block put into the narration: page turn, the spoken call-to-action, page turn, then this much silence before the story goes on."""
+    silence_after_seconds: float = Field(ge=0.0)
+    page_turn: PageTurn
+
+
 class Preview(BaseModel):
     seconds: float
     animation_seconds: float
@@ -105,6 +127,7 @@ class EngagementConfig(BaseModel):
     narrator: Narrator
     wording: dict[str, LanguageWording]
     window: Window
+    block: Block
     min_distance_from_end_seconds: float = Field(ge=0.0)
     rules: Rules
     animation: Animation

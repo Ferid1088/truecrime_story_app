@@ -506,6 +506,11 @@ class VoiceRenderer:
             price = float(load_pricing()["tts"]["eleven_v4"]["eur_per_1m_characters"])
             BudgetService(self.db).record(case_id=case_id, stage=f"tts:cta:{language}", model=self.cfg.for_language(language).model_id, units=info["characters_paid"],
                                           cost_eur=info["characters_paid"] / 1_000_000 * price, estimated=False, documentary_job_id=self.documentary_job_id)
+        if info.get("sound_eur_assumed") and self.db is not None:        # the page-turn sound, made once for all films: booked at the assumed price of the sound provider
+            from app.services.budget import BudgetService
+
+            BudgetService(self.db).record(case_id=case_id, stage="sound:cta", model="elevenlabs_sound", units=None, cost_eur=info["sound_eur_assumed"], estimated=True,
+                                          documentary_job_id=self.documentary_job_id)
         return info
 
     def check_joins(self, language: str, results: list[dict], timeline: list[dict]) -> dict:

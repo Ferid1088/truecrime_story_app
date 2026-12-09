@@ -158,8 +158,25 @@
         22.0
       ],
       "widen_step_minutes": 1.0,
-      "min_film_minutes": 12.0,
-      "seconds": 9.0
+      "min_film_minutes": 12.0
+    },
+    "block": {
+      "silence_after_seconds": 3.0,
+      "page_turn": {
+        "prompt": "A single page of a book being turned slowly in a quiet room: soft paper lifted, a gentle swish and a light settle, about one second, close to the microphone, no voice, no music, no other sound",
+        "seconds": 1.5,
+        "prompt_influence": 0.6,
+        "trim_floor_db": -45.0,
+        "lead_keep_ms": 40,
+        "tail_keep_ms": 120,
+        "fade_in_ms": 8,
+        "fade_out_ms": 60,
+        "target_lufs": -18.0,
+        "true_peak_db": -3.0,
+        "lra": 11,
+        "assumed_eur_per_minute": 0.27,
+        "cache_dir": "data/engagement/sounds"
+      }
     }
   }
 }

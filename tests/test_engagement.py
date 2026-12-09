@@ -14,6 +14,7 @@ from app.engagement.voice import CtaVoice
 from app.providers.voice import VoiceRenderResult
 
 CFG = ai_config.engagement_settings()
+BLOCK = 15.5          # seconds of the block: page turn, voice, page turn, 3 s of silence
 
 
 def beat(i, words=200, purpose="investigation", emotion="low", mystery="low", pause="none", opens=(), act="a1", cue=None, answers=()):
@@ -36,28 +37,29 @@ def beats_of(raw):
 
 
 def test_one_cta_in_the_window_and_none_for_a_short_film():
-    plan = EngagementPlanner(CFG).plan(beats_of(story(60)), "en")                 # 80 min
+    plan = EngagementPlanner(CFG).plan(beats_of(story(60)), "en", BLOCK)                 # 80 min
     w = CFG.window
-    assert w.from_minutes * 60 <= plan.moment.time <= w.to_minutes * 60 and plan.moment.seconds == w.seconds
-    short = EngagementPlanner(CFG).plan(beats_of(story(12)), "en")                # 16 min: the window is cut to the film
+    assert w.from_minutes * 60 <= plan.moment.time <= w.to_minutes * 60 and plan.moment.seconds == BLOCK
+    assert plan.moment.start + BLOCK <= w.to_minutes * 60                       # the whole block, silence included, ends inside minute 20
+    short = EngagementPlanner(CFG).plan(beats_of(story(12)), "en", BLOCK)                # 16 min: the window is cut to the film
     assert short.moment is not None and short.moment.time <= short.film_seconds - CFG.min_distance_from_end_seconds
-    tiny = EngagementPlanner(CFG).plan(beats_of(story(8)), "en")                  # 10.7 min
+    tiny = EngagementPlanner(CFG).plan(beats_of(story(8)), "en", BLOCK)                  # 10.7 min
     assert tiny.moment is None and "shorter than" in tiny.warnings[0]
 
 
 def test_widening_stays_inside_its_limits():
     low, high = CFG.window.widen_limits_minutes
     hostile = {i: {"purpose": "reveal"} for i in range(1, 80)}
-    plan = EngagementPlanner(CFG).plan(beats_of(story(60, hostile)), "en")
+    plan = EngagementPlanner(CFG).plan(beats_of(story(60, hostile)), "en", BLOCK)
     assert plan.moment is None and "never forced" in plan.warnings[0]
     assert all(low * 60 <= r["time"] <= high * 60 for r in plan.refused)
     only_late = {i: {"purpose": "reveal"} for i in range(1, 80) if i != 50}   # beat 50 ends at 66 min: outside the limits
-    assert EngagementPlanner(CFG).plan(beats_of(story(60, only_late)), "en").moment is None
+    assert EngagementPlanner(CFG).plan(beats_of(story(60, only_late)), "en", BLOCK).moment is None
     below = {i: {"purpose": "reveal"} for i in range(1, 80) if i not in (6, 7)}   # beats 6 and 7 end at 8.0 and 9.3 min: below the window
-    widened = EngagementPlanner(CFG).plan(beats_of(story(60, below)), "en").moment
+    widened = EngagementPlanner(CFG).plan(beats_of(story(60, below)), "en", BLOCK).moment
     assert widened.after_beat in ("B06", "B07") and any("widened" in w for w in widened.why)
     too_low = {i: {"purpose": "reveal"} for i in range(1, 80) if i not in (4, 5)}  # beats 4 and 5 end at 5.3 and 6.7 min: below the limit
-    assert EngagementPlanner(CFG).plan(beats_of(story(60, too_low)), "en").moment is None
+    assert EngagementPlanner(CFG).plan(beats_of(story(60, too_low)), "en", BLOCK).moment is None
 
 
 @pytest.mark.parametrize("before,after,reason", [
@@ -84,17 +86,17 @@ def test_a_tension_peak_is_refused():
 
 def test_the_best_line_is_a_natural_transition_and_a_refusing_story_leaves_the_slot_out():
     raw = story(30, {9: {"purpose": "transition"}})
-    plan = EngagementPlanner(CFG).plan(beats_of(raw), "en")
+    plan = EngagementPlanner(CFG).plan(beats_of(raw), "en", BLOCK)
     assert plan.moment.after_beat == "B09" and any("transition" in w for w in plan.moment.why)
     hostile = story(30, {i: {"purpose": "reveal"} for i in range(1, 31)})
-    plan = EngagementPlanner(CFG).plan(beats_of(hostile), "en")
+    plan = EngagementPlanner(CFG).plan(beats_of(hostile), "en", BLOCK)
     assert plan.moment is None and "never forced" in plan.warnings[0]
 
 
 def test_the_check_refuses_a_moment_that_the_story_no_longer_allows():
     raw = story(30, {9: {"purpose": "transition"}})
     planner = EngagementPlanner(CFG)
-    plan = planner.plan(beats_of(raw), "en")
+    plan = planner.plan(beats_of(raw), "en", BLOCK)
     assert planner.check(plan, beats_of(raw)) == []
     changed = story(30, {9: {"purpose": "reveal"}})
     assert any("reveal" in p for p in planner.check(plan, beats_of(changed)))
@@ -186,16 +188,16 @@ def test_the_spoken_cta_is_paid_once_and_then_read_from_disk(tmp_path, monkeypat
 
 # --- the voice stage -------------------------------------------------------------------------------------------------------------------
 
-class FakeVoice:
-    def __init__(self, seconds=10.0):
-        self.seconds, self.calls = seconds, 0
-
-    async def render_async(self, language, text=None):
+class FakeMaker:
+    def __init__(self, seconds=BLOCK, active=12.5):
         from pathlib import Path
 
-        from app.engagement.voice import SpokenCta
+        from app.engagement.block import BlockAudio
+        self.audio, self.calls = BlockAudio(Path("/block.wav"), seconds, active, 0.7, 11.5, 70, 0.0068), 0
+
+    async def make(self, language):
         self.calls += 1
-        return SpokenCta(language, "t", Path("/cta.wav"), Path("/cta.mp3"), self.seconds, 70, paid=self.calls == 1)
+        return self.audio
 
 
 def narration(beats=30):
@@ -213,16 +215,19 @@ def narration(beats=30):
     return blocks, words, sentences, spans, pieces, after
 
 
-def run_stage(monkeypatch, language="en", voice=None, blueprint=True, narr=None):
+PAUSES = {f"B{n:02d}": 1.2 for n in range(1, 31)}
+
+
+def run_stage(monkeypatch, language="en", maker=None, blueprint=True, narr=None):
     from app.engagement import stage
     blocks, words, sentences, spans, pieces, after = narr or narration()
     raw = story_raw()
     raw["beats"] = [b for b in raw["beats"] if b["id"] in spans]
-    story = stage.StoryMap(beats_from_blueprint(raw, 150.0, timeline={f"B{n:02d}": (s["start"], s["end"]) for n, s in enumerate(spans.values(), 1)}), [], 7)
+    story = stage.StoryMap(beats_from_blueprint(raw, 150.0, pauses_seconds=PAUSES, timeline={f"B{n:02d}": (s["start"], s["end"]) for n, s in enumerate(spans.values(), 1)}), [], 7)
     monkeypatch.setattr(stage, "story_map", lambda *a: story if blueprint else None)
     monkeypatch.setattr(stage, "logo_end_after_cold_open", lambda *a: None)
-    voice = voice or FakeVoice()
-    info = asyncio.run(stage.EngagementStage(object(), voice).insert(language=language, story_version_id=1, pieces=pieces, after_block=after, timeline_blocks=blocks,
+    maker = maker or FakeMaker()
+    info = asyncio.run(stage.EngagementStage(object(), maker).insert(language=language, story_version_id=1, pieces=pieces, after_block=after, timeline_blocks=blocks,
                                                                      words=words, sentences=sentences, beat_spans=spans, sample_rate=44100))
     return info, blocks, words, sentences, spans, pieces
 
@@ -237,22 +242,22 @@ def story_raw():
 def test_the_voice_stage_splices_the_cta_after_the_pause_and_moves_everything_after_it(monkeypatch):
     before = narration()
     info, blocks, words, sentences, spans, pieces = run_stage(monkeypatch)
-    assert info["placed"] and 600 <= info["start"] <= 1200 and info["seconds"] == 10.0
+    assert info["placed"] and info["start"] >= 600 and info["start"] + BLOCK <= 1200 and info["block_seconds"] == BLOCK and info["silence_after_seconds"] == 3.0
     index = next(i for i, b in enumerate(blocks) if b["block_id"] == info["after_block"])
     old = before[0]
     assert blocks[index]["end"] == old[index]["end"] and info["start"] == pytest.approx(old[index]["end"] + 1.2)
-    assert blocks[index + 1]["start"] == pytest.approx(old[index + 1]["start"] + 10.0) and blocks[-1]["end"] == pytest.approx(old[-1]["end"] + 10.0)
+    assert blocks[index + 1]["start"] == pytest.approx(old[index + 1]["start"] + BLOCK) and blocks[-1]["end"] == pytest.approx(old[-1]["end"] + BLOCK)
     assert all(b["start"] == o["start"] for b, o in zip(blocks[:index + 1], old[:index + 1], strict=True))
-    assert words[-1]["end"] == pytest.approx(before[1][-1]["end"] + 10.0) and sentences[0]["start"] == 0.0
-    assert pieces.index("/cta.wav") == before[5][index]                                      # after the block and its pause, before the next block
-    assert len(pieces) == len(before[4]) + 1 and info["end"] - info["start"] >= 10.0
+    assert words[-1]["end"] == pytest.approx(before[1][-1]["end"] + BLOCK) and sentences[0]["start"] == 0.0
+    assert pieces.index("/block.wav") == before[5][index]                                      # after the block and its pause, before the next block
+    assert len(pieces) == len(before[4]) + 1 and info["end"] - info["start"] == 12.5          # the card stops with the second page turn, not with the silence
 
 
 def test_a_language_without_an_approved_wording_or_a_story_map_or_a_pilot_gets_none(monkeypatch):
-    voice = FakeVoice()
+    maker = FakeMaker()
     monkeypatch.setitem(CFG.wording, "de", CFG.wording_for("de").model_copy(update={"status": "derived_pending_owner_check"}))
-    info, *_ = run_stage(monkeypatch, language="de", voice=voice)
-    assert not info["placed"] and "approved" in info["why"] and voice.calls == 0
+    info, *_ = run_stage(monkeypatch, language="de", maker=maker)
+    assert not info["placed"] and "approved" in info["why"] and maker.calls == 0
     info, blocks, *_ = run_stage(monkeypatch, blueprint=False)
     assert not info["placed"] and "blueprint" in info["why"]
     assert blocks[-1]["end"] == narration()[0][-1]["end"]
@@ -291,5 +296,71 @@ def test_the_pictures_of_the_beat_are_held_through_the_cta(monkeypatch):
 def test_the_spoken_cta_is_a_sentence_of_the_narration_so_the_subtitles_show_it(monkeypatch):
     info, _blocks, _words, sentences, _spans, _pieces = run_stage(monkeypatch)
     cta = [s for s in sentences if s.get("block_id") == "cta"]
-    assert len(cta) == 1 and cta[0]["start"] == info["start"] and cta[0]["end"] == pytest.approx(info["start"] + info["seconds"]) and cta[0]["display"] == info["text"]
+    assert len(cta) == 1 and cta[0]["start"] == pytest.approx(info["start"] + 0.7) and cta[0]["end"] == pytest.approx(info["start"] + 11.5) and cta[0]["display"] == info["text"]
     assert [s["start"] for s in sentences] == sorted(s["start"] for s in sentences)
+
+
+def test_the_whole_block_must_fit_inside_the_window_else_the_window_widens():
+    only_14 = {i: {"purpose": "reveal"} for i in range(1, 80) if i not in (14, 15)}
+    plan = EngagementPlanner(CFG).plan(beats_of(story(60, only_14)), "en", BLOCK)
+    assert plan.moment.after_beat == "B14" and plan.moment.start + BLOCK <= 1200 and not any("widened" in w for w in plan.moment.why)
+    only_15 = {i: {"purpose": "reveal"} for i in range(1, 80) if i not in (15, 16)}      # beat 15 ends at minute 20: the block would end after it
+    late = EngagementPlanner(CFG).plan(beats_of(story(60, only_15)), "en", BLOCK).moment
+    assert late.after_beat == "B15" and any("widened" in w for w in late.why) and late.start + BLOCK > 1200
+
+
+def tone(path, seconds, hz=220, volume=0.3):
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"sine=frequency={hz}:duration={seconds}", "-af", f"volume={volume}", "-ac", "1", "-ar", "44100", str(path)], check=True)
+    return path
+
+
+def test_the_block_is_page_turn_voice_page_turn_and_three_seconds_of_silence(tmp_path):
+    from app.documentary import audio as A
+    from app.engagement.block import CtaBlockMaker
+    from app.engagement.sound import PageTurnSound
+    from app.engagement.voice import SpokenCta
+    page, speech = tone(tmp_path / "page.wav", 0.5, 2000, 0.1), tone(tmp_path / "speech.wav", 4.0)
+
+    class Voice:
+        def cache_dir(self, language):
+            return tmp_path / language
+
+        async def render_async(self, language, text=None):
+            return SpokenCta(language, "t", speech, speech, 4.0, 10, paid=False)
+
+    class Sounds:
+        async def ensure_async(self):
+            return PageTurnSound(page, 0.5, False, 0.0)
+
+    block = asyncio.run(CtaBlockMaker(Voice(), Sounds()).make("en"))
+    assert block.seconds == pytest.approx(0.5 + 4.0 + 0.5 + CFG.block.silence_after_seconds, abs=0.02)
+    assert block.active_seconds == pytest.approx(5.0) and block.speech_start == pytest.approx(0.5 + CFG.narrator.lead_silence_s)
+    x = A.decode_f32(block.wav, 44100)
+    rms = lambda a, b: float(np.sqrt((x[int(a * 44100):int(b * 44100)] ** 2).mean()))      # noqa: E731
+    assert rms(0.05, 0.45) > 0.003 and rms(0.6, 4.4) > 0.01 and rms(4.55, 4.95) > 0.003          # page turn, voice, page turn
+    assert rms(5.05, block.seconds - 0.05) < 1e-4                                              # then silence to the end of the block
+    assert abs(x).max() < 1.0
+
+
+def test_the_page_turn_is_made_once_cut_and_levelled_below_the_narration(tmp_path, monkeypatch):
+    from app.documentary import audio as A
+    from app.engagement.sound import PageTurnMaker
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "anoisesrc=d=0.6:c=pink:a=0.5", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-filter_complex",
+                    "[1:a]atrim=0:0.5[s];[s][0:a]concat=n=2:v=0:a=1[o]", "-map", "[o]", "-t", "1.1", str(tmp_path / "raw.mp3")], check=True)
+
+    class Provider:
+        calls = 0
+
+        async def generate(self, prompt, seconds, loop, prompt_influence, model_id=None):
+            Provider.calls += 1
+            return (tmp_path / "raw.mp3").read_bytes(), 17
+
+    maker = PageTurnMaker(Provider())
+    monkeypatch.setattr(maker.cfg.block.page_turn, "cache_dir", str(tmp_path / "sounds"))
+    first, second = maker.ensure(), maker.ensure()
+    assert Provider.calls == 1 and first.paid and not second.paid and first.wav == second.wav
+    p = CFG.block.page_turn
+    m = A.measure_loudness(first.wav, p.target_lufs, p.true_peak_db, p.lra)
+    assert m["integrated_lufs"] == pytest.approx(p.target_lufs, abs=1.0) and m["true_peak_db"] <= p.true_peak_db + 0.3
+    assert p.target_lufs < ai_config.loudness.narration_target_lufs                              # softer than the voice
+    assert 0.5 < first.seconds < 0.8                                                             # the silence after the sound is cut away

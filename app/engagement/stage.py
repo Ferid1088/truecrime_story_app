@@ -17,8 +17,8 @@ from app.db.models import StoryVersion
 from app.documentary.audio_director import latest_audio_plan
 from app.documentary.blueprint import latest_blueprint
 from app.documentary.detective_board import board_cards_for, latest_board_plan
+from app.engagement.block import CtaBlockMaker
 from app.engagement.planner import Beat, EngagementPlanner, beats_from_blueprint, busy_stretches
-from app.engagement.voice import CtaVoice
 
 SHIFT_KEYS = ("start", "end")
 
@@ -52,6 +52,7 @@ def story_map(db: Session, story_version_id: int, language: str, blocks: list[di
         beat = beat_of(b)
         lo, hi = spans.get(beat, (b["start"], b["end"]))
         spans[beat] = (min(lo, b["start"]), max(hi, b["end"]))
+    gaps = {beat_of(b): b["pause_after_ms"] / 1000 for b in blocks}          # the pause after each beat's last block, as the narration really has it
     cues, pauses = {}, {}
     audio = latest_audio_plan(db, row.id)
     for b in (json.loads(audio.plan_json or "{}").get("beats") or []) if audio else []:
@@ -60,6 +61,8 @@ def story_map(db: Session, story_version_id: int, language: str, blocks: list[di
     blueprint = json.loads(row.blueprint_json or "{}")
     beats = beats_from_blueprint({**blueprint, "beats": [b for b in blueprint.get("beats") or [] if b["id"] in spans]},
                                  ai_config.words_per_minute_for(language), cues, pauses, spans)
+    for beat in beats:
+        beat.gap = gaps.get(beat.beat_id, beat.gap)
     cards = (board_cards_for(latest_board_plan(db, row.id), language) or {}).get("cards") or []
     return StoryMap(beats, cards, row.id)
 
@@ -91,10 +94,10 @@ def engagement_windows(manifest: dict) -> dict:
 
 
 class EngagementStage:
-    def __init__(self, db: Session | None, voice: CtaVoice | None = None):
+    def __init__(self, db: Session | None, maker: CtaBlockMaker | None = None):
         self.db = db
         self.cfg = ai_config.engagement_settings()
-        self.voice = voice or CtaVoice()
+        self.maker = maker or CtaBlockMaker()
 
     async def insert(self, *, language: str, story_version_id: int, pieces: list[str], after_block: list[int], timeline_blocks: list[dict],
                      words: list[dict], sentences: list[dict], beat_spans: dict[str, dict], sample_rate: int) -> dict:
@@ -110,23 +113,22 @@ class EngagementStage:
             return {"placed": False, "why": "the story has no valid editorial blueprint"}
         busy = busy_stretches(story.beats, story.board_cards, logo_end_after_cold_open(self.db, story.blueprint_id, story.beats, language),
                               ai_config.detective_board.min_gap_after_logo_seconds)
-        plan = EngagementPlanner(self.cfg).plan(story.beats, language, busy)
+        audio = await self.maker.make(language)
+        plan = EngagementPlanner(self.cfg).plan(story.beats, language, audio.seconds, busy)
         if plan.moment is None:
             return {"placed": False, "why": "; ".join(plan.warnings)}
         index = max(i for i, b in enumerate(timeline_blocks) if beat_of(b) == plan.moment.after_beat)
-        spoken = await self.voice.render_async(language)
-        sr = ai_config.loudness.sample_rate
-        if sr != self.cfg.narrator.sample_rate or sample_rate != sr:
+        if sample_rate != self.cfg.narrator.sample_rate:
             raise RuntimeError("the call-to-action and the narration are not at the same sample rate")
         block = timeline_blocks[index]
-        start = round(block["end"] + block["pause_after_ms"] / 1000, 3)
-        d = round(spoken.seconds, 3)
-        pieces.insert(after_block[index], str(spoken.wav))
+        start, d = plan.moment.start, audio.seconds
+        pieces.insert(after_block[index], str(audio.wav))
         for rows in (timeline_blocks, words, sentences, list(beat_spans.values())):
-            _shift(rows, start, d)
-        sentences.append({"speech": wording.text, "display": wording.text, "level": None, "start": start, "end": round(start + d, 3), "block_id": "cta"})       # the subtitles are made from the sentences: the spoken call-to-action is read too
-        sentences.sort(key=lambda sentence: sentence["start"])
-        window = max(d, self.cfg.animation.fade_in_seconds + self.cfg.animation.fade_out_seconds + 1.0)       # the card is on at least as long as its fades need
-        return {"placed": True, "after_beat": plan.moment.after_beat, "after_block": block["block_id"], "start": start, "end": round(start + window, 3), "seconds": d,
-                "score": plan.moment.score, "why": plan.moment.why, "text": wording.text, "status": wording.status, "wav": str(spoken.wav),
-                "characters_paid": spoken.characters if spoken.paid else 0}
+            _shift(rows, start - 1e-3, d)
+        text = wording.text
+        sentences.append({"speech": text, "display": text, "level": None, "start": round(start + audio.speech_start, 3), "end": round(start + audio.speech_end, 3),
+                          "block_id": "cta"})          # the subtitles are made from the sentences: the spoken call-to-action is read too
+        sentences.sort(key=lambda sn: sn["start"])
+        return {"placed": True, "after_beat": plan.moment.after_beat, "after_block": block["block_id"], "start": start, "end": round(start + audio.active_seconds, 3),
+                "block_seconds": d, "silence_after_seconds": self.cfg.block.silence_after_seconds, "score": plan.moment.score, "why": plan.moment.why, "text": text,
+                "status": wording.status, "wav": str(audio.wav), "characters_paid": audio.characters_paid, "sound_eur_assumed": audio.sound_eur_assumed}
