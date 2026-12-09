@@ -37,6 +37,12 @@ async def main(args) -> None:
                 print(f"[{args.language}] {beat} {title}: {text}")
                 blocks.append({"block_id": f"{beat}_{number}", "speaker": title, "text": text})
                 roles[title] = {**{k: v for k, v in meta["roles"][role].items() if not k.startswith("voice_")}, "who": adapter.titles[role]["who"]}
+        from app.documentary import speaker_labels as SL
+
+        people = {adapter.titles[r]["title"]: {**x, "who": adapter.titles[r]["who"]} for r, x in meta["roles"].items() if r in adapter.titles}
+        labeller = SL.Labeller(args.language, SL.entries_of(db, case), people, adapter.written_names)
+        for act in (1, 2):
+            print(f"labels at act {act}:", labeller.titles(sorted(people), act))
         turns = [Turn(b["block_id"].split("_")[0], int(b["block_id"].split("_")[1]), b["speaker"], "", "") for b in blocks]
         voices = adapter._voices(roles, turns, args.language)
         print("voices:", {r: v["voice_name"] + "/" + v["voice_tone"] for r, v in voices.items()})

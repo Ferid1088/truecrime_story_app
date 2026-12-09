@@ -272,6 +272,8 @@ class LabelWords(BaseModel):
     victim_word: str
     relations: dict[str, list[str]]    # a relation -> the words of a role title that name it
     relation_words: dict[str, str]     # a relation -> its word in this language
+    affixed: bool = False               # the language attaches pronouns and case endings to the word (Turkish, Arabic): a title word also matches inside a longer word
+    judge_titles: dict[str, str] = {}   # gender -> the form of address of a judge the source names ("Mrs Justice"): shown title first, then the name
     kinds: list[LabelKind]
     skip_words: list[str] = []         # the words that start what is left of a role title and are not part of the descriptor (the, who, that)
     plain: dict[str, str]              # a filler class -> its title when no kind matches
@@ -307,6 +309,7 @@ class FilmPerspectiveSettings(BaseModel):
     max_lead_in_words: int = Field(ge=5)                    # the narrator's hand-over (who the person is, how the person is connected to the story) is at most this long
     speaker_labels: SpeakerLabelSettings
     gender_cues: dict[str, GenderCues]         # per language
+    premade_first_languages: list[str]                     # languages whose premade voices come first in the cast (the English film's cast); in every other language the native library voices come first and the premade ones are a fallback
     cast_beats: int = Field(ge=2)                           # the cast pass reads the story this many beats at a time (a call over the whole story is cut off by the gateway); the cast so far is given to the next part
     min_turn_words: int = Field(ge=1)
     max_turn_words: int = Field(ge=10)
@@ -321,7 +324,7 @@ class FilmPerspectiveSettings(BaseModel):
     max_fillers_per_turn: int = Field(ge=0)
     min_filler_role_words: int = Field(ge=1)
     voice_tones: dict[str, list[str]]                      # filler class -> the tones of voice (CastVoice.tone) fit for it, best first: a grieving relative gets a subdued voice, never a bright one
-    person_state: dict[str, "PersonState"]                 # filler class -> the grief class and the starting feeling the performer is told for a person of that kind
+    person_state: dict[str, PersonState]                 # filler class -> the grief class and the starting feeling the performer is told for a person of that kind
     blocked_nonverbal: list[str]                           # sounds of the nonverbal table a person's performance never gets (a sound-model sound that is heard as another speaker: a swallow)
     craft_checks: list[str]                                # the craft checker's checks (methods of `CraftChecker`) every turn is held to; a finding makes the performer redo the pass
     hiss_levels_retaken: list[str]                         # the noise listener's hiss answers for which a turn is voiced again

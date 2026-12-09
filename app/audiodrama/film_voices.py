@@ -47,7 +47,7 @@ def cast_plan_of(roles: dict[str, dict], cfg: AudioDramaConfig) -> CastPlan:
 def cast_film(roles: dict[str, dict], language: str, cfg: AudioDramaConfig | None = None, pool: list | None = None) -> Casting:
     """The people cast from the language's pool (or from `pool`: the voices that are still free when one person is cast again)."""
     cfg = cfg or ai_config.audiodrama_settings()
-    return CastingAllocator(cfg, cfg.film_perspective.voice_tones).allocate(cast_plan_of(roles, cfg), [], pool if pool is not None else cfg.pool(language))
+    return CastingAllocator(cfg, cfg.film_perspective.voice_tones, language not in cfg.film_perspective.premade_first_languages).allocate(cast_plan_of(roles, cfg), [], pool if pool is not None else cfg.pool(language))
 
 
 def scaled_craft(cfg: AudioDramaConfig, words: int) -> AudioDramaConfig:

@@ -5937,7 +5937,12 @@
               "that",
               "a",
               "an"
-            ]
+            ],
+            "judge_titles": {
+              "female": "Mrs Justice",
+              "male": "Mr Justice"
+            },
+            "affixed": false
           },
           "de": {
             "owner_unknown": "Opfer",
@@ -6107,7 +6112,12 @@
               "family": "Angehöriger",
               "child": "Zeuge"
             },
-            "note": "label words written by the developer, not checked by a native speaker"
+            "note": "label words written by the developer, not checked by a native speaker",
+            "judge_titles": {
+              "female": "Richterin",
+              "male": "Richter"
+            },
+            "affixed": false
           },
           "es": {
             "owner_unknown": "la víctima",
@@ -6264,7 +6274,12 @@
               "family": "Familiar",
               "child": "Testigo"
             },
-            "note": "label words written by the developer, not checked by a native speaker"
+            "note": "label words written by the developer, not checked by a native speaker",
+            "judge_titles": {
+              "female": "Jueza",
+              "male": "Juez"
+            },
+            "affixed": false
           },
           "it": {
             "owner_unknown": "la vittima",
@@ -6424,7 +6439,12 @@
               "family": "Familiare",
               "child": "Testimone"
             },
-            "note": "label words written by the developer, not checked by a native speaker"
+            "note": "label words written by the developer, not checked by a native speaker",
+            "judge_titles": {
+              "female": "Giudice",
+              "male": "Giudice"
+            },
+            "affixed": false
           },
           "fr": {
             "owner_unknown": "la victime",
@@ -6583,7 +6603,12 @@
               "family": "Proche",
               "child": "Témoin"
             },
-            "note": "label words written by the developer, not checked by a native speaker"
+            "note": "label words written by the developer, not checked by a native speaker",
+            "judge_titles": {
+              "female": "Juge",
+              "male": "Juge"
+            },
+            "affixed": false
           },
           "pt": {
             "owner_unknown": "da vítima",
@@ -6747,7 +6772,12 @@
               "family": "Familiar",
               "child": "Testemunha"
             },
-            "note": "label words written by the developer, not checked by a native speaker"
+            "note": "label words written by the developer, not checked by a native speaker",
+            "judge_titles": {
+              "female": "Juíza",
+              "male": "Juiz"
+            },
+            "affixed": false
           },
           "tr": {
             "owner_unknown": "Kurban",
@@ -6894,7 +6924,12 @@
               "family": "Yakını",
               "child": "Tanık"
             },
-            "note": "label words written by the developer, not checked by a native speaker"
+            "note": "label words written by the developer, not checked by a native speaker",
+            "judge_titles": {
+              "female": "Hâkim",
+              "male": "Hâkim"
+            },
+            "affixed": true
           },
           "ar": {
             "owner_unknown": "الضحية",
@@ -6906,6 +6941,7 @@
             "victim_word": "الضحية",
             "relations": {
               "mother": [
+                "والدت",
                 "أم",
                 "والدة"
               ],
@@ -7045,7 +7081,12 @@
               "family": "قريب",
               "child": "شاهد"
             },
-            "note": "label words written by the developer, not checked by a native speaker"
+            "note": "label words written by the developer, not checked by a native speaker",
+            "judge_titles": {
+              "female": "القاضية",
+              "male": "القاضي"
+            },
+            "affixed": true
           }
         }
       },
@@ -7101,7 +7142,10 @@
             }
           }
         }
-      }
+      },
+      "premade_first_languages": [
+        "en"
+      ]
     },
     "film_adaptation": {
       "enabled": true,

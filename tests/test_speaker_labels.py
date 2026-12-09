@@ -81,3 +81,43 @@ def test_every_configured_language_has_the_words_of_a_label_and_the_overlay_kind
     layer = overlay("speaker", "Victim's mother", "en", 1920, 1080)
     box = layer.getbbox()
     assert box is not None and box[0] < 1920 * 0.25 and abs((box[1] + box[3]) / 2 - 540) < 80          # left side, vertically about the middle
+
+
+NATIVE = {
+    "de": {"mother": "ihre Mutter", "judge": "die Richterin", "detective": "der Kommissar, der die Nachrichten las", "finder": "der Mann mit dem Hund"},
+    "ar": {"mother": "والدتها", "judge": "القاضية", "detective": "المحقق الذي قرأ الرسائل", "finder": "الرجل صاحب الكلب"},
+    "es": {"mother": "su madre", "judge": "la jueza", "detective": "el inspector que leyó los mensajes", "finder": "el hombre del perro"},
+    "it": {"mother": "sua madre", "judge": "la giudice", "detective": "l'investigatore che lesse i messaggi", "finder": "l'uomo con il cane"},
+    "fr": {"mother": "sa mère", "judge": "la juge", "detective": "l'enquêteur qui a lu les messages", "finder": "l'homme au chien"},
+    "pt": {"mother": "a mãe dela", "judge": "a juíza", "detective": "o detetive que leu as mensagens", "finder": "o homem do cão"},
+    "tr": {"mother": "annesi", "judge": "hâkim", "detective": "mesajları okuyan dedektif", "finder": "köpekli adam"},
+}
+VICTIM_NAME = {"de": "Sarah", "ar": "سارة", "es": "Sarah", "it": "Sarah", "fr": "Sarah", "pt": "Sarah", "tr": "Sarah"}
+
+
+@pytest.mark.parametrize("language", sorted(NATIVE))
+def test_every_language_labels_its_people_in_its_own_words_with_the_victims_word_until_she_is_named_and_the_judge_by_title_and_name(language):
+    rows = NATIVE[language]
+    people = {rows["mother"]: {"filler_class": "family", "standing": "family", "gender": "female"}, rows["judge"]: {"filler_class": "judge", "standing": "judge", "gender": "female", "honorific": "Mrs. Justice Cutts"},
+              rows["detective"]: {"filler_class": "officer", "standing": "investigator", "gender": "male"}, rows["finder"]: {"filler_class": "witness", "standing": "finder", "gender": "male"}}
+    written = {"Sarah": VICTIM_NAME[language], "Cutts": "Cutts"}
+    labeller = Labeller(language, [dict(e, tokens=set(e["tokens"])) for e in ENTRIES], people, written)
+    before, after = labeller.titles(sorted(people), 1), labeller.titles(sorted(people), 2)
+    words = ai_config.audiodrama_settings().film_perspective.speaker_labels.languages[language]
+    victim = words.possessive_unknown.format(relation=words.relation_words["mother"]) if words.possessive_unknown else words.possessive.format(owner=words.owner_unknown, relation=words.relation_words["mother"])
+    named = words.possessive.format(owner=VICTIM_NAME[language], relation=words.relation_words["mother"])
+    assert before[rows["mother"]] == victim and after[rows["mother"]] == named and before[rows["mother"]] != after[rows["mother"]]
+    assert before[rows["judge"]] == f"{words.judge_titles['female']} Cutts" and before[rows["finder"]] == words.kinds[0].label
+    assert before[rows["detective"]] and ":" not in before[rows["detective"]]
+    assert not any("sarah" in text.lower() or VICTIM_NAME[language] in text for text in before.values())          # the victim's name is not in any label before her act, in any script
+
+
+def test_a_premade_voice_is_cast_only_when_no_native_voice_fits_outside_the_english_film():
+    from app.audiodrama.film_voices import cast_film
+
+    cfg = ai_config.audiodrama_settings()
+    old_woman = {"her mother": {"gender": "female", "age": "old", "filler_class": "family", "hesitation": 0.5}}
+    for language in ("de", "tr", "ar"):
+        voice = cast_film(old_woman, language, cfg).voices["her mother"]
+        assert not voice.label_source.startswith("ElevenLabs premade"), language
+    assert cast_film(old_woman, "en", cfg).voices["her mother"].name == "Lily"          # the English film keeps its premade cast

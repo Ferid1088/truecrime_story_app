@@ -41,23 +41,36 @@ class Person:
     """One person of the film as the label reads him or her: the role title, the kind of person, the story's standing."""
 
     def __init__(self, role: str, spec: dict):
+        self.gender = str(spec.get("gender") or "")
         self.role, self.kind, self.standing, self.who = role, str(spec.get("filler_class") or ""), str(spec.get("standing") or ""), str(spec.get("who") or "")
         self.honorific = re.sub(r"\b(Mrs|Mr|Ms|Dr)\.", r"\1", str(spec.get("honorific") or ""))          # "Mrs. Justice Smith" as the source writes it, shown "Mrs Justice Smith"
 
 
 class Labeller:
-    def __init__(self, language: str, entries: list[dict], people: dict[str, dict]):
+    def __init__(self, language: str, entries: list[dict], people: dict[str, dict], written: dict[str, str] | None = None, source_language: str = "en"):
         self.cfg = ai_config.audiodrama_settings().film_perspective.speaker_labels
         if language not in self.cfg.languages:
             raise LabelMissing(f"no speaker label words are configured for {language!r} (config film_perspective.speaker_labels.languages)")
-        self.words, self.entries = self.cfg.languages[language], entries
+        self.words, self.entries, self.written, self.language, self.source_language = self.cfg.languages[language], entries, written or {}, language, source_language
+        for entry in entries:          # the withheld name as the film's language writes it (another script) is withheld too
+            entry["tokens"] = {*entry["tokens"], *(_fold(w) for name in entry["name"].split() for w in _WORD.findall(self.written.get(name, "")))}
         self.people = {r: Person(r, s) for r, s in people.items()}
         self.victim = next((e for e in entries if e["role"] == "victim"), None)
 
     # -- the parts of a person -----------------------------------------------------------------------------------------
-    @staticmethod
-    def _has(key: str, phrase: str) -> bool:
-        return re.search(rf"(?<![\w]){re.escape(phrase)}(?![\w])", key.lower()) is not None
+    def _has(self, key: str, phrase: str) -> bool:
+        edge = "" if self.words.affixed else r"(?<![\w])"
+        end = "" if self.words.affixed else r"(?![\w])"
+        return re.search(rf"{edge}{re.escape(phrase)}{end}", key.lower()) is not None
+
+    def _honorific(self, person: Person) -> str:
+        """The form of address of a person the source names ("Mrs Justice Cutts"): as it stands in the source's language, else the language's own word for it before the name (the judge's name is written as the adaptation wrote it)."""
+        if self.language == self.source_language:
+            return person.honorific
+        name = re.sub(r"^(?:Mrs?|Ms|Miss)\s+Justice\s+", "", person.honorific)
+        title = getattr(self.words, "judge_titles", {}).get(person.gender, "")
+        written = " ".join(self.written.get(w, w) for w in name.split())
+        return f"{title} {written}".strip() if title else self._kind(person)[0]
 
     def _relation(self, person: Person) -> str | None:
         if person.kind not in ("family", "child") and person.standing != "family":
@@ -111,13 +124,14 @@ class Labeller:
     def label(self, role: str, act: int, shared: bool = False) -> str:
         person = self.people[role]
         if person.honorific:          # a person the source names by honorific (a judge) is shown as the source names the person: title first, then the name
-            return self._checked(person.honorific, act)
+            return self._checked(self._honorific(person), act)
         relation = self._relation(person)
         if relation:
             known = self.victim is not None and act >= self.victim["reveal"]
             word = self.words.relation_words.get(relation, relation)
             if known:
-                text = self.words.possessive.format(owner=self.victim["name"].split()[0], relation=word)
+                first = self.victim["name"].split()[0]
+                text = self.words.possessive.format(owner=self.written.get(first, first), relation=word)
             else:
                 text = self.words.possessive_unknown.format(relation=word) if self.words.possessive_unknown else self.words.possessive.format(owner=self.words.owner_unknown, relation=word)
             return self._checked(text, act)
@@ -166,7 +180,7 @@ def speaker_overlays(db, case, version, blocks: list[dict], avoid: list[tuple[fl
     speaker = {b["block_id"]: b["speaker"] for b in plan_blocks if b.get("speaker")}
     beat = {b["block_id"]: (b["beats"][0]["beat_id"] if b.get("beats") else "") for b in plan_blocks}
     _, beat_acts = FI.withheld(db, case, struct)
-    labeller = Labeller(language, entries_of(db, case), meta["roles"])
+    labeller = Labeller(language, entries_of(db, case), meta["roles"], meta.get("names"))
     turns = [(b["start"], b["end"], speaker[b["block_id"]], beat_acts.get(beat.get(b["block_id"], ""), 0)) for b in blocks if b.get("block_id") in speaker]
     by_act: dict[int, dict[str, str]] = {}
     everyone = sorted({t[2] for t in turns})

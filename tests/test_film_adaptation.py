@@ -214,3 +214,11 @@ def test_the_language_film_job_routes_through_the_adaptation_helpers():
 
     source = inspect.getsource(jobs.DocumentaryPipeline.run)
     assert "uses_adaptation(lang)" in source and "adaptation_source(langs, spoken, source_done" in source and "source_done.set()" in source and "adapt_spoken if adapted else make_spoken" in source
+
+
+def test_an_english_form_of_address_left_in_an_adapted_judge_turn_is_a_problem(db_session):
+    adapter = FilmAdaptation(db_session, 1, ScriptedGen([{}]))
+    adapter.beat_acts, adapter.culprits = {}, {}
+    meta = {"paragraphs": {"B01": {"1": "the judge"}}, "roles": {"the judge": {"filler_class": "judge", "gender": "female", "hesitation": 0.3}}}
+    why = adapter._problems_of("B01", ["Ich bin Richterin Mrs Justice Cutts."], ["I am Mrs Justice Cutts."], meta, "de", {})
+    assert any("form of address" in w for w in why)

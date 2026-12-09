@@ -71,6 +71,7 @@ class FilmAdaptation(FilmPerspective):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.titles: dict[str, dict[str, str]] = {}            # an English role key -> its title and one line of who it is, in the language
+        self.written_names: dict[str, str] = {}              # a name as the source spells it -> as the language writes it (the speaker labels and the name checks use it)
 
     async def adapt(self, db, case: Case, master: StoryVersion, source: StoryVersion, language: str) -> StoryVersion:
         rules = self.cfg.film_adaptation
@@ -103,7 +104,7 @@ class FilmAdaptation(FilmPerspective):
             open_findings.append(f"no voice of the {language} pool fits {', '.join(missing)}: their turns stay with the narrator in the text but have no own voice")
         paragraphs = {sid: {n: name[r] for n, r in rows.items() if name[r] in voices} for sid, rows in meta["paragraphs"].items()}
         new_meta = {"roles": {r: {**roles[r], **voices[r]} for r in voices}, "paragraphs": {sid: rows for sid, rows in paragraphs.items() if rows},
-                    "turns": sum(len(rows) for rows in paragraphs.values()), "open_findings": open_findings, "language": language, "adapted_from": source.id, "share": meta.get("share")}
+                    "turns": sum(len(rows) for rows in paragraphs.values()), "open_findings": open_findings, "language": language, "adapted_from": source.id, "share": meta.get("share"), "names": self.written_names}
         critique = json.loads(source.critic_notes or "{}")
         plan = structure_without_text(json.loads(master.narrative_structure or "{}"))
         saved = save_story_version(
@@ -140,6 +141,8 @@ class FilmAdaptation(FilmPerspective):
                     continue
                 rows = [self._marks(str(p).strip(), language) for p in row.get("paragraphs") or []]
                 why = self._problems_of(beat, rows, paras[beat], meta, language, row.get("names") or {})
+                if not why:
+                    self.written_names.update({str(k): str(v) for k, v in (row.get("names") or {}).items() if v})
                 why += self._titles_of(beat, data, meta, language)
                 if why:
                     refused += [f"{beat}: {w}" for w in why]
@@ -198,6 +201,11 @@ class FilmAdaptation(FilmPerspective):
         left = [w for w in self._english(text, language) if w.lower() not in listed]
         if left:
             why.append(f"English words left in the text: {', '.join(left)}; write everything in the language (only real names stay)")
+        source_cues = self.cfg.film_perspective.gender_cues.get(rules.source_language)
+        if source_cues:
+            kept = [w for words in source_cues.honorifics.values() for w in words if re.search(rf"(?<![\w]){re.escape(w)}\.?\s+(?:{'|'.join(map(re.escape, source_cues.judicial))})", text)]
+            if kept:
+                why.append(f"the English form of address ({', '.join(sorted(set(kept)))} ...) is left in the text; write the judge's title in the language (the title word of a judge, then the name)")
         turns = meta["paragraphs"].get(beat) or {}
         by_kind: dict[str, list[str]] = {}
         for n, new in enumerate(rows, 1):

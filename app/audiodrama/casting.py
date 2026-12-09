@@ -23,8 +23,9 @@ class Casting:
 
 
 class CastingAllocator:
-    def __init__(self, cfg: AudioDramaConfig, tones: dict[str, list[str]] | None = None):
+    def __init__(self, cfg: AudioDramaConfig, tones: dict[str, list[str]] | None = None, native_first: bool = False):
         self.cfg = cfg
+        self.native_first = native_first          # a premade multilingual voice is a fallback: it is cast only when no native voice of the language fits
         self.tones = tones or {}          # filler class -> the tones of voice (CastVoice.tone) fit for it, best first; a class not named takes any voice (the film's grieving relatives get a subdued voice)
 
     def allocate(self, plan: CastPlan, cards: list[SceneCard], pool: list[CastVoice]) -> Casting:
@@ -72,7 +73,7 @@ class CastingAllocator:
                 if not heard_with:
                     out.append(((shared, distance, position), voice))
             elif voice.id not in speaking_taken:
-                out.append(((distance, fit.index(voice.tone) if fit else 0, position), voice))
+                out.append((((voice.label_source.startswith("ElevenLabs premade") if self.native_first else False), distance, fit.index(voice.tone) if fit else 0, position), voice))
         return out
 
     def _why(self, role: CastRole, pool: list[CastVoice]) -> str:
