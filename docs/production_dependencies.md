@@ -41,8 +41,8 @@ switch and is off).
                     ▼
    direct (mvp_direct) ─► portraits ─► zoom maps ─► production script ─► critique ─► coverage ─► RENDER [slot render 1] ─► (a) review checks
          │  per language, as soon as ITS OWN inputs exist (no language waits for another language's film):
-         │     titles ◄── the language's approved final text (+ the case); all but English also wait for [H] the release of the ENGLISH title and cover texts   hooks/metadata inside the titles and film description steps
-         │     Shorts  ◄── the language's FINISHED film (its cuts, voice and timing)   → script + render per Short, cover review, spoiler protection
+         │     titles ◄── the language's approved final text (+ the case); all but English also wait for [H] the release of the ENGLISH titles   hooks/metadata inside the titles and film description steps
+         │     Shorts  ◄── the language's FINISHED film (its cuts, voice and timing)   → script + render per Short, spoiler protection (the covers are the owner's: he hands them to the app, nothing waits for them except a publication)
          │     dry-run publish queue ◄── film rendered + titles + Shorts settled (done/skipped)   (`sent: false` always)
          ▼
  Publishing Studio: plan (AI plan: only on the owner's Generate click) ─► [H] content approval ─► [H] publication approval (hash + expiry) ─► Emergency Stop check ─► publisher
@@ -59,7 +59,7 @@ switch and is off).
 | The film jobs of all languages (cap `jobs` 9, admitted by the machine guard) | English: its approved final. Others: the English spoken text exists (they are made from the English final as master, with its blueprint, audio plan and pictures) |
 | Film direction/render of a language | Case-level picture approval |
 | Audio drama | Its own version (kind `drama`, written from the approved plan and the English final). **Gate [H]: the owner's voice review in the app (documentary page > Audio drama voices tab, `audiodrama.review_languages`)**: the lines are the blocks, the dry takes are take 1, a correction voices one line; "Approve the drama voices" records the takes he heard. `DramaProduction.render` (`scripts/audiodrama_render.py --drama-version`) is refused without that approval and when a take is not the one he heard; any change reopens the review. Nothing is mixed or generated before |
-| Titles of a language | Its own text (English: its approved final; others: its adapted spoken version; not its film). **English first (owner decision 2026-12-08, replacing the Persian-first rule of 2026-12-01):** the English film title, film cover text and every Short's title and cover text are made first and alone and shown to the owner (Title Review page; `covers.text_review_languages` = ["en"], `creative_pack.source_language` = "en"); no English cover is made before his release, and every other language's titles and cover texts are written as native versions of the released English texts only after it (`pack.settled_source`) |
+| Titles of a language | Its own text (English: its approved final; others: its adapted spoken version; not its film). **English first (owner decision 2026-12-08, replacing the Persian-first rule of 2026-12-01):** the English film title and every Short's title are made first and alone and shown to the owner (Title Review page; `covers.text_review_languages` = ["en"], `creative_pack.source_language` = "en"); every other language's titles are written as native versions of the released English texts only after his release (`pack.settled_source`). No cover and no cover text is made by the app (owner order 2026-12-10) |
 | Shorts of a language | Its finished film (the clips are cut from it; the script uses the words actually spoken there) |
 | The dry-run publish queue of a language | Its rendered film, its titles, its settled Shorts |
 | Real publishing | The Publishing Plan approvals in the Publishing Studio; nothing in the Autopilot publishes |
@@ -88,7 +88,7 @@ Classes: **provider quota** (stated by the provider), **measured** (measured on 
 | `render` | 1 | **measured** | One libx264 encode already uses all 20 cores. 1 to 6 parallel encodes give 5.0 to 5.5 video-seconds per second. The real renderer's filters were not profiled (needs a real render). |
 | `llm` 10, `vision` 4 | | unverified | Shrink on 429/503. No `Retry-After` header is read for these. |
 | `downloads` 4 | | unverified | |
-| `image` (covers, opening pictures, host looks) | none -> **2** | unverified (the gateway publishes no image quota; conservative) | One gate for every image request: extra requests queue; a 429 or an overloaded gateway halves the limit (it recovers) and its `Retry-After` is honoured before the next attempt (capped by `scene_image.max_retry_after_s`, 60 s); the budget is checked before every attempt; a request that was sent and not answered is marked as possibly billed in the attempt's recorded error and logged; the limit shows in the orchestrator monitor. |
+| `image` (opening pictures, reconstructed film pictures, host looks; no covers) | none -> **2** | unverified (the gateway publishes no image quota; conservative) | One gate for every image request: extra requests queue; a 429 or an overloaded gateway halves the limit (it recovers) and its `Retry-After` is honoured before the next attempt (capped by `scene_image.max_retry_after_s`, 60 s); the budget is checked before every attempt; a request that was sent and not answered is marked as possibly billed in the attempt's recorded error and logged; the limit shows in the orchestrator monitor. |
 | Governor: free memory 2 GB, 2.5 GB per film, load 1.5 per core, 20 s settle window | | guard; the per-film memory is an estimate | The settle window is not a wait: it only holds back the expected memory of a film that has just started. |
 | Autopilot tick | 20 s -> **3 s** | recovery and polling interval | Cheap database reads only; newly ready work is noticed within 3 s. |
 | Brave `search_min_interval_s` 1.0 | | unverified plan limit | Brave's `Retry-After` is read. |
@@ -133,9 +133,9 @@ The Publishing Studio reads the case's short clips (`short_clips`, C1 and C2 per
 `studio_clip.sync_case(db, case_id)` does the same for Shorts made before this. A clip slot that no Short fills (none now: a film has two Shorts, `short_form.production.target_count`) keeps its text and has no video, so the Studio shows
 "No preview" and blocks its publication.
 
-**The Studio's texts follow the Short.** A Short that becomes a clip version has no title, and the cover text of its place still belongs to the clip it replaced. `studio_texts.ensure` (called by the Short job right after
-`studio_clip.sync`) writes both from the Short's own words: the title to the title standard (`publishing/hook_titles`), the cover text through the text writer, each checked by code (`text_gate.refusal`). A text that
-cannot be made raises (the job fails, the video and clip stay); an approved or owner-written cover keeps its text and is logged. English texts that change void the owner's release.
+**The Studio's title follows the Short.** A Short that becomes a clip version has no title. `studio_texts.ensure` (called by the Short job right after
+`studio_clip.sync`) writes it from the Short's own words, to the title standard (`publishing/hook_titles`), checked by code (`text_gate.refusal`). A title that
+cannot be made raises (the job fails, the video and clip stay). English texts that change void the owner's release. The cover of a Short is the owner's (`POST /api/cases/{id}/covers/{language}/C1`).
 
 **Research languages.** A case is researched only in the languages the owner ticked in the Discover tab when the case was found (kept in the discovery job's input; `services/research_scope.languages_for`), in the order ticked; a case that did not
 come from Discover is researched in its own language alone. There is no fixed list of research languages in the config (`multilingual.research_languages` was removed), so a worker that is already running a research job finishes it
@@ -157,7 +157,7 @@ After the English final story passed its gate, only the English spoken text is w
 | Editorial blueprint, audio plan, pictures, board, maps of a language | **Shared**: the English blueprint structure, plan and approved picture package (an adapted language's film job has the English final as its master, `jobs._adapted_from`) |
 | Spoken text of a language | **Adapted** from the English spoken text with its turns, inside the language's film job (`FilmAdaptation`); same beat ids, paragraphs, people and facts, native wording; its own checks and the safety gates (`film_integrity`: disclosure first, no withheld name before its act) stay |
 | When a language's film job starts | When the English spoken text with its turns exists (`runner.source_spoken_ready`), all languages in the same pass; the job's first step is the adaptation, so the film's voice step starts once the adapted text passed its checks |
-| Titles, tags, descriptions, chapters, Shorts of a language | Read the language's own text: the adapted spoken version (`runner.own_text_ready`); titles and cover texts still wait for the owner's release of the English ones |
+| Titles, tags, descriptions, chapters, Shorts of a language | Read the language's own text: the adapted spoken version (`runner.own_text_ready`); titles still wait for the owner's release of the English ones |
 | Failure | A failed adaptation fails only that language's job (a `film_stopped` need for that language); the others go on; nothing falls back to an own story |
 | The switch back | `audiodrama.film_adaptation.enabled` false: every language writes its own story again from the English final (the old path); default on |
 Tests: `tests/test_autopilot_adapted.py` (ordering and isolation); the old path is tested in `test_autopilot_runner.py` and `test_parallel_production.py` with the switch off.

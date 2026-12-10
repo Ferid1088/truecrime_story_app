@@ -2,7 +2,7 @@
 
 ## What the owner ordered
 1. No Persian (fa) story or film is created any more. English is created first and every other language is created from English. The Persian pipeline path, its worker/jobs and its Persian-only branches must not run.
-2. Every gate that existed for Persian is removed. One new gate: the owner reviews the **English film title and cover texts** in the app; the other languages write their own native titles and cover texts from the English ones only after the English ones are released.
+2. Every gate that existed for Persian is removed. One new gate: the owner reviews the **English film title, Short titles and description** in the app; the other languages write their own native titles from the English ones only after the English ones are released. (Covers and cover texts are not part of it: the owner makes them and hands them to the app, owner order 2026-12-10.)
 3. The hook, the opening, the pictures, maps and boards stay as they are. The shared picture/video approval (`/api/cases/{id}/mvp/visual-approval`) was never Persian-specific and stays.
 4. The YouTube tags of every video carry the names of the case: the victim, the murderer (accused, suspect) and every other known label of the case ("Mountain Killer").
 
@@ -32,13 +32,13 @@ Still in the code but unreachable for a new case: the Persian text helpers (numb
 
 UI: the "Farsi review" tab is gone, the "Persian Review" page is the "Title Review" page, the Persian companion text field of the Texts tab is gone, the needs-you links no longer point to a Farsi tab. The audio drama's own voice review (`audiodrama.review_languages`, in `audiodrama.json`) belongs to the audio-drama work and was **not** touched; its tab is now called "Audio drama voices".
 
-## The English title and cover text gate
+## The English title gate
 No new mechanism: the existing text gate (`app/covers/text_gate.py`) is generic per language and is now switched on for English.
 
 - `covers.json` `covers.text_review_languages` = `["en"]`, `identity.json` `creative_pack.source_language` = `"en"`.
-- Autopilot titles phase (`AutopilotRunner._titles`): English titles, film cover text and the two Shorts' titles and cover texts are made first and alone (`pack.ensure`). Every other language waits until each English text passed the code checks (`text_gate.refusal`) and the owner released it (`pack.settled_source`), then writes native versions of them (`covers/source_texts.py`, role `texts_source_writer`, prompt `covers/source_writer.md`).
-- No English cover is made before the release (`text_gate.guard`, `variants.render`); any change to an English text voids the release.
-- Where the owner works: sidebar **Title Review** (`/title-review`; API `GET /api/title-review/cases`, `GET /api/cases/{id}/title-review`, `PUT /api/cases/{id}/title-review/photos`, `POST /api/cases/{id}/title-review/approve`), and the Texts tab of the case (`/api/cases/{id}/texts/en...`, release, take back). Approving releases the English texts, makes the English covers with the chosen photographs and writes the other languages from them in the background.
+- Autopilot titles phase (`AutopilotRunner._titles`): English titles and the two Shorts' titles are made first and alone (`pack.ensure`). Every other language waits until each English text passed the code checks (`text_gate.refusal`) and the owner released it (`pack.settled_source`), then writes native versions of them (`covers/source_texts.py`, role `texts_source_writer`, prompt `titles/source_writer.md`).
+- Any change to an English text voids the release. No cover or cover text exists in the app any more, so no cover waits for the release (a release made while cover texts were still reviewed stays valid while the titles are unchanged).
+- Where the owner works: sidebar **Title Review** (`/title-review`; API `GET /api/title-review/cases`, `GET /api/cases/{id}/title-review`, `POST /api/cases/{id}/title-review/approve`), and the Texts tab of the case (`/api/cases/{id}/texts/en...`, release, take back). Approving releases the English texts and writes the other languages from them in the background.
 - Cases whose other-language packs already exist are not asked again (`pack.has_pack`).
 
 ## Tags (hidden YouTube keywords)
