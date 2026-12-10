@@ -65,9 +65,17 @@ def _passed(texts: list[dict]) -> dict[str, dict]:
     return {t["id"]: {"ok": True, "why": "the owner took this case out of the theme rule"} for t in texts if t["text"].strip()}
 
 
-def _blocked(language: str, texts: list[dict]) -> dict[str, dict]:
-    """The texts that hold a discouraged word (config creative_pack.title_rules): refused by code, with the safe words, before and whatever any judge says."""
-    return {t["id"]: {"ok": False, "why": reason} for t in texts if t["text"].strip() and (reason := title_rules.refusal(t["text"], language))}
+def _blocked(db: Session, case_id: int, language: str, texts: list[dict]) -> dict[str, dict]:
+    """The texts refused by code, whatever any judge says: a discouraged word (config creative_pack.title_rules) with the safe words, and a name of the case in a cover text."""
+    case = db.get(Case, case_id)
+    out = {}
+    for t in texts:
+        if not t["text"].strip():
+            continue
+        reason = title_rules.refusal(t["text"], language) or (title_rules.cover_refusal(t["text"], case) if t["kind"] == "cover_text" else None)
+        if reason:
+            out[t["id"]] = {"ok": False, "why": reason}
+    return out
 
 
 def verdicts_of(db: Session, case_id: int, language: str, texts: list[dict]) -> dict[str, dict]:
@@ -77,12 +85,12 @@ def verdicts_of(db: Session, case_id: int, language: str, texts: list[dict]) -> 
     else:
         saved = _saved(db, case_id, language)
         found = {t["id"]: saved[_hash(t["text"])] for t in texts if t["text"].strip() and _hash(t["text"]) in saved}
-    return {**found, **_blocked(language, texts)}
+    return {**found, **_blocked(db, case_id, language, texts)}
 
 
 async def judge(db: Session, case: Case, language: str, gen, texts: list[dict]) -> dict[str, dict]:
     """{id: {"ok", "why"}} for every text of `texts` ({id, kind, text}); the texts that were judged before are not asked again."""
-    blocked = _blocked(language, texts)
+    blocked = _blocked(db, case.id, language, texts)
     if exempt(case.id):
         return {**_passed(texts), **blocked}
     known = verdicts_of(db, case.id, language, texts)

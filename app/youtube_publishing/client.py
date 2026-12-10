@@ -152,7 +152,7 @@ class YouTubeClient:
         if response.status_code != 200:
             raise _problem(response)
 
-    async def update_snippet(self, video: dict, **changes: str) -> None:
+    async def update_snippet(self, video: dict, **changes: str | list[str]) -> None:
         """videos.update of the snippet part with the video's own current title, description, tags, language and category, and `changes` on top: an update that leaves a field out would delete it."""
         snippet = video["snippet"]
         body = {"id": video["id"], "snippet": {key: snippet[key] for key in ("title", "description", "tags", "defaultLanguage", "categoryId") if key in snippet} | changes}

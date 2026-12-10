@@ -78,7 +78,7 @@ async def _one_language(db: Session, case: Case, gen, source: str, code: str, it
         stamp_run(run, res, ai_config.agents["texts_source_writer"].role)
     written = _texts_of(data)
     too_long = [{"id": ident, "kind": ident.split(":")[0], "text": text, "problem": problems[0]} for ident, text in written.items()
-                if (problems := [*(C.title_issues(text) if ident.startswith("cover_text:") else []), *filter(None, [TR.refusal(text, code)])])]
+                if (problems := [*(C.title_issues(text) if ident.startswith("cover_text:") else []), *filter(None, [TR.refusal(text, code), TR.cover_refusal(text, case) if ident.startswith("cover_text:") else None])])]
     if too_long:                                                                                      # one more try: the writer fixes what broke a limit or used a discouraged word
         with track_run(db, case.id, f"Texts from {source} ({code}): shorten", input_summary=f"{len(too_long)} texts") as run:
             again, res = await run_agent("texts_source_writer", gen, json.dumps({**payload, "texts": too_long}, ensure_ascii=False))

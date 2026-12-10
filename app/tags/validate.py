@@ -9,6 +9,7 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from app.core.ai_config import TagsConfig
+from app.covers import title_rules as TR
 
 ARABIC_SCRIPT = re.compile(r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")
 OTHER_SCRIPT = re.compile(r"[Ͱ-ϿЀ-ӿ֐-׿ऀ-෿฀-࿿぀-鿿가-힯]")
@@ -127,6 +128,8 @@ def check(tags: list[Tag], dossier: dict, cfg: TagsConfig) -> dict:
             issues.append(_issue("empty_tag", "error", "A tag is empty.", tag.text))
         if "#" in tag.text:
             issues.append(_issue("hashtag", "error", "A video tag has no `#` (hashtags are separate).", tag.text))
+        if reason := TR.refusal(tag.text, language):
+            issues.append(_issue("discouraged_word", "error", f"The tag {reason}.", tag.text))
         if SEPARATORS.search(tag.text):
             issues.append(_issue("separator_in_tag", "error", "A tag has a comma inside; it would be two tags.", tag.text))
         key = same_tag_key(tag.text)

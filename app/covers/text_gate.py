@@ -197,12 +197,17 @@ async def edit_checked(db: Session, case: Case, language: str, kind: str, key: s
     return status(db, case, language)
 
 
-def _limits(kind: str) -> dict:
+def _limits(kind: str, language: str | None = None) -> dict:
+    """The limits a writer is told. A film title in a known `language` gets what is left of the platform's limit once the status and the channel are added (`title_budget`), as the title gate counts."""
     if kind == "cover_text":
         cfg = ai_config.covers_settings().title
         return {"words_min": cfg["min_words"], "words_max": cfg["max_words"]}
     if kind == "description":
         return {"characters_max": ai_config.covers_settings().description_max_characters, "paragraphs": "two or three short paragraphs, the hook first"}
+    if kind == "film_title" and language:
+        from app.identity.titles import title_budget
+
+        return {"characters_max": min(ai_config.case_naming.max_chars, title_budget(language))}
     return {"characters_max": ai_config.creative_pack.short_title_max_characters if kind == "short_title" else 100}
 
 

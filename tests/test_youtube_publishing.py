@@ -440,6 +440,30 @@ def test_the_category_of_an_uploaded_video_is_changed_alone_and_only_when_it_dif
     assert refused.value.reason == "no_video"
 
 
+def test_the_title_description_and_tags_of_an_uploaded_video_are_refreshed_in_one_update_and_the_old_ones_are_recorded_for_a_rollback(world, google):
+    connect(google)
+    p = approved_short(world)
+    run(world, google, p)
+    old = json.loads(pub(world, "youtube", "short", "C1").metadata_json)
+    done = asyncio.run(uploader(world, google).update_metadata(p.id, title="Anna: the secret double life", caption="A new description.", tags=["Anna", "double life"]))
+    snippet = google.fake.snippet_updates[-1]["snippet"]
+    assert snippet["title"] == "Anna: the secret double life" and snippet["tags"] == ["Anna", "double life"] and snippet["description"].startswith("A new description.")
+    assert snippet["defaultLanguage"] and snippet["categoryId"]                                                    # nothing else was lost
+    stored = json.loads(pub(world, "youtube", "short", "C1").metadata_json)
+    assert stored["title"] == "Anna: the secret double life" and stored["keywords"] == ["Anna", "double life"]
+    event = world.db.query(PolicyEvent).filter_by(case_id=world.case.id, decision="youtube_metadata_updated").one()
+    context = json.loads(event.context_json)
+    assert context["before"]["title"] == old["title"] and context["before"]["tags"] == old.get("keywords", []) and context["after"]["tags"] == ["Anna", "double life"] and done["before"] == context["before"]
+    asyncio.run(uploader(world, google).update_metadata(p.id, **context["before"]))                                 # the rollback
+    assert json.loads(pub(world, "youtube", "short", "C1").metadata_json)["keywords"] == old.get("keywords", [])
+    with pytest.raises(Refused) as refused:
+        asyncio.run(uploader(world, google).update_metadata(p.id, tags=["x" * 600]))
+    assert refused.value.reason == "metadata_invalid"
+    with pytest.raises(Refused) as none:
+        asyncio.run(uploader(world, google).update_metadata(pub(world, "youtube", "short", "C2").id, title="T"))
+    assert none.value.reason == "no_video"
+
+
 def test_a_video_made_public_in_studio_is_found_public_and_recorded_so(world, google):
     connect(google)
     p = approved_short(world)

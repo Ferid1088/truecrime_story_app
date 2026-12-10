@@ -165,5 +165,5 @@ def test_the_cover_text_writers_know_the_favourite_question_hook_with_the_victim
         text = prompt(name)
         assert "name_rule" in text or "title_name_rule" in text, name
         assert "VICTIM'S" in text and "Did the severity of the rape" not in text, name
-    assert "Did the abuse lead to the death of beautiful 17-year-old Anna" in prompt("agents/creative_pack")
+    assert "Did the abuse lead to the death of the beautiful 17-year-old girl" in prompt("agents/creative_pack") and "NO name at all" in prompt("agents/creative_pack")
     assert "NAMES (the input's" in prompt("covers/theme_judge") and "killer_name_instead" in prompt("covers/theme_judge")

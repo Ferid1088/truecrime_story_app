@@ -90,6 +90,13 @@ def fingerprint(dossier: dict, script_hash: str | None) -> str:
     return hashlib.sha256(json.dumps(source, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()
 
 
+def rule_view(db: Session, case: Case, language: str) -> dict:
+    """The owner's title rules the tag writer follows too (config creative_pack.title_rules): the name rule (the victim's name, or a known serial killer's instead) and the discouraged words of the language."""
+    from app.covers import title_rules as TR
+
+    return {"name_rule": TR.name_rule(db, case), "discouraged_words": TR.discouraged_words(language)}
+
+
 def model_view(dossier: dict, english_tags: list[str] | None, examples: dict | None) -> dict:
     """What the model sees: the dossier without the app's own lookup tables, with the approved English tags and the reference examples when there are some."""
     view = {k: v for k, v in dossier.items() if k not in ("evidence_text", "known_words", "fingerprint")}

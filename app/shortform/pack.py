@@ -170,10 +170,10 @@ def _item_problems(code: str, label: str, field: str, text: str, limit: int | No
     return found
 
 
-def _title_names(names: set[str] | None) -> set[str] | None:
-    """The names a title or cover text may not hold: none are forbidden when the owner's switch `title_rules.victim_name_in_title` lets the victim's (or a known killer's) name stand there (the theme judge
-    applies which person); the spoken texts stay anonymous either way."""
-    return None if ai_config.creative_pack.title_rules.victim_name_in_title else names
+def _title_names(names: set[str] | None, field: str = "title") -> set[str] | None:
+    """The names a title or cover text may not hold. A cover text never holds a name (owner decision 2026-12-10). A title holds none only when the switch `title_rules.victim_name_in_title` is off: with
+    it on, the victim's (or a known killer's) name may stand there and the theme judge applies which person; the spoken texts stay anonymous either way."""
+    return None if field == "title" and ai_config.creative_pack.title_rules.victim_name_in_title else names
 
 
 def validate(pack: dict, languages: list[str], names: set[str] | None = None) -> dict[str, list[dict]]:
@@ -191,7 +191,7 @@ def validate(pack: dict, languages: list[str], names: set[str] | None = None) ->
         if body is None:
             problems[code] = [{"type": "language_missing"}]
             continue
-        film = [*_item_problems(code, "film", "title", body["film"]["title"], kind="words", names=_title_names(names)), *_item_problems(code, "film", "cover_text", body["film"]["cover_text"], kind="words", names=_title_names(names))]
+        film = [*_item_problems(code, "film", "title", body["film"]["title"], kind="words", names=_title_names(names)), *_item_problems(code, "film", "cover_text", body["film"]["cover_text"], kind="words", names=_title_names(names, "cover_text"))]
         if body["film"]["title"] and (reason := G.gate_length(body["film"]["title"], code)):
             film.append({"type": "too_long", "item": "film.title", "reason": reason})
         if film:
@@ -202,7 +202,7 @@ def validate(pack: dict, languages: list[str], names: set[str] | None = None) ->
                 problems[f"{code}/{key}"] = [{"type": "clip_missing"}]
                 continue
             found = [*(p for f in SPOKEN for p in _item_problems(code, key, f, short[f], names=names)), *_item_problems(code, key, "narration", short["narration"], kind="seconds"),
-                     *_item_problems(code, key, "title", short["title"], cfg.short_title_max_characters, "words", _title_names(names)), *_item_problems(code, key, "cover_text", short["cover_text"], kind="words", names=_title_names(names))]
+                     *_item_problems(code, key, "title", short["title"], cfg.short_title_max_characters, "words", _title_names(names)), *_item_problems(code, key, "cover_text", short["cover_text"], kind="words", names=_title_names(names, "cover_text"))]
             if short["narration"] and len(short["narration"].split()) < MIN_NARRATION_WORDS:
                 found.append({"type": "narration_too_short", "item": f"{key}.narration"})
             if found:
@@ -282,7 +282,7 @@ def merge(gpt6: dict, luna: dict, languages: list[str], names: set[str]) -> tupl
     known = {code: anchors + " " + _flatten(body) for code, body in gpt6["languages"].items()}          # everything GPT-6 wrote in the language: a Luna text may reuse a number or quotation of it
 
     def choose(place: str, code: str, original: str, rewrite: str, anchor: str, limit: int | None = None, narration: bool = False, kind: str | None = None) -> str:
-        reasons = [p["type"] for p in _item_problems(code, place, "x", rewrite, limit, kind, _title_names(names) if kind == "words" else names)] or introduces(
+        reasons = [p["type"] for p in _item_problems(code, place, "x", rewrite, limit, kind, _title_names(names, place.rsplit("/", 1)[-1]) if kind == "words" else names)] or introduces(
             original, rewrite, anchor, names if narration and code in cfg.name_check_languages else None, known_text=known[code], lost_quotes=narration)
         if reasons:
             sources[place], refused[place] = "gpt6", reasons
