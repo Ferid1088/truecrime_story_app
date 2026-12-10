@@ -17,7 +17,6 @@ from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
 from app.core.media_tools import ffmpeg_bin
-from app.covers import avatar as AV
 from app.db.models import Case, ShortClip
 from app.documentary import opening_block as OB
 from app.documentary import opening_media as OM
@@ -29,6 +28,7 @@ from app.shortform import clip_music as CMU
 from app.shortform import clip_pictures as CP
 from app.shortform import clip_video as CV
 from app.shortform import clips as C
+from app.shortform import host_face as HF
 
 PARTS = C.TEXT_PARTS
 
@@ -143,7 +143,7 @@ async def make_video(db: Session, case: Case, row: ShortClip, *, renderer: Voice
             db.commit()
         avatars[part] = storage.resolve(made["path"])
         frame = _frame(avatars[part], folder / f"frame_{name}.png")
-        x, _y, w, _h = AV.host_face(frame)
+        x, _y, w, _h = HF.host_face(frame)
         with Image.open(frame) as picture:
             crops[part] = CV.avatar_crop(picture.size, x + w / 2, cfg)
     middle = plan.segments[1]
@@ -197,7 +197,7 @@ async def reassemble(db: Session, row: ShortClip, *, keep_previous: bool = True)
         if not avatars[part].exists():
             raise NotRebuildable(f"the {part} avatar video of {row.language} {row.clip_key} is missing")
         frame = _frame(avatars[part], folder / f"frame_{row.clip_key}_{part}.png")
-        x, _y, w, _h = AV.host_face(frame)
+        x, _y, w, _h = HF.host_face(frame)
         with Image.open(frame) as picture:
             crops[part] = CV.avatar_crop(picture.size, x + w / 2, cfg)
     pictures = []

@@ -22,7 +22,7 @@ def test_every_film_language_has_what_its_shorts_need():
         assert language in host_led.music_library.channel_mood_family, language
         assert host_led.music_attribution_text.get(language), language
         assert "{channel}" in host_led.publish_cta[language], language
-        assert host_led.cover_label.get(language) and host_led.identity_line.get(language), language
+        assert host_led.identity_line.get(language), language
 
 
 def test_the_publish_caption_points_to_the_full_film_in_the_reels_language():

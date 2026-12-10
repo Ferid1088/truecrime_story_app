@@ -16,7 +16,7 @@ from app.db.models import Case, ProductionScript, VisualAsset
 from app.documentary import storage
 from app.documentary.visuals import rights as R
 from app.documentary.visuals.spoilers import revealed_by, shows_custody
-from app.thumbnails import selection as S
+from app.shortform import picture_kinds as S
 
 _WORD = re.compile(r"[^\W\d_]{4,}", re.UNICODE)
 
@@ -55,7 +55,7 @@ def reject_reason(asset: VisualAsset, kind: str, late: set[str]) -> str | None:
         return "shows custody or court (spoils the outcome)"
     verification = json.loads(asset.verification_json or "{}")
     seen = " ".join(str(x or "") for x in (asset.description, asset.caption, asset.subject_type, verification.get("depicts"), verification.get("subject_type"))).lower() + " "
-    terms = ai_config.covers_settings().scene["forbidden_terms"] + ai_config.thumbnail.graphic_terms
+    terms = ai_config.covers_settings().scene["forbidden_terms"] + ai_config.short_clips_settings().video.picture_graphic_terms
     if asset.entity_type == "person" or any(f" {t.strip()} " in f" {seen} " for t in terms):
         return "shows a person, a weapon or something graphic"
     return None

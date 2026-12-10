@@ -1,6 +1,6 @@
-"""The owner's review of a language's titles and cover texts before any cover of that language is made (config covers.text_review_languages: English, whose owner reads and corrects it; every other language is written from the released English texts).
-What he reviews: the film's title, the film's cover text, and for each Short its title and its cover text. He can correct each text; pressing release records a hash of exactly the texts he saw.
-A text changed afterwards makes the release void, and `guard` (called when a cover is rendered) refuses until it is released again. Nothing here makes a cover, a voice or a publication."""
+"""The owner's review of a language's titles before the other languages write theirs (config covers.text_review_languages: English, whose owner reads and corrects it; every other language is written from the released English texts).
+What he reviews: the film's title, each Short's title and the YouTube description. He can correct each text; pressing release records a hash of exactly the texts he saw. A text changed afterwards makes the release
+void. Covers and cover texts are not part of it: the owner makes them himself and hands them to the app (owner order 2026-12-10, `covers/owner_supply.py`). Nothing here makes a voice or a publication."""
 
 from __future__ import annotations
 
@@ -10,20 +10,14 @@ import json
 from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
-from app.covers import compose as C
 from app.covers import description_draft as DD
-from app.covers import proposals as P
 from app.covers import text_writer as TW
 from app.covers import title_rules as TR
-from app.db.models import AppSetting, Case, CoverProposal, TextApproval
+from app.db.models import AppSetting, Case, TextApproval
 from app.documentary import youtube_description as YD
 from app.naming import gates as G
 from app.shortform import clips as SC
 from app.utils import utc_now
-
-
-class TextsNotReleased(Exception):
-    """The titles and cover texts of the language wait for the owner."""
 
 
 class TextError(ValueError):
@@ -39,18 +33,15 @@ def required(language: str) -> bool:
 
 
 def items(db: Session, case: Case, language: str) -> list[dict]:
-    """Every text the owner reviews, in the order of the film: {kind, key, label, text}. `kind` is film_title, cover_text or short_title; `key` is "film", "long" or a clip key."""
+    """Every text the owner reviews, in the order of the film: {kind, key, label, text}. `kind` is film_title, short_title or description; `key` is "film", "long" or a clip key."""
     from app.identity.titles import get_identity
 
     ident = get_identity(db, case.id, language)
     out = [{"kind": "film_title", "key": "film", "label": "Film title", "text": (ident.editorial_title if ident is not None else "") or ""}]
-    current = P.current(db, case.id, language)
-    out.append({"kind": "cover_text", "key": "long", "label": "Film cover text", "text": current["long"].title if "long" in current else ""})
     clips = {row.clip_key: row for row in SC.clips_of(db, case.id, language)}
     for key in ai_config.creative_pack.clip_keys:
         script = json.loads(clips[key].script_json or "{}") if key in clips else {}
         out.append({"kind": "short_title", "key": key, "label": f"Short {key[1:]} title", "text": (script.get("package") or {}).get("title") or ""})
-        out.append({"kind": "cover_text", "key": key, "label": f"Short {key[1:]} cover text", "text": current[key].title if key in current else ""})
     out.append({"kind": "description", "key": "film", "label": "YouTube description", "text": DD.get(db, case.id, language)})
     return out
 
@@ -87,13 +78,11 @@ def _identified(texts: list[dict]) -> list[dict]:
 
 def refusal(case: Case, language: str, kind: str, text: str) -> str | None:
     """The first reason the CODE refuses a text, else None (no model is asked): a discouraged word of the language (config creative_pack.title_rules), a statement of guilt in a case that is not solved,
-    a name or a wrong length in a cover text (`covers.title`), the character limit of a title (`_limits`) and of a description (`covers.description_max_characters`). The owner reviews the rest himself."""
+    the character limit of a title (`_limits`) and of a description (`covers.description_max_characters`). The owner reviews the rest himself."""
     if reason := TR.refusal(text, language):
         return reason
     if reason := G.gate_epistemic(text, language, {"claim_limits": {"may_state_guilt": case.resolution_status == "SOLVED"}}):
         return reason
-    if kind == "cover_text":
-        return next(iter(C.title_issues(text)), None) or TR.cover_refusal(text, case)
     if kind == "description" and (reason := TR.dark_refusal(text, language) or YD.reveal_issue(text, language)):
         return reason
     limits = _limits(kind, language)
@@ -116,42 +105,27 @@ def shown(db: Session, case: Case, language: str, texts: list[dict]) -> list[dic
     return [{**item, "proposed": proposed.get(item["id"])} for item in out]
 
 
+def _released_texts(row: TextApproval) -> list[dict]:
+    """The texts the owner saw when he released, without the cover texts a release made before the covers were handed over to him still holds: such a release stays valid while the titles and the description are unchanged."""
+    return [t for t in json.loads(row.texts_json or "[]") if t["kind"] != "cover_text"]
+
+
 def status(db: Session, case: Case, language: str) -> dict:
     texts = items(db, case, language)
     row = db.query(TextApproval).filter_by(case_id=case.id, language=language).first()
-    valid = row is not None and row.texts_hash == fingerprint(texts)
+    valid = row is not None and fingerprint(_released_texts(row)) == fingerprint(texts)
     return {"language": language, "required": required(language), "released": valid, "changed_since_release": row is not None and not valid, "released_by": row.approved_by if row else None,
             "released_at": row.approved_at.isoformat() if row else None, "items": shown(db, case, language, texts)}
 
 
-def guard(db: Session, case: Case, language: str) -> None:
-    """Refuses unless the language needs no review or its texts are released exactly as they are now."""
-    if required(language) and not status(db, case, language)["released"]:
-        raise TextsNotReleased(f"The {language} titles and cover texts wait for your review: correct them if needed and release them first.")
-
-
-def guard_cover(db: Session, case: Case, language: str) -> None:
-    """The guard of every path that makes, previews or approves a cover: a cover error (the covers' own refusal) while the language's texts wait for the owner."""
-    try:
-        guard(db, case, language)
-    except TextsNotReleased as exc:
-        raise C.CoverError(str(exc)) from exc
-
-
 def edit(db: Session, case: Case, language: str, kind: str, key: str, text: str, *, revise: bool = False, source: str = "owner") -> dict:
-    """The owner's correction of one text. A cover text becomes a newer proposal (source owner, kept by every later run); a Short's title is written into its clip; the film's title goes through the
+    """The owner's correction of one text. A Short's title is written into its clip; the film's title goes through the
     film's identity (refused with `TextLocked` for a film that is already published unless `revise` asks for the explicit title revision) and is marked as written by `source` ("owner", or "adapted" for the
     native version of the released English title), so that the app's own title choice (`naming.agent.auto_select`) never replaces it."""
     text = paragraphs(text) if kind == "description" else " ".join(text.split())
     if not text:
         raise TextError("a text cannot be empty")
-    if kind == "cover_text":
-        row = P.current(db, case.id, language).get(key)
-        if row is None:
-            raise TextError(f"there is no {language} cover {key} to correct")
-        db.add(CoverProposal(case_id=case.id, language=language, cover_key=key, kind=row.kind, version=row.version + 1, source="owner", status="open", title=text, scene_prompt=row.scene_prompt,
-                             image_id=row.image_id, confidence=None, reason="corrected by the owner in the text review", validation_json=json.dumps({"issues": []})))
-    elif kind == "short_title":
+    if kind == "short_title":
         clip = next((r for r in SC.clips_of(db, case.id, language) if r.clip_key == key), None)
         if clip is None:
             raise TextError(f"there is no {language} Short {key}")
@@ -201,9 +175,6 @@ def withdraw(db: Session, case: Case, language: str) -> dict:
 
 def _limits(kind: str, language: str | None = None) -> dict:
     """The limits a writer is told. A film title in a known `language` gets what is left of the platform's limit once the status and the channel are added (`title_budget`), as the title gate counts."""
-    if kind == "cover_text":
-        cfg = ai_config.covers_settings().title
-        return {"words_min": cfg["min_words"], "words_max": cfg["max_words"]}
     if kind == "description":
         low, high = ai_config.description_settings().target_characters
         return {"characters_max": ai_config.covers_settings().description_max_characters, "characters_target": [low, high], "paragraphs": "two or three short paragraphs, the hook first"}

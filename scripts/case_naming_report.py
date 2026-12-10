@@ -1,6 +1,6 @@
-"""Live validation of case naming (+ optional thumbnail) on one researched case.
+"""Live validation of case naming on one researched case.
 
-    python -m scripts.case_naming_report <case_id> [--thumbnail LANG] [--languages en,de,fa,ar]
+    python -m scripts.case_naming_report <case_id> [--languages en,de,fa,ar]
 
 Uses the configured generation provider and the bge-m3 embedder, reads only
 stored data, and counts search calls (must be 0). Prints the Part-56 report.
@@ -44,7 +44,7 @@ def count_search_calls() -> list[int]:
     return n
 
 
-async def main(case_id: int, languages: list[str], thumb_lang: str | None) -> int:
+async def main(case_id: int, languages: list[str]) -> int:
     searches = count_search_calls()
     db = SessionLocal()
     case = db.get(Case, case_id)
@@ -87,12 +87,6 @@ async def main(case_id: int, languages: list[str], thumb_lang: str | None) -> in
                 print(f"{lang}: {T.build_youtube_title(best.title, case.resolution_status, lang)}")
             except T.NoPublicStatus as e:
                 print(f"{lang}: no public title — {e}")
-    if thumb_lang:
-        from app.thumbnails import service as SV
-
-        t = await SV.create_thumbnail(db, case, thumb_lang, gen)
-        print(f"\n## Thumbnail ({thumb_lang}) v{t.version}: {SV.file_of(t)}")
-        print(json.dumps(json.loads(t.critic_json)["scorecard"], indent=1))
     print(f"\nSEARCH CALLS DURING NAMING: {searches[0]} (expected 0)")
     return 0 if searches[0] == 0 else 1
 
@@ -101,7 +95,5 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("case_id", type=int)
     ap.add_argument("--languages", default=",".join(ai_config.channels))
-    ap.add_argument("--thumbnail", default=None, help="language to compose a thumbnail for "
-                    "(needs an approved title for that language)")
     a = ap.parse_args()
-    sys.exit(asyncio.run(main(a.case_id, a.languages.split(","), a.thumbnail)))
+    sys.exit(asyncio.run(main(a.case_id, a.languages.split(","))))

@@ -109,7 +109,32 @@
         "lra": 11.0,
         "peak_ceiling": -1.0,
         "cover_lead_seconds": 1.5
-      }
+      },
+      "picture_graphic_terms": [
+        "blood",
+        "corpse",
+        "dead body",
+        "body bag",
+        "crime scene tape",
+        "gore",
+        "wound",
+        "mutilat",
+        "autopsy",
+        "naked",
+        "nude"
+      ],
+      "picture_kinds": [
+        "victim",
+        "person",
+        "suspect",
+        "object",
+        "vehicle",
+        "place",
+        "building",
+        "landscape",
+        "document"
+      ],
+      "late_reveal_opening_beats": 2
     }
   }
 }

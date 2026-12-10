@@ -1,5 +1,5 @@
 """The pictures of a Short: the photographs the owner approved for the case's film (the approved package of the English picture plan), each with at least one woman's face in it (other faces may be
-there too). The face is found by the vision check of the cover rule (`covers/face_rule`), kept per photograph file, so a photograph is looked at once for all Shorts and languages. A picture that
+there too). The face is found by the vision check of the face rule (`shortform/face_check`), kept per photograph file, so a photograph is looked at once for all Shorts and languages. A picture that
 shows custody or court (it would spoil the outcome), is not cleared for the film, is a document or a collage, or is too small is never used; a photograph another Short of the language shows is used last."""
 
 from __future__ import annotations
@@ -9,12 +9,12 @@ from collections import Counter
 from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
-from app.covers import face_rule as FR
 from app.db.models import Case, MvpCandidate, MvpRequirement, VisualAsset
 from app.documentary import storage
 from app.documentary.mvp import reference as REF
 from app.documentary.visuals import rights as R
 from app.documentary.visuals.spoilers import shows_custody
+from app.shortform import face_check as FR
 
 
 class NoWomenPictures(RuntimeError):

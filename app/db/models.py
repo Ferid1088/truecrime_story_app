@@ -2519,9 +2519,8 @@ class OpeningMusicTrack(Base):
 
 
 class CoverProposal(Base):
-    """The title and the scene of one cover of one language of a case (`cover_key` "long" or a clip key C1 to C5). The newest row of a key is the current one. The
-    cover planner writes a row (source "agent"); the owner's change is a newer row (source "owner"). `status`: proposed (the planner chose a scene it is sure of),
-    open (no scene or too little certainty: the owner chooses), approved, skipped. Nothing is approved by the planner."""
+    """HISTORY: the title and the scene of one cover of one language of a case, written by the cover planner before the owner took over the covers (owner order 2026-12-10). The app writes no
+    row any more and reads none; the table stays because `cover_variants.proposal_id` points to it."""
 
     __tablename__ = "cover_proposals"
 
@@ -2747,8 +2746,7 @@ class CaseTitleCandidate(Base):
 
 
 class Thumbnail(Base):
-    """One composed thumbnail of an episode identity (case + language).
-    The brief, the critic report and the human decision are kept with it."""
+    """HISTORY: one thumbnail the app composed for an episode identity (case + language) before the owner took over the covers (owner order 2026-12-10). Nothing writes or reads it any more."""
 
     __tablename__ = "thumbnails"
 
@@ -3826,9 +3824,9 @@ class FacebookUploadSession(Base):
 
 
 class CoverVariant(Base):
-    """One of the three shapes (reel 9:16, feed 4:5, grid 1:1) of a Short's cover, as one version: rendered in code from the cover's approved or proposed title, the host's studio frame, the
-    channel's logo and, only when the owner has cleared one, a photograph of the person. Each shape is reviewed and approved on its own. A new version never replaces an approved one: the older
-    approved version stays until the owner approves the newer one (then it is `superseded`, its file kept). Nothing here is sent to a platform: which cover a platform gets is the registry's business."""
+    """One version of a cover: the 16:9 film cover (key "long", shape film) or the 9:16 reel cover of a Short (shape reel), handed to the app by the owner (owner order 2026-12-10, `covers/owner_supply.py`;
+    `evidence_json` {"source": "owner-supplied file"}). The newest approved version is the cover; the approved one before it is `superseded` and its file kept. Rows of earlier cases that the app rendered
+    itself (shapes feed and grid, versions proposed or rejected) stay as history and are never uploaded. Which cover a platform gets is the registry's business."""
 
     __tablename__ = "cover_variants"
     __table_args__ = (UniqueConstraint("case_id", "language", "cover_key", "shape", "version", name="uq_cover_variant_version"),)
@@ -3859,8 +3857,8 @@ class CoverVariant(Base):
 
 
 class TextApproval(Base):
-    """The owner's release of the titles and cover texts of a language for a case (config covers.text_review_languages): who released them, when, and a hash of exactly the texts he saw. A text
-    changed afterwards makes the release void (the hash no longer matches); no cover of that language is made without a valid release."""
+    """The owner's release of the titles of a language for a case (config covers.text_review_languages): who released them, when, and exactly the texts he saw (`texts_json`). A text changed afterwards
+    makes the release void; the other languages write their titles only from a valid release. Releases made while cover texts were reviewed still hold them; they are ignored when the release is checked."""
 
     __tablename__ = "text_approvals"
     __table_args__ = (UniqueConstraint("case_id", "language", name="uq_text_approval_case_language"),)
@@ -3875,7 +3873,7 @@ class TextApproval(Base):
 
 
 class CoverPhotoApproval(Base):
-    """The owner's "I'm finished" with the photographs for the covers of a case: who said it, when, and which photographs were approved at that moment (the covers use these)."""
+    """HISTORY: the owner's "I'm finished" with the photographs for the covers of a case, from the time the app drew the covers itself. Nothing writes or reads it any more."""
 
     __tablename__ = "cover_photo_approvals"
 

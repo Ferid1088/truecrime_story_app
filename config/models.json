@@ -106,8 +106,6 @@
         "chapter_writer": "premium",
         "chapter_auditor": "writer",
         "case_naming_agent": "sol",
-        "cover_subject_picker": "sol",
-        "thumbnail_critic": "writer",
         "language_draft_writer": "sol",
         "language_rewrite_writer": "sol",
         "language_inspector": "sol",
@@ -132,7 +130,7 @@
         "mvp_topic_matcher": "writer",
         "mvp_overlay_scanner": "sol",
         "mvp_picture_describer": "sol",
-        "cover_face_inspector": "sol",
+        "short_face_inspector": "sol",
         "mvp_person_inspector": "premium",
         "name_forms_reader": "premium",
         "mvp_timing_classifier": "premium",
@@ -389,14 +387,6 @@
       "temperature": 0.9,
       "max_tokens": 6000
     },
-    "cover_subject_picker": {
-      "temperature": 0.0,
-      "max_tokens": 3000
-    },
-    "thumbnail_critic": {
-      "temperature": 0.0,
-      "max_tokens": 3000
-    },
     "language_draft_writer": {
       "temperature": 0.7,
       "max_tokens": 64000,
@@ -518,7 +508,7 @@
       "temperature": 0.0,
       "max_tokens": 2000
     },
-    "cover_face_inspector": {
+    "short_face_inspector": {
       "temperature": 0.0,
       "max_tokens": 1500
     },

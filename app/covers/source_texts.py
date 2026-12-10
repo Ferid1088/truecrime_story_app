@@ -1,6 +1,6 @@
-"""The owner's approved texts of the source language (English) are the source of every other language's film title, cover texts and Short titles. `propagate` writes each other language's version of them with one
+"""The owner's approved texts of the source language (English) are the source of every other language's film title, Short titles and description. `propagate` writes each other language's version of them with one
 request per language (`texts_source_writer`), checks them by code (`text_gate.refusal`) and stores them as the language's texts. The film's title of a film that is already published is not written: it is reported
-under `locked` for an explicit title revision. Nothing here makes a cover or touches a platform."""
+under `locked` for an explicit title revision. Nothing here touches a platform."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ from sqlalchemy.orm import Session
 
 from app.agents.runner import run_agent
 from app.core.ai_config import ai_config
-from app.covers import proposals as P
 from app.covers import text_gate as TG
 from app.covers import title_rules as TR
 from app.db.models import AppSetting, Case
@@ -71,7 +70,7 @@ async def _one_language(db: Session, case: Case, gen, source: str, code: str, it
     payload = {"source_language": PK.LANGUAGE_NAMES.get(source, source), "target_language": PK.LANGUAGE_NAMES.get(code, code),
                "texts": [{"id": f"{i['kind']}:{i['key']}", "kind": i["kind"], "text": i["text"]} for i in items],
                "name_rule": TR.name_rule(db, case), "discouraged_words": TR.discouraged_words(code), "dark_words": TR.dark_words(code), "name_spellings": NS.for_case(db, case, code),
-               "limits": {"cover_text": TG._limits("cover_text"), "short_title": TG._limits("short_title"), "film_title": TG._limits("film_title"), "description": TG._limits("description")}}
+               "limits": {"short_title": TG._limits("short_title"), "film_title": TG._limits("film_title"), "description": TG._limits("description")}}
     with track_run(db, case.id, f"Texts from {source} ({code})", input_summary=f"{len(items)} texts") as run:
         data, res = await run_agent("texts_source_writer", gen, json.dumps(payload, ensure_ascii=False))
         stamp_run(run, res, ai_config.agents["texts_source_writer"].role)
@@ -91,11 +90,7 @@ async def _one_language(db: Session, case: Case, gen, source: str, code: str, it
             result["refused"].append({"language": code, "text": item["label"], "proposed": text, "why": reason})
         else:
             try:
-                if item["kind"] == "cover_text" and P.current(db, case.id, code).get(item["key"]) is None:          # a language that has no cover proposal yet gets one
-                    PK._store_cover(db, case, code, item["key"], text, [])
-                    db.commit()
-                else:
-                    TG.edit(db, case, code, item["kind"], item["key"], text, source="adapted")
+                TG.edit(db, case, code, item["kind"], item["key"], text, source="adapted")
                 stored += 1
             except TG.TextLocked:
                 result["locked"].append({"language": code, "label": item["label"], "proposed": text})

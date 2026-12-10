@@ -21,7 +21,6 @@ from app.db.models import (
     EditLog,
     PolicyEvent,
     StoryVersion,
-    Thumbnail,
 )
 from app.services.artifact_shadow import STAGE_ARTIFACT_TYPES, _stage_detail
 from app.services.cost_model import estimate_stage_eur
@@ -469,10 +468,6 @@ class StageControlService:
             assert isinstance(row, CaseTitleCandidate)
             payload = {"id": row.id, "title": row.title, "status": row.status,
                        "critic": row.critic_json, "language": row.language}
-        elif action.startswith("thumbnail_"):
-            assert isinstance(row, Thumbnail)
-            payload = {"id": row.id, "status": row.status, "sha256": row.sha256,
-                       "critic": row.critic_json, "language": row.language}
         else:
             raise StageControlError(f"unsupported case action {action!r}")
         encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode()
@@ -487,15 +482,10 @@ class StageControlService:
             if row is None or row.case_id != case_id:
                 raise StageControlError("naming candidate does not belong to case")
             return row, row.language
-        if action.startswith("thumbnail_"):
-            row = self.db.get(Thumbnail, target_id)
-            if row is None or row.case_id != case_id:
-                raise StageControlError("thumbnail does not belong to case")
-            return row, row.language
         raise StageControlError(f"unsupported case action {action!r}")
 
     def preview_case_action(self, case_id: int, action: str, target_id: int) -> dict:
-        allowed = {"naming_approve", "thumbnail_approve", "thumbnail_reject"}
+        allowed = {"naming_approve"}
         if action not in allowed:
             raise StageControlError(f"unsupported case action {action!r}")
         target, language = self._case_action_target(case_id, action, target_id)
@@ -554,14 +544,6 @@ class StageControlService:
                 case = self.db.get(Case, actual_case_id)
                 assert case is not None
                 naming_agent.approve_candidate(self.db, case, int(payload["target_id"]))
-            elif action in {"thumbnail_approve", "thumbnail_reject"}:
-                from app.thumbnails import service as thumbnail_service
-                assert isinstance(target, Thumbnail)
-                thumbnail_service.decide(
-                    self.db, target, action == "thumbnail_approve",
-                    override=action == "thumbnail_approve" and
-                    json.loads(target.critic_json or "{}").get("verdict") == "fail",
-                )
             else:
                 raise StageControlError(f"unsupported case action {action!r}")
         except StageControlError:

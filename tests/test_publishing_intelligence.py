@@ -414,7 +414,7 @@ def test_the_one_click_approval_cannot_bypass_a_blocker_or_a_missing_piece(world
     pub(world, "tiktok", "short", "C4").metadata_source = "default"                       # no metadata
     world.db.commit()
     excluded = {(r["platform"], r["asset_key"]): r["reasons"] for r in world.registry.plan_approval(world.case.id, "fa")["excluded"]}
-    assert any("cover is not approved" in r for r in excluded[("youtube", "C1")]) and any("cover is not approved" in r for r in excluded[("instagram", "C2")])
+    assert any("has not handed over this cover yet" in r for r in excluded[("youtube", "C1")]) and any("has not handed over this cover yet" in r for r in excluded[("instagram", "C2")])
     assert any("No publication time" in r for r in excluded[("youtube", "C3")]) and any("no platform metadata" in r for r in excluded[("tiktok", "C4")])
     assert ("youtube", f"V{world.film.id}") not in excluded                                  # the film meets every rule now
     report = world.registry.approve_plan(world.case.id, "fa")

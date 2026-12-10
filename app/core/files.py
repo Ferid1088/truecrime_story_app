@@ -16,11 +16,7 @@ from app.documentary import storage
 
 
 def allowed_roots() -> list[Path]:
-    from app.core.ai_config import ai_config
-
-    thumbs = Path(ai_config.thumbnail.storage_dir)
-    roots = [storage.ROOT / "data", storage.cases_root(),
-             thumbs if thumbs.is_absolute() else storage.ROOT / thumbs]
+    roots = [storage.ROOT / "data", storage.cases_root()]
     try:
         from app.documentary.music import MusicLibrary
 

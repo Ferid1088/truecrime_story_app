@@ -1,28 +1,17 @@
-"""The routes of the cover review: the covers of a language with their proposals (the titles) and the owner's change of a title. The pictures of the covers are made in the three-shape
-review (covers/variants_api.py): the host's picture, the title and, when the owner chose one, the photo of the person. Only an approved cover goes into the upload plan."""
+"""The routes of the covers the owner hands to the app (owner order 2026-12-10): what each language and Short has, the upload of a finished image, and the stored picture. The app makes no cover."""
 
 from __future__ import annotations
 
-import json
-
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
-from app.core.ai_config import ai_config
-from app.covers import compose as C
-from app.covers import proposals as P
-from app.covers import variants as CV
+from app.core.files import serve as serve_file
+from app.covers import owner_supply as OS
 from app.db.base import get_db
-from app.db.models import Case, CoverProposal
+from app.db.models import Case, CoverVariant, Publication
+from app.documentary import storage
 
-router = APIRouter()
-
-
-class ChangeIn(BaseModel):
-    title: str
-
-
+router = APIRouter(tags=["covers"])
 
 
 def _case(db: Session, case_id: int) -> Case:
@@ -32,70 +21,52 @@ def _case(db: Session, case_id: int) -> Case:
     return case
 
 
-def _language(language: str) -> str:
-    if language not in ai_config.covers_settings().themes:
-        raise HTTPException(status_code=404, detail=f"No cover theme for {language}")
-    return language
+@router.get("/api/cases/{case_id}/covers")
+def covers(case_id: int, db: Session = Depends(get_db)):
+    """Every language's film cover and Short covers: the approved one, or None while the owner has not handed one over (a publication without one waits)."""
+    return OS.overview(db, _case(db, case_id))
 
 
-def _row(db: Session, case: Case, language: str, key: str) -> CoverProposal:
-    row = P.current(db, case.id, language).get(key)
-    if row is None:
-        raise HTTPException(status_code=404, detail=f"No proposal for the cover {key}")
-    return row
-
-
-def cover_view(db: Session, case: Case, row: CoverProposal) -> dict:
-    """The proposal (title, status) and, when a cover made in the three-shape style is approved for this key, its picture. No other kind of cover exists."""
-    made = CV.approved_cover(db, case.id, row.language, row.cover_key)
-    return {**P.view(row), "preview_url": None, "approved_url": f"/api/cover-variants/{made.id}/image" if made is not None else None}
-
-
-def overview(db: Session, case: Case, language: str) -> dict:
-    found = P.current(db, case.id, language)
-    cfg = ai_config.covers_settings()
-    return {"case_id": case.id, "language": language, "look": cfg.themes[language].look, "expected": 1 + cfg.shorts_per_episode, "covers": [cover_view(db, case, r) for r in found.values()],
-            "platform_cover_ways": {k: v.get("cover_status") for k, v in cfg.platforms.items()}, "safe_zones": cfg.safe_zones["status"]}
-
-
-@router.get("/api/cases/{case_id}/covers/summary")
-def summary(case_id: int, db: Session = Depends(get_db)):
-    """For every language: how many of its covers are proposed, open, approved or skipped, against the 1 + shorts_per_episode it has."""
+@router.post("/api/cases/{case_id}/covers/{language}/{key}")
+async def supply(case_id: int, language: str, key: str, file: UploadFile = File(...), replace_on_youtube: bool = Form(False), db: Session = Depends(get_db)):
+    """The owner's finished cover for a language and a key ("long" for the film, C1 or C2 for a Short): checked, stored and approved as a new version. With `replace_on_youtube` the thumbnail of a video that is
+    already on YouTube is replaced too (about 50 quota units)."""
     case = _case(db, case_id)
-    expected = 1 + ai_config.covers_settings().shorts_per_episode
-    out = {}
-    for language in ai_config.covers_settings().themes:
-        rows = P.current(db, case.id, language).values()
-        counts = {s: sum(1 for r in rows if r.status == s) for s in P.STATUSES}
-        out[language] = {**counts, "missing": expected - len(list(rows))}
-    return {"expected_per_language": expected, "languages": out}
+    try:
+        row = OS.supply(db, case, language, key, await file.read(), file.filename or "")
+    except OS.SupplyError as exc:
+        raise HTTPException(status_code=404 if exc.reason in ("unknown_language", "unknown_key") else 422, detail={"message": str(exc), "reason": exc.reason}) from exc
+    out = {"cover": OS.view(row), "youtube": None}
+    if replace_on_youtube:
+        out["youtube"] = await _replace_on_youtube(db, case, language, key)
+    return out
 
 
-@router.get("/api/cases/{case_id}/covers/{language}")
-def get_covers(case_id: int, language: str, db: Session = Depends(get_db)):
-    return overview(db, _case(db, case_id), _language(language))
+async def _replace_on_youtube(db: Session, case: Case, language: str, key: str) -> dict:
+    """The thumbnail of the YouTube video of this cover, when the video is on YouTube already: {publication_id, replaced} or the reason it was not."""
+    from app.youtube_publishing.api import uploader_for
+    from app.youtube_publishing.client import YouTubeError
+    from app.youtube_publishing.oauth import OAuthError
+    from app.youtube_publishing.uploader import Refused
+
+    query = db.query(Publication).filter(Publication.case_id == case.id, Publication.language == language, Publication.platform == "youtube", Publication.kind == ("film" if key == "long" else "short"),
+                                         Publication.status.in_(("published", "publish_uncertain")))
+    pub = (query if key == "long" else query.filter(Publication.asset_key == key)).order_by(Publication.id.desc()).first()
+    if pub is None:
+        return {"replaced": False, "reason": "no published YouTube video for this cover"}
+    try:
+        await uploader_for(db, pub.id).replace_thumbnail(pub.id)
+    except Refused as exc:
+        return {"publication_id": pub.id, "replaced": False, "reason": f"{exc.reason}: {exc}"}
+    except (OAuthError, YouTubeError) as exc:
+        return {"publication_id": pub.id, "replaced": False, "reason": str(exc)}
+    return {"publication_id": pub.id, "replaced": True}
 
 
-@router.put("/api/cases/{case_id}/covers/{language}/{key}")
-def change(case_id: int, language: str, key: str, body: ChangeIn, db: Session = Depends(get_db)):
-    """The owner's title for a cover: a newer version (source owner)."""
-    case = _case(db, case_id)
-    row = _row(db, case, _language(language), key)
-    title = body.title.strip()
-    if problems := C.title_issues(title):
-        raise HTTPException(status_code=422, detail=problems[0])
-    new = CoverProposal(case_id=case.id, language=language, cover_key=key, kind=row.kind, version=row.version + 1, source="owner", status="proposed",
-                        title=title, scene_prompt=row.scene_prompt, image_id=row.image_id, confidence=None, reason="chosen by the owner", validation_json=json.dumps({"issues": []}))
-    db.add(new)
-    db.commit()
-    db.refresh(new)
-    return cover_view(db, case, new)
-
-
-@router.post("/api/cases/{case_id}/covers/{language}/{key}/skip")
-def skip(case_id: int, language: str, key: str, db: Session = Depends(get_db)):
-    case = _case(db, case_id)
-    row = _row(db, case, _language(language), key)
-    row.status = "skipped"
-    db.commit()
-    return cover_view(db, case, row)
+@router.get("/api/cover-variants/{variant_id}/image")
+def image(variant_id: int, db: Session = Depends(get_db)):
+    row = db.get(CoverVariant, variant_id)
+    path = storage.resolve(row.file_path) if row is not None and row.file_path else None
+    if path is None or not path.is_file():
+        raise HTTPException(status_code=404, detail="Image not found")
+    return serve_file(path, "image/jpeg")

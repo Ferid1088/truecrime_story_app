@@ -1,4 +1,4 @@
-"""The film's title and its cover as one pair, with no extra request: the three kinds the title writer already gives, the options built from them, the choice made by the app
+"""The film's title, with no extra request: the three kinds the title writer already gives, the options built from them, the choice made by the app
 (never over an owner's title), and the Titles view."""
 
 import asyncio
@@ -10,7 +10,7 @@ from test_case_naming import FA, ScriptedGen
 from test_host import _plan_story
 
 from app.core.ai_config import ai_config
-from app.db.models import CaseTitleCandidate, CoverProposal, EpisodeIdentity
+from app.db.models import CaseTitleCandidate, EpisodeIdentity
 from app.identity import titles as T
 from app.naming import agent as A
 from app.naming import selection as SEL
@@ -87,13 +87,6 @@ def test_the_app_chooses_the_best_title_and_marks_it_as_its_own_choice(db_sessio
     assert SEL.options(db_session, case, "en")["options"][0]["selected"] is True
 
 
-def test_the_title_the_cover_pairs_wins_inside_the_margin_and_not_outside_it(db_session):
-    case = _case(db_session)
-    a, b, c = three(db_session, case)
-    assert A.auto_select(db_session, case, "en", prefer=b.id).editorial_title == b.title
-    far = cand(db_session, case, "Nine Steps Upstream Led Nowhere Near the Road", 0.80 - ai_config.case_naming.pair_margin - 0.05, "the steps", language="de")
-    cand(db_session, case, "Der stille Fährmann kam nie mehr zurück über den Fluss", 0.80, "der Fährmann", language="de")
-    assert A.auto_select(db_session, case, "de", prefer=far.id).editorial_title == "Der stille Fährmann kam nie mehr zurück über den Fluss"
 
 
 def test_an_owners_title_a_published_one_and_one_approved_before_the_source_existed_are_never_replaced(db_session):
@@ -105,15 +98,14 @@ def test_an_owners_title_a_published_one_and_one_approved_before_the_source_exis
         ident = T.sync_identity(db_session, case, "en", title="My Own Title")
         ident.title_approved, ident.title_source, ident.published = approved, source, published
         db_session.commit()
-        assert A.auto_select(db_session, case, "en", prefer=b.id) is None and T.get_identity(db_session, case.id, "en").editorial_title == "My Own Title"
+        assert A.auto_select(db_session, case, "en") is None and T.get_identity(db_session, case.id, "en").editorial_title == "My Own Title"
 
 
-def test_the_choice_of_the_app_follows_a_later_pairing_and_a_title_the_gates_refuse_gives_way(db_session):
+def test_a_title_the_gates_refuse_gives_way_to_the_next_one(db_session):
     case = _case(db_session)
     cand(db_session, case, "The Mystery", 0.95, "none")
     a, b, _ = three(db_session, case)
     assert A.auto_select(db_session, case, "en").editorial_title == a.title
-    assert A.auto_select(db_session, case, "en", prefer=b.id).editorial_title == b.title
 
 
 def test_the_title_writer_gives_its_angle_and_the_critic_its_clarity_in_their_own_calls_and_the_app_chooses_without_another_request(db_session, monkeypatch):
@@ -148,29 +140,19 @@ def test_a_title_the_critic_finds_unclear_is_rejected_whatever_its_other_scores(
     assert rows["She Called Police at 2 AM Then Vanished"].status != "rejected"
 
 
-def test_the_repeat_share_is_the_share_of_the_cover_words_the_title_already_says():
-    assert SEL.repeat_share("The last silent call", "She made the last call") == pytest.approx(3 / 4)
-    assert SEL.repeat_share("", "x") == 0.0 and SEL.repeat_share("Another idea", "The Borrowed Boat") == 0.0
 
 
 # ---------------------------------------------------------------- the Titles view
 
 
-def test_the_titles_view_shows_the_choice_the_options_and_the_cover(db_session, client):
+def test_the_titles_view_shows_the_choice_and_the_options(db_session, client):
     case, master, _ = _plan_story(db_session)
     a, b, c = three(db_session, case)
     A.approve_candidate(db_session, case, b.id)
-    db_session.add(CoverProposal(case_id=case.id, language="en", cover_key="long", kind="long", version=1, source="agent", status="open", title="A different promise for the cover here", scene_prompt="",
-                                 validation_json=json.dumps({"issues": []})))
-    db_session.commit()
     out = client.get(f"/api/cases/{case.id}/titles").json()
     en = next(x for x in out["languages"] if x["language"] == "en")
     assert en["title"] == b.title and en["approved"] and "pairing" not in en and [o["id"] for o in en["options"]] == ["A", "B", "C"]
-    assert en["cover"]["title"] == "A different promise for the cover here" and en["cover"]["approved_url"] is None and en["validation"] == {"ok": True, "issues": []}
+    assert en["validation"] == {"ok": True, "issues": []}
     de = next(x for x in out["languages"] if x["language"] == "de")
-    assert de["title"] is None and de["options"] == [] and de["cover"] is None
-    db_session.query(CoverProposal).filter(CoverProposal.case_id == case.id, CoverProposal.cover_key == "long").update({"title": en["options"][1]["title"]})
-    db_session.commit()
-    again = next(x for x in client.get(f"/api/cases/{case.id}/titles").json()["languages"] if x["language"] == "en")
-    assert again["validation"]["ok"] is False and "repeats the title" in again["validation"]["issues"][0]
+    assert de["title"] is None and de["options"] == []
     assert client.get("/api/cases/99999/titles").status_code == 404

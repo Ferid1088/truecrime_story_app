@@ -1,5 +1,5 @@
-"""The owner's review of Persian titles and cover texts before any cover is made: every text is listed, each can be corrected, the release is bound to exactly the texts he saw, a changed text
-voids it, and no cover of that language is rendered without a valid release. Other languages are not held."""
+"""The owner's review of the English titles before the other languages write theirs: every text is listed (no cover text), each can be corrected, the release is bound to exactly the texts he saw and a
+changed text voids it. Other languages are not held. A release made before the covers were handed over to the owner (it holds cover texts) stays valid."""
 
 import json
 
@@ -9,8 +9,7 @@ from test_host import _plan_story
 from app.core.ai_config import ai_config
 from app.covers import description_draft as DD
 from app.covers import text_gate as TG
-from app.covers import variants as V
-from app.db.models import CoverProposal, ShortClip, TextApproval
+from app.db.models import ShortClip, TextApproval
 
 KEYS = ["long", "C1", "C2"]
 
@@ -23,8 +22,6 @@ def review(db_session, monkeypatch):
 
     sync_identity(db_session, case, "en", title="عنوان فیلم برای آزمایش بازبینی متن")
     for key in KEYS:
-        db_session.add(CoverProposal(case_id=case.id, language="en", cover_key=key, kind="long" if key == "long" else "short", version=1, source="agent", status="open",
-                                     title=f"متن روی جلد {key} آزمایش", scene_prompt=""))
         if key != "long":
             db_session.add(ShortClip(case_id=case.id, language="en", clip_key=key, kind="native", story_version_id=master.id, version=1, status="valid",
                                      script_json=json.dumps({"package": {"title": f"عنوان کوتاه {key}"}})))
@@ -35,34 +32,37 @@ def review(db_session, monkeypatch):
 
 def test_every_text_the_owner_reviews_is_listed_in_the_order_of_the_film(db_session, review):
     listed = TG.items(db_session, review, "en")
-    assert [(t["kind"], t["key"]) for t in listed] == [("film_title", "film"), ("cover_text", "long"), *[(kind, key) for key in KEYS[1:] for kind in ("short_title", "cover_text")], ("description", "film")]
-    assert listed[0]["text"] == "عنوان فیلم برای آزمایش بازبینی متن" and listed[2]["text"] == "عنوان کوتاه C1" and listed[3]["text"].startswith("متن روی جلد C1")
+    assert [(t["kind"], t["key"]) for t in listed] == [("film_title", "film"), ("short_title", "C1"), ("short_title", "C2"), ("description", "film")]
+    assert listed[0]["text"] == "عنوان فیلم برای آزمایش بازبینی متن" and listed[1]["text"] == "عنوان کوتاه C1"
 
 
-def test_no_cover_is_made_before_the_release_and_the_release_is_bound_to_the_texts_he_saw(db_session, review):
-    with pytest.raises(TG.TextsNotReleased):
-        TG.guard(db_session, review, "en")
-    with pytest.raises(V.VariantError) as refused:
-        V.render(db_session, review, "en", "C1")
-    assert refused.value.reason == "texts_not_released"
+def test_the_release_is_bound_to_the_texts_he_saw_and_a_changed_text_voids_it(db_session, review):
+    assert TG.status(db_session, review, "en")["released"] is False
     done = TG.release(db_session, review, "en", "owner")
     assert done["released"] is True and done["released_by"] == "owner"
-    TG.guard(db_session, review, "en")                                                          # released: nothing stops a cover now
-    TG.edit(db_session, review, "en", "cover_text", "C2", "متن تازه روی جلد دوم که مالک اصلاح کرده است حالا")
+    TG.edit(db_session, review, "en", "short_title", "C2", "عنوان تازه کوتاه دوم که مالک اصلاح کرده است")
     after = TG.status(db_session, review, "en")
     assert after["released"] is False and after["changed_since_release"] is True
-    with pytest.raises(TG.TextsNotReleased):
-        TG.guard(db_session, review, "en")
+
+
+def test_a_release_made_while_cover_texts_were_reviewed_stays_valid_while_the_titles_are_unchanged(db_session, review):
+    TG.release(db_session, review, "en", "owner")
+    row = db_session.query(TextApproval).filter_by(case_id=review.id, language="en").one()
+    row.texts_json = json.dumps([*json.loads(row.texts_json), {"kind": "cover_text", "key": "long", "label": "Film cover text", "text": "an old cover text"}])
+    row.texts_hash = "the hash of the old list"
+    db_session.commit()
+    assert TG.status(db_session, review, "en")["released"] is True
+    TG.edit(db_session, review, "en", "short_title", "C1", "عنوان دیگر که بعد از تأیید قدیمی عوض شد")
+    assert TG.status(db_session, review, "en")["released"] is False
 
 
 def test_a_correction_is_kept_as_the_owners_version_and_written_where_the_text_lives(db_session, review):
-    TG.edit(db_session, review, "en", "cover_text", "C2", "متن اصلاح شده توسط مالک برای جلد سوم با کلمات کافی")
     TG.edit(db_session, review, "en", "short_title", "C1", "عنوان تازه که مالک نوشت")
     TG.edit(db_session, review, "en", "film_title", "film", "عنوان تازه فیلم که مالک نوشت برای آزمایش")
     current = {t["key"] + ":" + t["kind"]: t["text"] for t in TG.items(db_session, review, "en")}
-    assert current["C2:cover_text"].startswith("متن اصلاح شده") and current["C1:short_title"] == "عنوان تازه که مالک نوشت" and current["film:film_title"].startswith("عنوان تازه فیلم")
-    newest = db_session.query(CoverProposal).filter_by(case_id=review.id, language="en", cover_key="C2").order_by(CoverProposal.id.desc()).first()
-    assert (newest.source, newest.version) == ("owner", 2)
+    assert current["C1:short_title"] == "عنوان تازه که مالک نوشت" and current["film:film_title"].startswith("عنوان تازه فیلم")
+    with pytest.raises(TG.TextError, match="unknown text kind"):
+        TG.edit(db_session, review, "en", "cover_text", "C1", "a cover text is not written here any more")
 
 
 def test_a_draft_is_saved_and_shown_with_its_code_status_without_any_model_call(db_session, review, monkeypatch):
@@ -78,9 +78,9 @@ def test_a_draft_is_saved_and_shown_with_its_code_status_without_any_model_call(
 
 
 def test_a_bad_correction_is_refused_and_an_empty_text_blocks_the_release(db_session, review):
-    draft = TG.edit(db_session, review, "en", "cover_text", "C1", "کوتاه")                           # keep an unfinished draft
-    short = next(t for t in draft["items"] if t["id"] == "cover_text:C1")
-    assert short["text"] == "کوتاه" and short["status"] == "refused" and short["reason"]
+    draft = TG.edit(db_session, review, "en", "short_title", "C1", "The rape she hid")                           # keep an unfinished draft
+    short = next(t for t in draft["items"] if t["id"] == "short_title:C1")
+    assert short["status"] == "refused" and short["reason"]
     with pytest.raises(TG.TextError):
         TG.edit(db_session, review, "en", "short_title", "C1", "   ")
     clip = db_session.query(ShortClip).filter_by(case_id=review.id, language="en", clip_key="C2").one()
@@ -92,13 +92,12 @@ def test_a_bad_correction_is_refused_and_an_empty_text_blocks_the_release(db_ses
 
 
 def test_a_language_that_is_not_reviewed_is_not_held_and_the_routes_work(db_session, review, client):
-    TG.guard(db_session, review, "de")                                                          # German has no review
+    assert not TG.required("de") and TG.required("en")                                           # German has no review
     assert client.get(f"/api/cases/{review.id}/texts/en").json()["released"] is False
-    bad = client.put(f"/api/cases/{review.id}/texts/en/cover_text/C1", json={"text": "کوتاه"})
-    assert bad.status_code == 200 and next(t for t in bad.json()["items"] if t["id"] == "cover_text:C1")["status"] == "refused"
-    ok = client.put(f"/api/cases/{review.id}/texts/en/short_title/C1", json={"text": "عنوان اصلاح شده از راه مسیر"})
-    assert ok.status_code == 200 and client.post(f"/api/cases/{review.id}/texts/en/release", json={}).status_code == 409
-    client.put(f"/api/cases/{review.id}/texts/en/cover_text/C1", json={"text": "خیانت پنهان و رازی آشکار شد"})
+    bad = client.put(f"/api/cases/{review.id}/texts/en/short_title/C1", json={"text": "The rape she hid"})
+    assert bad.status_code == 200 and next(t for t in bad.json()["items"] if t["id"] == "short_title:C1")["status"] == "refused"
+    assert client.post(f"/api/cases/{review.id}/texts/en/release", json={}).status_code == 409
+    client.put(f"/api/cases/{review.id}/texts/en/short_title/C1", json={"text": "عنوان اصلاح شده از راه مسیر"})
     assert client.post(f"/api/cases/{review.id}/texts/en/release", json={}).json()["released"] is True
     assert client.delete(f"/api/cases/{review.id}/texts/en/release").json()["released"] is False
     assert client.get("/api/cases/999999/texts/en").status_code == 404

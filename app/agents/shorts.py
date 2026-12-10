@@ -1,6 +1,5 @@
-"""The creative agents: GPT-6 writes the first version of a case's whole pack (film and Shorts titles, cover texts, Short narrations for all languages) in ONE request, GPT-Luna rewrites it all in
-ONE request; the cover subject picker reads the roles and genders of the people a cover may show. Prompts: prompts/agents/creative_pack.md and creative_polisher.md, each followed by
-and prompts/covers/subject_picker.md."""
+"""The creative agents: GPT-6 writes the first version of a case's whole pack (film and Shorts titles, Short narrations for all languages) in ONE request, GPT-Luna rewrites it all in
+ONE request. Prompts: prompts/agents/creative_pack.md and creative_polisher.md."""
 
 from __future__ import annotations
 
@@ -79,10 +78,3 @@ class CreativePolisher(Agent):
         """The generation result of ONE request to the polishing model, which answers in text (`extract_json` reads it)."""
         return await run_agent(self.name, self.gen, json.dumps(request, ensure_ascii=False), system=system)
 
-
-class CoverSubjectPicker(Agent):
-    name = "cover_subject_picker"
-
-    async def run(self, *, case: dict, people: list[dict]) -> list[dict]:
-        data = await self.ask({"case": case, "people": people})
-        return [p for p in (data.get("people") or []) if isinstance(p, dict) and p.get("entity_key")]

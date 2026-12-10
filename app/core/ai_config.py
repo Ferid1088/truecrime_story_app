@@ -159,7 +159,7 @@ REQUIRED_ROLES = {
     "mvp_overlay_scanner",
     # Just before the film is planned: what each approved picture or clip shows and which of the case's people it shows (vision).
     "mvp_picture_describer",
-    "cover_face_inspector",
+    "short_face_inspector",
     # Before the film is planned: for each person the text names for the first time, which approved photos of them give nothing away there.
     "mvp_person_inspector",
     # Before the film is directed in a language with its own script: how that language's narration writes the names of the case's people and places.
@@ -196,16 +196,13 @@ REQUIRED_ROLES = {
     # Case naming: native candidate titles per language, an independent
     # critic for quality/spoiler/epistemic risk, a native-language check.
     "case_naming_agent",
-    "cover_subject_picker",
     "creative_pack",
     "creative_polisher",
-    # Thumbnails: optional 0-4 word text, and the vision critic.
-    "thumbnail_critic",
 }
 
 # Roles that send images and need a vision-capable model.
 VISION_ROLES = {"mvp_candidate_verifier", "mvp_second_verifier", "mvp_segment_scout", "mvp_moment_cutter",
-                "mvp_moment_checker", "mvp_overlay_scanner", "thumbnail_critic"}
+                "mvp_moment_checker", "mvp_overlay_scanner"}
 
 # Strict provider split: the research PROVIDER is now infrastructure
 # (the TrueCrime Search Engine — Brave Search + fetcher + index), not an LLM
@@ -3133,7 +3130,6 @@ class HostLedShortsConfig(BaseModel):
     asset_store_dir: str = "data/shared_assets"
     reading_hold_min_seconds: float = Field(default=3.0, ge=0)
     reading_hold_max_seconds: float = Field(default=4.0, ge=0)
-    cover_label: dict[str, str] = {}
     outro_sentence: dict[str, str] = {}
     channel_name: dict[str, str] = {}
     channel_logo: dict[str, str] = {}
@@ -3682,6 +3678,9 @@ class ClipVideoConfig(BaseModel):
     pictures_max: int = Field(ge=1)
     picture_min_px: list[int]
     picture_forbidden_kinds: list[str]
+    picture_graphic_terms: list[str]       # a picture whose vision description contains one of these is never shown in a clip
+    picture_kinds: list[str]               # what a picture can show (anything else counts as "other")
+    late_reveal_opening_beats: int = Field(ge=0)       # the beats at the film's start that do not count as a late reveal
     crf: int = Field(ge=0, le=51)
     preset: str
     delivery: ClipDeliveryConfig
@@ -3775,8 +3774,8 @@ class OpeningBlockConfig(BaseModel):
     knowledge_acts: int = Field(ge=0)
     repairs: int = Field(ge=0, le=5)
     hook_pause_seconds: float = Field(ge=0.0)
-    order: list[Literal["hook", "logo"]]
     gap_seconds: float = Field(ge=0.0)
+    order: list[Literal["hook", "logo"]]
     voice: OpeningVoiceConfig
     music: OpeningMusicConfig
     pictures: OpeningPicturesConfig
@@ -3784,36 +3783,10 @@ class OpeningBlockConfig(BaseModel):
     @model_validator(mode="after")
     def _words(self):
         if self.context_min_words > self.context_max_words:
+            raise ValueError("opening_block: context_min_words must not exceed context_max_words")
         if sorted(self.order) != ["hook", "logo"]:
             raise ValueError("opening_block: order must name the hook and the logo once each")
-            raise ValueError("opening_block: context_min_words must not exceed context_max_words")
         return self
-
-
-class CoverFormatConfig(BaseModel):
-    """One cover image: its size in pixels (and the size of the video it belongs to; the two are not interchangeable), the file's format, quality and size limit."""
-
-    width: int = Field(gt=0)
-    height: int = Field(gt=0)
-    video_width: int = Field(gt=0)
-    video_height: int = Field(gt=0)
-    master_format: Literal["jpeg"]
-    quality: int = Field(ge=40, le=100)
-    max_bytes: int = Field(gt=0)
-    note: str = ""
-
-
-class CoverThemeConfig(BaseModel):
-    """The look of one language's channel, kept from film to film: the `signature` (how the scene is framed), the colours, what it never shows, and the owner's one-shot `prompt`."""
-
-    look: str
-    signature: Literal["spotlight_circle", "copper_path", "octagon_frame", "file_tab", "magnifier", "doorway_arch", "clipped_photo_compass", "offset_planes", "woven_break"]
-    background: str
-    ink: str
-    accent: str
-    rim: str
-    forbidden: list[str]
-    prompt: str
 
 
 class RequiredNamesConfig(BaseModel):
@@ -3856,53 +3829,71 @@ class TagsConfig(BaseModel):
         return self
 
 
-class FaceRuleConfig(BaseModel):
-    """The owner's face rule for the photograph on a cover (covers/face_rule.py): a photograph with other faces beside one woman's is cut to her face: the crop is her face box widened by each of
-    `margins` in turn (the first crop that passes the rule is kept), `aspect` wide per height, and never narrower than `min_crop_width` pixels."""
-
-    min_crop_width: int = Field(ge=50)
-    margins: list[float] = Field(min_length=1)
-    aspect: float = Field(gt=0.2, lt=2.0)
-
-
 class TextWriterConfig(BaseModel):
-    """The writer of the titles and cover texts the code checks refused (covers/text_writer.py): `story_chars` of the approved English story are what it reads; a text that fails the code checks is
+    """The writer of the titles and descriptions the code checks refused (covers/text_writer.py): `story_chars` of the approved English story are what it reads; a text that fails the code checks is
     written again `attempts` times before it is reported as failed."""
 
     story_chars: int = Field(ge=1000)
     attempts: int = Field(ge=1, le=6)
-    # The owner's own direction for one case's titles and cover texts (case id -> text): the writer follows it, the story's facts still bound every claim.
+    # The owner's own direction for one case's titles (case id -> text): the writer follows it, the story's facts still bound every claim.
     case_directions: dict[int, str] = Field(default_factory=dict)
 
 
-class CoversConfig(BaseModel):
-    """The covers of a film (config/parameters/covers.json): one long cover per language and `shorts_per_episode` short covers, each made from a real picture of the
-    film, the avatar of the film's outfit, the channel's logo and a localized title of at most `title.max_words` words, in the language's theme. `safe_zones`
-    and the platform cover ways are marked "to_test" until a real upload has shown them."""
+class OwnerCoverShape(BaseModel):
+    """What the app accepts as the cover of one kind of video: the `shape` it is stored under (film: 16:9; reel: 9:16), its `aspect` (width, height), the smallest size and the byte limit of the stored file."""
 
-    shorts_per_episode: int = Field(ge=1, le=5)
-    formats: dict[str, CoverFormatConfig]
-    safe_zones: dict
-    platforms: dict[str, dict]
-    title: dict[str, int]
-    scene: dict
-    scene_image: dict
-    avatar: dict
-    description_max_characters: int = Field(ge=100)   # the longest YouTube description the owner reviews with the titles (the assembled description adds chapters, hashtags and the channel line within the platform's own limit)
-    text_review_languages: list[str] = []           # languages whose titles and cover texts wait for the owner's release before any cover is made
-    title_review_pinned_case_ids: list[int] = []   # cases the title review page lists besides the last five
-    text_writer: TextWriterConfig
-    face_rule: FaceRuleConfig
-    themes: dict[str, CoverThemeConfig]
-    triptych: dict
+    shape: Literal["film", "reel"]
+    aspect: list[int] = Field(min_length=2, max_length=2)
+    min_width: int = Field(gt=0)
+    min_height: int = Field(gt=0)
+    max_bytes: int = Field(gt=0)
+
+
+class OwnerSupplyConfig(BaseModel):
+    """The owner makes every cover and hands the finished image to the app (owner order 2026-12-10): the formats the app reads, the size of an upload, how a stored JPEG is saved (quality from
+    `stored_quality_start` down to `stored_quality_min` until it fits the byte limit) and the aspect tolerance."""
+
+    note: str = ""
+    max_upload_bytes: int = Field(gt=0)
+    accepted_formats: list[Literal["JPEG", "PNG"]]
+    stored_quality_start: int = Field(ge=40, le=100)
+    stored_quality_min: int = Field(ge=40, le=100)
+    aspect_tolerance: float = Field(gt=0, lt=0.2)
+    long: OwnerCoverShape
+    short: OwnerCoverShape
 
     @model_validator(mode="after")
     def _parts(self):
-        if set(self.formats) != {"long", "short"}:
-            raise ValueError("covers: the formats are long and short")
-        if self.title["min_words"] > self.title["max_words"]:
-            raise ValueError("covers: title.min_words must not exceed title.max_words")
+        if self.stored_quality_min > self.stored_quality_start:
+            raise ValueError("covers.owner_supply: stored_quality_min must not exceed stored_quality_start")
+        if (self.long.shape, self.short.shape) != ("film", "reel"):
+            raise ValueError("covers.owner_supply: long is the film shape and short the reel shape")
         return self
+
+
+class HostFaceConfig(BaseModel):
+    """The face detector that finds the host in an outfit image (app/shortform/host_face.py)."""
+
+    face_model: str
+    face_model_sha256: str
+    face_model_source: str
+    min_score: float = Field(gt=0, le=1)
+    host_area_share: float = Field(gt=0, le=1)
+    note: str = ""
+
+
+class CoversConfig(BaseModel):
+    """The covers (config/parameters/covers.json): the owner makes them and hands them to the app, which checks and stores them (`owner_supply`). What else the file holds: the settings of the generated film pictures
+    (`scene`, `scene_image`), the host face detector, the writer of titles the code refused (`text_writer`) and the owner's title review (`text_review_languages`, `description_max_characters`, pinned cases)."""
+
+    owner_supply: OwnerSupplyConfig
+    scene: dict
+    scene_image: dict
+    host_face: HostFaceConfig
+    description_max_characters: int = Field(ge=100)   # the longest YouTube description the owner reviews with the titles (the assembled description adds chapters, hashtags and the channel line within the platform's own limit)
+    text_review_languages: list[str] = []           # languages whose titles wait for the owner's release before the other languages write theirs
+    title_review_pinned_case_ids: list[int] = []   # cases the title review page lists besides the last five
+    text_writer: TextWriterConfig
 
 
 class OutroSignoffConfig(BaseModel):
@@ -4523,9 +4514,9 @@ class DiscouragedWord(BaseModel):
 
 
 class TitleRulesConfig(BaseModel):
-    """The owner's rules for the names and the words of every film title, Short title and cover text (covers/title_rules.py, docs/title_cover_playbook.md). `victim_name_in_title` lets the victim's name
+    """The owner's rules for the names and the words of every film title and Short title (covers/title_rules.py, docs/title_cover_playbook.md). `victim_name_in_title` lets the victim's name
     stand in those texts (the spoken texts stay anonymous); with `serial_killer_name_instead` the culprit's name replaces it when the case is a known serial killer's: an alias of the case holds one of `serial_killer_alias_markers` or its summary one of `serial_killer_summary_phrases`. A research source on one of `fame_source_domains` that names a person of the case is handed to the writers as a fame signal. `discouraged_words` (per language)
-    are blocked by code in every title and cover text, with the safe words to use instead."""
+    are blocked by code in every title, with the safe words to use instead."""
 
     victim_name_in_title: bool
     serial_killer_name_instead: bool
@@ -4536,7 +4527,7 @@ class TitleRulesConfig(BaseModel):
 
 
 class CreativePackConfig(BaseModel):
-    """The creative pack of a case (config/parameters/identity.json): ONE GPT-6 request writes the film title and cover text and, per Short, narration, title and cover text for all `languages`,
+    """The creative pack of a case (config/parameters/identity.json): ONE GPT-6 request writes the film title and, per Short, narration and title for all `languages`,
     ONE GPT-Luna request rewrites it all; nothing else is asked. `clip_keys` are the Shorts, `target_seconds` the spoken length aimed at, `cache_dir` where finished packs are kept (a pack
     whose input is unchanged is never paid for twice) and `short_title_max_characters` the platform limit of a Short's title."""
 
@@ -4547,7 +4538,7 @@ class CreativePackConfig(BaseModel):
     cache_dir: str
     polisher: PolisherConfig
     short_title_max_characters: int = Field(ge=20)
-    min_words: int = Field(ge=1)                  # the fewest words of a title or cover text
+    min_words: int = Field(ge=1)                  # the fewest words of a title
     max_words: int = Field(ge=1)
     situation_count: int = Field(ge=1)                  # the important situations GPT-6 returns
     forbidden_words: list[str] = []                     # words the situations, picks and speculations never use (no talk of courts and verdicts)
@@ -4570,14 +4561,10 @@ class CaseNamingConfig(BaseModel):
     candidates_per_language: int = Field(default=7, ge=1)
     # how long the queued title-generation job may run (all languages, several model rounds) before it is marked failed
     job_timeout_seconds: int = Field(default=600, ge=30)
-    # How the film's cover takes part in the choice of the title: the title the cover planner pairs with its scene wins only when its rank is within `pair_margin` of
-    # the best (else the best wins); a cover title may repeat at most `cover_max_repeat` of its words from the YouTube title; the options shown are the best titles
-    # that differ from each other (two options share at most `option_max_overlap` of their words).
-    pair_margin: float = Field(default=0.1, ge=0, le=1)
+    # The options shown are the best titles that differ from each other (two options share at most `option_max_overlap` of their words).
     option_max_overlap: float = Field(default=0.5, ge=0, le=1)
     # each further option is the one with the best rank minus `option_diversity` times its overlap with the options already chosen
     option_diversity: float = Field(default=0.5, ge=0, le=2)
-    cover_max_repeat: float = Field(default=0.5, ge=0, le=1)
     # the documentary job drafts the title candidates (an editor approves one;
     # a film cannot be marked published without an approved title)
     generate_in_pipeline: bool = True
@@ -4635,61 +4622,6 @@ class CaseNamingConfig(BaseModel):
         "fa": ["قاتل", "کشت", "جنایتکار", "مقصر", "گناهکار", "مجرم", "هیولا"],
         "ar": ["قاتل", "قتل", "قتلة", "مجرم", "جاني", "مذنب", "وحش="],
     }
-
-
-class ThumbnailConfig(BaseModel):
-    """Channel thumbnails: one recognisable host, one real case picture, a
-    small localized status badge. Composed deterministically (no image
-    model), so text and badge are always exact."""
-
-    width: int = 1280
-    height: int = 720
-    max_file_bytes: int = 2_000_000          # YouTube limit
-    default_outfit_id: str | None = None
-    # images: 1 primary, an optional secondary; more is rejected
-    max_case_images: int = Field(default=2, ge=1, le=3)
-    max_text_words: int = Field(default=4, ge=0)
-    min_image_px: tuple[int, int] = (480, 320)
-    min_verification_confidence: float = Field(default=0.6, ge=0, le=1)
-    # rights: found is not usable — assets whose rights are not in the
-    # publish list need `human_override` (editorial approval) when enabled
-    rights_profile: str = "publish"
-    allow_editorial_override: bool = True
-    # layout (fractions of the canvas)
-    host_height: float = 0.94
-    host_height_xl: float = 1.0
-    image_width: float = 0.46
-    margin: float = 0.045
-    badge_height: float = 0.075
-    badge_max_area: float = 0.06
-    badge_min_height_px: int = 40
-    # per-language accent (badge + frame); the room stays dark and neutral
-    accent: dict[str, str] = {"en": "#d9a441", "de": "#6fa8dc", "fa": "#d9694f", "ar": "#58a582"}
-    background: str = "#101114"
-    style: str = "minimal_documentary"
-    forbidden: list[str] = ["red_arrows", "circles", "fake_blood", "flames", "crowded_collage",
-                            "invented_crime_scene", "misleading_relationship", "spoiler_asset",
-                            "extreme_glow", "multiple_fonts"]
-    # image ranking by what it shows (lower = preferred)
-    subject_priority: dict[str, int] = {"victim": 0, "person": 1, "suspect": 2, "object": 3,
-                                        "vehicle": 3, "place": 4, "building": 4, "landscape": 4,
-                                        "document": 5}
-    # critic gates
-    min_host_height: float = Field(default=0.8, ge=0, le=1)
-    min_host_width: float = Field(default=0.15, ge=0, le=1)
-    max_elements: int = Field(default=5, ge=1)
-    min_contrast: float = Field(default=4.5, ge=1)
-    max_automation_feel: float = Field(default=0.5, ge=0, le=1)
-    max_spoiler_risk: float = Field(default=0.4, ge=0, le=1)
-    max_misleading_risk: float = Field(default=0.4, ge=0, le=1)
-    min_scores: dict[str, float] = {"host_visibility": 0.6, "case_visual_clarity": 0.6,
-                                    "brand_consistency": 0.6, "cleanliness": 0.6,
-                                    "authenticity": 0.5, "readability": 0.6}
-    storage_dir: str = "data/thumbnails"
-    # a picture whose vision description contains these is never used
-    graphic_terms: list[str] = ["blood", "corpse", "dead body", "body bag", "crime scene tape",
-                                "gore", "wound", "mutilat", "autopsy", "naked", "nude"]
-    opening_beats: int = Field(default=2, ge=0)
 
 
 class YouTubeMetadataConfig(BaseModel):
@@ -5198,7 +5130,6 @@ class AIConfig(BaseModel):
     video_identity: VideoIdentityConfig = Field(default_factory=VideoIdentityConfig)
     case_naming: CaseNamingConfig = Field(default_factory=CaseNamingConfig)
     creative_pack: CreativePackConfig
-    thumbnail: ThumbnailConfig = Field(default_factory=ThumbnailConfig)
     opening: OpeningConfig = Field(default_factory=OpeningConfig)
     visual_direction: VisualDirectionConfig = Field(default_factory=VisualDirectionConfig)
     footage: FootageConfig = Field(default_factory=FootageConfig)

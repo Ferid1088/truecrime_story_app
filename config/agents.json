@@ -182,13 +182,6 @@
       "description": "Native title candidates.",
       "used_by": "app/agents/naming.py"
     },
-    "thumbnail_critic": {
-      "role": "thumbnail_critic",
-      "prompt": "agents/thumbnail_critic",
-      "output": "json",
-      "description": "Thumbnail vision critic.",
-      "used_by": "app/agents/thumbnail.py"
-    },
     "case_status_verifier": {
       "role": "case_status_verifier",
       "prompt": "agents/case_status_verifier",
@@ -567,12 +560,12 @@
       "description": "Just before the film is planned: what each approved picture or clip shows and which of the case's people it shows (vision).",
       "used_by": "app/documentary/mvp/describe.py"
     },
-    "covers.face_check": {
-      "role": "cover_face_inspector",
-      "prompt": "covers/face_check",
+    "shorts.face_check": {
+      "role": "short_face_inspector",
+      "prompt": "shortform/face_check",
       "output": "json",
-      "description": "Looks at one photograph and says how many faces are visible and whether the only face is a woman's: the owner's rule for every photograph on a cover (vision).",
-      "used_by": "app/covers/face_rule.py"
+      "description": "Looks at one photograph and says how many faces are visible and whether the only face is a woman's: the owner's rule for every photograph a Short shows (vision).",
+      "used_by": "app/shortform/face_check.py"
     },
     "mvp.person_inspector": {
       "role": "mvp_person_inspector",
@@ -660,16 +653,16 @@
     },
     "texts_theme_writer": {
       "role": "texts_theme_writer",
-      "prompt": "covers/theme_writer",
+      "prompt": "titles/theme_writer",
       "output": "json",
-      "description": "Writes again one title or cover text that the code checks refused (or that is still empty), from the approved story and the refusal reason.",
+      "description": "Writes again one title or description that the code checks refused (or that is still empty), from the approved story and the refusal reason.",
       "used_by": "app/covers/text_writer.py"
     },
     "texts_source_writer": {
       "role": "texts_source_writer",
-      "prompt": "covers/source_writer",
+      "prompt": "titles/source_writer",
       "output": "json",
-      "description": "Writes the film title, cover texts and Short titles of one language as native versions of the owner's approved texts of the source language (English).",
+      "description": "Writes the film title, Short titles and description of one language as native versions of the owner's approved texts of the source language (English).",
       "used_by": "app/covers/source_texts.py"
     },
     "tag_generator": {
@@ -707,18 +700,11 @@
       "description": "A careful copy editor for the texts of one film or Short on every portal in a language the owner reads (Persian): spelling, half-spaces, punctuation, grammar and stray words in another script, the same correction on every portal, no change of meaning, facts, names or numbers. Its answer is checked and refused where it rewrites instead of correcting.",
       "used_by": "app/publishing/intelligence/agents.py"
     },
-    "cover_subject_picker": {
-      "role": "cover_subject_picker",
-      "prompt": "covers/subject_picker",
-      "output": "json",
-      "description": "Roles and genders of the people a cover may show (victim, culprit, other).",
-      "used_by": "app/agents/shorts.py"
-    },
     "creative_pack": {
       "role": "creative_pack",
       "prompt": null,
       "output": "json",
-      "description": "The first creative version of a case's whole pack (film and Shorts titles, cover texts, Short narrations) for all languages in one request.",
+      "description": "The first creative version of a case's whole pack (film and Shorts titles, Short narrations) for all languages in one request.",
       "used_by": "app/agents/shorts.py"
     },
     "creative_polisher": {

@@ -96,21 +96,18 @@ class Ports:
             case.id, story_languages(languages), minutes, parallel_languages=True)
 
     async def write_titles(self, db: Session, case: Case, languages: list[str], selected: list[str]) -> None:
-        from app.covers import photo_gate as photos
         from app.covers import text_gate as texts
         from app.naming import agent as naming_agent
         from app.naming import api as naming_api
         from app.shortform import pack as creative_pack
 
-        await creative_pack.ensure(db, case, naming_api._gen(), selected)         # every title, cover text and Short of the case's selected languages, once per case: two creative requests
+        await creative_pack.ensure(db, case, naming_api._gen(), selected)         # every title and Short of the case's selected languages, once per case: two creative requests
         await naming_agent.generate_case_titles(
             db, case, naming_api._gen(), naming_api._embedder(), languages)
-        await photos.choose_automatically(db, case)          # the owner's rule: covers show photographs with a woman on them, chosen by the app unless he chose himself
-        for lang in languages:          # the owner's rule: every title and cover text of any language passes the code checks (discouraged words, guilt, cover text rules)
+        for lang in languages:          # the owner's rule: every title of any language passes the code checks (discouraged words, guilt)
             outcome = await texts.enforce(db, case, lang, naming_api._gen())
             if outcome["failed"]:
                 raise RuntimeError(f"The {lang} texts that still fail the code checks after every rewrite: {', '.join(outcome['failed'])}")
-            photos.make_for_language(db, case, lang)          # this language's covers are made with the chosen photographs (the owner's choice, else the app's)
 
 
 def story_languages(selected: list[str]) -> list[str]:
@@ -640,12 +637,12 @@ class AutopilotRunner:
         source_settled = source not in languages or self._source_texts_settled(db, case)
 
         def lacks(lang: str) -> bool:
-            """Titles are not enough: the language also needs its creative pack (Short titles, cover texts), made once."""
+            """Titles are not enough: the language also needs its creative pack (Short titles and narrations), made once."""
             return len(live_titles(db, case.id, lang)) < target or not creative_pack.has_pack(db, case.id, lang)
 
         short = [lang for lang in ready
                  if lacks(lang) and lang not in tried
-                 and (lang == source or source_settled)]          # the source language (English) first: the other languages' titles and cover texts are made from its texts, after the owner's review
+                 and (lang == source or source_settled)]          # the source language (English) first: the other languages' titles are made from its texts, after the owner's review
         if short:
             self._budget(db, case)
             await self._try(db, run, "titles", lambda: self.ports.write_titles(db, case, short, languages),
@@ -663,7 +660,7 @@ class AutopilotRunner:
                            language=lang)
             if lang in tried and not creative_pack.has_pack(db, case.id, lang):
                 S.add_need(run, f"titles:{lang}:pack_missing", "pack_missing",
-                           f"The Short titles and cover texts of {lang} could not be made (the creative pack failed); see the log, then run the titles again.",
+                           f"The Short titles of {lang} could not be made (the creative pack failed); see the log, then run the titles again.",
                            language=lang, blocking=False)
         return len(ready) == len(languages) and source_settled and all(
             len(live_titles(db, case.id, lang)) >= target and (lang in tried or not lacks(lang)) for lang in ready)

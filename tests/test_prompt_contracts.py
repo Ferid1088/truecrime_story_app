@@ -140,32 +140,29 @@ def test_every_writer_keeps_an_act_inside_its_own_purpose():
 
 def test_every_title_cover_and_short_prompt_bans_rape_and_sex_words_and_says_assaulted_abused_instead():
     """Owner order 2026-12-10: YouTube hardly distributes titles with rape or sex words; the prompts name the sexual crime only with safe words."""
-    for name in ("covers/theme_writer", "publishing/title_standard"):
+    for name in ("titles/theme_writer", "publishing/title_standard"):
         text = prompt(name)
         assert "rape" in text and "assault" in text and "abused" in text, name
         assert "named plainly" not in text and "naming it counts" not in text, name
 
 
 def test_every_title_cover_and_short_prompt_puts_betrayal_hidden_relationships_and_superlatives_forward_without_sexualising_her():
-    for name in ("covers/theme_writer", "publishing/title_standard"):
+    for name in ("titles/theme_writer", "publishing/title_standard"):
         text = prompt(name)
         assert "betrayal" in text and ("secret relationship" in text or "hidden or secret relationship" in text) and "never sexualised" in text and "superlative" in text.lower(), name
 
 
 def test_the_text_writer_holds_a_text_to_the_spoiler_and_leaves_the_wording_free_of_the_story():
     """Owner decision 2026-12-01: the stage that required every claim to be supported by the story is very loose; what stays is no spoiler and no sexualised victim. No theme judge exists any more (owner order 2026-12-10)."""
-    writer = prompt("covers/theme_writer")
+    writer = prompt("titles/theme_writer")
     assert "NO SPOILER" in writer and "not a limit" in writer and "supports" not in writer
 
 
-def test_the_cover_text_writers_know_the_favourite_question_hook_with_the_victims_name_and_the_name_rule():
+def test_the_title_writers_know_the_favourite_question_hook_with_the_victims_name_and_the_name_rule():
     """Owner order 2026-12-10: the favourite question hook names the victim (or a known serial killer instead) and says abused, never rape."""
-    for name in ("covers/theme_writer", "agents/creative_pack"):
-        text = prompt(name)
-        assert "name_rule" in text or "title_name_rule" in text, name
-        assert "VICTIM'S" in text and "Did the severity of the rape" not in text, name
-    assert "Did the abuse lead to the death of the beautiful 17-year-old girl" in prompt("agents/creative_pack") and "NO name at all" in prompt("agents/creative_pack")
-    assert "NAME RULE (the input's" in prompt("covers/theme_writer") and "killer_name_instead" in prompt("covers/theme_writer")
+    text = prompt("titles/theme_writer")
+    assert "name_rule" in text and "VICTIM'S" in text and "Did the severity of the rape" not in text
+    assert "NAME RULE (the input's" in prompt("titles/theme_writer") and "killer_name_instead" in prompt("titles/theme_writer")
 
 
 def test_no_theme_judge_exists_any_more():

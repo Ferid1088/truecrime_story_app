@@ -118,19 +118,6 @@ def test_an_approved_publication_whose_window_has_passed_is_published_at_the_nex
     assert late.id not in {p.id for p in automatic.due(db_session)}
 
 
-def test_a_clean_cover_is_approved_by_the_app_without_the_owner_when_the_publisher_looks(db_session, monkeypatch):
-    import json
-
-    from app.db.models import CoverVariant
-
-    case, rows, draft = _plan(db_session, monkeypatch)
-    cover = CoverVariant(case_id=case.id, language="en", cover_key="C2", shape="reel", version=1, status="proposed", title="T", file_path="x.jpg", file_hash="h",
-                         width=10, height=10, problems_json=json.dumps([]))
-    db_session.add(cover)
-    db_session.commit()
-    asyncio.run(automatic.publish_due(db_session, publisher_factories={}))
-    db_session.refresh(cover)
-    assert cover.status == "approved" and cover.approved_by == "automatic"
 
 
 def test_a_finished_private_upload_is_made_public_when_its_time_has_come(db_session, monkeypatch):

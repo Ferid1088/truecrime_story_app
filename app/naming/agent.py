@@ -361,9 +361,8 @@ def approve_candidate(db: Session, case: Case, candidate_id: int, *, revise: boo
     return ident
 
 
-def auto_select(db: Session, case: Case, language: str, prefer: int | None = None):
-    """The app's own choice of the film's title, so that no approval is needed: the `prefer`red candidate (the one the film's cover pairs best with its scene) when its rank is within
-    `pair_margin` of the best title that passes the gates, else that best one. An owner's title, a published one and a title approved before the source was recorded are
+def auto_select(db: Session, case: Case, language: str):
+    """The app's own choice of the film's title, so that no approval is needed: the best-ranked title that passes the gates. An owner's title, a published one and a title approved before the source was recorded are
     never replaced (nor an adapted title, `title_source` "adapted"). Returns the identity, or None when nothing was chosen."""
     ident = get_identity(db, case.id, language)
     if ident is not None and (ident.published or ident.title_source in ("owner", "adapted") or (ident.title_approved and not ident.title_source)):
@@ -371,8 +370,7 @@ def auto_select(db: Session, case: Case, language: str, prefer: int | None = Non
     viable = [r for r in SEL.eligible(db, case.id, language) if not refusal(db, case, r)]
     if not viable:
         return None
-    first = next((r for r in viable if r.id == prefer and SEL.within_margin(viable[0], r)), None)
-    return approve_candidate(db, case, (first or viable[0]).id, source="auto")
+    return approve_candidate(db, case, viable[0].id, source="auto")
 
 
 def default_embedder():

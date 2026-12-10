@@ -17,9 +17,7 @@ from app.core.ai_config import ai_config
 # agents with a class of their own: name -> (module, class)
 CLASSES: dict[str, tuple[str, str]] = {
     "case_naming_agent": ("app.agents.naming", "CaseNamingAgent"),
-    "cover_subject_picker": ("app.agents.shorts", "CoverSubjectPicker"),
     "creative_pack": ("app.agents.shorts", "CreativePack"),
-    "thumbnail_critic": ("app.agents.thumbnail", "ThumbnailCritic"),
     "case_status_verifier": ("app.agents.status", "CaseStatusVerifier"),
 }
 

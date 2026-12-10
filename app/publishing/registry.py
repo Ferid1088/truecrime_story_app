@@ -20,8 +20,6 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.db.models import (
-    Case,
-    CoverProposal,
     PolicyEvent,
     Publication,
     PublicationAccount,
@@ -140,17 +138,13 @@ class PublicationRegistry:
         return out
 
     def _cover(self, case_id: int, language: str, cover_key: str) -> tuple[str | None, str | None, str, str | None]:
-        """(cover reference, cover hash, state, problem) of the newest cover proposal of a key. Reference and hash exist only for an approved cover whose final file is a readable
-        image of the right shape; `problem` says what is wrong with a cover that is not usable."""
-        from app.covers import proposals as P
+        """(cover reference, cover hash, state, problem) of the cover of a key, which the owner makes and hands to the app. Reference and hash exist only for an approved cover whose file is there; state is
+        "approved" or "none"; `problem` says that no cover was handed over yet."""
         from app.covers import variants as CV
 
-        if (made := CV.approved_cover(self.db, case_id, language, cover_key)) is not None:       # only a cover made in the three-shape style and approved counts
+        if (made := CV.approved_cover(self.db, case_id, language, cover_key)) is not None:
             return f"{made.shape}:{made.id}", cached_file_sha256(self.db, storage.resolve(made.file_path)), "approved", None
-        proposal: CoverProposal | None = P.current(self.db, case_id, language).get(cover_key)
-        if proposal is None:
-            return None, None, "none", "The cover is not approved."
-        return None, None, proposal.status, "The cover is not approved."
+        return None, None, "none", "The owner has not handed over this cover yet."
 
     # -- plan ----------------------------------------------------------------------------------
     def _destinations(self, kind: Kind) -> list[Destination]:
@@ -912,20 +906,11 @@ class PublicationRegistry:
                 row["notes"] = ["Approved here; the platform requires a person to post it."]
         return {"stopped": self._stopped(), "approve": approve, "excluded": excluded, "already_approved": already}
 
-    def _approve_covers_by_rule(self, case_id: int) -> None:
-        """The covers the app approves by its own rule (no problem, texts released) are approved before the plan is read, so that no publication waits for one."""
-        from app.covers import variants as CV
-
-        case = self.db.get(Case, case_id)
-        if case is not None:
-            CV.approve_ready(self.db, case)
-
     def approve_plan(self, case_id: int, language: str, actor: str = "owner") -> dict:
         """Approve every publication the preview lists as approvable: content, then publication, each on its own and each recorded. Everything else stays as it is, with its reasons.
         Refused while the Emergency Stop is active. Nothing is scheduled or published."""
         if self._stopped():
             raise PublishingRefused("The Emergency Stop is active: nothing is approved until it is released.")
-        self._approve_covers_by_rule(case_id)
         preview = self.plan_approval(case_id, language)
         approved, excluded = [], list(preview["excluded"])
         for row in preview["approve"]:
@@ -1120,7 +1105,7 @@ class PublicationRegistry:
         return versioned_url(f"/api/documentary/production/{asset.video.production_script_id}/video.mp4", asset.path)
 
     def _cover_url(self, case_id: int, language: str, cover_key: str) -> str | None:
-        """The cover's picture: the approved three-shape cover, else nothing."""
+        """The cover's picture: the approved cover the owner handed over, else nothing."""
         from app.covers import variants as CV
 
         if (made := CV.approved_cover(self.db, case_id, language, cover_key)) is not None:

@@ -1,4 +1,4 @@
-"""English first: the owner reviews the English titles and cover texts, they gate the English covers, and the other languages are made from them after his release."""
+"""English first: the owner reviews the English titles, and the other languages are made from them after his release (no cover text exists any more)."""
 
 import json
 from pathlib import Path
@@ -7,7 +7,6 @@ import pytest
 
 from app.core.ai_config import ai_config
 
-from app.covers import compose as C
 from app.covers import text_gate as TG
 from app.db.models import Case
 from app.shortform import pack as PK
@@ -50,10 +49,9 @@ def test_english_texts_that_did_not_pass_the_owners_rule_are_not_handed_to_the_o
     assert PK.settled_source(db_session, case) is None
 
 
-def test_no_english_cover_is_made_before_the_owners_release_and_no_other_language_is_held(db_session, case, reviewed):
-    with pytest.raises(C.CoverError, match="wait for your review"):
-        TG.guard_cover(db_session, case, "en")
-    TG.guard_cover(db_session, case, "de")
+def test_only_english_needs_the_owners_release_and_it_covers_no_cover_text(db_session, case, reviewed):
+    assert TG.required("en") and not TG.required("de")
+    assert [i["kind"] for i in TG.items(db_session, case, "en")][:1] == ["film_title"] and "cover_text" not in {i["kind"] for i in TG.items(db_session, case, "en")}
 
 
 def _status(items, required, released):
@@ -61,14 +59,14 @@ def _status(items, required, released):
 
 
 def test_the_english_texts_are_handed_on_once_every_one_passed_the_rule_and_the_owner_released_them(db_session, case, monkeypatch):
-    ok = [{"kind": "film_title", "key": "film", "text": "A title", "status": "ok"}, {"kind": "cover_text", "key": "long", "text": "A cover", "status": "ok"}]
-    handed = {"film_title": "A title", "film_cover_text": "A cover", "shorts": {}}
+    ok = [{"kind": "film_title", "key": "film", "text": "A title", "status": "ok"}, {"kind": "short_title", "key": "C1", "text": "A short", "status": "ok"}]
+    handed = {"film_title": "A title", "shorts": {"C1": {"title": "A short"}}}
     monkeypatch.setattr(TG, "status", _status(ok, required=True, released=True))
     assert PK.settled_source(db_session, case) == handed
     monkeypatch.setattr(TG, "status", _status(ok, required=True, released=False))
     assert PK.settled_source(db_session, case) is None                                          # not released by the owner yet
     monkeypatch.setattr(TG, "status", _status(ok, required=False, released=False))
     assert PK.settled_source(db_session, case) == handed                                        # a source language that needs no review
-    refused = [ok[0], {"kind": "cover_text", "key": "long", "text": "", "status": "refused"}]
+    refused = [ok[0], {"kind": "short_title", "key": "C1", "text": "", "status": "refused"}]
     monkeypatch.setattr(TG, "status", _status(refused, required=True, released=True))
     assert PK.settled_source(db_session, case) is None

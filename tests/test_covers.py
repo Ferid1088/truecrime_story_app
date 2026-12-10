@@ -1,5 +1,4 @@
-"""The covers of a film: the configuration (a theme for every channel, 2 shorts, the platform cover ways marked to_test), the title rules and the avatar's portrait. The covers
-themselves are drawn by the three-shape composer (test_cover_triptych.py)."""
+"""The covers: the owner makes them and hands them to the app (owner order 2026-12-10). The configuration of what the app accepts, the host-face detector and the rule that the app generates nothing."""
 
 from __future__ import annotations
 
@@ -8,43 +7,30 @@ from pathlib import Path
 from PIL import Image
 
 from app.core.ai_config import ai_config
-from app.covers import avatar as AV
-from app.covers import compose as C
+from app.shortform import host_face as HF
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTFIT = ROOT / "data" / "outfits" / "en" / "navyBlazerBeigeChinos" / "en_navyBlazerBeigeChinos_front.png"
 
 
-def test_the_configuration_has_a_theme_for_every_channel_and_two_shorts():
-    cfg = ai_config.covers_settings()
-    assert set(cfg.themes) == set(ai_config.channels)
-    assert cfg.shorts_per_episode == 2 == len(ai_config.creative_pack.clip_keys)
-    assert (cfg.formats["long"].width, cfg.formats["long"].height) == (3840, 2160)
-    assert (cfg.formats["short"].width, cfg.formats["short"].height) == (2160, 3840)
-    assert (cfg.formats["short"].video_width, cfg.formats["short"].video_height) == (1080, 1920)      # the video and its cover are not the same size
-    assert all(t.look and t.prompt for t in cfg.themes.values()) and len({t.signature for t in cfg.themes.values()}) == 9
+def test_the_configuration_holds_what_the_app_accepts_as_the_owners_cover():
+    supply = ai_config.covers_settings().owner_supply
+    assert supply.long.shape == "film" and supply.long.aspect == [16, 9] and (supply.long.min_width, supply.long.min_height) == (1280, 720) and supply.long.max_bytes == 2_000_000
+    assert supply.short.shape == "reel" and supply.short.aspect == [9, 16] and supply.short.max_bytes == 8_000_000
+    assert supply.accepted_formats == ["JPEG", "PNG"] and len(ai_config.creative_pack.clip_keys) == 2
 
 
-def test_what_no_upload_has_shown_is_marked_to_test():
-    cfg = ai_config.covers_settings()
-    assert cfg.safe_zones["status"] == "to_test"
-    assert cfg.platforms["instagram_reel"]["cover_status"] == "to_test" and cfg.platforms["facebook_reel"]["cover_status"] == "to_test"
-    assert cfg.scene_image["max_images_per_scene"] == 1 and cfg.scene_image["model"] == "gpt-image-2.6-flare" and cfg.scene["source"] == "generated"
-
-
-def test_a_cover_text_has_three_to_six_words_and_turkish_capitals_keep_their_dot():
-    assert C.title_issues(" ".join(["word"] * 3)) == [] and C.title_issues(" ".join(["word"] * 6)) == []
-    assert C.title_issues("Who sent") and C.title_issues(" ".join(["word"] * 7)) and C.title_issues(" ".join(["word"] * 19)) and C.title_issues("")
-    assert C.display_title("Açık kapı", "tr") == "AÇIK KAPI" and C.display_title("izler", "tr") == "İZLER"
-    assert C.display_title("دری که باز ماند", "fa") == "دری که باز ماند"
+def test_the_app_holds_no_setting_that_makes_a_cover_or_a_cover_text():
+    fields = set(type(ai_config.covers_settings()).model_fields)
+    assert not fields & {"themes", "triptych", "title", "avatar", "face_rule", "safe_zones", "formats", "shorts_per_episode"}
+    assert "pair_margin" not in type(ai_config.case_naming).model_fields and "cover_max_repeat" not in type(ai_config.case_naming).model_fields
+    assert "thumbnail" not in type(ai_config).model_fields and "cover_label" not in type(ai_config.shorts_host_led).model_fields
 
 
 def test_the_host_is_the_largest_face_of_the_studio_image():
-    x, y, w, h = AV.host_face(OUTFIT)
+    x, y, w, _h = HF.host_face(OUTFIT)
     picture = Image.open(OUTFIT)
     assert 0.3 < (x + w / 2) / picture.width < 0.7 and y / picture.height < 0.3        # the walls' small photographs are not him
-    crop = AV.portrait(OUTFIT, 0.5, 2.8)
-    assert abs(crop.width / crop.height - 0.5) < 0.02 and crop.height <= picture.height
 
 
 def test_every_cover_module_can_be_imported_first_in_a_fresh_process():
@@ -54,6 +40,12 @@ def test_every_cover_module_can_be_imported_first_in_a_fresh_process():
     import sys
 
     env = {**os.environ, "PYTHONPATH": os.getcwd()}
-    for module in ("images", "service", "proposals", "triptych", "variants", "compose"):
+    for module in ("images", "service", "variants", "owner_supply", "api", "text_gate", "title_review_api"):
         done = subprocess.run([sys.executable, "-c", f"import app.covers.{module}"], capture_output=True, text=True, env=env)
         assert done.returncode == 0, f"app.covers.{module} first: {done.stderr[-300:]}"
+
+
+def test_no_module_of_the_app_generates_a_cover_or_a_cover_text():
+    for gone in ("triptych", "photo_gate", "retext", "subject", "proposals", "variants_api", "title_refresh", "compose"):
+        assert not (ROOT / "app" / "covers" / f"{gone}.py").exists(), gone
+    assert not (ROOT / "app" / "thumbnails").exists() and not (ROOT / "app" / "shortform" / "host_led_cover.py").exists()

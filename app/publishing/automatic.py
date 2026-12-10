@@ -94,8 +94,6 @@ async def publish_due(db: Session, *, publisher_factories: dict | None = None) -
     if registry._stopped():
         return []
     registry.retire_switched_off_languages()
-    for case_id in {c for (c,) in db.query(Publication.case_id).filter(Publication.status.in_(("draft",) + WAITING)).distinct()}:
-        registry._approve_covers_by_rule(case_id)          # no cover waits for the owner: the app approves a clean one by its own rule as soon as it exists
     factories = publisher_factories or {}
     started = []
     for pub in due(db, registry):

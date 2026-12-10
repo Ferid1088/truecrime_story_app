@@ -107,11 +107,10 @@ def test_every_platform_name_the_existing_code_and_config_use_is_understood():
     from app.shortform.release_plan import PLATFORM_LABELS
 
     social = json.loads((ROOT / "config" / "social_distribution.json").read_text(encoding="utf-8"))
-    covers = json.loads((ROOT / "config" / "parameters" / "covers.json").read_text(encoding="utf-8"))["covers"]["platforms"]
     assert PLATFORM in {p.value for p in Platform}        # the Instagram module now speaks the canonical vocabulary
-    used = {FILM_PLATFORM, LEGACY_PLATFORM, *PUBLISHER_CONFIG, *PLATFORM_LABELS, *covers, *social["platforms"], *social["accounts"],
+    used = {FILM_PLATFORM, LEGACY_PLATFORM, *PUBLISHER_CONFIG, *PLATFORM_LABELS, *social["platforms"], *social["accounts"],
             *(p for slot in social["schedule_template"] for p in slot["platforms"]), *ai_config.short_form.distribution}
-    assert used >= {"youtube", "instagram_reel", "youtube_short", "tiktok_video", "facebook_reel", "tiktok", "youtube_long", "facebook_long"}
+    assert used >= {"youtube", "instagram_reel", "youtube_short", "tiktok_video", "facebook_reel"}
     for name in sorted(used):
         Destination.from_legacy(name)
 
@@ -278,7 +277,6 @@ def test_the_social_distribution_file_and_the_release_plan_are_unchanged_in_beha
 def test_cover_and_short_clip_configuration_is_untouched():
     from app.core.ai_config import ai_config
 
-    assert ai_config.covers_settings().shorts_per_episode == 2
     assert len(ai_config.creative_pack.clip_keys) == 2 and ai_config.short_clips_settings().video.width == 1080
 
 

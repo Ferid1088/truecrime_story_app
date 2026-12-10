@@ -1,27 +1,22 @@
-"""The title and the cover text of a Short in the Publishing Studio, written from the Short's own words. A Short that replaces a clip (`studio_clip.sync`) starts without a title, and the cover text of its
-place is the one of the clip it replaced; so every new Short gets both written the moment it exists, to the title standard and to the code checks (`text_gate.refusal`),
-and a text that cannot be made is an error, never an old text left standing. An approved cover or one the owner wrote is not replaced: it is reported."""
+"""The title of a Short in the Publishing Studio, written from the Short's own words. A Short that replaces a clip (`studio_clip.sync`) starts without a title, so every new Short gets one written the moment it
+exists, to the title standard and to the code checks (`text_gate.refusal`), and a title that cannot be made is an error, never an old text left standing. The cover is the owner's: he hands it to the app."""
 
 from __future__ import annotations
 
 import asyncio
 import json
-import logging
 
 from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
-from app.covers import proposals as P
 from app.covers import text_gate as TG
 from app.covers import text_writer as TW
-from app.db.models import Case, CoverProposal, ShortClip
+from app.db.models import Case, ShortClip
 from app.publishing import hook_titles as HT
-
-log = logging.getLogger(__name__)
 
 
 class ShortTextsFailed(RuntimeError):
-    """No title or cover text of the Short passed the code checks."""
+    """No title of the Short passed the code checks."""
 
 
 def _said(clip: ShortClip) -> str:
@@ -62,32 +57,11 @@ async def _directed_title(db: Session, case: Case, clip: ShortClip, gen) -> str:
     raise ShortTextsFailed(f"no title of {language} {key} could be made: {reason}")
 
 
-async def _cover(db: Session, case: Case, clip: ShortClip, gen) -> str:
-    key, language = clip.clip_key, clip.language
-    others = [t["text"] for t in TG.items(db, case, language) if t["kind"] == "cover_text" and t["key"] != key and t["text"].strip()]
-    item = {"kind": "cover_text", "key": key, "label": f"Short {key[1:]} cover text", "text": _said(clip)}
-    reason = f"there is no cover text for this Short yet; write one that fits exactly what this Short says: {_said(clip)}"
-    for _ in range(ai_config.covers_settings().text_writer.attempts):
-        text = await TW.rewrite(db, case, language, gen, item, reason, others, TG._limits("cover_text"))
-        if (reason := TG.refusal(case, language, "cover_text", text)) is None:
-            return text
-    raise ShortTextsFailed(f"no cover text of {language} {key} passed the code checks: {reason}")
-
-
 async def write_async(db: Session, case: Case, clip: ShortClip, gen) -> dict:
-    """Writes the title into the clip and the cover text as a new open proposal; returns {"title", "cover_text", "cover_kept"}."""
-    title, cover = await _title(db, case, clip, gen), await _cover(db, case, clip, gen)
+    """Writes the title into the clip; returns {"title"}."""
+    title = await _title(db, case, clip, gen)
     TG.edit(db, case, clip.language, "short_title", clip.clip_key, title)
-    earlier = P.current(db, case.id, clip.language).get(clip.clip_key)
-    kept = earlier is not None and (earlier.status == "approved" or earlier.source == "owner")
-    if kept:
-        log.warning("the cover %s/%s is approved or the owner's and keeps its text; the new Short's cover text is %r", clip.language, clip.clip_key, cover)
-    else:
-        db.add(CoverProposal(case_id=case.id, language=clip.language, cover_key=clip.clip_key, kind="short", version=(earlier.version + 1) if earlier else 1, source="agent", status="open", title=cover,
-                             scene_prompt="", reason="written from the new Short",
-                             validation_json=json.dumps({"issues": [], "format": "9:16"})))
-        db.commit()
-    return {"title": title, "cover_text": cover, "cover_kept": kept}
+    return {"title": title}
 
 
 def ensure(db: Session, clip: ShortClip | None) -> dict | None:

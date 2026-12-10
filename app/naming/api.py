@@ -14,8 +14,6 @@ from app.db.base import get_db
 from app.db.models import Case, CaseTitleCandidate
 from app.identity import titles as T
 from app.identity.titles import TitleLocked
-from app.covers import proposals as COVERS
-from app.covers.api import cover_view
 from app.naming import agent as A
 from app.naming import selection as SEL
 from app.naming.corpus import get_corpus
@@ -111,22 +109,16 @@ def title_issues(row: CaseTitleCandidate | None) -> list[str]:
 
 
 def titles_state(db: Session, case: Case) -> dict:
-    """Per language: the chosen title, the three options, the story hook, the film cover and the checks."""
+    """Per language: the chosen title, the three options, the story hook and the checks."""
     out = []
     for language in ai_config.multilingual.producible_languages:
         found = SEL.options(db, case, language)
         ident = T.get_identity(db, case.id, language)
-        long = COVERS.current(db, case.id, language).get("long")
-        cover = cover_view(db, case, long) if long else None
         chosen = ident.editorial_title if ident else None
         row = next((c for c in SEL.eligible(db, case.id, language) if chosen and c.title == chosen), None)
         issues = title_issues(row) if chosen else []
-        share = SEL.repeat_share(cover["title"], chosen) if cover and chosen else 0.0
-        if share > ai_config.case_naming.cover_max_repeat:
-            issues.append("the cover title repeats the title: change the cover title")
         out.append({"language": language, "title": chosen, "youtube_title": ident.youtube_title if ident else None, "source": (ident.title_source or ("owner" if ident and ident.title_approved else "")) if ident else "",
                     "approved": bool(ident and ident.title_approved), "published": bool(ident and ident.published), "options": found["options"], "hook": found["hook"],
-                    "cover": {"status": cover["status"], "title": cover["title"], "preview_url": cover["preview_url"], "approved_url": cover["approved_url"]} if cover else None,
                     "validation": {"ok": not issues, "issues": issues}})
     return {"case_id": case.id, "languages": out}
 

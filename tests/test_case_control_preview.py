@@ -2,8 +2,10 @@
 
 import asyncio
 
-from app.db.models import Case, CaseTitleCandidate, Thumbnail
-from app.services.stage_control import StageControlService
+import pytest
+
+from app.db.models import Case, CaseTitleCandidate
+from app.services.stage_control import StageControlError, StageControlService
 
 
 def _case(db):
@@ -14,17 +16,13 @@ def _case(db):
         case_id=case.id, language="en", title="The Preview Case",
         title_norm="the preview case", status="candidate",
     )
-    thumbnail = Thumbnail(
-        case_id=case.id, language="en", version=1, status="draft",
-        critic_json='{"verdict":"pass"}', sha256="thumbnail-hash",
-    )
-    db.add_all([candidate, thumbnail])
+    db.add(candidate)
     db.commit()
-    return case, candidate, thumbnail
+    return case, candidate
 
 
-def test_naming_and_thumbnail_actions_preview_then_apply(db_session, monkeypatch):
-    case, candidate, thumbnail = _case(db_session)
+def test_naming_action_previews_then_applies_and_no_thumbnail_action_exists(db_session, monkeypatch):
+    case, candidate = _case(db_session)
     service = StageControlService(db_session)
 
     naming_preview = service.preview_case_action(case.id, "naming_approve", candidate.id)
@@ -43,7 +41,5 @@ def test_naming_and_thumbnail_actions_preview_then_apply(db_session, monkeypatch
     assert naming_result["changed_outside_scope"] == []
     assert db_session.get(CaseTitleCandidate, candidate.id).status == "selected"
 
-    thumb_preview = service.preview_case_action(case.id, "thumbnail_reject", thumbnail.id)
-    thumb_result = asyncio.run(service.apply_case_action(thumb_preview["preview_id"], case_id=case.id))
-    assert thumb_result["executed_scope"] == thumb_result["previewed_scope"]
-    assert db_session.get(Thumbnail, thumbnail.id).status == "rejected"
+    with pytest.raises(StageControlError):
+        service.preview_case_action(case.id, "thumbnail_reject", candidate.id)          # the app makes no thumbnail any more

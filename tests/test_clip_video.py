@@ -132,7 +132,7 @@ def test_the_words_of_a_take_are_found_from_its_character_times():
 
 
 def test_a_turkish_caption_keeps_the_dotted_capital(tmp_path):
-    from app.covers.compose import display_title
+    from app.shortform.clip_video import display_title
 
     assert display_title("izler ışık", "tr") == "İZLER IŞIK"
     size = CV.caption_image("izler ışık", "tr", tmp_path / "c.png", ai_config.short_clips_settings().video)

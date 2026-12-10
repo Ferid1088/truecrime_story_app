@@ -1,7 +1,7 @@
 """The creative pack of a case: exactly TWO creative model requests per complete pack.
 
 1. GPT-6 reads the whole approved English master story (every act, every verified fact), finds the strongest situations, chooses five distinct Shorts and writes, for every language independently, the
-   title and cover text of the film and the narration, title and cover text of each Short, with a plain-language factual anchor per Short.
+   title of the film and the narration and title of each Short, with a plain-language factual anchor per Short.
 2. GPT-Luna receives ONLY GPT-6's final texts and the compact anchors (never the story or any example library) and rewrites everything for all languages together in ONE request.
 
 Afterwards only deterministic code runs (structure, script, platform limits, and a check that a rewrite introduces no number, quotation or name the original and the anchor do not hold): an item the
@@ -24,9 +24,8 @@ from sqlalchemy.orm import Session
 from app.agents.shorts import CreativePack, CreativePolisher, extract_json
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt
-from app.covers import proposals as P
 from app.covers import title_rules as TR
-from app.db.models import Case, CaseTitleCandidate, CoverProposal, ShortClip, StoryVersion
+from app.db.models import Case, CaseTitleCandidate, ShortClip, StoryVersion
 from app.documentary.blueprint import latest_blueprint
 from app.documentary.host import _pack
 from app.documentary.host_firewall import visible_facts
@@ -70,7 +69,7 @@ def story_of(db: Session, case: Case, version: StoryVersion) -> HostStory:
 
 
 def source_language() -> str:
-    """The language whose titles and cover texts the owner reviews and the others are made from (config creative_pack.source_language: English)."""
+    """The language whose titles the owner reviews and the others are made from (config creative_pack.source_language: English)."""
     return ai_config.creative_pack.source_language
 
 
@@ -109,9 +108,9 @@ def _invitation(code: str) -> str:
 
 
 def _short(raw: dict, code: str) -> dict:
-    """One Short as a model answered it: the three spoken parts, the title and the cover text, trimmed; the avatar line ends with the language's invitation to click the link (added here, once);
+    """One Short as a model answered it: the three spoken parts, the title, trimmed; the avatar line ends with the language's invitation to click the link (added here, once);
     `narration` is the three spoken parts together."""
-    out = {f: _text(raw.get(f)) for f in (*SPOKEN, "title", "cover_text")}
+    out = {f: _text(raw.get(f)) for f in (*SPOKEN, "title")}
     if out["avatar"] and _invitation(code) and not out["avatar"].endswith(_invitation(code)):
         out["avatar"] = f"{out['avatar']} {_invitation(code)}"
     out["narration"] = " ".join(out[f] for f in SPOKEN if out[f])
@@ -119,7 +118,7 @@ def _short(raw: dict, code: str) -> dict:
 
 
 def normalize(data: dict, languages: list[str]) -> dict:
-    """What a model answered as {anchors: {clip_key: text}, languages: {code: {film: {title, cover_text}, shorts: {clip_key: {narration, title, cover_text}}}}}: only the expected languages and
+    """What a model answered as {anchors: {clip_key: text}, languages: {code: {film: {title}, shorts: {clip_key: {narration, title}}}}}: only the expected languages and
     clip keys, texts trimmed; anything else in the answer is dropped, nothing is invented."""
     keys = ai_config.creative_pack.clip_keys
     anchors = {a.get("clip_key"): _text(a.get("anchor")) for a in (data.get("anchors") or []) if isinstance(a, dict)}
@@ -130,13 +129,13 @@ def normalize(data: dict, languages: list[str]) -> dict:
             continue
         film = body.get("film") if isinstance(body.get("film"), dict) else {}
         shorts = {s.get("clip_key"): s for s in (body.get("shorts") or []) if isinstance(s, dict)}
-        out["languages"][code] = {"film": {"title": _text(film.get("title")), "cover_text": _text(film.get("cover_text"))},
+        out["languages"][code] = {"film": {"title": _text(film.get("title"))},
                                   "shorts": {k: _short(shorts[k], code) for k in keys if k in shorts}}
     return out
 
 
 def _bounds() -> dict:
-    """The production limits of the texts (config creative_pack): words of a title or cover text, the spoken seconds of a narration (target and tolerance)."""
+    """The production limits of the texts (config creative_pack): words of a title, the spoken seconds of a narration (target and tolerance)."""
     cfg = ai_config.creative_pack
     return {"words": (cfg.min_words, cfg.max_words), "seconds": (cfg.target_seconds[0] - cfg.duration_tolerance_seconds, cfg.max_seconds)}
 
@@ -150,7 +149,7 @@ def _named(text: str, names: set[str] | None) -> list[str]:
 
 
 def _item_problems(code: str, label: str, field: str, text: str, limit: int | None = None, kind: str | None = None, names: set[str] | None = None) -> list[dict]:
-    """What is wrong with one text. `kind` "words" checks the word limits of a title or cover text, "seconds" the estimated spoken length of a narration; `names` that no name stays in it."""
+    """What is wrong with one text. `kind` "words" checks the word limits of a title, "seconds" the estimated spoken length of a narration; `names` that no name stays in it."""
     found = []
     if not text:
         found.append({"type": "empty", "item": f"{label}.{field}"})
@@ -170,16 +169,15 @@ def _item_problems(code: str, label: str, field: str, text: str, limit: int | No
     return found
 
 
-def _title_names(names: set[str] | None, field: str = "title") -> set[str] | None:
-    """The names a title or cover text may not hold. A cover text never holds a name (owner decision 2026-12-10). A title holds none only when the switch `title_rules.victim_name_in_title` is off: with
-    it on, the victim's (or a known killer's) name may stand there; the spoken texts stay anonymous either way."""
-    return None if field == "title" and ai_config.creative_pack.title_rules.victim_name_in_title else names
+def _title_names(names: set[str] | None) -> set[str] | None:
+    """The names a title may not hold: none when the switch `title_rules.victim_name_in_title` is on (the victim's, or a known killer's, name may stand there); the spoken texts stay anonymous either way."""
+    return None if ai_config.creative_pack.title_rules.victim_name_in_title else names
 
 
 def validate(pack: dict, languages: list[str], names: set[str] | None = None) -> dict[str, list[dict]]:
     """What is wrong with a pack, per place ("<language>", "<language>/film", "<language>/<clip key>"): only correctness and production needs. Missing language or clip, an empty text, a text in the
     wrong script, a title over the platform's limit, a narration too short to cut into the five parts the voice and video steps read. Questions, calls to action, section lengths and word counts of
-    titles and covers are never checked."""
+    titles are never checked."""
     cfg = ai_config.creative_pack
     problems: dict[str, list[dict]] = {}
     if len(pack.get("situations") or []) != cfg.situation_count or any(s["theme"] is None for s in pack["situations"]) or not pack.get("summary"):
@@ -191,7 +189,7 @@ def validate(pack: dict, languages: list[str], names: set[str] | None = None) ->
         if body is None:
             problems[code] = [{"type": "language_missing"}]
             continue
-        film = [*_item_problems(code, "film", "title", body["film"]["title"], kind="words", names=_title_names(names)), *_item_problems(code, "film", "cover_text", body["film"]["cover_text"], kind="words", names=_title_names(names, "cover_text"))]
+        film = [*_item_problems(code, "film", "title", body["film"]["title"], kind="words", names=_title_names(names))]
         if body["film"]["title"] and (reason := G.gate_length(body["film"]["title"], code)):
             film.append({"type": "too_long", "item": "film.title", "reason": reason})
         if film:
@@ -202,7 +200,7 @@ def validate(pack: dict, languages: list[str], names: set[str] | None = None) ->
                 problems[f"{code}/{key}"] = [{"type": "clip_missing"}]
                 continue
             found = [*(p for f in SPOKEN for p in _item_problems(code, key, f, short[f], names=names)), *_item_problems(code, key, "narration", short["narration"], kind="seconds"),
-                     *_item_problems(code, key, "title", short["title"], cfg.short_title_max_characters, "words", _title_names(names)), *_item_problems(code, key, "cover_text", short["cover_text"], kind="words", names=_title_names(names, "cover_text"))]
+                     *_item_problems(code, key, "title", short["title"], cfg.short_title_max_characters, "words", _title_names(names))]
             if short["narration"] and len(short["narration"].split()) < MIN_NARRATION_WORDS:
                 found.append({"type": "narration_too_short", "item": f"{key}.narration"})
             if found:
@@ -282,7 +280,7 @@ def merge(gpt6: dict, luna: dict, languages: list[str], names: set[str]) -> tupl
     known = {code: anchors + " " + _flatten(body) for code, body in gpt6["languages"].items()}          # everything GPT-6 wrote in the language: a Luna text may reuse a number or quotation of it
 
     def choose(place: str, code: str, original: str, rewrite: str, anchor: str, limit: int | None = None, narration: bool = False, kind: str | None = None) -> str:
-        reasons = [p["type"] for p in _item_problems(code, place, "x", rewrite, limit, kind, _title_names(names, place.rsplit("/", 1)[-1]) if kind == "words" else names)] or introduces(
+        reasons = [p["type"] for p in _item_problems(code, place, "x", rewrite, limit, kind, _title_names(names) if kind == "words" else names)] or introduces(
             original, rewrite, anchor, names if narration and code in cfg.name_check_languages else None, known_text=known[code], lost_quotes=narration)
         if reasons:
             sources[place], refused[place] = "gpt6", reasons
@@ -294,15 +292,14 @@ def merge(gpt6: dict, luna: dict, languages: list[str], names: set[str]) -> tupl
         body, new = final["languages"].get(code), luna["languages"].get(code)
         if body is None or new is None:
             continue
-        for field in ("title", "cover_text"):
-            limit = None if field == "cover_text" else min(ai_config.case_naming.max_chars, title_budget(code))
-            body["film"][field] = choose(f"{code}/film/{field}", code, body["film"][field], new["film"][field], "", limit, kind="words")
+        limit = min(ai_config.case_naming.max_chars, title_budget(code))
+        body["film"]["title"] = choose(f"{code}/film/title", code, body["film"]["title"], new["film"]["title"], "", limit, kind="words")
         for key, short in body["shorts"].items():
             rewritten = new["shorts"].get(key)
             if rewritten is None:
                 continue
             before = {f: short[f] for f in SPOKEN}
-            for field in (*SPOKEN, "title", "cover_text"):
+            for field in (*SPOKEN, "title"):
                 limit = cfg.short_title_max_characters if field == "title" else None
                 short[field] = choose(f"{code}/{key}/{field}", code, short[field], rewritten[field], gpt6["anchors"].get(key, ""), limit, narration=field in SPOKEN, kind=None if field in SPOKEN else "words")
             joined = " ".join(short[f] for f in SPOKEN)
@@ -389,7 +386,7 @@ async def generate(gen, story: HostStory, languages: list[str] | None = None, *,
         usage["gpt6"] = first["usage"]
         pack, problems = first["pack"], validate(first["pack"], codes, names)
         sources, refused, fallback, picks, speculations = {}, {}, None, [], []
-        request = {"languages": {c: {"film": b["film"], "shorts": [{"clip_key": k, **{f: s[f].removesuffix(_invitation(c)).strip() if f == "avatar" else s[f] for f in (*SPOKEN, "title", "cover_text")}} for k, s in b["shorts"].items()]} for c, b in pack["languages"].items()},
+        request = {"languages": {c: {"film": b["film"], "shorts": [{"clip_key": k, **{f: s[f].removesuffix(_invitation(c)).strip() if f == "avatar" else s[f] for f in (*SPOKEN, "title")}} for k, s in b["shorts"].items()]} for c, b in pack["languages"].items()},
                    "anchors": [{"clip_key": k, "anchor": a} for k, a in pack["anchors"].items()], "target_seconds": given["target_seconds"], "min_words": given["min_words"], "max_words": given["max_words"], "situations": pack["situations"], "summary": pack["summary"], "pick_count": ai_config.creative_pack.pick_count, "speculation_count": ai_config.creative_pack.speculation_count,
                    "limits": {c: {"film_title_characters": v["film_title_max_characters"], "short_title_characters": v["short_title_max_characters"]} for c, v in given["languages"].items()},
                    **({"title_name_rule": given["title_name_rule"]} if "title_name_rule" in given else {})}
@@ -448,11 +445,10 @@ def _voiced(db: Session, case_id: int, language: str, key: str) -> bool:
 
 def store(db: Session, case: Case, version: StoryVersion, result: dict, only: list[str] | None = None, replace_voiced: bool = False, voiced: dict | None = None) -> dict:
     """The pack as proposals, never over anything approved, voiced or the owner's: a Short clip per language and slot (the English ones are the masters the others link to; a key that already has
-    a voice or a video is skipped; the narration is also cut into the five legacy parts the voice, avatar and video steps read), the film title as a candidate (through the mechanical gates),
-    the covers' texts as open proposals. Returns what was stored and what was skipped. `only` limits it to some languages; `voiced` {language: {clip key: {hook, story, avatar}}} are the texts written for the voice (what is spoken; the published words stay in the clip too); `replace_voiced` makes a new version of a clip that already has a voice or a
+    a voice or a video is skipped; the narration is also cut into the five legacy parts the voice, avatar and video steps read), the film title as a candidate (through the mechanical gates). Returns what was stored and what was skipped. `only` limits it to some languages; `voiced` {language: {clip key: {hook, story, avatar}}} are the texts written for the voice (what is spoken; the published words stay in the clip too); `replace_voiced` makes a new version of a clip that already has a voice or a
     video (the old version and its voice stay as they are; the newest version is the one in use and has to be voiced again)."""
     pack, problems = result["pack"], result["problems"]
-    out = {"clips": 0, "skipped_clips": [], "titles": 0, "covers": 0, "skipped_covers": []}
+    out = {"clips": 0, "skipped_clips": [], "titles": 0}
     masters: dict[str, ShortClip] = {}
     for code in sorted((c for c in pack["languages"] if only is None or c in only), key=lambda c: c != "en"):
         own = db.query(StoryVersion).filter(StoryVersion.case_id == case.id, StoryVersion.language == code).order_by(StoryVersion.id.desc()).first()
@@ -462,9 +458,8 @@ def store(db: Session, case: Case, version: StoryVersion, result: dict, only: li
                 out["skipped_clips"].append(f"{code}/{key}")
                 continue
             clip = C.with_estimate({"clip_key": key, "narration": short["narration"], "hook": short["hook"], "story": short["story"], "avatar": short["avatar"], "voice": (voiced or {}).get(code, {}).get(key), **C.parts_of(*(((voiced or {}).get(code, {}).get(key) or short)[f] for f in SPOKEN)), "idea": pack["anchors"].get(key), "concept": {"anchor": pack["anchors"].get(key)},
-                                    "package": {"title": short["title"], "cover_text": short["cover_text"]},
-                                    "pack": {"narration": result["sources"].get(f"{code}/{key}/hook", "gpt6"), "title": result["sources"].get(f"{code}/{key}/title", "gpt6"),
-                                             "cover_text": result["sources"].get(f"{code}/{key}/cover_text", "gpt6")}}, code)
+                                    "package": {"title": short["title"]},
+                                    "pack": {"narration": result["sources"].get(f"{code}/{key}/hook", "gpt6"), "title": result["sources"].get(f"{code}/{key}/title", "gpt6")}}, code)
             count = db.query(ShortClip).filter(ShortClip.case_id == case.id, ShortClip.language == code, ShortClip.clip_key == key).count()
             row = ShortClip(case_id=case.id, language=code, clip_key=key, kind="master" if code == "en" else "native", story_version_id=(own or version).id,
                             master_clip_id=masters[key].id if code != "en" and key in masters else (_latest(db, case.id, "en", key) if code != "en" else None), version=count + 1, status="valid",
@@ -476,10 +471,6 @@ def store(db: Session, case: Case, version: StoryVersion, result: dict, only: li
             out["clips"] += 1
         if f"{code}/film" not in problems:
             out["titles"] += _store_title(db, case, code, body["film"]["title"])
-            out["covers"] += _store_cover(db, case, code, "long", body["film"]["cover_text"], out["skipped_covers"])
-        for key, short in body["shorts"].items():
-            if f"{code}/{key}" not in problems:
-                out["covers"] += _store_cover(db, case, code, key, short["cover_text"], out["skipped_covers"])
     db.commit()
     return out
 
@@ -506,36 +497,18 @@ def _store_title(db: Session, case: Case, language: str, title: str) -> int:
     return 1
 
 
-def _store_cover(db: Session, case: Case, language: str, key: str, text: str, skipped: list[str], replace_approved: bool = False) -> int:
-    """A cover text as an open proposal (the cover itself is made in the three-shape review). A key whose current cover is approved or the owner's is left as it is."""
-    if not text:
-        return 0
-    earlier = P.current(db, case.id, language).get(key)
-    if earlier is not None and not replace_approved and (earlier.status == "approved" or earlier.source == "owner"):
-        skipped.append(f"{language}/{key}")
-        return 0
-    db.add(CoverProposal(case_id=case.id, language=language, cover_key=key, kind="long" if key == "long" else "short", version=(earlier.version + 1) if earlier else 1, source="agent", status="open",
-                         title=text, scene_prompt="", reason="from the creative pack",
-                         validation_json=json.dumps({"issues": [], "format": "16:9" if key == "long" else "9:16", "pack": True})))
-    return 1
-
-
 def _handed_on(items: list[dict]) -> dict:
-    out: dict = {"film_title": "", "film_cover_text": "", "shorts": {}}
+    out: dict = {"film_title": "", "shorts": {}}
     for item in items:
         if item["kind"] == "film_title":
             out["film_title"] = item["text"]
-        elif item["kind"] == "cover_text" and item["key"] == "long":
-            out["film_cover_text"] = item["text"]
         elif item["kind"] == "short_title":
             out["shorts"].setdefault(item["key"], {})["title"] = item["text"]
-        elif item["kind"] == "cover_text":
-            out["shorts"].setdefault(item["key"], {})["cover_text"] = item["text"]
     return out
 
 
 def settled_source(db: Session, case: Case) -> dict | None:
-    """The source language's film title, cover texts and Short titles once every one of them passed the code checks (`text_gate.refusal`) and, for a language the owner
+    """The source language's film title and Short titles once every one of them passed the code checks (`text_gate.refusal`) and, for a language the owner
     reviews (English), once he released them exactly as they are: the texts the other languages are made from. None while one is refused or empty, or the release is missing."""
     from app.covers import text_gate as TG
 
@@ -552,7 +525,7 @@ def has_pack(db: Session, case_id: int, language: str) -> bool:
 
 async def ensure(db: Session, case: Case, gen, languages: list[str] | None = None) -> dict | None:
     """The pack of a case from its approved English final story, when the autopilot reaches the titles (`languages`: the case's selected languages). The source language (English) comes first, alone: the
-    owner reviews and corrects its film title, cover texts and Short titles. Every other language is made after every source text passed the code checks and his release, as a native version of
+    owner reviews and corrects its film title and Short titles. Every other language is made after every source text passed the code checks and his release, as a native version of
     those texts. Returns what was stored per stage, None when there is nothing to make now. A pack that cannot be made leaves the normal title writer to do its work (the failure is logged, never raised)."""
     version = (db.query(StoryVersion).filter(StoryVersion.case_id == case.id, StoryVersion.kind == "final", StoryVersion.language == "en", StoryVersion.approved_at.isnot(None))
                .order_by(StoryVersion.id.desc()).first())

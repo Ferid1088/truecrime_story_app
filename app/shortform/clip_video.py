@@ -17,10 +17,18 @@ from PIL import Image, ImageDraw
 
 from app.core.ai_config import ClipVideoConfig, ai_config
 from app.core.media_tools import ffmpeg_bin
-from app.covers.compose import display_title
 from app.documentary.visuals import typography as TY
 
 ORDER = ("hook", "context", "detail", "reaction", "cta")
+TURKISH_UPPER = str.maketrans({"i": "İ", "ı": "I"})
+RTL = ("ar",)
+
+
+def display_title(text: str, language: str) -> str:
+    """The title as the clip shows it: capitals in the Latin scripts (Turkish with its dotted İ), as written in Arabic."""
+    if language in RTL:
+        return text.strip()
+    return text.strip().translate(TURKISH_UPPER).upper() if language == "tr" else text.strip().upper()
 
 
 class ClipVideoError(RuntimeError):

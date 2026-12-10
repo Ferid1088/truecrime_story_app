@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import re
-from functools import lru_cache
+from functools import cache
 
 from sqlalchemy.orm import Session
 
@@ -21,7 +21,7 @@ def _rules():
     return ai_config.creative_pack.title_rules
 
 
-@lru_cache(maxsize=None)
+@cache
 def _compiled(language: str) -> tuple[tuple[re.Pattern, tuple[str, ...]], ...]:
     entries = _rules().discouraged_words.get(language, [])
     return tuple((re.compile(rf"(?<!\w)(?:{e.pattern})", re.IGNORECASE), tuple(e.use)) for e in entries)
@@ -47,7 +47,7 @@ def refusal(text: str, language: str) -> str | None:
     return f"contains the discouraged word(s) {words} (they suppress reach and ads)" + (f"; say instead: {alternatives}" if alternatives else "")
 
 
-@lru_cache(maxsize=None)
+@cache
 def _dark(language: str) -> tuple[tuple[re.Pattern, tuple[str, ...]], ...]:
     entries = ai_config.description_settings().dark_words.get(language, [])
     return tuple((re.compile(rf"(?<!\w)(?:{e.pattern})", re.IGNORECASE), tuple(e.use)) for e in entries)
@@ -89,22 +89,8 @@ def fame_sources(db: Session, case: Case) -> list[str]:
     return [r.title for r in rows if any(d in (r.url or "") for d in rules.fame_source_domains) and any(p in (r.title or "").casefold() for p in people)]
 
 
-def names_in(text: str, case: Case) -> list[str]:
-    """The words of a text that are a name of a person or place of the case (people, location, country): a cover text may hold none (owner decision 2026-12-10)."""
-    skip = ai_config.tags_settings().required_names.skip_markers           # an entry of the case record that is a role ("Unidentified teenage girl (victim)"), not a name
-    names = [*(n for n in json.loads(case.people_json or "[]") if not any(m in str(n).casefold() for m in skip)), case.location or "", case.country or ""]
-    words = {w.casefold() for n in names for w in re.findall(r"[\w’-]+", str(n)) if len(w) > 2}
-    return sorted(w for w in {t.casefold() for t in re.findall(r"[\w’-]+", text or "")} if w in words)
-
-
-def cover_refusal(text: str, case: Case) -> str | None:
-    """The reason a cover text is blocked for a name in it, or None."""
-    found = names_in(text, case)
-    return f"a cover text holds no name; it names {', '.join(found)} (use a role: the young woman, the husband)" if found else None
-
-
 def name_rule(db: Session, case: Case) -> dict:
-    """What the writers are told about names in a title, cover text or description: {victim_name_in_title, killer_name_instead, known_labels, fame_sources, cover_text_names (always false)}."""
+    """What the writers are told about names in a title or description: {victim_name_in_title, killer_name_instead, known_labels, fame_sources, may_state_guilt, resolution_status}."""
     rules = _rules()
-    return {"victim_name_in_title": rules.victim_name_in_title, "killer_name_instead": known_killer(case), "known_labels": _aliases(case), "fame_sources": fame_sources(db, case), "cover_text_names": False,
+    return {"victim_name_in_title": rules.victim_name_in_title, "killer_name_instead": known_killer(case), "known_labels": _aliases(case), "fame_sources": fame_sources(db, case),
             "may_state_guilt": (case.resolution_status or "") == "SOLVED", "resolution_status": case.resolution_status or "UNKNOWN"}

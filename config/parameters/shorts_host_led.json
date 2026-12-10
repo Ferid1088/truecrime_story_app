@@ -13,17 +13,6 @@
     "asset_store_dir": "data/shared_assets",
     "reading_hold_min_seconds": 3,
     "reading_hold_max_seconds": 4,
-    "cover_label": {
-      "en": "TRUE CRIME",
-      "de": "TRUE CRIME",
-      "fa": "داستان جنایی واقعی",
-      "ar": "جرائم حقيقية",
-      "es": "CRÍMENES REALES",
-      "tr": "GERÇEK SUÇ",
-      "fr": "TRUE CRIME",
-      "it": "TRUE CRIME",
-      "pt": "CRIMES REAIS"
-    },
     "outro_sentence": {
       "fa": "می‌خوای داستان‌های واقعیِ جنایی رو بر اساس واقعیت بشنوی؟ به کانال ما سر بزن و فالو کن.",
       "en": "Want to hear true crime stories based on real facts? Visit our channel and follow.",

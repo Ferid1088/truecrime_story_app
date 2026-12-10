@@ -1,5 +1,5 @@
 """The owner's title rules (2026-12-10): words that hurt reach and ads are blocked by code in every language with the safe words named; the victim's name (or a known serial killer's) may stand in a title,
-cover text and Short title; the prompts carry the rules and the other languages ADAPT the released English texts."""
+film title and Short title; the prompts carry the rules and the other languages ADAPT the released English texts."""
 
 import asyncio
 import json
@@ -54,9 +54,9 @@ def test_a_film_title_with_a_discouraged_word_fails_the_title_gates():
     assert G.gate_discouraged("Did the affair of Sarah Mayhew lead to murder in the quiet town", "en") is None
 
 
-def test_the_pack_reports_a_discouraged_word_in_a_title_and_a_cover_text_but_not_in_the_spoken_text():
+def test_the_pack_reports_a_discouraged_word_in_a_title_but_not_in_the_spoken_text():
     assert [p["type"] for p in PK._item_problems("en", "film", "title", "Did the rape lead to the death of Sarah Mayhew in Kent", kind="words")] == ["discouraged_word"]
-    assert [p["type"] for p in PK._item_problems("en", "C1", "cover_text", "Sex, lies and one lonely girl in town", kind="words")] == ["discouraged_word"]
+    assert [p["type"] for p in PK._item_problems("en", "C1", "title", "Sex, lies and one lonely girl in town", kind="words")] == ["discouraged_word"]
     assert PK._item_problems("en", "C1", "hook", "He raped nobody; the story says assault.") == []
 
 
@@ -71,27 +71,10 @@ def test_the_victims_name_is_allowed_in_a_title_by_the_switch_and_forbidden_with
     assert PK._item_problems("en", "C1", "hook", "She met Sarah Mayhew", names=names)[0]["type"] == "names_a_person_or_place"
 
 
-def test_a_cover_text_never_holds_a_name_even_when_a_title_may():
-    names = {"Sarah Mayhew"}
-    assert PK._title_names(names, "cover_text") == names and PK._title_names(names, "title") is None
-    cover = "Did a secret affair lead Sarah Mayhew to a fatal door?"
-    assert [p["type"] for p in PK._item_problems("en", "film", "cover_text", cover, kind="words", names=PK._title_names(names, "cover_text"))] == ["names_a_person_or_place"]
-    assert PK._item_problems("en", "film", "cover_text", "Did a secret affair lead the young woman to a fatal door?", kind="words", names=PK._title_names(names, "cover_text")) == []
 
 
-def test_a_role_entry_of_the_case_record_is_no_name_in_a_cover_text(db_session, review):  # noqa: F811
-    review.people_json = json.dumps(["Unidentified teenage girl (victim)", "Diana Schmidt"])
-    assert TR.cover_refusal("A teenage girl and signs of possible abuse", review) is None
-    assert "diana" in TR.cover_refusal("What did Diana endure?", review)
 
 
-def test_the_code_gate_blocks_a_name_in_a_cover_text_but_lets_a_title_keep_it(db_session, review):  # noqa: F811
-    review.people_json = json.dumps(["Sarah Mayhew"])
-    db_session.commit()
-    refusal = TG.refusal(review, "en", "cover_text", "Sarah Mayhew and her secret affair")
-    assert refusal and "sarah" in refusal.casefold()
-    assert TG.refusal(review, "en", "film_title", "The secret double life of Sarah Mayhew before she vanished") is None
-    assert TG.refusal(review, "en", "cover_text", "A secret affair led her there") is None
 
 
 def test_a_known_label_of_the_case_makes_the_killers_name_the_title_name(db_session, review, monkeypatch):  # noqa: F811
@@ -113,7 +96,7 @@ def test_a_wikipedia_source_naming_a_person_of_the_case_is_a_fame_signal(db_sess
 def test_the_code_gate_refuses_a_discouraged_word_with_the_safe_words(db_session, review):  # noqa: F811
     refusal = TG.refusal(review, "en", "film_title", "Did the rape lead to her death in the quiet town")
     assert refusal and "assault" in refusal
-    assert TG.refusal(review, "en", "cover_text", "The affair that nobody knew about") is None
+    assert TG.refusal(review, "en", "film_title", "The affair that nobody knew about") is None
 
 
 def test_the_text_writer_is_given_the_rules_with_the_refusal_reason(db_session, review, monkeypatch):  # noqa: F811
@@ -144,17 +127,17 @@ def test_a_short_title_with_a_discouraged_word_is_reported_as_blocked_and_never_
 
 
 def test_the_prompts_carry_the_name_rule_the_word_rule_and_the_adaptation_rule():
-    for name in ("covers/theme_writer", "covers/source_writer", "agents/creative_pack", "agents/creative_polisher", "agents/case_naming_agent"):
+    for name in ("titles/theme_writer", "titles/source_writer", "agents/creative_pack", "agents/creative_polisher", "agents/case_naming_agent"):
         text = prompt(name)
         assert "rape" in text and ("name_rule" in text or "title_name_rule" in text), name
-    assert "adaptation, not a translation" in prompt("covers/source_writer") and "own idiom" in prompt("covers/source_writer")
+    assert "adaptation, not a translation" in prompt("titles/source_writer") and "own idiom" in prompt("titles/source_writer")
     assert "ADAPTS" in prompt("agents/creative_pack") and "VICTIM'S" in prompt("agents/creative_pack")
     assert "Did the severity of the rape" not in prompt("agents/creative_pack")
 
 
-def test_the_dry_preview_returns_a_title_a_cover_text_and_a_description_and_writes_nothing(db_session, review, monkeypatch):  # noqa: F811
+def test_the_dry_preview_returns_a_title_and_a_description_and_writes_nothing(db_session, review, monkeypatch):  # noqa: F811
     from app.covers import title_preview as TP
-    from app.db.models import AppSetting, CaseTitleCandidate, CoverProposal
+    from app.db.models import AppSetting, CaseTitleCandidate
 
     monkeypatch.setattr(TW, "story_of", lambda db, case: "story")
     monkeypatch.setattr(TP, "build_context", lambda db, case: {})
@@ -171,16 +154,16 @@ def test_the_dry_preview_returns_a_title_a_cover_text_and_a_description_and_writ
             sent = json.loads(user)
             usage = {"model": "m", "provider": "p", "cost_usd": 0.01, "input_tokens": 100, "output_tokens": 10}
             assert role == "texts_theme_writer", role
-            text = {"description": "The affair of Sarah Mayhew\n\nShe led a double life.", "cover_text": "The secret affair nobody knew"}.get(sent["kind"]) or next(titles)
+            text = {"description": "The affair of Sarah Mayhew\n\nShe led a double life."}.get(sent["kind"]) or next(titles)
             return {"text": text}, GenerationResult(text="{}", **usage)
 
-    before = (db_session.query(AppSetting).count(), db_session.query(CaseTitleCandidate).count(), db_session.query(CoverProposal).count())
+    before = (db_session.query(AppSetting).count(), db_session.query(CaseTitleCandidate).count())
     out = asyncio.run(TP.preview(db_session, review, Gen(), title_candidates=2))
     assert out["film_title"] == "The hidden affair of Sarah Mayhew before she vanished" and out["saved"] is False               # the refused first title was written again with the reason and out["tags"]["tags"] == ["Sarah Mayhew", "double life"]
     assert not out["checks"]["film_title:0"]["code"] and out["film_title_candidates"][0] == out["film_title"]
-    assert out["description"].count("\n\n") == 1 and out["usage"]["requests"] == 5 and out["usage"]["cost_eur"] == pytest.approx(5 * 0.01 * ai_config.budget.usd_to_eur, abs=1e-3)
+    assert out["description"].count("\n\n") == 1 and out["usage"]["requests"] == 4 and out["usage"]["cost_eur"] == pytest.approx(4 * 0.01 * ai_config.budget.usd_to_eur, abs=1e-3)
     db_session.rollback()
-    assert (db_session.query(AppSetting).count(), db_session.query(CaseTitleCandidate).count(), db_session.query(CoverProposal).count()) == before
+    assert (db_session.query(AppSetting).count(), db_session.query(CaseTitleCandidate).count()) == before
 
 
 def test_the_description_is_a_reviewed_text_item_and_an_empty_one_blocks_the_release(db_session, review):  # noqa: F811

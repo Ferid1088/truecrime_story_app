@@ -29,10 +29,6 @@ def eligible(db: Session, case_id: int, language: str) -> list[CaseTitleCandidat
     return sorted(rows, key=rank_score, reverse=True)
 
 
-def within_margin(best: CaseTitleCandidate, row: CaseTitleCandidate) -> bool:
-    return rank_score(best) - rank_score(row) <= ai_config.case_naming.pair_margin
-
-
 def words(text: str) -> set[str]:
     return {w.casefold() for w in re.findall(r"\w+", text)}
 
@@ -67,9 +63,3 @@ def options(db: Session, case: Case, language: str) -> dict:
     return {"options": [{"id": "ABC"[i], "angle": angle_of(r), "title": r.title, "candidate_id": r.id, "rank_score": round(rank_score(r), 3),
                          "selected": bool(ident and ident.editorial_title == r.title)} for i, r in enumerate(chosen)],
             "hook": next((r.editorial_concept for r in rows if r.editorial_concept), None)}
-
-
-def repeat_share(cover_title: str, youtube_title: str) -> float:
-    """The share of the cover title's words that the YouTube title already says (0 to 1)."""
-    mine = words(cover_title)
-    return len(mine & words(youtube_title)) / len(mine) if mine else 0.0

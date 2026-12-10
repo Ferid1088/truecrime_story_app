@@ -81,7 +81,7 @@ class StageAutomaticRequest(BaseModel):
 
 
 class CaseControlPreviewRequest(BaseModel):
-    action: Literal["naming_approve", "thumbnail_approve", "thumbnail_reject"]
+    action: Literal["naming_approve"]
     target_id: int
 
 

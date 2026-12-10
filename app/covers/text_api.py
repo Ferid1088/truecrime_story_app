@@ -1,4 +1,4 @@
-"""The routes of the text review (documentary > Texts): the texts of a language, the owner's correction of each, and the release that lets the covers be made."""
+"""The routes of the text review (documentary > Texts): the texts of a language (film title, Short titles, description), the owner's correction of each, and his release."""
 
 from __future__ import annotations
 
@@ -6,13 +6,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.covers import photo_gate as PG
 from app.covers import text_gate as TG
 from app.covers import text_writer as TW
 from app.db.base import get_db
 from app.db.models import Case
 
-router = APIRouter(tags=["cover-texts"])
+router = APIRouter(tags=["texts"])
 
 
 class TextIn(BaseModel):
@@ -65,10 +64,9 @@ async def enforce(case_id: int, language: str, db: Session = Depends(get_db)):
 def release(case_id: int, language: str, body: ReleaseIn, db: Session = Depends(get_db)):
     case = _case(db, case_id)
     try:
-        released = TG.release(db, case, language, body.approved_by)
+        return TG.release(db, case, language, body.approved_by)
     except TG.TextError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    return {**released, "covers": PG.make_for_language(db, case, language)}
 
 
 @router.delete("/api/cases/{case_id}/texts/{language}/release")

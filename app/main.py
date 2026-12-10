@@ -108,39 +108,37 @@ from app.api import backup as backup_api  # noqa: E402
 if os.environ.get("TC_TEST_NO_NETWORK") == "1":
     from app.api import e2e  # noqa: E402
 from app.autopilot.api import router as autopilot_router  # noqa: E402
-from app.orchestration.api import router as orchestrator_router  # noqa: E402
-from app.documentary.api import router as documentary_router  # noqa: E402
-from app.documentary.block_review.api import router as block_review_router  # noqa: E402
-from app.documentary.block_review.host_api import router as host_voice_review_router  # noqa: E402
-from app.documentary.block_review.clip_api import router as clip_voice_review_router  # noqa: E402
-from app.documentary.block_review.opening_api import router as opening_voice_review_router  # noqa: E402
-from app.documentary.block_review.drama_api import router as drama_voice_review_router  # noqa: E402
+from app.costs.api import router as cost_dashboard_router  # noqa: E402
 from app.covers.api import router as covers_router  # noqa: E402
 from app.covers.text_api import router as cover_texts_router  # noqa: E402
 from app.covers.title_review_api import router as title_review_router  # noqa: E402
-from app.covers.variants_api import router as cover_variants_router  # noqa: E402
-from app.tags.api import router as tags_router  # noqa: E402
-from app.documentary.youtube_chapters_api import router as youtube_chapters_router  # noqa: E402
-from app.documentary.youtube_description_api import router as youtube_description_router  # noqa: E402
-from app.documentary.opening_api import router as opening_router  # noqa: E402
+from app.documentary.api import router as documentary_router  # noqa: E402
+from app.documentary.block_review.api import router as block_review_router  # noqa: E402
+from app.documentary.block_review.clip_api import router as clip_voice_review_router  # noqa: E402
+from app.documentary.block_review.drama_api import router as drama_voice_review_router  # noqa: E402
+from app.documentary.block_review.host_api import router as host_voice_review_router  # noqa: E402
+from app.documentary.block_review.opening_api import router as opening_voice_review_router  # noqa: E402
 from app.documentary.detective.api import router as detective_router  # noqa: E402
 from app.documentary.drawing.api import router as drawing_router  # noqa: E402
 from app.documentary.monitoring import router as monitoring_router  # noqa: E402
 from app.documentary.mvp.api import router as mvp_router  # noqa: E402
+from app.documentary.opening_api import router as opening_router  # noqa: E402
 from app.documentary.studio_api import router as studio_router  # noqa: E402
+from app.documentary.youtube_chapters_api import router as youtube_chapters_router  # noqa: E402
+from app.documentary.youtube_description_api import router as youtube_description_router  # noqa: E402
 from app.lifecycle.api import router as lifecycle_router  # noqa: E402
 from app.longform.api import router as longform_router  # noqa: E402
-from app.naming.api import router as naming_router  # noqa: E402
 from app.meta_publishing.api import router as meta_publishing_router  # noqa: E402
 from app.meta_publishing.facebook_api import router as facebook_publishing_router  # noqa: E402
+from app.naming.api import router as naming_router  # noqa: E402
+from app.orchestration.api import router as orchestrator_router  # noqa: E402
 from app.publishing.api import router as publishing_router  # noqa: E402
 from app.publishing.intelligence.api import router as publishing_intelligence_router  # noqa: E402
-from app.youtube_publishing.api import router as youtube_publishing_router  # noqa: E402
 from app.shortform.api import router as shortform_router  # noqa: E402
-from app.shortform.closing_api import router as closing_router  # noqa: E402
 from app.shortform.clips_api import router as short_clips_router  # noqa: E402
-from app.costs.api import router as cost_dashboard_router  # noqa: E402
-from app.thumbnails.api import router as thumbnail_router  # noqa: E402
+from app.shortform.closing_api import router as closing_router  # noqa: E402
+from app.tags.api import router as tags_router  # noqa: E402
+from app.youtube_publishing.api import router as youtube_publishing_router  # noqa: E402
 
 # The stage routers first (same precedence as before the split), then the case-level API.
 for _router in (
@@ -154,7 +152,6 @@ for _router in (
     lifecycle_router,
         longform_router,
         naming_router,
-    thumbnail_router,
     studio_router,
     shortform_router,
     closing_router,
@@ -172,7 +169,6 @@ for _router in (
     opening_voice_review_router,
     clip_voice_review_router,
     covers_router,
-    cover_variants_router,
     cover_texts_router,
     title_review_router,
     tags_router,

@@ -117,13 +117,13 @@ def test_a_short_without_an_approved_cover_is_blocked_with_the_shipped_configura
     planned(world)
     short = pub(world, "youtube", "short", "C1")
     remove_cover(world, "C1")
-    with pytest.raises(PublishingRefused, match="cover is not approved"):
+    with pytest.raises(PublishingRefused, match="has not handed over this cover yet"):
         world.registry.approve_content(short.id)
 
 
 @pytest.mark.parametrize("state, message", [
-    ("no_row", "cover is not approved"), ("proposed", "cover is not approved"), ("open", "cover is not approved"), ("skipped", "cover is not approved"),
-    ("approved_without_file", "cover is not approved"),
+    ("no_row", "has not handed over this cover yet"), ("proposed", "has not handed over this cover yet"), ("open", "has not handed over this cover yet"), ("skipped", "has not handed over this cover yet"),
+    ("approved_without_file", "has not handed over this cover yet"),
 ])
 def test_a_missing_unapproved_or_unusable_cover_blocks_approval(world, state, message):
     planned(world)
@@ -144,10 +144,10 @@ def test_the_api_refuses_a_cover_without_its_picture_and_the_view_lists_the_reas
     set_cover(world, "C3", image=None)
     short = pub(world, "youtube", "short", "C3")
     response = client.post(f"/api/publications/{short.id}/content-approval")
-    assert response.status_code == 409 and response.json()["detail"]["reasons"] == ["The cover is not approved."]
+    assert response.status_code == 409 and response.json()["detail"]["reasons"] == ["The owner has not handed over this cover yet."]
     view = client.get(f"/api/cases/{world.case.id}/publishing/fa").json()
     c3 = next(p for a in view["assets"] if a["key"] == "C3" for p in a["publications"] if p["platform"] == "youtube")
-    assert c3["blockers"] == ["The cover is not approved."] and c3["eligibility"]["approve_content"] is False
+    assert c3["blockers"] == ["The owner has not handed over this cover yet."] and c3["eligibility"]["approve_content"] is False
 
 
 def test_an_approved_valid_cover_allows_approval_and_joins_the_hash(world):
@@ -173,7 +173,7 @@ def test_the_film_needs_its_own_long_cover(world, monkeypatch):
     planned(world)
     film = film_pub(world, "youtube")
     remove_cover(world, "long")
-    with pytest.raises(PublishingRefused, match="cover is not approved"):
+    with pytest.raises(PublishingRefused, match="has not handed over this cover yet"):
         world.registry.approve_content(film.id)
     set_cover(world, "long")
     assert world.registry.approve_content(film.id).status == "content_approved"
@@ -375,6 +375,6 @@ def test_an_error_that_is_not_a_blocking_reason_is_still_shown(world):
     assert world.registry.view(pub(world, "tiktok", "short", "C1"))["error"] == "The platform refused the upload."
     short = pub(world, "tiktok", "short", "C1")
     set_cover(world, "C1", status="proposed", image=None)
-    short.error = "The cover is not approved."
+    short.error = "The owner has not handed over this cover yet."
     world.db.commit()
     assert world.registry.view(pub(world, "tiktok", "short", "C1"))["error"] is None            # it only repeats the listed blocker

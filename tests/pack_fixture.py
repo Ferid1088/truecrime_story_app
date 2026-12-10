@@ -18,14 +18,14 @@ def filler(code: str, n: int, seed: int = 0) -> str:
 
 
 def gpt6_answer(request: dict) -> dict:
-    """What GPT-6 returns: five anchors, the situations, a summary, speculations and, for every language it was given, the film's title and cover and five Shorts (a hook, a story and an avatar line,
-    ONE title and ONE cover text each)."""
+    """What GPT-6 returns: five anchors, the situations, a summary, speculations and, for every language it was given, the film's title and five Shorts (a hook, a story and an avatar line,
+    ONE title each)."""
     keys = request["clip_keys"]
     languages = {}
     for code in request["languages"]:
-        languages[code] = {"film": {"title": filler(code, 9), "cover_text": filler(code, 8, 2)},
+        languages[code] = {"film": {"title": filler(code, 9)},
                            "shorts": [{"clip_key": k, "hook": filler(code, 5, i) + ".", "story": filler(code, 14 + i, i + 2) + ". " + filler(code, 6, i + 5) + ".", "avatar": filler(code, 5, i + 7) + "?",
-                                       "title": filler(code, 9, i + 1), "cover_text": filler(code, 8 + i % 3, i + 3)} for i, k in enumerate(keys)]}
+                                       "title": filler(code, 9, i + 1)} for i, k in enumerate(keys)]}
     return {"anchors": [{"clip_key": k, "anchor": f"plain summary {i} of what happened and who said it"} for i, k in enumerate(keys)],
             "situations": [{"theme": 1 + i % 7, "text": f"situation number {i} of the story, plainly told"} for i in range(request["situation_count"])],
             "speculations": [{"theme": 1 + i % 7, "text": f"a bold unproven what if number {i}"} for i in range(request["speculation_count"])], "summary": "a plain summary of the whole story", "languages": languages}
@@ -65,8 +65,7 @@ class PackGen:
         if self.luna == "words":
             return self._result(role, "I rewrote everything, here it is: it was lovely.")
         languages = {code: {"film": {k: f"{v} polished" for k, v in body["film"].items()},
-                            "shorts": [{**s, "hook": f"{s['hook'][:-1]} polished{s['hook'][-1]}", "story": f"{s['story']}", "avatar": f"{s['avatar'][:-1]} polished{s['avatar'][-1]}", "title": f"{s['title']} polished",
-                                        "cover_text": f"{s['cover_text']} polished"} for s in body["shorts"]]}
+                            "shorts": [{**s, "hook": f"{s['hook'][:-1]} polished{s['hook'][-1]}", "story": f"{s['story']}", "avatar": f"{s['avatar'][:-1]} polished{s['avatar'][-1]}", "title": f"{s['title']} polished"} for s in body["shorts"]]}
                      for code, body in data["languages"].items()}
         if self.polish:
             self.polish(languages)
@@ -76,16 +75,15 @@ class PackGen:
 
 
 def make_clips(db, case, version, languages=None, keep_titles=False, **gen_kw):
-    """The pack of the case stored as Short clips, titles and covers: the English master clips are returned, with the model used. The title candidates and cover texts it stored are removed again
-    unless `keep_titles` (a test of the covers or of the titles makes its own)."""
-    from app.db.models import CaseTitleCandidate, CoverProposal, EpisodeIdentity, ShortClip
+    """The pack of the case stored as Short clips, titles: the English master clips are returned, with the model used. The title candidates it stored are removed again
+    unless `keep_titles` (a test of the titles makes its own)."""
+    from app.db.models import CaseTitleCandidate, EpisodeIdentity, ShortClip
 
     gen = PackGen(**gen_kw)
     story = PK.story_of(db, case, version)
     result = asyncio.run(PK.generate(gen, story, languages, case_key=f"test-{case.id}-{id(gen)}"))
     PK.store(db, case, version, result)
     if not keep_titles:
-        db.query(CoverProposal).filter(CoverProposal.case_id == case.id).delete()
         db.query(EpisodeIdentity).filter(EpisodeIdentity.case_id == case.id).delete()
         db.query(CaseTitleCandidate).filter(CaseTitleCandidate.case_id == case.id).delete()
         db.commit()
