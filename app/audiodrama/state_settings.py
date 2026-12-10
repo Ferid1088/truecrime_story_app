@@ -378,6 +378,23 @@ class GenderAgreement(BaseModel):
     generic_words: list[str]          # man / woman, lower case: a word that names a sex everywhere in a text (the victim is a woman, a witness a man) is no role noun of the speaker and is never checked against the speaker's gender
 
 
+class LengthFitSettings(BaseModel):
+    """The length of an adapted film text against the product limit (`documentary.max_film_minutes`). `target_minutes` is the estimate a text is brought to (below the limit, because the real film is as long as
+    its estimate or up to 8 percent shorter: measured on films 265, 274, 279 of case 448); `plan_pause_minutes` is the pause time of the audio plan that the adaptation cannot see yet (measured 1.7 on case 448).
+    The condense tool (`length_fit.py`, agent `agent`) trims only narrator words: a paragraph keeps `min_paragraph_share` of its words, it asks for `ask_overshoot` times the words that must go (a model cuts less
+    than asked), `chunk_beats` beats per call, `max_rounds` answers per chunk and `max_passes` passes over the film; `last_resort_turns` lets the last pass shorten a person's turn too."""
+
+    agent: str
+    target_minutes: float = Field(gt=0)
+    plan_pause_minutes: float = Field(ge=0)
+    min_paragraph_share: float = Field(gt=0, le=1)
+    ask_overshoot: float = Field(ge=1)
+    chunk_beats: int = Field(ge=1)
+    max_rounds: int = Field(ge=0)
+    max_passes: int = Field(ge=1)
+    last_resort_turns: bool
+
+
 class FilmAdaptationSettings(BaseModel):
     """The native adaptation of a film's spoken text (owner order 2026-12-09): a language of `languages` gets its spoken version made FROM the `source_language` spoken version (same beat ids, same paragraphs, the
     same people on the same paragraphs), adapted into the language so it reads as written for it, not translated, in `chunk_beats` beats per model call and at most `max_rounds` repair rounds; a paragraph is

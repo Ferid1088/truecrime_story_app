@@ -1,4 +1,4 @@
-"""Where a repaired spoken version comes from. A gender or grammar repair saves a new spoken version that differs from its parent in a few paragraphs only: the parent's voice direction and recorded takes
+"""Where a repaired spoken version comes from. A gender or grammar repair (or a length condense) saves a new spoken version that differs from its parent in a few paragraphs only: the parent's voice direction and recorded takes
 are still valid for every unchanged sentence, so the voice stages look for them there instead of directing and paying again."""
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ def parent_id(version: StoryVersion) -> int | None:
     for key in PARENT_KEYS:
         if struct.get(key):
             return int(struct[key])
-    repair = struct.get("gender_repair") or {}
+    repair = struct.get("gender_repair") or struct.get("length_fit") or {}
     return int(repair["from"]) if repair.get("from") else None
 
 

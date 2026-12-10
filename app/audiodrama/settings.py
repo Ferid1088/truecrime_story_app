@@ -26,6 +26,7 @@ from app.audiodrama.state_settings import (
     DialogueSettings,
     FilmAdaptationSettings,
     FilmPerspectiveSettings,
+    LengthFitSettings,
     PerspectiveSettings,
     ReportSettings,
     StateSettings,
@@ -589,6 +590,7 @@ class AudioDramaConfig(BaseModel):
     perspective: PerspectiveSettings
     film_perspective: FilmPerspectiveSettings
     film_adaptation: FilmAdaptationSettings
+    length_fit: LengthFitSettings
     grammar_review: GrammarReviewSettings
     calibration: Calibration
     report: ReportSettings

@@ -861,6 +861,13 @@
       "description": "Reads the finished dialogue of an audio drama against its cards: translated or out-of-register lines, feelings that jump, a trait told instead of shown, a fact told twice, people not introduced.",
       "used_by": "app/audiodrama/dialogue.py"
     },
+    "audiodrama_length_fit": {
+      "role": "grammar_reviewer",
+      "prompt": "audiodrama/film_length_fit",
+      "output": "json",
+      "description": "Shortens the narrator wording of a finished adapted film text (repetition, filler, redundant clauses) so that the film fits the length limit; keeps every fact, name, number and the people's turns.",
+      "used_by": "app/audiodrama/length_fit.py"
+    },
     "grammar_reviewer": {
       "role": "grammar_reviewer",
       "prompt": "audiodrama/grammar_review",

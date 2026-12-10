@@ -62,7 +62,6 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from app.agents.stages import get_stage_agent
-from app.agents.story import stored_sections
 from app.core.ai_config import ai_config
 from app.core.concurrency import slot
 from app.core.policy import PolicyDecision
@@ -78,6 +77,7 @@ from app.db.models import (
 )
 from app.documentary.audio_director import latest_audio_plan
 from app.documentary.blueprint import latest_blueprint
+from app.documentary.film_length import estimate_film_minutes
 from app.documentary.spoken_turns import spoken_turn
 from app.utils import ensure_utc, utc_now
 
@@ -138,21 +138,6 @@ def spoken_version(db: Session, master: StoryVersion, language: str, blueprint_i
     stage-control rerun or kept from an earlier run, reports no version)."""
     version_id = (detail or {}).get("version_id")
     return db.get(StoryVersion, version_id) if version_id else latest_spoken(db, master, language, blueprint_id)
-
-
-def estimate_film_minutes(version: StoryVersion, audio_plan: dict | None = None) -> float:
-    """Speech at the measured narration speed of the language plus the
-    planned breaths and music moments."""
-    words = len((version.story_text or "").split())
-    speech = words / ai_config.documentary.wpm(version.language or "en")
-    pauses = 0.0
-    if audio_plan:
-        pauses = sum(float((pb.get("after") or {}).get("seconds") or 0)
-                     for pb in audio_plan.get("beats") or []) / 60
-        paras = sum(len([p for p in s["text"].split("\n\n") if p.strip()])
-                    for s in stored_sections(version))
-        pauses += paras * ai_config.audio_direction.paragraph_breath_ms["normal"] / 60000
-    return round(speech + pauses, 1)
 
 
 def reusable_spoken(saved: dict, pilot_seconds: float, focus_beats: list[str],
