@@ -36,7 +36,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
-from app.db.models import Case, Source, VisualAsset
+from app.db.models import ASSET_CODE_SEQUENCE, Case, Source, VisualAsset
 from app.documentary import storage
 from app.documentary.visuals import images as IM
 from app.documentary.visuals import rights as R
@@ -491,8 +491,13 @@ async def store_video_links(db: Session, case: Case, backend, queries: list[dict
 
 
 def next_asset_code(db: Session) -> str:
-    last = db.query(VisualAsset).order_by(VisualAsset.id.desc()).first()
-    return f"VIS_{(last.id if last else 0) + 1:06d}"
+    """A new asset code from the database sequence (PostgreSQL, atomic across jobs and processes); the SQLite of the unit tests, which have one writer, counts up from the last row."""
+    if db.get_bind().dialect.name == "postgresql":
+        number = db.execute(ASSET_CODE_SEQUENCE.next_value()).scalar_one()
+    else:
+        last = db.query(VisualAsset).order_by(VisualAsset.id.desc()).first()
+        number = (last.id if last else 0) + 1
+    return f"VIS_{number:06d}"
 
 
 # Providers asked for CONTEXT queries: rights are known per file.

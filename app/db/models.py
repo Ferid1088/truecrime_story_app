@@ -9,6 +9,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Sequence,
     String,
     Text,
     UniqueConstraint,
@@ -1466,6 +1467,10 @@ class AudioPlan(Base):
     generation_provider: Mapped[str | None] = mapped_column(String(50), nullable=True)
     generation_model: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+
+
+ASSET_CODE_SEQUENCE = Sequence("visual_asset_code_seq", metadata=Base.metadata)
+"""One database counter for every visual asset code: a code is taken atomically before a long render, so no two jobs ever get the same one."""
 
 
 class VisualAsset(Base):
