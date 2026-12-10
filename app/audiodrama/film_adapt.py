@@ -32,6 +32,7 @@ from app.core.ai_config import ai_config
 from app.core.prompts import prompt
 from app.db.models import Case, StoryVersion
 from app.documentary import film_integrity
+from app.documentary.film_length import word_budget
 from app.documentary.spoken import _fold
 
 _DIGIT = re.compile(r"\d")
@@ -81,6 +82,8 @@ class FilmAdaptation(GrammarGate, FilmPerspective):
         self.titles: dict[str, dict[str, str]] = {}            # an English role key -> its title and one line of who it is, in the language
         self.genders: dict[str, TextGender] = {}              # a language -> its gender word tables
         self.written_names: dict[str, str] = {}              # a name as the source spells it -> as the language writes it (the speaker labels and the name checks use it)
+        self.film_words = 0                                  # the most words the whole adapted film may have (config `length_fit`: the estimate stays under the film-length limit)
+        self.source_words = 0                                # the words of the source text, to split the film budget over the chunks
 
     async def adapt(self, db, case: Case, master: StoryVersion, source: StoryVersion, language: str) -> StoryVersion:
         rules = self.cfg.film_adaptation
@@ -91,6 +94,9 @@ class FilmAdaptation(GrammarGate, FilmPerspective):
         sections = stored_sections(source)
         paras = {s["id"]: _paragraphs(s["text"]) for s in sections}
         first = sections[0]["id"]
+        fit = self.cfg.length_fit
+        self.film_words = word_budget(language, sum(len(rows) for rows in paras.values()), fit.target_minutes, fit.plan_pause_minutes)
+        self.source_words = sum(len(p.split()) for rows in paras.values() for p in rows)
         self.culprits, self.beat_acts = self._poirot(db, case, struct)
         ids = [s["id"] for s in sections]
         adapted: dict[str, list[str]] = {}
@@ -129,6 +135,7 @@ class FilmAdaptation(GrammarGate, FilmPerspective):
     async def _chunk(self, chunk: list[str], paras: dict[str, list[str]], meta: dict, language: str) -> tuple[dict[str, list[str]], list[str]]:
         rules = self.cfg.film_adaptation
         craft = self.cfg.dialogue.craft
+        budget = self._chunk_budget(chunk, paras)
         filler_table = [f.text for f in self.cfg.performance.fillers.get(language, [])]
         payload = {"language": language, "narrator": self.cfg.narrator_names[0], "fillers_of_the_language": filler_table,
                    "beats": [{"id": b, "paragraphs": {str(i): p for i, p in enumerate(paras[b], 1)},
@@ -138,6 +145,7 @@ class FilmAdaptation(GrammarGate, FilmPerspective):
                               "hesitation_sound_required_in_turns_of_at_least_words": self._hesitation_roles(b, meta),
                               "names_to_list": self._names_to_list(paras[b]),
                               "withheld_until": self._withheld_in(b)} for b in chunk],
+                   "words_budget": {"all_beats_together_at_most": budget, "whole_film_at_most": self.film_words},
                    "repeat_limits_per_paragraph": {"same_word_at_most": craft.max_word_in_scene, "same_two_words_at_most": craft.max_phrase_in_scene, "words_of_at_least_letters": craft.repeat_min_letters},
                    "gender_agreement": self.cfg.film_adaptation.gender_agreement[language].note,
                    "role_titles_so_far": {r: t["title"] for r, t in self.titles.items()}}
@@ -171,6 +179,10 @@ class FilmAdaptation(GrammarGate, FilmPerspective):
                     refused += [f"{beat}: {w}" for w in why]
                 else:
                     passed[beat] = rows
+            if over := self._over_budget(chunk, {**accepted, **passed}, last, paras, budget):
+                refused.append(over)
+                accepted.clear()
+                passed.clear()
             for beat, why in (await self._gender_review(passed, paras, meta, language)).items():
                 refused += [f"{beat}: {w}" for w in why]
                 passed.pop(beat)
@@ -227,6 +239,20 @@ class FilmAdaptation(GrammarGate, FilmPerspective):
     def _names_to_list(self, source: list[str]) -> list[str]:
         """The names of the English paragraphs of a beat, each under its exact English spelling: the answer lists every one of them in "names" (key: this spelling, value: the name as the paragraphs write it)."""
         return [name for folded, name in names_of(" ".join(source)).items() if any(w not in self.cfg.film_adaptation.not_names for w in folded.split())]
+
+    def _chunk_budget(self, chunk: list[str], paras: dict[str, list[str]]) -> int:
+        """The words of the film budget that belong to these beats: the film budget in the share of the source words the beats hold."""
+        return math.floor(self.film_words * sum(len(p.split()) for b in chunk for p in paras[b]) / max(1, self.source_words))
+
+    @staticmethod
+    def _over_budget(chunk: list[str], answered: dict[str, list[str]], last: dict[str, list[str]], paras: dict[str, list[str]], budget: int) -> str:
+        """The refusal when the beats of the chunk together have more words than their share of the film budget (a beat without a usable answer counts with its last answer, else with the source words); it says how many words to cut."""
+        words = {b: len(" ".join(answered.get(b) or last.get(b) or paras[b]).split()) for b in chunk}
+        total = sum(words.values())
+        if total <= budget:
+            return ""
+        return (f"the beats together have {total} words, at most {budget} fit the film: cut {total - budget} words or more, mostly in the narrator's paragraphs, with no fact, name or number lost "
+                f"(words now: {', '.join(f'{b} {n}' for b, n in words.items())})")
 
     def _budget(self, source: str) -> list[int]:
         """The fewest and the most words an adapted paragraph may have (the length ratio of config `film_adaptation` applied to the English paragraph), told to the model so that it does not have to guess."""

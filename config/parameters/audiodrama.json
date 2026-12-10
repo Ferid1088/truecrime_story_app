@@ -7999,6 +7999,17 @@
         "en"
       ]
     },
+    "length_fit": {
+      "agent": "audiodrama_length_fit",
+      "target_minutes": 43.5,
+      "plan_pause_minutes": 1.8,
+      "min_paragraph_share": 0.7,
+      "ask_overshoot": 1.15,
+      "chunk_beats": 6,
+      "max_rounds": 3,
+      "max_passes": 3,
+      "last_resort_turns": true
+    },
     "film_adaptation": {
       "enabled": true,
       "source_language": "en",
