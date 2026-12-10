@@ -22,6 +22,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from app.core.ai_config import ai_config
 from app.documentary.visuals import shaping
 from app.documentary.visuals.shaping import RAQM, RTL
 
@@ -132,13 +133,14 @@ def overlay(kind: str, text: str, language: str, W: int, H: int) -> Image.Image:
         d.text((W - margin // 2 - w, H - int(40 * s)), text, font=f,
                fill=(235, 235, 235, 170))
         return _shadowed(layer, 3, 140)
-    if kind == "speaker":          # who is speaking: the middle of the left side, a dark plate behind the words, never on the subtitle, the date or place, the label of a picture or the credit
+    if kind == "speaker":          # who is speaking: the left side, the plate's lower edge a quarter of the height above the bottom (config), a dark plate behind the words, never on the subtitle, the date or place, the label of a picture or the credit
         f = font(language, "sans", "bold", int(34 * s))
         width = int(W * 0.26)
         lines = wrap(text, f, language, width)[:3]
         lh = int(f.size * 1.3)
         widths = [text_width(line, f, language) for line in lines]
-        pad, x, y = int(16 * s), margin, (H - lh * len(lines)) // 2          # the title-safe margin of the date and the other texts
+        pad, x = int(16 * s), margin          # the title-safe margin of the date and the other texts
+        y = int(H * (1 - ai_config.audiodrama_settings().film_perspective.speaker_labels.bottom_fraction)) - lh * len(lines) - pad + int(8 * s)
         d.rounded_rectangle((x, y - pad, x + max(widths) + 2 * pad, y + lh * len(lines) + pad - int(8 * s)), radius=int(8 * s), fill=(0, 0, 0, 165))
         _draw_lines(d, lines, f, language, x + pad, y, max(widths), "start" if language not in RTL else "end", (255, 255, 255, 255), 1.3)
         return layer

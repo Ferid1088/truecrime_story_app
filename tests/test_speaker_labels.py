@@ -73,14 +73,14 @@ def test_one_label_for_the_turns_of_a_person_a_lead_and_a_tail_no_overlap_with_t
     assert [(o["start"], o["end"]) for o in out[2:]] == [(pytest.approx(59.7), pytest.approx(64.0)), (pytest.approx(66.0), pytest.approx(70.4))]          # the subscribe card's window is left free
 
 
-def test_every_configured_language_has_the_words_of_a_label_and_the_overlay_kind_is_drawn_on_the_left_in_the_middle():
+def test_every_configured_language_has_the_words_of_a_label_and_the_overlay_kind_is_drawn_on_the_left_a_quarter_of_the_height_above_the_bottom():
     from app.documentary.visuals.typography import overlay
 
     for language, words in ai_config.audiodrama_settings().film_perspective.speaker_labels.languages.items():
         assert words.kinds and words.plain and words.relation_words and words.owner_unknown, language
     layer = overlay("speaker", "Victim's mother", "en", 1920, 1080)
     box = layer.getbbox()
-    assert box is not None and box[0] < 1920 * 0.25 and abs((box[1] + box[3]) / 2 - 540) < 80          # left side, vertically about the middle
+    assert box is not None and box[0] < 1920 * 0.25 and abs(box[3] - 1080 * 0.75) < 20          # left side, the lower edge of the plate at a quarter of the height above the bottom
 
 
 NATIVE = {

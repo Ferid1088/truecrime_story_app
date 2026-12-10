@@ -5737,6 +5737,7 @@
         "tail_s": 0.4,
         "merge_gap_s": 1.5,
         "max_descriptor_words": 5,
+        "bottom_fraction": 0.25,
         "languages": {
           "en": {
             "owner_unknown": "Victim",

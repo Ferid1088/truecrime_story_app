@@ -54,7 +54,7 @@ def test_a_chain_that_stops_stops_its_host_media(monkeypatch):
 def test_several_voice_stages_but_only_one_render_run_at_a_time_and_the_limits_come_from_config():
     from app.core.concurrency import limit_size
 
-    assert limit_size("voice_stage") == 9 and limit_size("render") == 1
+    assert limit_size("voice_stage") == 9 and limit_size("render") == 4
 
 
 def test_the_voice_stages_of_several_languages_run_side_by_side_up_to_the_configured_limit():

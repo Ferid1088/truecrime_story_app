@@ -291,13 +291,14 @@ class LabelWords(BaseModel):
 
 class SpeakerLabelSettings(BaseModel):
     """The on-screen label of a person who speaks in a film (config `film_perspective.speaker_labels`): shown while the person speaks, `lead_s` before and `tail_s` after, one label for turns less than `merge_gap_s`
-    apart; a descriptor of at most `max_descriptor_words` words tells apart people who share a title."""
+    apart; a descriptor of at most `max_descriptor_words` words tells apart people who share a title. The label is drawn on the left, its lower edge `bottom_fraction` of the frame height above the bottom edge (owner order 2026-12-10)."""
 
     enabled: bool
     lead_s: float = Field(ge=0)
     tail_s: float = Field(ge=0)
     merge_gap_s: float = Field(ge=0)
     max_descriptor_words: int = Field(ge=1)
+    bottom_fraction: float = Field(gt=0, lt=1)
     languages: dict[str, LabelWords]
 
 
