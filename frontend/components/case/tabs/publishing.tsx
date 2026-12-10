@@ -479,9 +479,9 @@ export function PublishingTab({ caseId }: { caseId: number }) {
   const returnTo = base;
   const studioReturnTo = `${base}&studio=${encodeURIComponent(studioView)}`;
   const youtubeProps: YouTubeProps | null = youtubeOn ? { uploads: yt.data ?? null, status: ytChannels.data?.channels.find((c) => c.language === language) ?? null, refetchUploads, filmUrl, filmPrivate } : null;
-  // a language without a plan has no publications yet, but its film and Shorts exist: they are shown (the film only on the portals that take one) so the video and cover can be seen
+  // an asset without any publication (no plan yet, or a newer render than the plan) still exists: it is shown (the film only on the portals that take one) so the video and cover can be seen
   const takesFilm = portal === "YouTube" || portal === "Facebook";
-  const visibleAssets = data.assets.filter((a) => !portal || (data.planned ? a.publications.some((p) => p.platform === portal.toLowerCase()) : a.kind === "short" || takesFilm));
+  const visibleAssets = data.assets.filter((a) => !portal || a.publications.some((p) => p.platform === portal.toLowerCase()) || (a.publications.length === 0 && (a.kind === "short" || takesFilm)));
 
   const scheduleInfo = data.scheduled && data.schedule ? (
     <p className="text-muted-foreground">
