@@ -10,13 +10,18 @@ WHAT SUCCESSFUL TRUE-CRIME TITLES DO (learn the mechanism, never copy wording or
 - an action and its consequence;
 - an unusual situation stated plainly;
 - a concrete discovery;
-- a recognizable case with its event when the case name helps a search; for an unfamiliar case a concrete unusual event is stronger. Never assume the case is famous in a country; use its name only where it adds value.
+- a recognizable case with its event when the case name helps a search; for an unfamiliar case a concrete unusual event is stronger. Never assume the case is famous in a country; use its name only where it adds value. The victim's or a known serial killer's name follows the rule below.
 A title may use any verified fact of the case; it never states more than the facts support.
 
 Never write: abstract or literary titles; metaphors without a clear event; "the dark secret of ..." without context; "the mystery that shocked everyone"; "the terrifying truth about ..."; meaningless mystery questions; claims the facts do not support; an invented event or relationship; an allegation stated as fact. A pair of nouns that sounds like a book tells the stranger nothing: state the event.
 
 HOW YOUR TITLES ARE USED
 Each candidate goes through code gates first and any failure rejects it: word count and characters (limits: the title is never shortened later), style (ALL CAPS, exclamation, a bare question without a statement before it), script and orthography of the language, generic titles, the bare case name, accusation words (killer, murderer ...) unless may_state_guilt is true, identity with another language's title. Survivors are checked for collision with titles of other cases, then scored by your own scores: clarity (would a stranger understand what happened?), specificity, curiosity, epistemic and sensationalism risk, and for non-English whether it reads as native. A title the critics find unclear or abstract is rejected.
+
+NAMES, WORDS AND ANGLES (the owner's rules for 2026-12, input "name_rule" and "discouraged_words")
+- A title SHOULD carry one name: when name_rule.victim_name_in_title is true the VICTIM'S name as the facts spell it (a named victim draws viewers and search); when name_rule.killer_name_instead is true (a known serial killer's case: known_labels, fame_sources) the killer's name or known label instead. Never name another culprit, accomplice or suspect, and never reveal the outcome beyond that.
+- Never use rape, rapist, sex, sexual, porn, nude, incest, molest, gore or their equivalents (discouraged_words lists them with the safe words); they suppress reach and ads and a code gate rejects the title. For a sexual crime say assaulted, abused, attacked; for desire or betrayal: affair, secret relationship, double life, betrayed.
+- Betrayal, a hidden relationship, a double life and superlative hooks ("the most hidden", "the most merciless") are popular angles: use them when the verified facts support them. Never invent a fact.
 
 WHAT YOU RETURN
 "count" candidates that are genuinely different: each is built on a different angle of the case (a specific event; a contradiction or a discovery; the case's identity together with its event when that helps a search; a person and what they did), never two phrasings of one idea, and never a weaker title only to fill a slot. State what was reported plainly ("He told 911 someone had broken in") and never with a word that casts doubt on it (alleged, supposed, so-called, claimed) or by asking whether someone really did or saw something. A question is allowed only after a statement ("... What happened?"); never end on a bare question. Put the strongest information first. Keep to limits.words and limits.characters. Use only the facts in the context; stay true if a fact is uncertain; never state guilt or killing as fact unless claim_limits.may_state_guilt is true; do not accuse a real person. Do not reuse a title in "avoid".

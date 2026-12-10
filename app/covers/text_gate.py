@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
 from app.covers import compose as C
+from app.covers import description_draft as DD
 from app.covers import proposals as P
 from app.covers import theme_gate as TH
 from app.db.models import AppSetting, Case, CoverProposal, TextApproval
@@ -50,11 +51,17 @@ def items(db: Session, case: Case, language: str) -> list[dict]:
         script = json.loads(clips[key].script_json or "{}") if key in clips else {}
         out.append({"kind": "short_title", "key": key, "label": f"Short {key[1:]} title", "text": (script.get("package") or {}).get("title") or ""})
         out.append({"kind": "cover_text", "key": key, "label": f"Short {key[1:]} cover text", "text": current[key].title if key in current else ""})
+    out.append({"kind": "description", "key": "film", "label": "YouTube description", "text": DD.get(db, case.id, language)})
     return out
 
 
 def fingerprint(texts: list[dict]) -> str:
     return hashlib.sha256(json.dumps([[t["kind"], t["key"], t["text"]] for t in texts], ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def paragraphs(text: str) -> str:
+    """A description's text: lines trimmed, one blank line between paragraphs."""
+    return "\n\n".join(" ".join(p.split()) for p in text.replace("\r", "").split("\n") if p.strip())
 
 
 def _proposed_key(case_id: int, language: str) -> str:
@@ -123,7 +130,7 @@ def guard_cover(db: Session, case: Case, language: str) -> None:
 def edit(db: Session, case: Case, language: str, kind: str, key: str, text: str, *, revise: bool = False) -> dict:
     """The owner's correction of one text. A cover text becomes a newer proposal (source owner, kept by every later run); a Short's title is written into its clip; the film's title goes through the
     film's identity (refused with `TextLocked` for a film that is already published unless `revise` asks for the explicit title revision)."""
-    text = " ".join(text.split())
+    text = paragraphs(text) if kind == "description" else " ".join(text.split())
     if not text:
         raise TextError("a text cannot be empty")
     if kind == "cover_text":
@@ -139,6 +146,8 @@ def edit(db: Session, case: Case, language: str, kind: str, key: str, text: str,
         script = json.loads(clip.script_json or "{}")
         script["package"] = {**(script.get("package") or {}), "title": text}
         clip.script_json = json.dumps(script, ensure_ascii=False)
+    elif kind == "description":
+        DD.put(db, case.id, language, text)
     elif kind == "film_title":
         from app.identity.titles import TitleLocked, sync_identity
 
@@ -192,6 +201,8 @@ def _limits(kind: str) -> dict:
     if kind == "cover_text":
         cfg = ai_config.covers_settings().title
         return {"words_min": cfg["min_words"], "words_max": cfg["max_words"]}
+    if kind == "description":
+        return {"characters_max": ai_config.covers_settings().description_max_characters, "paragraphs": "two or three short paragraphs, the hook first"}
     return {"characters_max": ai_config.creative_pack.short_title_max_characters if kind == "short_title" else 100}
 
 
@@ -201,7 +212,7 @@ async def enforce(db: Session, case: Case, language: str, gen) -> dict:
     texts = _identified(items(db, case, language))
     verdicts = await TH.judge(db, case, language, gen, [t for t in texts if t["text"].strip()])
     refused = [t for t in texts if t["id"] in verdicts and not verdicts[t["id"]]["ok"]]
-    empty = [t for t in texts if not t["text"].strip()]
+    empty = [t for t in texts if not t["text"].strip() and (t["kind"] != "description" or language == ai_config.creative_pack.source_language)]   # another language's description is adapted from the released English one, never written alone
     attempts = ai_config.covers_settings().theme_gate.attempts
     failed, fixed, locked = [], [], []
     for item in [*refused, *empty]:                                      # an empty place is written like a refused text

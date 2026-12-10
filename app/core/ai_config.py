@@ -3876,6 +3876,7 @@ class CoversConfig(BaseModel):
     scene: dict
     scene_image: dict
     avatar: dict
+    description_max_characters: int = Field(ge=100)   # the longest YouTube description the owner reviews with the titles (the assembled description adds chapters, hashtags and the channel line within the platform's own limit)
     text_review_languages: list[str] = []           # languages whose titles and cover texts wait for the owner's release before any cover is made (none now: the owner's theme rule decides, not a click)
     title_review_pinned_case_ids: list[int] = []   # cases the title review page lists besides the last five
     theme_gate: ThemeGateConfig
@@ -4502,6 +4503,26 @@ class PolisherConfig(BaseModel):
     max_input_chars: int = Field(ge=1000)
 
 
+class DiscouragedWord(BaseModel):
+    """A word that suppresses a title's reach or its ads: `pattern` is a regular expression (case-insensitive, matched from the start of a word), `use` the safer words the writers are told to take instead."""
+
+    pattern: str
+    use: list[str] = []
+
+
+class TitleRulesConfig(BaseModel):
+    """The owner's rules for the names and the words of every film title, Short title and cover text (covers/title_rules.py, docs/title_cover_playbook.md). `victim_name_in_title` lets the victim's name
+    stand in those texts (the spoken texts stay anonymous); with `serial_killer_name_instead` the culprit's name replaces it when the case is a known serial killer's: an alias of the case holds one of `serial_killer_alias_markers` or its summary one of `serial_killer_summary_phrases`. A research source on one of `fame_source_domains` that names a person of the case is handed to the writers as a fame signal. `discouraged_words` (per language)
+    are blocked by code in every title and cover text, with the safe words to use instead."""
+
+    victim_name_in_title: bool
+    serial_killer_name_instead: bool
+    serial_killer_alias_markers: list[str] = []
+    serial_killer_summary_phrases: list[str] = []
+    fame_source_domains: list[str] = []
+    discouraged_words: dict[str, list[DiscouragedWord]] = {}
+
+
 class CreativePackConfig(BaseModel):
     """The creative pack of a case (config/parameters/identity.json): ONE GPT-6 request writes the film title and cover text and, per Short, narration, title and cover text for all `languages`,
     ONE GPT-Luna request rewrites it all; nothing else is asked. `clip_keys` are the Shorts, `target_seconds` the spoken length aimed at, `cache_dir` where finished packs are kept (a pack
@@ -4526,6 +4547,7 @@ class CreativePackConfig(BaseModel):
     max_seconds: float = Field(ge=1)                    # a Short is accepted up to this many estimated spoken seconds (the target is what the models aim at)
     avatar_invitation: dict[str, str] = {}              # the closing invitation the code adds to every avatar line, per language
     duration_tolerance_seconds: float = Field(ge=0)     # how far the estimated spoken length may be outside target_seconds
+    title_rules: TitleRulesConfig
     name_check_languages: list[str] = []          # languages whose narration is checked for a capitalized name the original does not hold (not German: it capitalizes every noun)
 
 

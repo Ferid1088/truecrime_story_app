@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.agents.runner import run_agent
 from app.core.ai_config import ai_config
+from app.covers import title_rules
 from app.db.models import AppSetting, Case, StoryVersion
 from app.services.tracking import stamp_run, track_run
 from app.utils import utc_now
@@ -64,22 +65,30 @@ def _passed(texts: list[dict]) -> dict[str, dict]:
     return {t["id"]: {"ok": True, "why": "the owner took this case out of the theme rule"} for t in texts if t["text"].strip()}
 
 
+def _blocked(language: str, texts: list[dict]) -> dict[str, dict]:
+    """The texts that hold a discouraged word (config creative_pack.title_rules): refused by code, with the safe words, before and whatever any judge says."""
+    return {t["id"]: {"ok": False, "why": reason} for t in texts if t["text"].strip() and (reason := title_rules.refusal(t["text"], language))}
+
+
 def verdicts_of(db: Session, case_id: int, language: str, texts: list[dict]) -> dict[str, dict]:
-    """The kept verdict of each text (by its id); a text that was not judged yet has none."""
+    """The kept verdict of each text (by its id); a text that was not judged yet has none. A text with a discouraged word is refused here, always."""
     if exempt(case_id):
-        return _passed(texts)
-    saved = _saved(db, case_id, language)
-    return {t["id"]: saved[_hash(t["text"])] for t in texts if t["text"].strip() and _hash(t["text"]) in saved}
+        found = _passed(texts)
+    else:
+        saved = _saved(db, case_id, language)
+        found = {t["id"]: saved[_hash(t["text"])] for t in texts if t["text"].strip() and _hash(t["text"]) in saved}
+    return {**found, **_blocked(language, texts)}
 
 
 async def judge(db: Session, case: Case, language: str, gen, texts: list[dict]) -> dict[str, dict]:
     """{id: {"ok", "why"}} for every text of `texts` ({id, kind, text}); the texts that were judged before are not asked again."""
+    blocked = _blocked(language, texts)
     if exempt(case.id):
-        return _passed(texts)
+        return {**_passed(texts), **blocked}
     known = verdicts_of(db, case.id, language, texts)
     todo = [t for t in texts if t["id"] not in known and t["text"].strip()]
     if todo:
-        payload = {"language": language, "story": story_of(db, case), "owner_direction": direction(case.id), "texts": [{"id": t["id"], "kind": t["kind"], "text": t["text"]} for t in todo]}
+        payload = {"language": language, "story": story_of(db, case), "owner_direction": direction(case.id), "name_rule": title_rules.name_rule(db, case), "texts": [{"id": t["id"], "kind": t["kind"], "text": t["text"]} for t in todo]}
         with track_run(db, case.id, f"Theme Judge ({language})", input_summary=f"{len(todo)} texts") as run:
             data, res = await run_agent("texts_theme_judge", gen, json.dumps(payload, ensure_ascii=False))
             stamp_run(run, res, ai_config.agents["texts_theme_judge"].role)
@@ -97,11 +106,12 @@ async def judge(db: Session, case: Case, language: str, gen, texts: list[dict]) 
 
 async def rewrite(db: Session, case: Case, language: str, gen, item: dict, reason: str, others: list[str], limits: dict) -> str:
     """One new text for an item the judge refused (not stored, not judged)."""
-    payload = {"language": language, "kind": item["kind"], "story": story_of(db, case), "owner_direction": direction(case.id), "refused_text": item["text"], "reason": reason, "limits": limits, "other_texts": others}
+    payload = {"language": language, "kind": item["kind"], "story": story_of(db, case), "owner_direction": direction(case.id), "name_rule": title_rules.name_rule(db, case), "discouraged_words": title_rules.discouraged_words(language), "refused_text": item["text"], "reason": reason, "limits": limits, "other_texts": others}
     with track_run(db, case.id, f"Theme Writer ({language})", input_summary=item["label"]) as run:
         data, res = await run_agent("texts_theme_writer", gen, json.dumps(payload, ensure_ascii=False))
         stamp_run(run, res, ai_config.agents["texts_theme_writer"].role)
-    text = " ".join(str((data or {}).get("text") or "").split())
+    raw = str((data or {}).get("text") or "")
+    text = "\n\n".join(" ".join(p.split()) for p in raw.splitlines() if p.strip()) if item["kind"] == "description" else " ".join(raw.split())
     if not text:
         raise ThemeError(f"the theme writer gave no text for {item['label']}")
     return text

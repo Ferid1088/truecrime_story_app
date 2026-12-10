@@ -25,6 +25,7 @@ from app.agents.shorts import CreativePack, CreativePolisher, extract_json
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt
 from app.covers import proposals as P
+from app.covers import title_rules as TR
 from app.db.models import Case, CaseTitleCandidate, CoverProposal, ShortClip, StoryVersion
 from app.documentary.blueprint import latest_blueprint
 from app.documentary.host import _pack
@@ -73,12 +74,12 @@ def source_language() -> str:
     return ai_config.creative_pack.source_language
 
 
-def dossier(story: HostStory, languages: list[str] | None = None, source_released: dict | None = None) -> dict:
+def dossier(story: HostStory, languages: list[str] | None = None, source_released: dict | None = None, name_rule: dict | None = None) -> dict:
     """Everything GPT-6 needs: the complete approved English master story, the verified facts in plain language, the five Shorts, and per language the platform limits of its titles. For the
     languages made after the source language's texts passed the owner's review, `source_released` holds those texts: the other languages write native versions of them."""
     cfg = ai_config.creative_pack
     low, high = cfg.target_seconds
-    return {**({"source_released": source_released, "source_language": LANGUAGE_NAMES.get(source_language(), source_language())} if source_released else {}),
+    return {**({"title_name_rule": name_rule} if name_rule else {}), **({"source_released": source_released, "source_language": LANGUAGE_NAMES.get(source_language(), source_language())} if source_released else {}),
             "case": story.case_title, "central_question": story.central_question, "acts": [{"title": a.title, "narration": a.text} for a in story.acts],
             "facts": [{"claim": f.get("claim"), "uncertain": bool(f.get("uncertain"))} for f in visible_facts(story, len(story.acts))], "names": [list(e.spellings) for e in story.entities],
             "clip_keys": cfg.clip_keys, "target_seconds": f"{low}-{high}", "min_words": cfg.min_words, "max_words": cfg.max_words, "situation_count": cfg.situation_count, "speculation_count": cfg.speculation_count,
@@ -156,6 +157,8 @@ def _item_problems(code: str, label: str, field: str, text: str, limit: int | No
         return found
     if named := _named(text, names):
         found.append({"type": "names_a_person_or_place", "item": f"{label}.{field}", "words": named})
+    if kind == "words" and (reason := TR.refusal(text, code)):
+        found.append({"type": "discouraged_word", "item": f"{label}.{field}", "reason": reason})
     if kind == "words" and not _bounds()["words"][0] <= len(text.split()) <= _bounds()["words"][1]:
         found.append({"type": "word_count", "item": f"{label}.{field}", "words": len(text.split()), "limits": list(_bounds()["words"])})
     if kind == "seconds" and not _bounds()["seconds"][0] <= (seconds := C.narration_seconds(text, code)) <= _bounds()["seconds"][1]:
@@ -165,6 +168,12 @@ def _item_problems(code: str, label: str, field: str, text: str, limit: int | No
     if latin_left(text, code):
         found.append({"type": "wrong_script", "item": f"{label}.{field}", "words": latin_left(text, code)[:4]})
     return found
+
+
+def _title_names(names: set[str] | None) -> set[str] | None:
+    """The names a title or cover text may not hold: none are forbidden when the owner's switch `title_rules.victim_name_in_title` lets the victim's (or a known killer's) name stand there (the theme judge
+    applies which person); the spoken texts stay anonymous either way."""
+    return None if ai_config.creative_pack.title_rules.victim_name_in_title else names
 
 
 def validate(pack: dict, languages: list[str], names: set[str] | None = None) -> dict[str, list[dict]]:
@@ -182,7 +191,7 @@ def validate(pack: dict, languages: list[str], names: set[str] | None = None) ->
         if body is None:
             problems[code] = [{"type": "language_missing"}]
             continue
-        film = [*_item_problems(code, "film", "title", body["film"]["title"], kind="words", names=names), *_item_problems(code, "film", "cover_text", body["film"]["cover_text"], kind="words", names=names)]
+        film = [*_item_problems(code, "film", "title", body["film"]["title"], kind="words", names=_title_names(names)), *_item_problems(code, "film", "cover_text", body["film"]["cover_text"], kind="words", names=_title_names(names))]
         if body["film"]["title"] and (reason := G.gate_length(body["film"]["title"], code)):
             film.append({"type": "too_long", "item": "film.title", "reason": reason})
         if film:
@@ -193,7 +202,7 @@ def validate(pack: dict, languages: list[str], names: set[str] | None = None) ->
                 problems[f"{code}/{key}"] = [{"type": "clip_missing"}]
                 continue
             found = [*(p for f in SPOKEN for p in _item_problems(code, key, f, short[f], names=names)), *_item_problems(code, key, "narration", short["narration"], kind="seconds"),
-                     *_item_problems(code, key, "title", short["title"], cfg.short_title_max_characters, "words", names), *_item_problems(code, key, "cover_text", short["cover_text"], kind="words", names=names)]
+                     *_item_problems(code, key, "title", short["title"], cfg.short_title_max_characters, "words", _title_names(names)), *_item_problems(code, key, "cover_text", short["cover_text"], kind="words", names=_title_names(names))]
             if short["narration"] and len(short["narration"].split()) < MIN_NARRATION_WORDS:
                 found.append({"type": "narration_too_short", "item": f"{key}.narration"})
             if found:
@@ -273,7 +282,7 @@ def merge(gpt6: dict, luna: dict, languages: list[str], names: set[str]) -> tupl
     known = {code: anchors + " " + _flatten(body) for code, body in gpt6["languages"].items()}          # everything GPT-6 wrote in the language: a Luna text may reuse a number or quotation of it
 
     def choose(place: str, code: str, original: str, rewrite: str, anchor: str, limit: int | None = None, narration: bool = False, kind: str | None = None) -> str:
-        reasons = [p["type"] for p in _item_problems(code, place, "x", rewrite, limit, kind, names)] or introduces(
+        reasons = [p["type"] for p in _item_problems(code, place, "x", rewrite, limit, kind, _title_names(names) if kind == "words" else names)] or introduces(
             original, rewrite, anchor, names if narration and code in cfg.name_check_languages else None, known_text=known[code], lost_quotes=narration)
         if reasons:
             sources[place], refused[place] = "gpt6", reasons
@@ -353,10 +362,10 @@ def _write(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-async def generate(gen, story: HostStory, languages: list[str] | None = None, *, case_key: str = "case", ledger: Ledger | None = None, source_released: dict | None = None) -> dict:
+async def generate(gen, story: HostStory, languages: list[str] | None = None, *, case_key: str = "case", ledger: Ledger | None = None, source_released: dict | None = None, name_rule: dict | None = None) -> dict:
     """The complete pack: {pack (the final one), gpt6 (its first version), sources, refused, problems, usage, cache, fallback, languages}. At most two creative requests, none when the input is
     unchanged and cached; a Luna request that fails keeps the GPT-6 result (`fallback` says why). A GPT-6 request that fails raises: nothing half-made is returned."""
-    given = dossier(story, languages, source_released)
+    given = dossier(story, languages, source_released, name_rule)
     codes = list(given["languages"])
     names = {n for group in given["names"] for n in group}
     fingerprint = _fingerprint(given)
@@ -382,7 +391,8 @@ async def generate(gen, story: HostStory, languages: list[str] | None = None, *,
         sources, refused, fallback, picks, speculations = {}, {}, None, [], []
         request = {"languages": {c: {"film": b["film"], "shorts": [{"clip_key": k, **{f: s[f].removesuffix(_invitation(c)).strip() if f == "avatar" else s[f] for f in (*SPOKEN, "title", "cover_text")}} for k, s in b["shorts"].items()]} for c, b in pack["languages"].items()},
                    "anchors": [{"clip_key": k, "anchor": a} for k, a in pack["anchors"].items()], "target_seconds": given["target_seconds"], "min_words": given["min_words"], "max_words": given["max_words"], "situations": pack["situations"], "summary": pack["summary"], "pick_count": ai_config.creative_pack.pick_count, "speculation_count": ai_config.creative_pack.speculation_count,
-                   "limits": {c: {"film_title_characters": v["film_title_max_characters"], "short_title_characters": v["short_title_max_characters"]} for c, v in given["languages"].items()}}
+                   "limits": {c: {"film_title_characters": v["film_title_max_characters"], "short_title_characters": v["short_title_max_characters"]} for c, v in given["languages"].items()},
+                   **({"title_name_rule": given["title_name_rule"]} if "title_name_rule" in given else {})}
         size = len(json.dumps(request, ensure_ascii=False))
         polisher = ai_config.creative_pack.polisher
         if not polisher.enabled:
@@ -564,7 +574,7 @@ async def ensure(db: Session, case: Case, gen, languages: list[str] | None = Non
     if not stage:
         return None
     try:
-        result = await generate(gen, story_of(db, case, version), stage, case_key=str(case.id), ledger=lambda label: track_run(db, case.id, label), source_released=handed)
+        result = await generate(gen, story_of(db, case, version), stage, case_key=str(case.id), ledger=lambda label: track_run(db, case.id, label), source_released=handed, name_rule=TR.name_rule(db, case))
     except GenerationError as exc:
         log.warning("the creative pack of case %s could not be made, the title writer works alone: %s", case.id, exc)
         return None

@@ -25,6 +25,7 @@ from app.db.models import Case, CaseTitleCandidate
 from app.identity.titles import clean_title, get_identity, sync_identity
 from app.naming import collision as COL
 from app.naming import selection as SEL
+from app.covers import title_rules
 from app.naming.context import build_context, naming_view
 from app.naming.corpus import get_corpus
 from app.naming.gates import brevity_score, run_gates
@@ -273,7 +274,8 @@ async def fill_language(db: Session, case: Case, language: str, ctx: dict, gen, 
             language=language, count=need + cfg.extra_per_round,
             case=naming_view(ctx),
             family_concept=concept, avoid=avoid[:120],
-            other_language_titles=_others(db, case.id, language))
+            other_language_titles=_others(db, case.id, language),
+            name_rule=title_rules.name_rule(db, case), discouraged_words=title_rules.discouraged_words(language))
         concept = concept or proposal["editorial_concept"]
         cands = proposal["candidates"]
         angles = {c["title"]: c.get("angle") for c in cands}

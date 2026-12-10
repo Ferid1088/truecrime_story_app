@@ -20,6 +20,8 @@ from collections import Counter
 from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
+from app.covers import description_draft as DD
+from app.covers import title_rules as TR
 from app.db.models import Case, EditorialBlueprint, EpisodeIdentity, ProductionScript, StoryVersion, Video, VideoDescription
 from app.documentary import youtube_chapters as YT
 from app.documentary.chapters import _loads, latest_chapter_plan
@@ -72,6 +74,8 @@ def check(narrative: str, case: Case, language: str, title: str | None, known: s
     count = len(narrative.split())
     if count < cfg.min_words or count > cfg.max_words:
         add("length", "error", f"{count} words; between {cfg.min_words} and {cfg.max_words} are accepted (about {cfg.target_words[0]} to {cfg.target_words[1]} are intended).")
+    if reason := TR.refusal(narrative, language):
+        add("discouraged_word", "error", f"The description {reason}.")
     if re.search(r"[#<>]", narrative):
         add("characters", "error", "A `#` or an angle bracket in the narrative.")
     if re.search(r"https?://|www\.", narrative, re.IGNORECASE):
@@ -163,7 +167,7 @@ def resolve(db: Session, case: Case, video: Video) -> VideoDescription:
         script = _loads(ps.script_json, {}) if ps else {}
         plan_row = latest_chapter_plan(db, ps.blueprint_id) if ps else None
         plan = _loads(plan_row.plan_json, {}) if plan_row else {}
-        narrative = clean_narrative((plan.get("descriptions") or {}).get(language) or "")
+        narrative = clean_narrative(DD.get(db, case.id, language) or (plan.get("descriptions") or {}).get(language) or "")      # the description the owner reviewed (English) or that was adapted from it wins over the chapter plan's
         ident: EpisodeIdentity | None = get_identity(db, case.id, language)
         title = ident.editorial_title if ident else None
         chapter_text = YT.block(_loads(chapters.chapters_json, {}).get("chapters", [])) if chapters.status == "ok" else ""

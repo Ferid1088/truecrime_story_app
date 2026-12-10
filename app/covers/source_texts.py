@@ -13,6 +13,7 @@ from app.core.ai_config import ai_config
 from app.covers import compose as C
 from app.covers import proposals as P
 from app.covers import text_gate as TG
+from app.covers import title_rules as TR
 from app.covers import theme_gate as TH
 from app.db.models import AppSetting, Case
 from app.services.tracking import stamp_run, track_run
@@ -70,13 +71,15 @@ def _texts_of(data) -> dict[str, str]:
 async def _one_language(db: Session, case: Case, gen, source: str, code: str, items: list[dict], result: dict) -> None:
     payload = {"source_language": PK.LANGUAGE_NAMES.get(source, source), "target_language": PK.LANGUAGE_NAMES.get(code, code),
                "texts": [{"id": f"{i['kind']}:{i['key']}", "kind": i["kind"], "text": i["text"]} for i in items],
-               "limits": {"cover_text": TG._limits("cover_text"), "short_title": TG._limits("short_title"), "film_title": TG._limits("film_title")}}
+               "name_rule": TR.name_rule(db, case), "discouraged_words": TR.discouraged_words(code),
+               "limits": {"cover_text": TG._limits("cover_text"), "short_title": TG._limits("short_title"), "film_title": TG._limits("film_title"), "description": TG._limits("description")}}
     with track_run(db, case.id, f"Texts from {source} ({code})", input_summary=f"{len(items)} texts") as run:
         data, res = await run_agent("texts_source_writer", gen, json.dumps(payload, ensure_ascii=False))
         stamp_run(run, res, ai_config.agents["texts_source_writer"].role)
     written = _texts_of(data)
-    too_long = [{"id": ident, "kind": ident.split(":")[0], "text": text, "problem": problems[0]} for ident, text in written.items() if ident.startswith("cover_text:") and (problems := C.title_issues(text))]
-    if too_long:                                                                                      # one more try: the writer shortens what broke the limit
+    too_long = [{"id": ident, "kind": ident.split(":")[0], "text": text, "problem": problems[0]} for ident, text in written.items()
+                if (problems := [*(C.title_issues(text) if ident.startswith("cover_text:") else []), *filter(None, [TR.refusal(text, code)])])]
+    if too_long:                                                                                      # one more try: the writer fixes what broke a limit or used a discouraged word
         with track_run(db, case.id, f"Texts from {source} ({code}): shorten", input_summary=f"{len(too_long)} texts") as run:
             again, res = await run_agent("texts_source_writer", gen, json.dumps({**payload, "texts": too_long}, ensure_ascii=False))
             stamp_run(run, res, ai_config.agents["texts_source_writer"].role)
