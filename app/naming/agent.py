@@ -364,9 +364,9 @@ def approve_candidate(db: Session, case: Case, candidate_id: int, *, revise: boo
 def auto_select(db: Session, case: Case, language: str, prefer: int | None = None):
     """The app's own choice of the film's title, so that no approval is needed: the `prefer`red candidate (the one the film's cover pairs best with its scene) when its rank is within
     `pair_margin` of the best title that passes the gates, else that best one. An owner's title, a published one and a title approved before the source was recorded are
-    never replaced. Returns the identity, or None when nothing was chosen."""
+    never replaced (nor an adapted title, `title_source` "adapted"). Returns the identity, or None when nothing was chosen."""
     ident = get_identity(db, case.id, language)
-    if ident is not None and (ident.published or ident.title_source == "owner" or (ident.title_approved and not ident.title_source)):
+    if ident is not None and (ident.published or ident.title_source in ("owner", "adapted") or (ident.title_approved and not ident.title_source)):
         return None
     viable = [r for r in SEL.eligible(db, case.id, language) if not refusal(db, case, r)]
     if not viable:

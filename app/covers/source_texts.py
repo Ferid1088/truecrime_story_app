@@ -94,7 +94,7 @@ async def _one_language(db: Session, case: Case, gen, source: str, code: str, it
                     PK._store_cover(db, case, code, item["key"], text, [])
                     db.commit()
                 else:
-                    TG.edit(db, case, code, item["kind"], item["key"], text)
+                    TG.edit(db, case, code, item["kind"], item["key"], text, source="adapted")
                 stored += 1
             except TG.TextLocked:
                 result["locked"].append({"language": code, "label": item["label"], "proposed": text})

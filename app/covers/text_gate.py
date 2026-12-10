@@ -135,9 +135,10 @@ def guard_cover(db: Session, case: Case, language: str) -> None:
         raise C.CoverError(str(exc)) from exc
 
 
-def edit(db: Session, case: Case, language: str, kind: str, key: str, text: str, *, revise: bool = False) -> dict:
+def edit(db: Session, case: Case, language: str, kind: str, key: str, text: str, *, revise: bool = False, source: str = "owner") -> dict:
     """The owner's correction of one text. A cover text becomes a newer proposal (source owner, kept by every later run); a Short's title is written into its clip; the film's title goes through the
-    film's identity (refused with `TextLocked` for a film that is already published unless `revise` asks for the explicit title revision)."""
+    film's identity (refused with `TextLocked` for a film that is already published unless `revise` asks for the explicit title revision) and is marked as written by `source` ("owner", or "adapted" for the
+    native version of the released English title), so that the app's own title choice (`naming.agent.auto_select`) never replaces it."""
     text = paragraphs(text) if kind == "description" else " ".join(text.split())
     if not text:
         raise TextError("a text cannot be empty")
@@ -160,7 +161,9 @@ def edit(db: Session, case: Case, language: str, kind: str, key: str, text: str,
         from app.identity.titles import TitleLocked, sync_identity
 
         try:
-            sync_identity(db, case, language, title=text, revise=revise)
+            ident = sync_identity(db, case, language, title=text, revise=revise)
+            ident.title_source = source
+            ident.title_approved = ident.title_approved or source == "adapted"          # the native version of the released English title is checked by the code gates: nobody approves it again
         except TitleLocked as exc:
             raise TextLocked(str(exc)) from exc
     else:

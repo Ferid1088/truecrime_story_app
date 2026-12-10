@@ -102,3 +102,19 @@ def test_a_language_that_is_not_reviewed_is_not_held_and_the_routes_work(db_sess
     assert client.post(f"/api/cases/{review.id}/texts/en/release", json={}).json()["released"] is True
     assert client.delete(f"/api/cases/{review.id}/texts/en/release").json()["released"] is False
     assert client.get("/api/cases/999999/texts/en").status_code == 404
+
+
+def test_an_adapted_film_title_is_approved_and_the_apps_own_title_choice_never_replaces_it(db_session, review):
+    from app.db.models import CaseTitleCandidate
+    from app.identity.titles import get_identity
+    from app.naming import agent as A
+
+    TG.edit(db_session, review, "it", "film_title", "film", "Sarah Mayhew: l'atroce segreto dei sacchi pesanti", source="adapted")
+    ident = get_identity(db_session, review.id, "it")
+    assert ident.title_source == "adapted" and ident.title_approved          # the bug: the later naming stage replaced it with an older candidate
+    db_session.add(CaseTitleCandidate(case_id=review.id, language="it", title="Un'altra storia di borse pesanti", title_norm="x", status="candidate", memorability_score=0.99, curiosity_score=0.99, specificity_score=0.99, brevity_score=0.99, origin="generated"))
+    db_session.commit()
+    assert A.auto_select(db_session, review, "it") is None
+    assert get_identity(db_session, review.id, "it").editorial_title == "Sarah Mayhew: l'atroce segreto dei sacchi pesanti"
+    TG.edit(db_session, review, "de", "film_title", "film", "Ein Titel des Eigners")
+    assert get_identity(db_session, review.id, "de").title_source == "owner"
