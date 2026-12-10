@@ -9,6 +9,7 @@
     "repairs": 2,
     "hook_pause_seconds": 1.0,
     "gap_seconds": 2.0,
+    "order": ["hook", "logo"],
     "voice": {
       "style": "v3_neutral",
       "post_speed_factor": 1.1,

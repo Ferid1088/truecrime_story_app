@@ -3765,7 +3765,7 @@ class OpeningPicturesConfig(BaseModel):
 class OpeningBlockConfig(BaseModel):
     """The film's first seconds (config/parameters/opening_block.json): a hook (the first statement, at most `hook_max_words`; the director weighs
     `hook_candidates` of them), `hook_pause_seconds` of pause with the music beginning, the context text, then `gap_seconds` of darkness and silence before the
-    host's opening. The text may use only what the first `knowledge_acts` acts have told; a text the checks refuse is written again `repairs` times."""
+    host's opening. `order` says which comes first in a film: the opening block ("hook") or the channel's logo video ("logo"); owner order 2026-12-10: ["hook", "logo"]. The text may use only what the first `knowledge_acts` acts have told; a text the checks refuse is written again `repairs` times."""
 
     enabled: bool
     hook_max_words: int = Field(ge=3)
@@ -3775,6 +3775,7 @@ class OpeningBlockConfig(BaseModel):
     knowledge_acts: int = Field(ge=0)
     repairs: int = Field(ge=0, le=5)
     hook_pause_seconds: float = Field(ge=0.0)
+    order: list[Literal["hook", "logo"]]
     gap_seconds: float = Field(ge=0.0)
     voice: OpeningVoiceConfig
     music: OpeningMusicConfig
@@ -3783,6 +3784,8 @@ class OpeningBlockConfig(BaseModel):
     @model_validator(mode="after")
     def _words(self):
         if self.context_min_words > self.context_max_words:
+        if sorted(self.order) != ["hook", "logo"]:
+            raise ValueError("opening_block: order must name the hook and the logo once each")
             raise ValueError("opening_block: context_min_words must not exceed context_max_words")
         return self
 

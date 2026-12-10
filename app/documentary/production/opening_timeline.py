@@ -84,6 +84,35 @@ def insert_opening(script: dict, item: dict) -> dict:
     return script
 
 
+def logo_follows_opening(script: dict) -> bool:
+    """True when the logo is to come right after the opening block (config `opening_block.order` hook, logo) and the script has it at the very start
+    (mode "prepend"): a logo that already plays after the host's opening or in the cold open's break stays where it is."""
+    return ai_config.opening_block_settings().order == ["hook", "logo"] and (script.get("intro") or {}).get("mode") == "prepend"
+
+
+def place_logo_after_opening(script: dict, block_end: float) -> dict:
+    """The channel's logo video right after the opening block: the hook and its context come first, then the logo, then the story. Every later time moves by the
+    logo's seconds and the logo is a shot of the timeline (the renderer plays it from the channel's intro and lays its sound into the silence the film's audio holds)."""
+    script = copy.deepcopy(script)
+    logo = float((script["intro"] or {}).get("seconds") or 0.0)
+    if logo <= 0.0:
+        raise OpeningTimelineError("the script has no logo to place after the opening block")
+    for key in ("shots", "beats", "voice", "subtitles", "overlays", "silences", "sentence_entities", "board", "host"):
+        _shift(script.get(key) or [], block_end, logo)
+    _shift(script.get("music") or [], block_end, logo, keys=("start",))
+    _shift((script.get("engagement") or {}).get("windows") or [], block_end, logo)
+    script["shots"].append({"kind": "intro", "command": "CHANNEL_INTRO", "motion": "NONE", "speed": 1.0, "start": round(block_end, 3), "end": round(block_end + logo, 3),
+                            "asset_id": None, "transition_in": "NONE", "beat_id": None, "intro": {"seconds": logo}, "why": "the channel's logo right after the opening block"})
+    script["shots"].sort(key=lambda sh: (sh["start"], sh["end"]))
+    for n, sh in enumerate(script["shots"]):
+        sh["index"] = n
+    script["intro"] = {"mode": "after_opening", "start": round(block_end, 3), "seconds": logo}
+    timeline = script["timeline"]
+    script["timeline"] = {**timeline, "intro_seconds": round(float(timeline.get("intro_seconds") or 0.0) + logo, 3), "total_seconds": round(script["duration"] + logo, 3)}
+    script["duration"] = round(script["duration"] + logo, 3)
+    return script
+
+
 def _stream(path: Path) -> tuple[int, int]:
     probe = ffprobe_bin()
     if not probe:
@@ -94,8 +123,8 @@ def _stream(path: Path) -> tuple[int, int]:
     return int(info.get("sample_rate") or ai_config.loudness.sample_rate), int(info.get("channels") or 2)
 
 
-def prepend_audio(opening: Path, track: Path, out: Path) -> Path:
-    """The film's audio with the block's audio in front: one continuous track at the track's own rate and channels."""
+def prepend_audio(opening: Path, track: Path, out: Path, silence_after: float = 0.0) -> Path:
+    """The film's audio with the block's audio in front (and `silence_after` seconds of silence after it, where the logo plays): one continuous track at the track's own rate and channels."""
     ff = ffmpeg_bin()
     if not ff:
         raise OpeningTimelineError("ffmpeg is not available")
@@ -104,17 +133,17 @@ def prepend_audio(opening: Path, track: Path, out: Path) -> Path:
     fmt = f"aformat=sample_rates={rate}:channel_layouts={layout}"
     out.parent.mkdir(parents=True, exist_ok=True)
     r = subprocess.run([ff, "-y", "-v", "error", "-i", str(opening), "-i", str(track), "-filter_complex",
-                        f"[0:a]{fmt}[a];[1:a]{fmt}[b];[a][b]concat=n=2:v=0:a=1[o]", "-map", "[o]", str(out)], capture_output=True, text=True)
+                        f"[0:a]{fmt},apad=pad_dur={silence_after:.3f}[a];[1:a]{fmt}[b];[a][b]concat=n=2:v=0:a=1[o]", "-map", "[o]", str(out)], capture_output=True, text=True)
     if r.returncode != 0:
         raise OpeningTimelineError(f"ffmpeg could not put the opening audio in front: {r.stderr[-300:]}")
     return out
 
 
-def with_opening_audio(script: dict, item: dict, out: Path) -> dict:
-    """The script's audio track with the block's audio in front."""
+def with_opening_audio(script: dict, item: dict, out: Path, silence_after: float = 0.0) -> dict:
+    """The script's audio track with the block's audio in front (then `silence_after` seconds of silence for the logo)."""
     track = storage.resolve(script["audio"]["path"])
     opening = storage.resolve(item["audio"])
     if track is None or opening is None:
         raise OpeningTimelineError("the film's audio or the opening's audio is missing")
-    prepend_audio(opening, track, out)
+    prepend_audio(opening, track, out, silence_after)
     return {**script["audio"], "path": storage.rel(out), "with_opening": True}

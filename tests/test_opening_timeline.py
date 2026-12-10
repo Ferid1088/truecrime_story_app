@@ -102,3 +102,53 @@ def test_the_preflight_does_not_report_the_meant_gap_as_black_between_pictures(i
     assert len(meant) == 1
     meant[0].pop("intentional_gap")
     assert any("of black" in f for f in PF.problems(out["shots"], out["duration"], out["host"]))
+
+
+def prepend_script():
+    shots = [image(f"A{i}", i * 12, 12.0 + i * 12) for i in range(4)]
+    return {"duration": 48.0, "shots": shots, "beats": [{"beat_id": "B01", "start": 0.0, "end": 48.0}], "voice": [{"start": 0.0, "end": 6.0}],
+            "subtitles": [{"start": 0.0, "end": 3.0}], "overlays": [{"start": 1.0, "end": 4.0, "kind": "label"}], "silences": [{"start": 30.0, "end": 31.0}],
+            "music": [{"start": 40.0}], "engagement": {"windows": [{"start": 20.0, "end": 26.0}]}, "intro": {"mode": "prepend", "seconds": 6.0},
+            "timeline": {"story_seconds": 48.0, "host_seconds": 0.0, "intro_seconds": 0.0, "total_seconds": 48.0}}
+
+
+def test_the_logo_comes_after_the_hook_block_and_the_story_follows_it(item):
+    opened = OT.insert_opening(prepend_script(), item)
+    assert OT.logo_follows_opening(opened)
+    out = OT.place_logo_after_opening(opened, 22.0)
+    order = [(s["kind"], s["start"], s["end"]) for s in out["shots"][:4]]
+    assert [o[0] for o in order[:2]] == ["image", "image"] and order[2][0] == "black"       # the hook block first
+    logo = next(s for s in out["shots"] if s["kind"] == "intro")
+    assert (logo["start"], logo["end"]) == (22.0, 28.0) and out["shots"].index(logo) == 3 and out["intro"] == {"mode": "after_opening", "start": 22.0, "seconds": 6.0}
+    story = next(s for s in out["shots"] if s.get("asset_id") == "A0")
+    assert story["start"] == 28.0                                                  # the story starts when the logo has ended
+    assert out["beats"][0]["start"] == 28.0 and out["voice"][0]["start"] == 28.0 and out["subtitles"][0]["start"] == 28.0
+    assert out["overlays"][0]["start"] == 29.0 and out["silences"][0]["start"] == 58.0 and out["music"][0]["start"] == 68.0 and out["engagement"]["windows"][0]["start"] == 48.0
+    assert out["duration"] == 48.0 + 22.0 + 6.0 and out["timeline"]["intro_seconds"] == 6.0 and out["timeline"]["total_seconds"] == 76.0     # the logo is counted once
+
+
+def test_the_logo_stays_where_it_is_after_a_host_or_in_the_cold_opens_break_or_when_the_order_says_logo_first(item, monkeypatch):
+    assert not OT.logo_follows_opening(script())                                   # after the host's opening already
+    assert not OT.logo_follows_opening({"intro": {"mode": "gap", "start": 30.0, "seconds": 6.0}})
+    assert not OT.logo_follows_opening({})
+    monkeypatch.setattr(ai_config.opening_block_settings(), "order", ["logo", "hook"])
+    assert not OT.logo_follows_opening(prepend_script())
+
+
+def test_the_audio_holds_a_silence_for_the_logo_between_the_block_and_the_story(tmp_path):
+    ff = ffmpeg_bin()
+    opening, track, out = tmp_path / "o.wav", tmp_path / "t.wav", tmp_path / "out.wav"
+    for path, hz in ((opening, 300), (track, 500)):
+        subprocess.run([ff, "-y", "-v", "error", "-f", "lavfi", "-i", f"sine=frequency={hz}:duration=2", "-ar", "24000", "-ac", "1", str(path)], check=True)
+    OT.prepend_audio(opening, track, out, silence_after=3.0)
+    probe = subprocess.run([ffprobe_bin(), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)], capture_output=True, text=True).stdout
+    assert abs(float(probe) - 7.0) < 0.1
+    quiet = subprocess.run([ff, "-v", "info", "-i", str(out), "-af", "silencedetect=n=-50dB:d=2.5", "-f", "null", "-"], capture_output=True, text=True).stderr
+    assert "silence_start: 2" in quiet
+
+
+def test_the_renderer_lays_the_logo_sound_into_the_silence_after_the_block_and_delays_nothing():
+    from app.documentary.render.engine import _intro_audio_graph
+
+    graph = _intro_audio_graph("after_opening", 22.0, 6.0)
+    assert graph == _intro_audio_graph("after_host", 22.0, 6.0) and "[3:a]adelay=22000|22000[i]" in graph and "[1:a]anull[d]" in graph

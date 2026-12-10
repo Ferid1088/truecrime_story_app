@@ -506,9 +506,9 @@ def _intro_audio_graph(mode: str | None, start: float, seconds: float) -> str:
     the cold open's break the film's sound (the chapter-break music) is
     ducked under the intro, with short ramps; before the first word the
     film's sound simply starts after the intro. After the host's opening the
-    film's sound already holds a silence of the intro's length: the intro's
+    film's sound already holds a silence of the intro's length (so it does after the opening block): the intro's
     sound is laid into it, nothing is ducked."""
-    if mode == "after_host":
+    if mode in ("after_host", "after_opening"):
         ms = int(round(start * 1000))
         return (f"[1:a]anull[d];[3:a]adelay={ms}|{ms}[i];"
                 "[d][i]amix=inputs=2:normalize=0:duration=first:dropout_transition=0[a]")

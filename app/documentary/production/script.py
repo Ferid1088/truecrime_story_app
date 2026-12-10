@@ -1570,7 +1570,11 @@ async def build_production_script(db: Session, version: StoryVersion, plan_row: 
     block = OPT.opening_item(db, version.case_id, language)
     if block:       # the opening block (hook, context text, dark gap) comes first; the host's opening and the story follow it
         script = OPT.insert_opening(script, block)
-        script["audio"] = OPT.with_opening_audio(script, block, storage.production_dir(version.case_id, language) / f"audio_with_opening_v{version.id}.wav")
+        logo_after = OPT.logo_follows_opening(script)          # owner order 2026-12-10: first the hook, then the logo
+        if logo_after:
+            script = OPT.place_logo_after_opening(script, float(block["seconds"]))
+        script["audio"] = OPT.with_opening_audio(script, block, storage.production_dir(version.case_id, language) / f"audio_with_opening_v{version.id}.wav",
+                                                 float(script["intro"]["seconds"]) if logo_after else 0.0)
     script["avatar_used"] = bool(host)      # A2/A3: the one flag "draft, no avatar" is read from
     script = await OUTRO.apply(db, script, version.case_id, language, version.id)     # after the last word: the music goes on, the logo fades in
     from app.documentary.render.logo import windows_of
