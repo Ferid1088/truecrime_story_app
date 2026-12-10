@@ -9,8 +9,8 @@ from __future__ import annotations
 import json
 import shutil
 from collections import defaultdict
-from pathlib import Path
 from functools import cache
+from pathlib import Path
 
 import numpy as np
 from PIL import Image

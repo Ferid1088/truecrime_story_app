@@ -21,9 +21,15 @@ from sqlalchemy.orm import Session
 
 from app.agents.runner import run_agent
 from app.core.ai_config import ai_config
-from app.db.models import DetectiveScene, DetectiveToolAction, NarrationUnit, RevealGraph, RevealNode
-from app.documentary.detective import buildable as BD
+from app.db.models import (
+    DetectiveScene,
+    DetectiveToolAction,
+    NarrationUnit,
+    RevealGraph,
+    RevealNode,
+)
 from app.documentary.chapters import cards_for, latest_chapter_plan
+from app.documentary.detective import buildable as BD
 from app.documentary.detective import dispatch as D
 from app.documentary.detective import language_gate as LG
 from app.documentary.detective.dispatch import SOURCE_LANGUAGE
@@ -325,7 +331,7 @@ def timeline_events(db: Session, graph_id: int, language: str) -> list[dict]:
     written = {e["id"]: e["label"] for e in cards_for(plan, language).get("events", []) if e.get("label")}
     events = []
     for node in db.query(RevealNode).filter_by(graph_id=graph_id, category="timeline").order_by(RevealNode.first_revealed_order):
-        date = D._event_date(((json.loads(node.metadata_json or "{}").get("evidence") or {}).get("event_date")))
+        date = D._event_date((json.loads(node.metadata_json or "{}").get("evidence") or {}).get("event_date"))
         label = written.get(node.node_key) or (" ".join((node.label or "").split()) if language == SOURCE_LANGUAGE else "")
         if date and label:
             events.append({"key": node.node_key, "label": label, "date": date,

@@ -8,8 +8,8 @@ import json
 
 from sqlalchemy.orm import Session
 
-from app.documentary import memory as MEM
 from app.db.models import DetectiveScene, DetectiveToolAction
+from app.documentary import memory as MEM
 
 
 def persist_director_output(db: Session, graph_id: int, agent_run_id: int | None,

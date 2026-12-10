@@ -17,38 +17,38 @@ from app.db.models import (
     Case,
     EditorialBlueprint,
     MvpCandidate,
-    NarrationUnit,
     MvpRequirement,
+    NarrationUnit,
     RevealGraph,
     VisualAsset,
     VisualPlan,
 )
 from app.documentary import names as NS
-from app.documentary.mvp import reference as REF
-from app.documentary.production import preflight as PF
 from app.documentary.detective import buildable as BD
 from app.documentary.detective import timeline as TL
 from app.documentary.detective import toolkit as TK
-from app.documentary.mvp import clip_edges as CE
-from app.documentary.mvp import coverage as CV
 from app.documentary.drawing import plan as DP
 from app.documentary.drawing import portraits as DRP
+from app.documentary.mvp import clip_edges as CE
+from app.documentary.mvp import coverage as CV
 from app.documentary.mvp import describe as DS
-from app.documentary.mvp import people as PE
 from app.documentary.mvp import direct as DR
 from app.documentary.mvp import duplicates as DUP
 from app.documentary.mvp import evidence as EV
-from app.documentary.mvp.must_use import place_must_use
 from app.documentary.mvp import moments as MC
 from app.documentary.mvp import needs as ND
 from app.documentary.mvp import overlays as OV
+from app.documentary.mvp import owner_photos as OP
+from app.documentary.mvp import people as PE
+from app.documentary.mvp import reference as REF
 from app.documentary.mvp import research as RS
 from app.documentary.mvp import review as RV
 from app.documentary.mvp import timing as TM
 from app.documentary.mvp import topical as TP
 from app.documentary.mvp import verify as VF
-from app.documentary.mvp import owner_photos as OP
 from app.documentary.mvp.library import build_candidates, build_gap_candidates
+from app.documentary.mvp.must_use import place_must_use
+from app.documentary.production import preflight as PF
 from app.documentary.visual_selection import fill as VSF
 from app.services.budget import BudgetService
 

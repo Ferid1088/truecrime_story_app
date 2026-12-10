@@ -11,6 +11,7 @@ import unicodedata
 from sqlalchemy.orm import Session
 
 from app.agents.runner import run_agent
+from app.agents.story import build_evidence_pack
 from app.core.ai_config import ai_config
 from app.core.member_ids import ensure_pipeline_member_ids
 from app.db.models import (
@@ -22,7 +23,6 @@ from app.db.models import (
     VisualPlan,
 )
 from app.providers.generation import get_generation_provider
-from app.agents.story import build_evidence_pack
 from app.services.tracking import stamp_run, track_run
 
 FUNCTIONS = ("human_connection", "orientation", "evidence", "atmosphere", "time", "investigation",

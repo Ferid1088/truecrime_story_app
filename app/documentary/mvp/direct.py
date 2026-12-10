@@ -25,6 +25,7 @@ from app.db.models import (
     VisualAsset,
     VisualPlan,
 )
+from app.documentary import names as NS
 from app.documentary.mvp import crime_maps as CM
 from app.documentary.mvp import crime_scenes as CS
 from app.documentary.mvp import describe as DS
@@ -33,10 +34,9 @@ from app.documentary.mvp import neighbours as NC
 from app.documentary.mvp import satisfy as SA
 from app.documentary.mvp import timing as TM
 from app.documentary.mvp.coverage import counted_requirements
-from app.documentary import names as NS
-from app.documentary.production.picture_rules import NameForms, mentions
 from app.documentary.mvp.needs import fold
 from app.documentary.visual_selection.gates import PersonGate, sweep_gaps
+from app.documentary.production.picture_rules import NameForms, mentions
 from app.documentary.visuals.usage import UsageTracker, asset_facts
 from app.providers.generation import get_generation_provider
 from app.providers.generation.base import GenerationError

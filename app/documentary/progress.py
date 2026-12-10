@@ -8,7 +8,15 @@ import re
 from sqlalchemy.orm import Session
 
 from app.core.ai_config import ProgressPhase, ai_config
-from app.db.models import CoverImage, DocumentaryJob, FilmOpening, HostScene, MvpFilmReview, ShortClip, Video
+from app.db.models import (
+    CoverImage,
+    DocumentaryJob,
+    FilmOpening,
+    HostScene,
+    MvpFilmReview,
+    ShortClip,
+    Video,
+)
 
 RUNNING, FAILED, BLOCKED, DONE, DEGRADED, WAITING, PENDING = "running", "failed", "blocked", "done", "degraded", "waiting", "pending"
 OWNER = "owner"            # the run waits here for the owner

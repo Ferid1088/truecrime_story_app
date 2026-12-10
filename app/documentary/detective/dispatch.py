@@ -271,7 +271,7 @@ def claim_event_date(db: Session, claim) -> dict | None:
     keys = [i for i in cited if isinstance(i, str)]
     node = (db.query(RevealNode).filter(RevealNode.graph_id == claim.graph_id, RevealNode.category == "timeline",
                                         RevealNode.node_key.in_(keys)).first() if keys else None)
-    return _event_date(((json.loads(node.metadata_json or "{}").get("evidence") or {}).get("event_date"))) if node else None
+    return _event_date((json.loads(node.metadata_json or "{}").get("evidence") or {}).get("event_date")) if node else None
 
 
 def _timeline_data(db: Session, action: DetectiveToolAction) -> dict | None:
@@ -389,8 +389,8 @@ def _min_release_fraction(db: Session, action: DetectiveToolAction) -> float | N
     only honest answer for an action with no content bindings, or claims made before Section B's
     anchors existed) - callers fall back to the beat's own start, unchanged from before this
     section."""
-    from app.documentary.detective.timing import anchor_fraction_within_span
     from app.db.models import DetectiveClaim, NarrationUnit, ReleaseAnchor
+    from app.documentary.detective.timing import anchor_fraction_within_span
 
     claim_keys = binding_keys(action, "claim_key")
     if not claim_keys:

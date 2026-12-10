@@ -10,7 +10,6 @@ import hashlib
 import json
 from pathlib import Path
 
-
 from app.core.ai_config import ai_config
 from app.db.models import StoryVersion
 from app.documentary.pipeline.errors import AwaitingVoiceReview

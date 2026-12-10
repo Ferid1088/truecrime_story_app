@@ -14,7 +14,15 @@ from pydantic import BaseModel
 
 from app.documentary.spoken_numbers import de_patterns as p
 from app.documentary.spoken_numbers.base import LanguageNumbers
-from app.documentary.spoken_numbers.de_grammar import (Case, case_before, gender_of, is_label, one_before_noun, ordinal_ending, words_before)
+from app.documentary.spoken_numbers.de_grammar import (
+    Case,
+    case_before,
+    gender_of,
+    is_label,
+    one_before_noun,
+    ordinal_ending,
+    words_before,
+)
 from app.documentary.spoken_numbers.de_words import MAX_CARDINAL, cardinal, digits, ordinal, year
 
 CAPITAL_ARTICLE = {Case.NOMINATIVE: ("der", "e"), Case.DATIVE: ("dem", "en"), Case.ACCUSATIVE: ("den", "en"), Case.GENITIVE: ("des", "en")}

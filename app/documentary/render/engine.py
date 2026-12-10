@@ -42,9 +42,9 @@ from app.documentary.render.cards import (
 from app.documentary.render.drawing_layer import DrawingLayer
 from app.documentary.render.logo import LogoBug, _bug, logo_path
 from app.documentary.render.watermark import Watermark
-from app.engagement.overlay import EngagementOverlay
 from app.documentary.visuals.typography import RTL
 from app.documentary.visuals.typography import overlay as text_layer
+from app.engagement.overlay import EngagementOverlay
 
 MARGIN = 1.16          # canvas headroom for camera moves
 BLACK = (6, 6, 7)

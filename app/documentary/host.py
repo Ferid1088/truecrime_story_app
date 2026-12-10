@@ -32,8 +32,15 @@ from app.agents.story import build_evidence_pack, stored_sections
 from app.core.ai_config import HostConfig, ai_config
 from app.core.prompts import prompt
 from app.db.models import (
-    Case, Contradiction, EditorialBlueprint, Fact, HostMemory, HostPlan, HostSegments,
-    Source, StoryVersion,
+    Case,
+    Contradiction,
+    EditorialBlueprint,
+    Fact,
+    HostMemory,
+    HostPlan,
+    HostSegments,
+    Source,
+    StoryVersion,
 )
 from app.documentary.blueprint import version_sections
 from app.documentary.host_angle import story_state

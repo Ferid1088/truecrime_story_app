@@ -22,15 +22,25 @@ from sqlalchemy.orm import Session
 from app.agents.runner import run_agent
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt
-from app.db.models import DetectiveScene, DetectiveToolAction, NarrationUnit, ReleaseAnchor, RevealGraph
+from app.db.models import (
+    DetectiveScene,
+    DetectiveToolAction,
+    NarrationUnit,
+    ReleaseAnchor,
+    RevealGraph,
+)
 from app.documentary import memory as MEM
-from app.documentary.memory import MemoryValidationError
-from app.providers.generation.base import GenerationError
 from app.documentary.detective import buildable as BD
 from app.documentary.detective.persist import persist_director_output
-from app.documentary.detective.schema import DirectorOutputError, NarrationIndex, validate_director_output
+from app.documentary.detective.schema import (
+    DirectorOutputError,
+    NarrationIndex,
+    validate_director_output,
+)
 from app.documentary.detective.tool_catalog import build_tool_catalog
+from app.documentary.memory import MemoryValidationError
 from app.providers.generation import get_generation_provider
+from app.providers.generation.base import GenerationError
 from app.services.tracking import stamp_run, track_run
 
 

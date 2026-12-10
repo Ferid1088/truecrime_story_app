@@ -15,7 +15,10 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
-from app.agents.story import _paragraphs, strip_section_markers  # _paragraphs: the blueprint validated its ranges with this exact split
+from app.agents.story import (  # _paragraphs: the blueprint validated its ranges with this exact split
+    _paragraphs,
+    strip_section_markers,
+)
 from app.db.models import EditorialBlueprint, NarrationUnit, RevealGraph, StoryVersion
 from app.documentary.blueprint import version_sections
 from app.documentary.memory import add_narration_unit

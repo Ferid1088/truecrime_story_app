@@ -35,14 +35,12 @@ mix stores with each placement (MusicUsage).
 
 from __future__ import annotations
 
-
-from app.core.prompts import prompt
-
 import json
 
 from sqlalchemy.orm import Session
 
 from app.core.ai_config import AudioDirectionConfig, ai_config
+from app.core.prompts import prompt
 from app.db.models import AudioPlan
 
 MUSIC_TYPES = ("music_bridge", "emotional_moment", "chapter_break", "sting")

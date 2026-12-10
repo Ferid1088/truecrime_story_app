@@ -30,8 +30,8 @@ from app.core.ai_config import ai_config
 from app.core.concurrency import limit_size
 from app.db.models import Case, MvpCandidate, MvpRequirement, VisualAsset
 from app.documentary import storage
-from app.documentary.mvp.media import snapshot
 from app.documentary.mvp import verify as VF
+from app.documentary.mvp.media import snapshot
 from app.documentary.mvp.needs import fold
 from app.documentary.visuals import pieces as PC
 from app.documentary.visuals.video_segmenter import _snap, grab_frames

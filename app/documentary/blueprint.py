@@ -20,21 +20,20 @@ Everything is ordinal (low/medium/high) or an enum — no fake-precise
 
 from __future__ import annotations
 
-from app.agents.runner import run_agent
-
-from app.core.prompts import prompt
-
 import json
 
 from sqlalchemy.orm import Session
 
+from app.agents.runner import run_agent
 from app.agents.story import (
     _paragraphs,
     stored_sections,
 )
 from app.core.ai_config import BlueprintConfig, ai_config
+from app.core.prompts import prompt
 from app.db.models import (
-    EditorialBlueprint, StoryVersion,
+    EditorialBlueprint,
+    StoryVersion,
 )
 
 PURPOSES = {

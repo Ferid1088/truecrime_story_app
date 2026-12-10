@@ -19,9 +19,9 @@ from app.agents.runner import run_agent
 from app.core.ai_config import ai_config
 from app.db.models import Case, MvpCandidate, VisualAsset
 from app.documentary import storage
-from app.documentary.mvp.media import snapshot
 from app.documentary.mvp import clip_edges as CE
 from app.documentary.mvp import verify as VF
+from app.documentary.mvp.media import snapshot
 from app.documentary.visuals import pieces as PC
 from app.providers.generation import get_generation_provider
 from app.services.budget import BudgetService

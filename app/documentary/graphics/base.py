@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from functools import wraps
 from abc import ABC, abstractmethod
+from functools import wraps
 
 import numpy as np
 from PIL import Image

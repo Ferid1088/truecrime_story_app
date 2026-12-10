@@ -33,9 +33,6 @@ stability) per block: config voice_performance.level_styles.
 
 from __future__ import annotations
 
-
-from app.core.prompts import prompt
-
 import json
 import re
 
@@ -43,6 +40,7 @@ from sqlalchemy.orm import Session
 
 from app.agents.story import _paragraphs, stored_sections
 from app.core.ai_config import VoicePerformanceConfig, ai_config
+from app.core.prompts import prompt
 from app.db.models import StoryVersion, VoicePerformance
 from app.documentary.voice_blocks import split_sentences
 

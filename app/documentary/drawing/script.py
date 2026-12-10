@@ -11,11 +11,11 @@ from sqlalchemy.orm import Session
 from app.core.ai_config import ai_config
 from app.db.models import Case, VisualAsset, VisualPlan
 from app.documentary import names as NS
-from app.documentary.mvp import reference as REF
 from app.documentary.drawing import plan as DP
 from app.documentary.drawing import portrait as PD
 from app.documentary.drawing import portraits as DRP
 from app.documentary.drawing import service as S
+from app.documentary.mvp import reference as REF
 from app.documentary.pipeline.errors import AwaitingPortrait
 from app.documentary.visuals.typography import RTL
 

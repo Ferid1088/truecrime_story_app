@@ -22,7 +22,15 @@ from sqlalchemy.orm import Session
 from app.core.ai_config import ai_config
 from app.covers import description_draft as DD
 from app.covers import title_rules as TR
-from app.db.models import Case, EditorialBlueprint, EpisodeIdentity, ProductionScript, StoryVersion, Video, VideoDescription
+from app.db.models import (
+    Case,
+    EditorialBlueprint,
+    EpisodeIdentity,
+    ProductionScript,
+    StoryVersion,
+    Video,
+    VideoDescription,
+)
 from app.documentary import youtube_chapters as YT
 from app.documentary.chapters import _loads, latest_chapter_plan
 from app.identity.titles import channel, get_identity

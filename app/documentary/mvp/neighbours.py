@@ -200,7 +200,9 @@ class NeighbourCover:
     def _portrait(self, bid: str, said: str, avoid: set[str | None]) -> Item | None:
         """The last resort: a photo that shows a person of the case, the least shown first. It may be shown again, never where the
         reveal graph forbids it."""
-        from app.documentary.mvp.owner_photos import shown_persons      # imported here: owner_photos imports direct, which imports this module
+        from app.documentary.mvp.owner_photos import (
+            shown_persons,  # imported here: owner_photos imports direct, which imports this module
+        )
 
         here = self.order.get(bid, 0)
         pool = [i for other, group in self.items.items() if self.order.get(other, 99) <= here for i in group
