@@ -19,7 +19,7 @@ from PIL import Image
 from sqlalchemy.orm import Session
 
 from app.agents.runner import run_agent
-from app.documentary.detective.design_schema import DesignOutputError, validate_design_output
+from app.documentary.detective.design_schema import validate_design_output
 from app.documentary.graphics.base import lowest_content_row
 from app.documentary.graphics.registry import graphic
 from app.documentary.visuals import images as IM

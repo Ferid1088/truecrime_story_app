@@ -25,7 +25,7 @@ class NarrationIndex:
     text_by_unit: dict[str, str] = field(default_factory=dict)
 
     @classmethod
-    def build(cls, narration: list[dict], anchors: list[dict]) -> "NarrationIndex":
+    def build(cls, narration: list[dict], anchors: list[dict]) -> NarrationIndex:
         order_by_unit = {u["unit_key"]: u["story_order"] for u in narration}
         order_by_anchor = {}
         for a in anchors:

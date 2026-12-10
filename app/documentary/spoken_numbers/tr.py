@@ -5,7 +5,8 @@ leaves words behind, and the last one (a plain number with an optional apostroph
 from __future__ import annotations
 
 import re
-from typing import Callable, Literal
+from collections.abc import Callable
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -73,7 +74,7 @@ class Numbers(LanguageNumbers):
             (re.compile(
                 r"(?<![\d.,])(?P<cc>\+\d{1,3}\s?)?(?P<zero>0\s?)?(?P<par>\()?(?P<a>\d{3})\)?[\s-](?P<b>\d{3})[\s-](?P<c>\d{2})[\s-](?P<d>\d{2})(?!\d)"),
              self.phone),
-            (re.compile(rf"(?<![\w.,/-])(?P<minus>[-−])(?=\d)|(?<![\w.,/-])(?P<plus>\+)(?=\d)"), self.sign),
+            (re.compile(r"(?<![\w.,/-])(?P<minus>[-−])(?=\d)|(?<![\w.,/-])(?P<plus>\+)(?=\d)"), self.sign),
             (re.compile(rf"(?P<saat>\bsaat\s+)?(?<![\d.,:])(?P<h>[01]?\d|2[0-3])(?P<sep>[.:])(?P<m>[0-5]\d)(?!\d)(?!\.\d)(?!:\d){SUFFIX}"), self.time),
             (re.compile(rf"(?<![\d/])(?P<y>(?:19|20)\d{{2}})/(?P<n>\d{{1,6}})(?![\d/]){SUFFIX}"), self.file_number),
             (re.compile(r"\b(?P<label>No|Kat|Daire|Blok|Madde|Sıra)(?:\s*:\s*|\.\s*(?=\d))(?=\d)(?:(?P<a>\d+)/(?P<b>\d+))?"), self.address_label),
@@ -86,7 +87,7 @@ class Numbers(LanguageNumbers):
             (re.compile(rf"(?:%\s?(?P<a>{NUMBER})|(?<![\d.,])(?P<b>{NUMBER})\s?%){SUFFIX}"), self.percent),
             (re.compile(rf"(?<![\d.,])(?P<num>{NUMBER})\s?(?P<unit>{UNIT_PATTERN})(?![\w²³/]){SUFFIX}"), self.unit),
             (re.compile(rf"(?<![\w.,])\.(?P<n>\d{{2,3}})(?!\d){SUFFIX}(?P<name>\s+(?:{CALIBRE_NAMES}))?"), self.calibre),
-            (re.compile(rf"(?<![\w])(?P<r>[IVXLCDM]{{1,7}})\.(?=\s+\S)(?P<yy>\s+yy\b\.?)?"), self.roman),
+            (re.compile(r"(?<![\w])(?P<r>[IVXLCDM]{1,7})\.(?=\s+\S)(?P<yy>\s+yy\b\.?)?"), self.roman),
             (re.compile(rf"(?<![\w])(?P<r>[IVXLC]{{1,7}}){APOSTROPHE}(?P<suf>(?:[ıiuü])?nc[ıiuü])"), self.roman_suffix),
             (re.compile(r"(?<![\d.,/])(?P<n>\d{1,4})\.(?=\s+\S)(?P<yy>\s+yy\b\.?)?"), self.ordinal),
             (re.compile(rf"(?<![\d.,/])(?:(?P<whole>\d+)\s+)?(?P<n>\d{{1,3}})/(?P<d>\d{{1,3}})(?![\d/]){SUFFIX}"), self.fraction),

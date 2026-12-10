@@ -23,9 +23,9 @@ from app.documentary import memory as MEM
 from app.documentary.detective import director as DIR
 from app.documentary.detective import inspector as INSP
 from app.documentary.detective import pacing as PA
-from app.documentary.detective import text_revision as TR
 from app.documentary.detective import review_schema as RS
-from app.documentary.detective.review_schema import ReviewOutputError, validate_review_output
+from app.documentary.detective import text_revision as TR
+from app.documentary.detective.review_schema import validate_review_output
 from app.providers.generation import get_generation_provider
 from app.services.tracking import stamp_run, track_run
 

@@ -51,7 +51,7 @@ def placement(language: str, blueprint: Path, out: Path, audio_plan: Path | None
              f"One CTA per film, the whole block inside minute {w.from_minutes:g} to {w.to_minutes:g}.", ""]
     if plan.moment:
         m = plan.moment
-        lines += [f"[{clock(m.start)}] CTA block ({m.seconds:.1f} s: page turn, voice, page turn, {cfg.block.silence_after_seconds:g} s silence) after beat {m.after_beat}: {by_id[m.after_beat].summary}",
+        lines += [f"[{clock(m.start)}] CTA block ({m.seconds:.1f} s: page turn, voice, page turn, {cfg.block.silence_after_voice_seconds:g} s silence) after beat {m.after_beat}: {by_id[m.after_beat].summary}",
                   f"      why: {'; '.join(m.why)} (score {m.score})"]
     lines += [f"Warning: {x}" for x in plan.warnings]
     lines += ["", f"Check of the placed moment against the rules: {problems or 'passed'}", "", "Lines inside the window the planner refused:"]

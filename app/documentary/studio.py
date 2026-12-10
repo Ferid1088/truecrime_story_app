@@ -57,12 +57,12 @@ class Zone(BaseModel):
             raise ValueError(f"zone leaves the image: {self.model_dump()}")
         return self
 
-    def contains(self, other: "Zone") -> bool:
+    def contains(self, other: Zone) -> bool:
         return (other.x >= self.x - 1e-6 and other.y >= self.y - 1e-6
                 and other.x + other.width <= self.x + self.width + 1e-6
                 and other.y + other.height <= self.y + self.height + 1e-6)
 
-    def overlaps(self, other: "Zone") -> bool:
+    def overlaps(self, other: Zone) -> bool:
         return not (other.x >= self.x + self.width or other.x + other.width <= self.x
                     or other.y >= self.y + self.height or other.y + other.height <= self.y)
 

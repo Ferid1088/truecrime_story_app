@@ -314,7 +314,7 @@ def plan_voice_blocks(
                 ends_paragraph=chunk[-1].paragraph_end,
                 oversize=len(chunk) == 1 and seconds > cfg.max_seconds,
                 content_hash=hashlib.sha256(
-                    f"{language}\n{text}".encode("utf-8")
+                    f"{language}\n{text}".encode()
                 ).hexdigest()[:16],
                 previous_text=(
                     _tail(per_block[idx - 1][1], cfg.context_chars) if idx else ""

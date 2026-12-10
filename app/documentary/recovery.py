@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import UTC
 
 from sqlalchemy.orm import Session
 
@@ -80,9 +81,8 @@ def reap_stale_jobs(db: Session, *, lease_seconds: float, max_auto_resumes: int,
             continue
         beat = job.heartbeat_at or job.updated_at
         if beat is not None and beat.tzinfo is None:
-            from datetime import timezone
 
-            beat = beat.replace(tzinfo=timezone.utc)
+            beat = beat.replace(tzinfo=UTC)
         if beat is not None and beat > cutoff:
             continue  # its worker is alive
         # A provider call can occupy the event loop longer than the lease while

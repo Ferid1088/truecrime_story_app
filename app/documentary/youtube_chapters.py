@@ -20,7 +20,7 @@ import unicodedata
 from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
-from app.db.models import Case, ChapterPlan, ProductionScript, Video, VideoChapters
+from app.db.models import Case, ProductionScript, Video, VideoChapters
 from app.documentary.chapters import _FA_DIGITS, _loads, latest_chapter_plan
 from app.services.cost_model import model_cost_eur
 from app.tags.validate import same_tag_key

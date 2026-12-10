@@ -14,8 +14,8 @@ import hashlib
 import json
 import logging
 import re
+from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Awaitable, Callable
 
 from sqlalchemy.orm import Session
 

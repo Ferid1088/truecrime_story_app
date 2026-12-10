@@ -15,7 +15,6 @@ from typing import Protocol
 
 from app.core.ai_config import CrimeMapsConfig
 from app.documentary.mvp.crime_scenes import head, words
-from app.documentary.mvp.needs import fold
 
 BARE_SHARE = 0.8        # a bare stretch holds a map when it has this share of the map's seconds (as `add_map_cards` asks)
 
