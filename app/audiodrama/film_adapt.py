@@ -23,6 +23,7 @@ from app.agents.story import (
 from app.audiodrama.dialogue import DialogueWriter
 from app.audiodrama.dialogue_craft import CraftChecker
 from app.audiodrama.film_perspective import KEPT, FilmPerspective, Turn
+from app.audiodrama.grammar_review import GrammarGate
 from app.audiodrama.models import Line
 from app.audiodrama.performance import count_fillers
 from app.audiodrama.text_gender import TextGender
@@ -74,7 +75,7 @@ async def adaptation_source(languages: list[str], spoken: dict, source_done: asy
     return row
 
 
-class FilmAdaptation(FilmPerspective):
+class FilmAdaptation(GrammarGate, FilmPerspective):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.titles: dict[str, dict[str, str]] = {}            # an English role key -> its title and one line of who it is, in the language
@@ -170,6 +171,7 @@ class FilmAdaptation(FilmPerspective):
             for beat, why in (await self._gender_review(passed, paras, meta, language)).items():
                 refused += [f"{beat}: {w}" for w in why]
                 passed.pop(beat)
+            refused += await self._grammar_refusals(passed, list(passed), language, meta)
             accepted.update(passed)
             refused += [f"{b}: missing in your answer" for b in todo if b not in accepted and not any(r.startswith(f"{b}:") for r in refused)]
             if all(b in accepted for b in chunk):

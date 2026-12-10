@@ -82,6 +82,7 @@ REQUIRED_ROLES = {
     # The one reviewer of a spoken text (owner decision 2026-12-05): facts against the script, the voice, grammar, what a native speaker would not say, the English
     # back-translation and the corrected text, in one call per language and round.
     "spoken_reviewer",
+    "grammar_reviewer",
     # The audio drama: the screenplay writer and the director of who speaks over whom, and which sounds belong where.
     "drama_writer",
     "interaction_director",

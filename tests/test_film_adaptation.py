@@ -66,10 +66,12 @@ class ByBeat(ScriptedGen):
     async def generate_structured(self, role, system, user, **extra):
         from app.providers.generation.base import GenerationResult
 
-        if json.loads(user).get("gender_review"):
+        if json.loads(user).get("gender_review"):          # the gender review shares the model role of the grammar review
             self.calls.append(json.loads(user))
             data = {"issues": self.review.pop(0) if self.review else []}
             return data, GenerationResult(text=json.dumps(data), model="fake", provider="fake")
+        if role == "grammar_reviewer":                  # the gate's own call: a clean text (the gate has its own tests)
+            return {"findings": []}, GenerationResult(text="{}", model="fake", provider="fake")
         asked = {b["id"] for b in json.loads(user)["beats"]}
         data = {"beats": [b for b in self.full["beats"] if b["id"] in asked], "roles": self.full.get("roles", {})}
         self.calls.append(json.loads(user))

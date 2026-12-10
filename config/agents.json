@@ -792,14 +792,14 @@
       "used_by": "app/audiodrama/director.py"
     },
     "audiodrama_gender_review": {
-      "role": "consistency_checker",
+      "role": "grammar_reviewer",
       "prompt": "audiodrama/film_gender_review",
       "output": "json",
       "description": "Lists the words of an adapted film text (a speaker's own first-person adjectives, participles and role nouns, the narrator's words about a person) that contradict the person's gender.",
       "used_by": "app/audiodrama/film_adapt.py"
     },
     "audiodrama_gender_repair": {
-      "role": "consistency_checker",
+      "role": "grammar_reviewer",
       "prompt": "audiodrama/film_gender_repair",
       "output": "json",
       "description": "Corrects only the gendered forms (noun, article, pronoun, adjective, participle) of one paragraph or of role titles of a finished spoken film text and changes nothing else.",
@@ -860,6 +860,13 @@
       "output": "json",
       "description": "Reads the finished dialogue of an audio drama against its cards: translated or out-of-register lines, feelings that jump, a trait told instead of shown, a fact told twice, people not introduced.",
       "used_by": "app/audiodrama/dialogue.py"
+    },
+    "grammar_reviewer": {
+      "role": "grammar_reviewer",
+      "prompt": "audiodrama/grammar_review",
+      "output": "json",
+      "description": "Proofreads a spoken version of a film in its language for grammar, agreement, case, article, tense, preposition, word order, spelling, punctuation and unnatural idiom; names the snippet and its minimal correction, never new content.",
+      "used_by": "app/audiodrama/grammar_review.py"
     }
   }
 }

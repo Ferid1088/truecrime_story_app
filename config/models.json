@@ -80,6 +80,7 @@
         "spoken_writer": "sol",
         "spoken_reviewer": "premium",
         "drama_writer": "sol",
+        "grammar_reviewer": "premium",
         "interaction_director": "premium",
         "owner_critic": "premium",
         "audio_director": "writer",
@@ -168,6 +169,7 @@
         "narrative_director",
         "spoken_writer",
         "drama_writer",
+        "grammar_reviewer",
         "interaction_director",
         "owner_critic",
         "language_draft_writer",
@@ -262,6 +264,10 @@
     "narrative_director": {
       "temperature": 0.3,
       "max_tokens": 64000
+    },
+    "grammar_reviewer": {
+      "temperature": 0.0,
+      "max_tokens": 32000
     },
     "spoken_reviewer": {
       "temperature": 0.1,

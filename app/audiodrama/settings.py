@@ -15,6 +15,7 @@ from app.audiodrama.card_settings import (
     Redundancy,
     SceneLimits,
 )
+from app.audiodrama.grammar_settings import GrammarReviewSettings
 from app.audiodrama.kit_settings import (
     EndingSettings,
     EntrySettings,
@@ -588,6 +589,7 @@ class AudioDramaConfig(BaseModel):
     perspective: PerspectiveSettings
     film_perspective: FilmPerspectiveSettings
     film_adaptation: FilmAdaptationSettings
+    grammar_review: GrammarReviewSettings
     calibration: Calibration
     report: ReportSettings
     loudness: LoudnessSettings

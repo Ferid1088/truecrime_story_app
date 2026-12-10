@@ -8345,6 +8345,49 @@
       "gender_repair_max_rounds": 2,
       "gender_repair_max_changed_share": 0.25,
       "gender_repair_min_changed_words": 4
+    },
+    "grammar_review": {
+      "chunk_beats": 6,
+      "problem_types": [
+        "agreement",
+        "case",
+        "tense",
+        "article",
+        "preposition",
+        "word order",
+        "spelling",
+        "punctuation",
+        "unnatural idiom",
+        "wrong word",
+        "gender"
+      ],
+      "min_confidence_report": 0.5,
+      "min_confidence_gate": 0.7,
+      "min_confidence_repair": 0.7,
+      "max_snippet_words": 14,
+      "max_changed_words": 5,
+      "gate": {
+        "enabled": true,
+        "languages": [
+          "de",
+          "ar",
+          "es",
+          "it",
+          "fr",
+          "pt",
+          "tr"
+        ]
+      },
+      "instructions": {
+        "de": "German: the case of every noun group (nominative, accusative, dative, genitive) after its verb or preposition; the article, adjective ending and noun agree in gender, number and case; verb position (second in a main clause, last in a subordinate clause, infinitive or participle at the end); separable verbs; Perfekt and Praeteritum consistency; capitalisation of nouns; comma before subordinate clauses; plural and weak-noun (n-Deklination) forms; prepositions with their fixed case (mit + Dativ, fuer + Akkusativ, wegen + Genitiv).",
+        "ar": "Arabic (Modern Standard, written WITHOUT diacritics; never add or demand them): agreement of adjective with noun in gender, number and definiteness; verb-subject agreement (a verb before its subject stays singular); number-noun agreement (reverse gender agreement of the numerals three to ten, singular noun after eleven to ninety-nine); the right preposition after a verb; idafa construction (no definite article on the first term); relative pronouns that agree with the noun; correct hamza, taa marbuta versus haa, alif maqsura versus yaa; Arabic punctuation (the Arabic comma and question mark).",
+        "es": "Spanish: gender and number agreement of article, noun and adjective; verb tense and mood (subjuntivo after que with doubt, wish or negation, sequence of tenses); ser versus estar; por versus para; personal a before a direct object that is a person; clitic pronouns (le, lo, la, leismo, order of se lo); accents and tildes; opening question and exclamation marks; contractions al and del.",
+        "it": "Italian: gender and number agreement of article, noun and adjective; the right article form (il, lo, l', un, uno); auxiliary essere versus avere and past-participle agreement; congiuntivo after verbs of opinion or doubt; preposition choice and articulated prepositions (nel, sul, dalla); double consonants and accents; clitic and partitive pronouns (ne, ci).",
+        "fr": "French: gender and number agreement of article, noun, adjective and past participle (with etre, and with avoir after a preceding direct object); verb tense and subjonctif after il faut que or bien que; the right preposition (a, de, en, dans); elision and the spelling of liaison forms; accents and cedilla; pronoun choice and order (y, en, le, lui); negation with ne ... pas; typographic spacing before punctuation is NOT a problem.",
+        "pt": "Portuguese (follow the variety the text already uses, European or Brazilian, and never mix them): gender and number agreement; verb tense and mood (conjuntivo, personal infinitive); crase and the preposition each verb takes; contractions (no, na, do, da, pelo); clitic placement; ser versus estar; accents and spelling; agreement of the verb with its subject.",
+        "tr": "Turkish: vowel harmony of every suffix (two-way and four-way); consonant assimilation and softening (kitap, kitabi); the case suffix the verb or postposition demands (accusative, dative, locative, ablative); possessive and compound-noun suffixes; verb tense, person and plural agreement; relative and participle clauses; buffer letters (y, n, s); word order with the verb last; spelling of the circumflex and of i, dotless i and g with breve.",
+        "en": "English: subject-verb agreement; tense consistency; articles (a, an, the, none); prepositions after verbs and adjectives; countable versus uncountable nouns; word order; plural and possessive forms; comma splices and run-ons a speaker could not breathe through; collocations and idiom a native speaker would not say; spelling."
+      }
     }
   }
 }
