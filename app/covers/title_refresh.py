@@ -1,6 +1,6 @@
 """The description and tags of a published film written again under the owner's title rules while its approved title and cover text stand (owner order 2026-12-10, docs/title_cover_playbook.md).
 
-The writer, the judge and the code checks are the Title Review gate's own (`title_preview`, `theme_gate`, `youtube_description.check`, `tags.validate`); a text the code or the judge refuses is written again with the reason
+The writer and the code checks are the Title Review gate's own (`title_preview`, `text_writer`, `youtube_description.check`, `tags.validate`); a text the code refuses is written again with the reason
 until it passes or `rounds` is used up. What this module returns is a draft; `store_english` puts the owner-approved English texts into the stores the app reads (the film's identity, the cover proposal, the description draft)."""
 
 from __future__ import annotations
@@ -11,10 +11,9 @@ import re
 from sqlalchemy.orm import Session
 
 from app.core.ai_config import ai_config
-from app.covers import description_draft as DD
 from app.covers import source_texts as ST
 from app.covers import text_gate as TG
-from app.covers import theme_gate as TH
+from app.covers import text_writer as TW
 from app.covers import title_preview as TP
 from app.covers import title_rules as TR
 from app.db.models import Case, VideoTagSet
@@ -33,18 +32,17 @@ def narrative_errors(db: Session, case: Case, language: str, text: str, title: s
 
 
 async def draft_description(db: Session, case: Case, gen, title: str, cover: str, *, rounds: int = 4) -> dict:
-    """{text, passed, rounds_used, code, judge}: the English description, written again with the reasons while code or the judge refuses it."""
+    """{text, passed, rounds_used, code, usage}: the English description, written again with the reasons while the code refuses it."""
     gen = TP._Metered(gen)
-    rule, story, ctx = TR.name_rule(db, case), TH.story_of(db, case), build_context(db, case)
-    text, refused, why, verdict, code = "", "", "", {"ok": None, "why": "not judged"}, []
+    rule, story, ctx = TR.name_rule(db, case), TW.story_of(db, case), build_context(db, case)
+    text, refused, why, code = "", "", "", []
     for used in range(rounds + 1):
         text = await TP._write(case, gen, rule, story, "description", [title, cover], refused, why)
         code = [*TP._checked(case, ctx, "description", text), *narrative_errors(db, case, TP.LANGUAGE, text, title)]
-        verdict = (await TP._judge(case, gen, rule, story, [{"id": "description:film", "kind": "description", "text": text}])).get("description:film", {"ok": None, "why": "no verdict"})
-        if not code and verdict.get("ok") is True:
-            return {"text": text, "passed": True, "rounds_used": used, "code": code, "judge": verdict, "usage": gen.cost()}
-        refused, why = text, "; ".join([*code, str(verdict.get("why") or "")]).strip("; ")
-    return {"text": text, "passed": False, "rounds_used": rounds, "code": code, "judge": verdict, "usage": gen.cost()}
+        if not code:
+            return {"text": text, "passed": True, "rounds_used": used, "code": code, "usage": gen.cost()}
+        refused, why = text, "; ".join(code)
+    return {"text": text, "passed": False, "rounds_used": rounds, "code": code, "usage": gen.cost()}
 
 
 def store_english(db: Session, case: Case, title: str, cover: str, description: str) -> None:
@@ -87,7 +85,7 @@ def store_tags(db: Session, case: Case, language: str, made: dict) -> VideoTagSe
 
 async def adapt_films(db: Session, case: Case, gen, language: str, *, rounds: int = 3, only: set[str] | None = None) -> dict:
     """The film's title, cover text and description of `language`, adapted from the released English ones by the source writer (the Title Review path, `source_texts`), Shorts left alone. A text the
-    writer, code or the judge refused is asked for again, alone, up to `rounds` times; `only` limits it to the texts with those labels. {stored, locked: {label: text}, open: [labels still not stored]}; the film title of a published film is `locked` (the
+    writer or the code refused is asked for again, alone, up to `rounds` times; `only` limits it to the texts with those labels. {stored, locked: {label: text}, open: [labels still not stored]}; the film title of a published film is `locked` (the
     identity changes only through an explicit revision)."""
     items = [i for i in TG.items(db, case, TP.LANGUAGE) if i["text"].strip() and i["key"] in ("film", "long") and (only is None or i["label"] in only)]
     result: dict = {"state": "running", "languages": [language], "done": [], "written": {}, "locked": [], "refused": [], "failed": []}

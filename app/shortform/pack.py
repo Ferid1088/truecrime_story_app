@@ -172,7 +172,7 @@ def _item_problems(code: str, label: str, field: str, text: str, limit: int | No
 
 def _title_names(names: set[str] | None, field: str = "title") -> set[str] | None:
     """The names a title or cover text may not hold. A cover text never holds a name (owner decision 2026-12-10). A title holds none only when the switch `title_rules.victim_name_in_title` is off: with
-    it on, the victim's (or a known killer's) name may stand there and the theme judge applies which person; the spoken texts stay anonymous either way."""
+    it on, the victim's (or a known killer's) name may stand there; the spoken texts stay anonymous either way."""
     return None if field == "title" and ai_config.creative_pack.title_rules.victim_name_in_title else names
 
 
@@ -535,13 +535,13 @@ def _handed_on(items: list[dict]) -> dict:
 
 
 def settled_source(db: Session, case: Case) -> dict | None:
-    """The source language's film title, cover texts and Short titles once every one of them passed the owner's theme rule (the erotic, sexual or betrayal side of the case) and, for a language the owner
-    reviews (English), once he released them exactly as they are: the texts the other languages are made from. None while one is held back, empty or not judged yet, or the release is missing."""
+    """The source language's film title, cover texts and Short titles once every one of them passed the code checks (`text_gate.refusal`) and, for a language the owner
+    reviews (English), once he released them exactly as they are: the texts the other languages are made from. None while one is refused or empty, or the release is missing."""
     from app.covers import text_gate as TG
 
     state = TG.status(db, case, source_language())
     items = state["items"]
-    if not items or not all(i["theme"] == "ok" for i in items) or (state["required"] and not state["released"]):
+    if not items or not all(i["status"] == "ok" for i in items) or (state["required"] and not state["released"]):
         return None
     return _handed_on(items)
 
@@ -552,7 +552,7 @@ def has_pack(db: Session, case_id: int, language: str) -> bool:
 
 async def ensure(db: Session, case: Case, gen, languages: list[str] | None = None) -> dict | None:
     """The pack of a case from its approved English final story, when the autopilot reaches the titles (`languages`: the case's selected languages). The source language (English) comes first, alone: the
-    owner reviews and corrects its film title, cover texts and Short titles. Every other language is made after every source text passed the owner's theme rule and his release, as a native version of
+    owner reviews and corrects its film title, cover texts and Short titles. Every other language is made after every source text passed the code checks and his release, as a native version of
     those texts. Returns what was stored per stage, None when there is nothing to make now. A pack that cannot be made leaves the normal title writer to do its work (the failure is logged, never raised)."""
     version = (db.query(StoryVersion).filter(StoryVersion.case_id == case.id, StoryVersion.kind == "final", StoryVersion.language == "en", StoryVersion.approved_at.isnot(None))
                .order_by(StoryVersion.id.desc()).first())

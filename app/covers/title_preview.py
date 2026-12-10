@@ -1,7 +1,7 @@
 """A dry preview of a case's English film title, film cover text and YouTube description under the owner's title rules (name rule, discouraged words, betrayal angles; docs/title_cover_playbook.md).
 
-It reads the case's stored data (record, research, approved English final story) and asks the models the same writer and judge the Title Review gate uses; it writes NOTHING: no title candidate, no cover
-proposal, no description draft, no theme verdict, no approval change. The main session runs it per older case to refresh titles under the new rules; the owner's Title Review still decides what is kept.
+It reads the case's stored data (record, research, approved English final story) and asks the models the same writer the Title Review gate uses and checks every text by code; it writes NOTHING: no title candidate, no cover
+proposal, no description draft, no approval change. The main session runs it per older case to refresh titles under the new rules; the owner's Title Review still decides what is kept.
 The cost of its requests is returned as the provider reports it (else the configured token price; None when neither is known)."""
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from app.agents.runner import run_agent
 from app.core.ai_config import ai_config
 from app.covers import compose as C
 from app.covers import text_gate as TG
-from app.covers import theme_gate as TH
+from app.covers import text_writer as TW
 from app.covers import title_rules as TR
 from app.core.prompts import prompt
 from app.db.models import Case
@@ -61,17 +61,12 @@ def _checked(case: Case, ctx: dict, kind: str, text: str) -> list[str]:
 
 
 async def _write(case: Case, gen, rule: dict, story: str, kind: str, others: list[str], refused: str = "", reason: str = "") -> str:
-    """One text; with `refused` and `reason` the rewrite of a text the checks refused (the way `TH.rewrite` is asked in the gate)."""
-    payload = {"language": LANGUAGE, "kind": kind, "story": story, "owner_direction": TH.direction(case.id), "name_rule": rule, "discouraged_words": TR.discouraged_words(LANGUAGE),
+    """One text; with `refused` and `reason` the rewrite of a text the checks refused (the way `TW.rewrite` is asked in the gate)."""
+    payload = {"language": LANGUAGE, "kind": kind, "story": story, "owner_direction": TW.direction(case.id), "name_rule": rule, "discouraged_words": TR.discouraged_words(LANGUAGE),
                "refused_text": refused, "reason": reason or "there is no text here yet: write one", "limits": TG._limits(kind, LANGUAGE), "other_texts": others}
     data, _ = await run_agent("texts_theme_writer", gen, json.dumps(payload, ensure_ascii=False))
     raw = str((data or {}).get("text") or "")
     return "\n\n".join(" ".join(p.split()) for p in raw.splitlines() if p.strip()) if kind == "description" else " ".join(raw.split())
-
-
-async def _judge(case: Case, gen, rule: dict, story: str, texts: list[dict]) -> dict[str, dict]:
-    data, _ = await run_agent("texts_theme_judge", gen, json.dumps({"language": LANGUAGE, "story": story, "owner_direction": TH.direction(case.id), "name_rule": rule, "texts": texts}, ensure_ascii=False))
-    return {str(v.get("id")): v for v in (data or {}).get("verdicts") or [] if isinstance(v, dict)}
 
 
 async def _tags(db: Session, case: Case, gen) -> dict:
@@ -88,11 +83,11 @@ async def _tags(db: Session, case: Case, gen) -> dict:
 
 
 async def preview(db: Session, case: Case, gen, *, title_candidates: int = 5, repair_rounds: int = 1) -> dict:
-    """{film_title, film_cover_text, description, tags, film_title_candidates, verdicts, name_rule, usage, saved: False}: `title_candidates` film titles, one cover text (never a name) and one description,
-    each checked by code and judged. A text the code or the judge refuses is written again `repair_rounds` times with the reason (as the gate does) and judged again. `film_title` is the first candidate
-    that passes both, else None. Nothing is saved."""
+    """{film_title, film_cover_text, description, tags, film_title_candidates, checks, name_rule, usage, saved: False}: `title_candidates` film titles, one cover text (never a name) and one description,
+    each checked by code. A text the code refuses is written again `repair_rounds` times with the reason (as the gate does) and checked again. `film_title` is the first candidate
+    that passes, else None. Nothing is saved."""
     gen = _Metered(gen)
-    rule, story, ctx = TR.name_rule(db, case), TH.story_of(db, case), build_context(db, case)
+    rule, story, ctx = TR.name_rule(db, case), TW.story_of(db, case), build_context(db, case)
     titles: list[str] = []
     for _ in range(title_candidates):
         titles.append(await _write(case, gen, rule, story, "film_title", titles))
@@ -101,16 +96,11 @@ async def preview(db: Session, case: Case, gen, *, title_candidates: int = 5, re
     tags = await _tags(db, case, gen)
     texts = [*({"id": f"film_title:{i}", "kind": "film_title", "text": t} for i, t in enumerate(titles)), {"id": "cover_text:film", "kind": "cover_text", "text": cover},
              {"id": "description:film", "kind": "description", "text": description}]
-    judged = await _judge(case, gen, rule, story, texts)
     for _ in range(repair_rounds):
-        failing = [t for t in texts if _checked(case, ctx, t["kind"], t["text"]) or judged.get(t["id"], {}).get("ok") is not True]
-        for t in failing:
-            why = "; ".join([*_checked(case, ctx, t["kind"], t["text"]), str(judged.get(t["id"], {}).get("why") or "")]).strip("; ")
-            t["text"] = await _write(case, gen, rule, story, t["kind"], [x["text"] for x in texts if x is not t], t["text"], why)
-        if failing:
-            judged.update(await _judge(case, gen, rule, story, failing))
-    verdicts = {t["id"]: {"text": t["text"], "code": _checked(case, ctx, t["kind"], t["text"]), "judge": judged.get(t["id"], {"ok": None, "why": "no verdict"})} for t in texts}
+        for t in (t for t in texts if _checked(case, ctx, t["kind"], t["text"])):
+            t["text"] = await _write(case, gen, rule, story, t["kind"], [x["text"] for x in texts if x is not t], t["text"], "; ".join(_checked(case, ctx, t["kind"], t["text"])))
+    checks = {t["id"]: {"text": t["text"], "code": _checked(case, ctx, t["kind"], t["text"])} for t in texts}
     titles = [t["text"] for t in texts if t["kind"] == "film_title"]
-    passing = next((t["text"] for t in texts if t["kind"] == "film_title" and not verdicts[t["id"]]["code"] and verdicts[t["id"]]["judge"].get("ok") is True), None)
-    return {"film_title": passing, "film_cover_text": texts[-2]["text"], "description": texts[-1]["text"], "film_title_candidates": titles, "tags": tags, "verdicts": verdicts, "name_rule": rule,
+    passing = next((t["text"] for t in texts if t["kind"] == "film_title" and not checks[t["id"]]["code"]), None)
+    return {"film_title": passing, "film_cover_text": texts[-2]["text"], "description": texts[-1]["text"], "film_title_candidates": titles, "tags": tags, "checks": checks, "name_rule": rule,
             "usage": {**gen.cost(), "usd_to_eur": ai_config.budget.usd_to_eur}, "saved": False}

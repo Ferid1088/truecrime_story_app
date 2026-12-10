@@ -2,7 +2,7 @@
 
 Words: a title or cover text that holds a discouraged word of its language (rape, sex and the like: they suppress reach and ads) is blocked by code with the safe words to use instead; the block is
 reported, never dropped silently. Names: the victim's name may stand in a film title, a Short title and a cover text (switch `victim_name_in_title`); for a known serial killer's case the culprit's
-name stands instead (`serial_killer_name_instead`). Code cannot tell a victim from a culprit (the case record holds names without roles), so it hands the writers and the theme judge the rule and
+name stands instead (`serial_killer_name_instead`). Code cannot tell a victim from a culprit (the case record holds names without roles), so it hands the writers the rule and
 the signals, and they apply it to the story."""
 
 from __future__ import annotations
@@ -83,7 +83,7 @@ def cover_refusal(text: str, case: Case) -> str | None:
 
 
 def name_rule(db: Session, case: Case) -> dict:
-    """What the writers and the theme judge are told about names in a title, cover text or description: {victim_name_in_title, killer_name_instead, known_labels, fame_sources, cover_text_names (always false)}."""
+    """What the writers are told about names in a title, cover text or description: {victim_name_in_title, killer_name_instead, known_labels, fame_sources, cover_text_names (always false)}."""
     rules = _rules()
     return {"victim_name_in_title": rules.victim_name_in_title, "killer_name_instead": known_killer(case), "known_labels": _aliases(case), "fame_sources": fame_sources(db, case), "cover_text_names": False,
             "may_state_guilt": (case.resolution_status or "") == "SOLVED", "resolution_status": case.resolution_status or "UNKNOWN"}

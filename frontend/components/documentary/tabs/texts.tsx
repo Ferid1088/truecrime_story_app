@@ -52,7 +52,7 @@ function TextsPanel({ caseId, language, refreshKey }: { caseId: number; language
   const rtl = isRtl(language);
   const enforce = () => act(async () => {
     const r = await textReviewApi.enforce(caseId, language);
-    return `Checked ${r.judged} texts: ${r.refused} refused, ${r.rewritten.length} rewritten${r.failed.length ? `, still failing: ${r.failed.join(", ")}` : ""}.`;
+    return `Checked ${r.checked} texts: ${r.refused} refused, ${r.rewritten.length} rewritten${r.failed.length ? `, still failing: ${r.failed.join(", ")}` : ""}.`;
   });
   /** A text is saved on the server when the owner leaves its box, and by the Save button: what he typed never depends on the browser alone. */
   const save = (item: TextReviewItem, value: string) => act(async () => {
@@ -75,9 +75,9 @@ function TextsPanel({ caseId, language, refreshKey }: { caseId: number; language
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">{data.required ? "No cover of this language is made before you release these texts. Correct any text, save it, then release them all." : "These texts need no release: they count as soon as they pass your rule. You can still correct any text and save it."} Every text must be about the erotic, sexual or betrayal side of the case: a text that is not is never shown here (it is held back with the reason) and is written again.</p>
-            {data.items.some((item) => item.theme !== "ok" && item.theme !== "empty") && (
-              <Button type="button" variant="outline" disabled={busy} onClick={() => void enforce()}>Check the texts and rewrite the held-back ones</Button>
+            <p className="text-sm text-muted-foreground">{data.required ? "No cover of this language is made before you release these texts. Correct any text, save it, then release them all." : "These texts need no release: they count as soon as they pass the checks. You can still correct any text and save it."} A text that fails a check (a discouraged word, a statement of guilt in an unsolved case, a name or a wrong length in a cover text) is shown with the reason and cannot be released until it is corrected.</p>
+            {data.items.some((item) => item.status === "refused") && (
+              <Button type="button" variant="outline" disabled={busy} onClick={() => void enforce()}>Check the texts and rewrite the refused ones</Button>
             )}
             {note && (note.tone === "ok" ? <p className="text-sm text-emerald-600 dark:text-emerald-400">{note.text}</p> : <InlineAlert tone="error">{note.text}</InlineAlert>)}
             {data.items.map((item) => {
@@ -86,7 +86,7 @@ function TextsPanel({ caseId, language, refreshKey }: { caseId: number; language
               return (
                 <div key={id} className="space-y-1" data-testid={`text-${id}`}>
                   <label className="text-xs font-medium text-muted-foreground" htmlFor={`text-input-${id}`}>{item.label}</label>
-                  {item.withheld && <p className="rounded border border-amber-500/50 bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-300" data-testid={`withheld-${id}`}>Held back: {item.withheld}</p>}
+                  {item.reason && <p className="rounded border border-amber-500/50 bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-300" data-testid={`refused-${id}`}>Refused: {item.reason}</p>}
                   <div className="flex gap-2">
                     <textarea id={`text-input-${id}`} dir={rtl ? "rtl" : "ltr"} rows={2} value={value} onChange={(e) => setDrafts({ ...drafts, [id]: e.target.value })} onBlur={() => { if (!busy && value !== item.text && value.trim() !== "") void save(item, value); }}
                       className="min-h-10 w-full rounded border border-border bg-background p-2 text-sm" />

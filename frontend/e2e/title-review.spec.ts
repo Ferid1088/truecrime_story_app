@@ -3,7 +3,7 @@ import { test, expect } from "./test-base";
 import { mockApi } from "./fixtures";
 
 const ok = (body: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
-const item = (kind: string, key: string, label: string, text: string, theme = "ok", withheld: string | null = null, proposed: string | null = null) => ({ kind, key, label, text, id: `${kind}:${key}`, theme, withheld, proposed });
+const item = (kind: string, key: string, label: string, text: string, status = "ok", reason: string | null = null, proposed: string | null = null) => ({ kind, key, label, text, id: `${kind}:${key}`, status, reason, proposed });
 
 const CASES = [
   { id: 2, title: "Murder of Allison Feldman", status: "published", review: "waiting" },
@@ -77,7 +77,7 @@ test("a text that is refused or empty blocks the approval and shows why", async 
   await mockPage(page, { covers: bad });
   await page.goto("/title-review");
   await expect(page.getByRole("button", { name: "Approved", exact: true })).toBeDisabled();
-  await expect(page.getByText("Withheld: Only about the murder, no betrayal.")).toBeVisible();
+  await expect(page.getByText("Refused: Only about the murder, no betrayal.")).toBeVisible();
   await expect(page.getByText(/Not ready to approve: Short 1 title is empty, refused or not checked/)).toBeVisible();
 });
 

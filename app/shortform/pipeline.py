@@ -665,7 +665,7 @@ def produce_for_job(db: Session, job: DocumentaryJob) -> dict:
 
 
 def _settle_failure(queue: ShortProductionJob, exc: Exception) -> None:
-    """A Short whose title or cover text cannot meet the owner's theme rule is skipped by that gate (the run goes on without it); any other error fails the item."""
+    """A Short whose title or cover text cannot pass the code checks is skipped by that gate (the run goes on without it); any other error fails the item."""
     gate = isinstance(exc, studio_texts.ShortTextsFailed)
     queue.status = "skipped" if gate else "failed"
     queue.error = (str(exc) if gate else f"{type(exc).__name__}: {exc}")[:1000]

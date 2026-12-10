@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.covers import photo_gate as PG
 from app.covers import text_gate as TG
-from app.covers import theme_gate as TH
+from app.covers import text_writer as TW
 from app.db.base import get_db
 from app.db.models import Case
 
@@ -43,20 +43,20 @@ def texts(case_id: int, language: str, db: Session = Depends(get_db)):
 
 
 @router.put("/api/cases/{case_id}/texts/{language}/{kind}/{key}")
-async def correct(case_id: int, language: str, kind: str, key: str, body: TextIn, db: Session = Depends(get_db)):
+def correct(case_id: int, language: str, kind: str, key: str, body: TextIn, db: Session = Depends(get_db)):
     try:
-        return await TG.edit_checked(db, _case(db, case_id), language, kind, key, body.text, _gen(), revise=body.revise_published)
-    except (TG.TextError, TH.ThemeError) as exc:
+        return TG.edit(db, _case(db, case_id), language, kind, key, body.text, revise=body.revise_published)
+    except TG.TextError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/api/cases/{case_id}/texts/{language}/enforce")
 async def enforce(case_id: int, language: str, db: Session = Depends(get_db)):
-    """Judge every text against the owner's rule and write the refused ones again; the answer says what was judged, rewritten and what still fails."""
+    """Check every text by code and write the refused ones again; the answer says what was checked, rewritten and what still fails."""
     case = _case(db, case_id)
     try:
         result = await TG.enforce(db, case, language, _gen())
-    except TH.ThemeError as exc:
+    except TW.TextWriterError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {**result, "state": TG.status(db, case, language)}
 

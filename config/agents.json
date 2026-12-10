@@ -658,19 +658,12 @@
       "description": "After a Persian narration block is voiced (and after its avatar video is made): listens to the audio and judges meaning, dates, numbers, names, pronunciation and delivery against the source text.",
       "used_by": "app/documentary/semantic_review.py"
     },
-    "texts_theme_judge": {
-      "role": "texts_theme_judge",
-      "prompt": "covers/theme_judge",
-      "output": "json",
-      "description": "Judges every title and cover text of a case in one language against the owner's rule: it must be about the erotic, sexual or betrayal side of the case, supported by the approved story.",
-      "used_by": "app/covers/theme_gate.py"
-    },
     "texts_theme_writer": {
       "role": "texts_theme_writer",
       "prompt": "covers/theme_writer",
       "output": "json",
-      "description": "Writes again one title or cover text that the theme judge refused, from the approved story and the judge's reason.",
-      "used_by": "app/covers/theme_gate.py"
+      "description": "Writes again one title or cover text that the code checks refused (or that is still empty), from the approved story and the refusal reason.",
+      "used_by": "app/covers/text_writer.py"
     },
     "texts_source_writer": {
       "role": "texts_source_writer",

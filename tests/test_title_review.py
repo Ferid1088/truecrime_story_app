@@ -5,14 +5,13 @@ import asyncio
 import json
 
 import pytest
-from test_text_gate import _pass_theme, review  # noqa: F401
+from test_text_gate import review  # noqa: F401
 
 from app.core.ai_config import ai_config
 from app.covers import title_review_api as API
 from app.covers import photo_gate as PG
 from app.covers import source_texts as ST
 from app.covers import text_gate as TG
-from app.covers import theme_gate as TH
 from app.providers.generation.base import GenerationResult
 
 RESULT = GenerationResult(text="{}", model="m", provider="fake")
@@ -29,12 +28,21 @@ def test_the_page_lists_the_cases_with_english_texts_and_finds_one_by_a_word_of_
 
 
 def test_a_case_shows_the_film_and_each_short_with_their_texts_and_photograph_choice(db_session, review, client):  # noqa: F811
-    _pass_theme(db_session, review)
     body = client.get(f"/api/cases/{review.id}/title-review").json()
     assert [c["key"] for c in body["covers"]] == ["long", "C1", "C2"] and body["covers"][0]["label"] == "Full film" and body["covers"][1]["label"] == "Short 1"
     assert body["covers"][0]["title"]["kind"] == "film_title" and body["covers"][0]["cover_text"]["kind"] == "cover_text" and body["covers"][1]["title"]["kind"] == "short_title"
     assert body["review"] == "waiting" and body["language"] == "en" and body["propagation"] == {"state": "idle"}
     assert all({"asset_id", "person", "code", "image_url", "face_ok"} <= set(photo) for photo in body["photos"])          # every approved photograph of the case, with the person it shows
+
+
+def test_the_payload_carries_the_code_status_of_each_text_and_no_judge_field(db_session, review, client):  # noqa: F811
+    TG.edit(db_session, review, "en", "cover_text", "C1", "The rape she hid")
+    body = client.get(f"/api/cases/{review.id}/title-review").json()
+    texts = [t for c in body["covers"] for t in (c["title"], c["cover_text"])]
+    assert all(set(t) == {"kind", "key", "label", "text", "id", "status", "reason", "proposed"} for t in texts)
+    flagged = next(t for t in texts if t["id"] == "cover_text:C1")
+    assert flagged["status"] == "refused" and "assault" in flagged["reason"] and {t["status"] for t in texts if t is not flagged} == {"ok"}
+    assert not {"theme", "withheld", "judge", "verdict"} & set(json.dumps(body))
 
 
 def test_a_photograph_that_is_not_an_approved_one_of_the_case_is_refused_and_an_empty_choice_removes_the_record(db_session, review):  # noqa: F811
@@ -52,9 +60,10 @@ def test_the_approval_needs_every_english_text_to_pass_and_then_releases_them_an
         started.append(case_id)
     monkeypatch.setattr(API, "_write_others", write_others)
     monkeypatch.setattr(API.PG, "make_for_language", lambda *args: made.append(True) or None)
+    TG.edit(db_session, review, "en", "cover_text", "C1", "The rape she hid")
     refused = client.post(f"/api/cases/{review.id}/title-review/approve")
-    assert refused.status_code == 409                                                       # texts not judged yet
-    _pass_theme(db_session, review)
+    assert refused.status_code == 409                                                       # a text fails the code checks
+    TG.edit(db_session, review, "en", "cover_text", "C1", "The hidden double life")
     done = client.post(f"/api/cases/{review.id}/title-review/approve")
     assert done.status_code == 200 and done.json()["released"] is True and started == [review.id]
     retried = client.post(f"/api/cases/{review.id}/title-review/approve")
@@ -65,29 +74,25 @@ def test_the_approval_needs_every_english_text_to_pass_and_then_releases_them_an
 
 
 class Writer:
-    """The source writer answers a version of every text it is given; the judge refuses the texts it is told to refuse."""
+    """The source writer answers a version of every text it is given."""
 
-    def __init__(self, refuse=()):
-        self.refuse, self.asked = set(refuse), []
+    def __init__(self):
+        self.asked = []
 
     async def __call__(self, name, gen, user, **kw):
         sent = json.loads(user)
         self.asked.append((name, sent))
-        if name == "texts_theme_judge":
-            return {"verdicts": [{"id": t["id"], "ok": t["text"] not in self.refuse, "why": "no theme"} for t in sent["texts"]]}, RESULT
+        assert name == "texts_source_writer", name
         return {"texts": [{"id": t["id"], "text": f"{sent['target_language']}: {t['text']}"} for t in sent["texts"]]}, RESULT
 
 
 def test_every_other_language_gets_a_version_of_the_approved_english_texts(db_session, review, monkeypatch):  # noqa: F811
     from app.shortform import pack as PK
 
-    _pass_theme(db_session, review)
     TG.release(db_session, review, "en")
     monkeypatch.setattr(PK, "source_language", lambda: "en")
     writer = Writer()
     monkeypatch.setattr(ST, "run_agent", writer)
-    monkeypatch.setattr(TH, "run_agent", writer)
-    monkeypatch.setattr(TH, "story_of", lambda db, case: "story")
     result = asyncio.run(ST.propagate(db_session, review, object(), ["de"]))
     assert "en" not in result["languages"] and result["languages"] == ["de"] and result["written"]["de"] >= 1
     asked = next(sent for name, sent in writer.asked if name == "texts_source_writer")
@@ -129,7 +134,6 @@ def test_a_pinned_case_is_listed_besides_the_last_five(db_session, review, clien
 def test_a_cover_text_that_breaks_the_word_limit_is_written_again_shorter(db_session, review, monkeypatch):  # noqa: F811
     from app.shortform import pack as PK
 
-    _pass_theme(db_session, review)
     TG.release(db_session, review, "en")
     monkeypatch.setattr(PK, "source_language", lambda: "en")
 
@@ -146,7 +150,5 @@ def test_a_cover_text_that_breaks_the_word_limit_is_written_again_shorter(db_ses
 
     writer = LongThenShort()
     monkeypatch.setattr(ST, "run_agent", writer)
-    monkeypatch.setattr(TH, "run_agent", writer)
-    monkeypatch.setattr(TH, "story_of", lambda db, case: "story")
     result = asyncio.run(ST.propagate(db_session, review, object(), ["fr"]))
     assert any("problem" in t for name, sent in writer.asked for t in sent["texts"]) and not [f for f in result["failed"] if "words" in f["why"]]

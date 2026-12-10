@@ -1106,10 +1106,9 @@
       ],
       "aspect": 0.8
     },
-    "theme_gate": {
+    "text_writer": {
       "story_chars": 14000,
       "attempts": 3,
-      "exempt_case_ids": [],
       "case_directions": {
         "443": "For Crystal Curthoys the owner's approved title is 'The Betrayal Behind a Basement Wall'. Center the betrayal of trust: the approved story documents that the 32-year-old disappeared in January 2023 and that her remains were found in March 2025 behind a boarded-up, drywalled space under the basement stairs of the apartment building where she lived, with someone from that same building knowing where she was for two years. Use that trust-and-concealment angle in the first paragraph; name no culprit and give no plea, verdict or confession. It does not document an affair; never invent one.",
         "445": "For Allison Feldman the owner's approved title is 'Her Boyfriend Had a Key' (title: 'Was Her Trust Betrayed?'). Center the question of trust behind a locked door: the approved story documents that her boyfriend had a key, let himself into the locked house the day after she was last heard from and found her, that there were no signs of forced entry, and that detectives first looked closely at the person nearest to her. Use that trust-and-locked-door angle in the first paragraph; do not say who was responsible, do not say the boyfriend was cleared, give no outcome, and use no sexual wording at all.",
