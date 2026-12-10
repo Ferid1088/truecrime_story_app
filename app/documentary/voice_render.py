@@ -32,6 +32,8 @@ from app.documentary import audio as A
 from app.documentary import storage
 from app.documentary.asr import ASRUnavailable, compare_transcript, get_asr
 from app.documentary.persian_pronunciation import fix_may
+from app.db.models import StoryVersion
+from app.documentary.spoken_lineage import ancestors
 from app.documentary.spoken_numbers import LanguageNumbers, reader_for
 from app.documentary.voice_performance import scrub_forbidden
 from app.providers.voice import VoiceProvider, VoiceRequest, get_voice_provider
@@ -190,6 +192,7 @@ class VoiceRenderer:
         self.budget_pilot_seconds = budget_pilot_seconds
         self._budget_usage_missing = False
         self.reviewer = None                      # the semantic audio reviewer (semantic_review.Reviewer) of a reviewed language
+        self.parent_blocks: list[Path] = []       # the take folders of the versions the narrated version was repaired from (nearest first)
         self.seed_bumps: dict[str, int] = {}      # block -> retakes already made (each is a new seed)
         self.number_readers: dict[str, LanguageNumbers] = {}
         self.narration = False                    # set while the film's narration is rendered: only it gets the language's post speed
@@ -263,7 +266,7 @@ class VoiceRenderer:
         if not (raw.exists() and meta_path.exists()):
             # Same take under another block id (e.g. after re-segmenting):
             # the content key decides, so it is reused, not paid again.
-            other = next(iter(sorted(blocks_dir.glob(f"*__{key}.json"))), None)
+            other = next((found for folder in (blocks_dir, *self.parent_blocks) for found in sorted(folder.glob(f"*__{key}.json"))[:1]), None)          # a repaired text finds the takes of the version it was repaired from
             if other is not None and other.with_suffix(".mp3").exists():
                 raw, meta_path = other.with_suffix(".mp3"), other
         meta = None
@@ -577,6 +580,8 @@ class VoiceRenderer:
         out = self.out_dir(case_id, language, story_version_id)
         blocks_dir = out / "blocks"
         blocks_dir.mkdir(parents=True, exist_ok=True)
+        if self.db is not None and (version := self.db.get(StoryVersion, story_version_id)) is not None:
+            self.parent_blocks = [self.out_dir(case_id, language, parent.id) / "blocks" for parent in ancestors(self.db, version)]
         dest = output_dir or out
         dest.mkdir(parents=True, exist_ok=True)
         chosen = select_blocks(plan["blocks"], max_seconds)

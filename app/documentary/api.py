@@ -493,6 +493,8 @@ class JobRequest(BaseModel):
     # "From zero": research the case and run the language pipeline first.
     from_zero: bool = False
     target_minutes: float | None = Field(default=None, ge=45, le=120)
+    # A finished (for example repaired) spoken version of this film in this language: the film is made for exactly this text, nothing is adapted or written again.
+    spoken_version_id: int | None = None
 
 
 def _check_languages(languages: list[str]) -> list[str]:
@@ -520,12 +522,16 @@ def _start_job(db: Session, case: Case, payload: JobRequest, langs: list[str],
         DocumentaryJob.languages_json == json.dumps(langs)).first()
     if running:
         raise HTTPException(status_code=409, detail=f"Job {running.id} is still running.")
-    job = J.create_job(db, case, master, langs, payload.mode,
-                       payload.pilot_seconds or (ai_config.documentary.pilot_seconds
-                                                 if payload.mode == "pilot" else None),
-                       payload.render_profile, payload.refresh_visuals,
-                       from_zero=payload.from_zero and master is None,
-                       target_minutes=payload.target_minutes, batch_id=batch_id)
+    try:
+        job = J.create_job(db, case, master, langs, payload.mode,
+                           payload.pilot_seconds or (ai_config.documentary.pilot_seconds
+                                                     if payload.mode == "pilot" else None),
+                           payload.render_profile, payload.refresh_visuals,
+                           from_zero=payload.from_zero and master is None,
+                           target_minutes=payload.target_minutes, batch_id=batch_id,
+                           spoken_version_id=payload.spoken_version_id)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     J.launch(job.id)
     return job
 
