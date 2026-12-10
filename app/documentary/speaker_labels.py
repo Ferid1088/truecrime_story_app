@@ -134,6 +134,20 @@ class Labeller:
                     text = re.sub(rf"(?<![\w]){re.escape(token)}(?![\w])", word + suffix, text)
         return text
 
+    def _genitive(self, first: str) -> str:
+        """The victim's first name as the relative's label writes it: the language's genitive, put on the name once (the adaptation's written form may already carry the ending)."""
+        owner, rule = self.written.get(first, first), self.words.genitive
+        if rule is None:
+            return owner
+        if rule.strip and owner == first + rule.strip:
+            owner = first
+        last = owner[-1].lower()
+        if rule.harmony:
+            vowel = next(ch for ch in reversed(owner.lower()) if ch in rule.vowels)
+            ending = (rule.after_vowel if last in rule.vowels else "") + rule.harmony[vowel]
+            return f"{owner}{rule.joiner}{ending}"
+        return owner + (rule.bare_suffix if last in rule.bare_endings else rule.suffix)
+
     def label(self, role: str, act: int, shared: bool = False, longer: bool = False) -> str:
         person = self.people[role]
         if person.honorific:          # a person the source names by honorific (a judge) is shown as the source names the person: title first, then the name
@@ -144,7 +158,7 @@ class Labeller:
             word = self.gender.agree(self.words.relation_words.get(relation, relation), person.gender)          # a woman's friend/neighbour/relative title is the feminine form
             if known:
                 first = self.victim["name"].split()[0]
-                text = self.words.possessive.format(owner=self.written.get(first, first), relation=word)
+                text = self.words.possessive.format(owner=self._genitive(first), relation=word)
             else:
                 text = self.words.possessive_unknown.format(relation=word) if self.words.possessive_unknown else self.words.possessive.format(owner=self.words.owner_unknown, relation=word)
             return self._checked(text, act)

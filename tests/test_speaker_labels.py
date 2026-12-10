@@ -105,7 +105,7 @@ def test_every_language_labels_its_people_in_its_own_words_with_the_victims_word
     before, after = labeller.titles(sorted(people), 1), labeller.titles(sorted(people), 2)
     words = ai_config.audiodrama_settings().film_perspective.speaker_labels.languages[language]
     victim = words.possessive_unknown.format(relation=words.relation_words["mother"]) if words.possessive_unknown else words.possessive.format(owner=words.owner_unknown, relation=words.relation_words["mother"])
-    named = words.possessive.format(owner=VICTIM_NAME[language], relation=words.relation_words["mother"])
+    named = {"de": "Sarahs Mutter", "tr": "Sarah'ın annesi"}.get(language) or words.possessive.format(owner=VICTIM_NAME[language], relation=words.relation_words["mother"])
     assert before[rows["mother"]] == victim and after[rows["mother"]] == named and before[rows["mother"]] != after[rows["mother"]]
     assert before[rows["judge"]] == f"{words.judge_titles['female']} Cutts" and before[rows["finder"]] == words.kinds[0].label
     assert before[rows["detective"]] and ":" not in before[rows["detective"]]
@@ -176,3 +176,26 @@ def test_nothing_complete_left_is_a_title_only_label_and_two_people_with_one_lab
 def test_a_descriptor_that_is_the_same_when_short_is_told_apart_by_the_longer_complete_one():
     out = _shared("en", ["the officer who searched the old flat on Mill Road", "the officer who searched the old flat on Station Road"])
     assert len(set(out.values())) == 2 and all(t.split(", ", 1)[1].split()[-1] not in {"the", "on"} for t in out.values())
+
+
+def _relative(language: str, victim: str, written: dict[str, str]) -> str:
+    entries = [{"name": f"{victim} Mayhew", "role": "victim", "reveal": 2, "tokens": {victim.lower(), "mayhew"}}]
+    mother = NATIVE[language]["mother"]
+    return Labeller(language, entries, {mother: {"filler_class": "family", "standing": "family", "gender": "female"}}, written).label(mother, 3)
+
+
+def test_the_german_genitive_is_put_on_once_even_when_the_adaptation_wrote_the_name_inflected():
+    assert _relative("de", "Sarah", {"Sarah": "Sarahs"}) == "Sarahs Mutter"          # the bug: "Sarahss Mutter"
+    assert _relative("de", "Sarah", {}) == "Sarahs Mutter"
+    assert _relative("de", "Lukas", {}) == "Lukas' Mutter" and _relative("de", "Max", {}) == "Max' Mutter"
+
+
+def test_the_turkish_genitive_follows_vowel_harmony():
+    assert _relative("tr", "Sarah", {}) == "Sarah'ın annesi"
+    assert _relative("tr", "Elif", {}) == "Elif'in annesi" and _relative("tr", "Zeynep", {}) == "Zeynep'in annesi"
+    assert _relative("tr", "Nuri", {}) == "Nuri'nin annesi" and _relative("tr", "Ayşe", {}) == "Ayşe'nin annesi"
+
+
+@pytest.mark.parametrize("language,expected", [("es", "Madre de Sarah"), ("it", "Madre di Sarah"), ("fr", "Mère de Sarah"), ("pt", "Mãe de Sarah"), ("ar", "والدة سارة")])
+def test_the_other_languages_keep_their_possessive(language, expected):
+    assert _relative(language, "Sarah", {"Sarah": VICTIM_NAME[language]}) == expected

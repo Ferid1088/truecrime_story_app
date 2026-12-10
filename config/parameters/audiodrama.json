@@ -5988,7 +5988,8 @@
           },
           "de": {
             "owner_unknown": "Opfer",
-            "possessive": "{owner}s {relation}",
+            "possessive": "{owner} {relation}",
+            "genitive": {"strip": "s", "suffix": "s", "bare_endings": ["s", "ß", "x", "z"], "bare_suffix": "'"},
             "possessive_unknown": "{relation} des Opfers",
             "separator": " ",
             "descriptor_join": ", ",
@@ -7510,7 +7511,8 @@
           },
           "tr": {
             "owner_unknown": "Kurban",
-            "possessive": "{owner}'in {relation}",
+            "possessive": "{owner} {relation}",
+            "genitive": {"harmony": {"a": "ın", "ı": "ın", "e": "in", "i": "in", "o": "un", "u": "un", "ö": "ün", "ü": "ün"}, "vowels": "aeıioöuü", "after_vowel": "n", "joiner": "'"},
             "possessive_unknown": "Kurbanın {relation}",
             "separator": " ",
             "descriptor_join": ", ",

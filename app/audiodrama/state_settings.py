@@ -266,12 +266,26 @@ class GenderedTitle(BaseModel):
     female: str
 
 
+class Genitive(BaseModel):
+    """How a language puts a person's name into the genitive for a relative's label ("Sarahs Mutter", "Lukas' Mutter", "Sarah'ın annesi"): the name as the adaptation wrote it may already carry the ending, and the ending is added once."""
+
+    strip: str = ""                    # an ending the adaptation's written form may already carry (German "Sarahs"): taken off again when what is left is the name itself
+    suffix: str = ""                   # the ending added to the name (German "s")
+    bare_endings: list[str] = []       # last letters after which the ending is not added (German s, ß, x, z)
+    bare_suffix: str = ""              # what such a name gets instead (German apostrophe)
+    harmony: dict[str, str] = {}       # last vowel of the name -> its ending (Turkish vowel harmony); used instead of `suffix`
+    vowels: str = ""                   # the language's vowels (Turkish): a name that ends on one gets `after_vowel` first
+    after_vowel: str = ""              # the buffer letter between a vowel-final name and the ending (Turkish "n")
+    joiner: str = ""                   # between the name and a harmony ending (the Turkish apostrophe)
+
+
 class LabelWords(BaseModel):
     """The title words of one language for the speaker label (the film shows who is speaking, never the narrator): the kinds of person with their official titles in the order they are tried, the words of a relative
     ("Victim's mother" before the victim is named, "<Name>'s mother" after), the plain title of a kind of person with no other title, and how the parts are joined."""
 
     owner_unknown: str
-    possessive: str                    # {owner} {relation}: the relative of a person the story names
+    possessive: str                    # {owner} {relation}: the relative of a person the story names ({owner} already in the genitive when `genitive` is set)
+    genitive: Genitive | None = None   # the language's genitive of a name; none: {owner} is the name itself (the pattern holds the ending or a preposition)
     possessive_unknown: str = ""      # {relation}: the relative of the victim before the story names her (empty: the possessive with `owner_unknown`)
     separator: str                     # between the title and the name: none of a colon or a dash, the title comes first
     descriptor_join: str               # between a title that two people share and the few words that tell them apart
