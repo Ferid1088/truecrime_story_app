@@ -663,3 +663,73 @@ def test_the_build_check_sends_its_own_user_agent_because_the_provider_refuses_p
     monkeypatch.setattr(DATA.urllib.request, "urlopen", fake_open)
     assert DATA.build_exists("https://build.protomaps.com/20261120.pmtiles") is True
     assert seen["agent"] == "truecrime-story-app zoom-map"
+
+
+def _two_sessions_allocate(db_factory, take):
+    """Two jobs (two sessions, two threads) each take a code at the same moment."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def job(_):
+        db = db_factory()
+        try:
+            return take(db)
+        finally:
+            db.close()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        return list(pool.map(job, range(2)))
+
+
+def test_two_jobs_never_take_the_same_asset_code():
+    from app.db.base import SessionLocal
+    from app.documentary.visuals.research import next_asset_code
+
+    with SessionLocal() as probe:
+        if probe.get_bind().dialect.name != "postgresql":
+            pytest.skip("the atomic code sequence is a PostgreSQL object; run with TC_TEST_DATABASE_URL")
+    codes = [c for _ in range(20) for c in _two_sessions_allocate(SessionLocal, next_asset_code)]
+    assert len(set(codes)) == len(codes)
+
+
+def test_the_zoom_stage_of_two_languages_running_together_makes_two_codes_and_two_files(tmp_path, monkeypatch):
+    import asyncio
+    from uuid import uuid4
+
+    from app.db.base import SessionLocal
+    from app.db.models import Case
+
+    with SessionLocal() as probe:
+        if probe.get_bind().dialect.name != "postgresql":
+            pytest.skip("the atomic code sequence is a PostgreSQL object; run with TC_TEST_DATABASE_URL")
+        case = Case(canonical_title="Maps", slug=f"zm-{uuid4().hex[:8]}", language="en")
+        probe.add(case)
+        probe.commit()
+        case_id = case.id
+
+    png = io.BytesIO()
+    Image.new("RGB", (8, 8)).save(png, "PNG")
+    monkeypatch.setattr(storage, "visuals_dir", lambda cid, kind="photo": tmp_path / "v" / kind)
+    monkeypatch.setattr(storage, "thumbs_dir", lambda cid: tmp_path / "t")
+    (tmp_path / "t").mkdir()
+
+    async def renderer(plan, cid, extract, out, lang, *args, **kwargs):
+        await asyncio.sleep(0.2)      # the render lasts: the other job takes its code meanwhile
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(lang.encode())
+        return RENDER.RenderResult(path=out, seconds=1.0, frames=24, frame_hashes=[lang], render_seconds=0.2,
+                                   file_bytes=len(lang), attribution=["x"], imagery=[], last_frame=png.getvalue())
+
+    monkeypatch.setattr(SHOT.RUNTIME, "missing", lambda cfg: [])
+    monkeypatch.setattr(SHOT.DATA, "ensure_extract", lambda *a, **k: {"path": str(tmp_path), "build": "b", "source": "s", "bbox": [0, 0, 1, 1], "created": "c", "licence": "l"})
+    info = {"place": "Tipp City", "lat": 39.96, "lon": -84.19, "granularity": "city", "return": 0}
+
+    async def both():
+        async def one(language):
+            with SessionLocal() as db:
+                made = await SHOT.zoom_asset(db, db.get(Case, case_id), language, info, renderer=renderer)
+                return made.asset_code, made.local_path
+        return await asyncio.gather(one("de"), one("es"))
+
+    de, es = asyncio.run(both())
+    assert de[0] != es[0] and de[1] != es[1]
+    assert [storage.resolve(de[1]).read_bytes(), storage.resolve(es[1]).read_bytes()] == [b"de", b"es"]
