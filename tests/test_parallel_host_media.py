@@ -78,6 +78,7 @@ def test_zoom_map_renders_wait_for_the_render_slot(monkeypatch):
     import json
     from types import SimpleNamespace
 
+    from app.core.concurrency import limit_size
     from app.documentary.zoom_map import stage
 
     peak = {"now": 0, "max": 0}
@@ -97,7 +98,7 @@ def test_zoom_map_renders_wait_for_the_render_slot(monkeypatch):
         await asyncio.gather(*(stage.render_zoom_maps(None, None, plan, "es") for _ in range(4)))
 
     asyncio.run(go())
-    assert peak["max"] == 1
+    assert peak["max"] == limit_size("render")          # the render slots bound the parallel zoom-map renders
 
 
 def test_the_review_finds_the_film_in_the_saved_render_record_when_the_render_stage_did_not_run():
