@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 
+from app.audiodrama.title_gender import TitleGender
 from app.core.ai_config import ai_config
 from app.documentary import film_integrity as FI
 from app.documentary.spoken import _fold
@@ -54,6 +55,7 @@ class Labeller:
         self.words, self.entries, self.written, self.language, self.source_language = self.cfg.languages[language], entries, written or {}, language, source_language
         for entry in entries:          # the withheld name as the film's language writes it (another script) is withheld too
             entry["tokens"] = {*entry["tokens"], *(_fold(w) for name in entry["name"].split() for w in _WORD.findall(self.written.get(name, "")))}
+        self.gender = TitleGender(self.words)
         self.people = {r: Person(r, s) for r, s in people.items()}
         self.victim = next((e for e in entries if e["role"] == "victim"), None)
 
@@ -70,7 +72,7 @@ class Labeller:
         name = re.sub(r"^(?:Mrs?|Ms|Miss)\s+Justice\s+", "", person.honorific)
         title = getattr(self.words, "judge_titles", {}).get(person.gender, "")
         written = " ".join(self.written.get(w, w) for w in name.split())
-        return f"{title} {written}".strip() if title else self._kind(person)[0]
+        return f"{title} {written}".strip() if title else self.gender.agree(self._kind(person)[0], person.gender)
 
     def _relation(self, person: Person) -> str | None:
         if person.kind not in ("family", "child") and person.standing != "family":
@@ -128,7 +130,7 @@ class Labeller:
         relation = self._relation(person)
         if relation:
             known = self.victim is not None and act >= self.victim["reveal"]
-            word = self.words.relation_words.get(relation, relation)
+            word = self.gender.agree(self.words.relation_words.get(relation, relation), person.gender)          # a woman's friend/neighbour/relative title is the feminine form
             if known:
                 first = self.victim["name"].split()[0]
                 text = self.words.possessive.format(owner=self.written.get(first, first), relation=word)
@@ -136,12 +138,13 @@ class Labeller:
                 text = self.words.possessive_unknown.format(relation=word) if self.words.possessive_unknown else self.words.possessive.format(owner=self.words.owner_unknown, relation=word)
             return self._checked(text, act)
         title, matched = self._kind(person)
+        title = self.gender.agree(title, person.gender)          # the title agrees with the speaker's gender ("Rechtsmedizinerin")
         name = self._name(person, matched)
         if name and FI.text_issues(name, act, {t: e["reveal"] for e in self.entries for t in e["tokens"]}):
             name = ""          # the story does not name this person yet
         text = f"{title}{self.words.separator + name if name else ''}"
         if shared and not name:
-            descriptor = self._mask(self._descriptor(person, matched, name), act)
+            descriptor = self.gender.agree(self._mask(self._descriptor(person, matched, name), act), person.gender)          # the words of the role title that the descriptor keeps agree with the gender, too
             if descriptor:
                 text += f"{self.words.descriptor_join}{descriptor}"
         return self._checked(text, act)

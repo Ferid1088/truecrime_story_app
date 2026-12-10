@@ -6117,7 +6117,107 @@
               "female": "Richterin",
               "male": "Richter"
             },
-            "affixed": false
+            "affixed": false,
+            "gendered_titles": [
+              {
+                "male": "Passant, der die Überreste fand",
+                "female": "Passantin, die die Überreste fand"
+              },
+              {
+                "male": "Kriminalhauptkommissar",
+                "female": "Kriminalhauptkommissarin"
+              },
+              {
+                "male": "Kommissar",
+                "female": "Kommissarin"
+              },
+              {
+                "male": "Ermittler",
+                "female": "Ermittlerin"
+              },
+              {
+                "male": "Polizeibeamter",
+                "female": "Polizeibeamtin"
+              },
+              {
+                "male": "Polizist",
+                "female": "Polizistin"
+              },
+              {
+                "male": "Beamter",
+                "female": "Beamtin"
+              },
+              {
+                "male": "Beamte",
+                "female": "Beamtin"
+              },
+              {
+                "male": "Pathologe",
+                "female": "Pathologin"
+              },
+              {
+                "male": "Rechtsmediziner",
+                "female": "Rechtsmedizinerin"
+              },
+              {
+                "male": "Gutachter",
+                "female": "Gutachterin"
+              },
+              {
+                "male": "Spezialist",
+                "female": "Spezialistin"
+              },
+              {
+                "male": "Arzt",
+                "female": "Ärztin"
+              },
+              {
+                "male": "Staatsanwalt",
+                "female": "Staatsanwältin"
+              },
+              {
+                "male": "Richter",
+                "female": "Richterin"
+              },
+              {
+                "male": "Arbeiter",
+                "female": "Arbeiterin"
+              },
+              {
+                "male": "Nachbar",
+                "female": "Nachbarin"
+              },
+              {
+                "male": "Zeuge",
+                "female": "Zeugin"
+              },
+              {
+                "male": "Freund",
+                "female": "Freundin"
+              },
+              {
+                "male": "Angehöriger",
+                "female": "Angehörige"
+              },
+              {
+                "male": "Mann",
+                "female": "Frau"
+              }
+            ],
+            "leading_articles": {
+              "male": [
+                "der",
+                "ein",
+                "einer",
+                "kein"
+              ],
+              "female": [
+                "die",
+                "eine",
+                "keine"
+              ]
+            },
+            "proclitics": []
           },
           "es": {
             "owner_unknown": "la víctima",
@@ -6279,7 +6379,74 @@
               "female": "Jueza",
               "male": "Juez"
             },
-            "affixed": false
+            "affixed": false,
+            "gendered_titles": [
+              {
+                "male": "Inspector jefe",
+                "female": "Inspectora jefa"
+              },
+              {
+                "male": "Inspector",
+                "female": "Inspectora"
+              },
+              {
+                "male": "Médico forense",
+                "female": "Médica forense"
+              },
+              {
+                "male": "Patólogo",
+                "female": "Patóloga"
+              },
+              {
+                "male": "Médico",
+                "female": "Médica"
+              },
+              {
+                "male": "Doctor",
+                "female": "Doctora"
+              },
+              {
+                "male": "Juez",
+                "female": "Jueza"
+              },
+              {
+                "male": "Trabajador",
+                "female": "Trabajadora"
+              },
+              {
+                "male": "Obrero",
+                "female": "Obrera"
+              },
+              {
+                "male": "Vecino",
+                "female": "Vecina"
+              },
+              {
+                "male": "Amigo",
+                "female": "Amiga"
+              },
+              {
+                "male": "Perito",
+                "female": "Perita"
+              },
+              {
+                "male": "Hombre",
+                "female": "Mujer"
+              }
+            ],
+            "leading_articles": {
+              "male": [
+                "el",
+                "un",
+                "los"
+              ],
+              "female": [
+                "la",
+                "una",
+                "las"
+              ]
+            },
+            "proclitics": []
           },
           "it": {
             "owner_unknown": "la vittima",
@@ -6444,7 +6611,76 @@
               "female": "Giudice",
               "male": "Giudice"
             },
-            "affixed": false
+            "affixed": false,
+            "gendered_titles": [
+              {
+                "male": "Ispettore capo",
+                "female": "Ispettrice capo"
+              },
+              {
+                "male": "Ispettore",
+                "female": "Ispettrice"
+              },
+              {
+                "male": "Investigatore",
+                "female": "Investigatrice"
+              },
+              {
+                "male": "Poliziotto",
+                "female": "Poliziotta"
+              },
+              {
+                "male": "Patologo",
+                "female": "Patologa"
+              },
+              {
+                "male": "Perito",
+                "female": "Perita"
+              },
+              {
+                "male": "Dottore",
+                "female": "Dottoressa"
+              },
+              {
+                "male": "Procuratore",
+                "female": "Procuratrice"
+              },
+              {
+                "male": "Operaio",
+                "female": "Operaia"
+              },
+              {
+                "male": "Lavoratore",
+                "female": "Lavoratrice"
+              },
+              {
+                "male": "Vicino",
+                "female": "Vicina"
+              },
+              {
+                "male": "Amico",
+                "female": "Amica"
+              },
+              {
+                "male": "Uomo",
+                "female": "Donna"
+              }
+            ],
+            "leading_articles": {
+              "male": [
+                "il",
+                "lo",
+                "un",
+                "uno",
+                "i"
+              ],
+              "female": [
+                "la",
+                "una",
+                "le"
+              ]
+            },
+            "proclitics": []
           },
           "fr": {
             "owner_unknown": "la victime",
@@ -6608,7 +6844,64 @@
               "female": "Juge",
               "male": "Juge"
             },
-            "affixed": false
+            "affixed": false,
+            "gendered_titles": [
+              {
+                "male": "Passant qui a trouvé les restes",
+                "female": "Passante qui a trouvé les restes"
+              },
+              {
+                "male": "Inspecteur",
+                "female": "Inspectrice"
+              },
+              {
+                "male": "Enquêteur",
+                "female": "Enquêtrice"
+              },
+              {
+                "male": "Policier",
+                "female": "Policière"
+              },
+              {
+                "male": "Procureur",
+                "female": "Procureure"
+              },
+              {
+                "male": "Ouvrier",
+                "female": "Ouvrière"
+              },
+              {
+                "male": "Voisin",
+                "female": "Voisine"
+              },
+              {
+                "male": "Ami",
+                "female": "Amie"
+              },
+              {
+                "male": "Expert",
+                "female": "Experte"
+              },
+              {
+                "male": "Docteur",
+                "female": "Docteure"
+              },
+              {
+                "male": "Homme",
+                "female": "Femme"
+              }
+            ],
+            "leading_articles": {
+              "male": [
+                "le",
+                "un"
+              ],
+              "female": [
+                "la",
+                "une"
+              ]
+            },
+            "proclitics": []
           },
           "pt": {
             "owner_unknown": "da vítima",
@@ -6777,7 +7070,84 @@
               "female": "Juíza",
               "male": "Juiz"
             },
-            "affixed": false
+            "affixed": false,
+            "gendered_titles": [
+              {
+                "male": "Inspetor-chefe",
+                "female": "Inspetora-chefe"
+              },
+              {
+                "male": "Inspector-chefe",
+                "female": "Inspectora-chefe"
+              },
+              {
+                "male": "Inspetor",
+                "female": "Inspetora"
+              },
+              {
+                "male": "Investigador",
+                "female": "Investigadora"
+              },
+              {
+                "male": "Médico legista",
+                "female": "Médica legista"
+              },
+              {
+                "male": "Médico",
+                "female": "Médica"
+              },
+              {
+                "male": "Doutor",
+                "female": "Doutora"
+              },
+              {
+                "male": "Perito",
+                "female": "Perita"
+              },
+              {
+                "male": "Procurador",
+                "female": "Procuradora"
+              },
+              {
+                "male": "Promotor",
+                "female": "Promotora"
+              },
+              {
+                "male": "Juiz",
+                "female": "Juíza"
+              },
+              {
+                "male": "Trabalhador",
+                "female": "Trabalhadora"
+              },
+              {
+                "male": "Operário",
+                "female": "Operária"
+              },
+              {
+                "male": "Vizinho",
+                "female": "Vizinha"
+              },
+              {
+                "male": "Amigo",
+                "female": "Amiga"
+              },
+              {
+                "male": "Homem",
+                "female": "Mulher"
+              }
+            ],
+            "leading_articles": {
+              "male": [
+                "o",
+                "um"
+              ],
+              "female": [
+                "a",
+                "uma"
+              ]
+            },
+            "proclitics": []
           },
           "tr": {
             "owner_unknown": "Kurban",
@@ -6929,7 +7299,15 @@
               "female": "Hâkim",
               "male": "Hâkim"
             },
-            "affixed": true
+            "affixed": true,
+            "gendered_titles": [
+              {
+                "male": "adam",
+                "female": "kadın"
+              }
+            ],
+            "leading_articles": {},
+            "proclitics": []
           },
           "ar": {
             "owner_unknown": "الضحية",
@@ -7086,7 +7464,81 @@
               "female": "القاضية",
               "male": "القاضي"
             },
-            "affixed": true
+            "affixed": true,
+            "gendered_titles": [
+              {
+                "male": "الطبيب الشرعي",
+                "female": "الطبيبة الشرعية"
+              },
+              {
+                "male": "طبيب شرعي",
+                "female": "طبيبة شرعية"
+              },
+              {
+                "male": "المدعي العام",
+                "female": "المدعية العامة"
+              },
+              {
+                "male": "خبير جنائي",
+                "female": "خبيرة جنائية"
+              },
+              {
+                "male": "ضابط شرطة",
+                "female": "ضابطة شرطة"
+              },
+              {
+                "male": "ضابط",
+                "female": "ضابطة"
+              },
+              {
+                "male": "طبيب",
+                "female": "طبيبة"
+              },
+              {
+                "male": "محقق",
+                "female": "محققة"
+              },
+              {
+                "male": "مفتش",
+                "female": "مفتشة"
+              },
+              {
+                "male": "قاضي",
+                "female": "قاضية"
+              },
+              {
+                "male": "قاض",
+                "female": "قاضية"
+              },
+              {
+                "male": "عامل",
+                "female": "عاملة"
+              },
+              {
+                "male": "جار",
+                "female": "جارة"
+              },
+              {
+                "male": "شاهد",
+                "female": "شاهدة"
+              },
+              {
+                "male": "صديق",
+                "female": "صديقة"
+              },
+              {
+                "male": "قريب",
+                "female": "قريبة"
+              },
+              {
+                "male": "رجل",
+                "female": "امرأة"
+              }
+            ],
+            "leading_articles": {},
+            "proclitics": [
+              "ال"
+            ]
           }
         }
       },

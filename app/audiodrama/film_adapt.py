@@ -25,6 +25,7 @@ from app.audiodrama.dialogue_craft import CraftChecker
 from app.audiodrama.film_perspective import KEPT, FilmPerspective, Turn
 from app.audiodrama.models import Line
 from app.audiodrama.performance import count_fillers
+from app.audiodrama.title_gender import TitleGender
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt
 from app.db.models import Case, StoryVersion
@@ -128,7 +129,7 @@ class FilmAdaptation(FilmPerspective):
         filler_table = [f.text for f in self.cfg.performance.fillers.get(language, [])]
         payload = {"language": language, "narrator": self.cfg.narrator_names[0], "fillers_of_the_language": filler_table,
                    "beats": [{"id": b, "paragraphs": {str(i): p for i, p in enumerate(paras[b], 1)},
-                              "turns": {n: {"role": r, "kind": meta["roles"][r].get("filler_class"), "age": meta["roles"][r].get("age"), "standing": meta["roles"][r].get("standing")}
+                              "turns": {n: {"role": r, "kind": meta["roles"][r].get("filler_class"), "age": meta["roles"][r].get("age"), "standing": meta["roles"][r].get("standing"), "gender": meta["roles"][r].get("gender")}
                                         for n, r in (meta["paragraphs"].get(b) or {}).items()},
                               "words_allowed": {str(i): self._budget(p) for i, p in enumerate(paras[b], 1)},
                               "hesitation_sound_required_in_turns_of_at_least_words": self._hesitation_roles(b, meta),
@@ -187,11 +188,17 @@ class FilmAdaptation(FilmPerspective):
             title, who = self._marks(str(row.get("title") or "").strip(), language), self._marks(str(row.get("who") or "").strip(), language)
             if not title or not who:
                 why.append(f"roles: give the person «{role}» a title as the narrator says it in the language and one sentence of who the person is, both in the language")
+            elif wrong := self._gender_conflicts(title, str(meta["roles"][role].get("gender") or ""), language):
+                why.append(f"roles: the title «{title}» of «{role}» has the form of the other gender ({', '.join(wrong)}) but the person is {meta['roles'][role].get('gender')}: write the article and the title word in the {meta['roles'][role].get('gender')} form")
             elif self._english(f"{title} {who}", language):
                 why.append(f"roles: the title or the line of «{role}» holds English words: {', '.join(self._english(f'{title} {who}', language))}")
             else:
                 self.titles.setdefault(role, {"title": title, "who": who})
         return why
+
+    def _gender_conflicts(self, title: str, gender: str, language: str) -> list[str]:
+        words = self.cfg.film_perspective.speaker_labels.languages.get(language)
+        return TitleGender(words).conflicts(title, gender) if words else []
 
     def _english(self, text: str, language: str) -> list[str]:
         """What is left of the source language in an adapted text: Latin letters in an Arabic-script language, else words of `english_only_words`."""

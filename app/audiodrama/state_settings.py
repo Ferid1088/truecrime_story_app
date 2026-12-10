@@ -259,6 +259,13 @@ class LabelKind(BaseModel):
     label: str                         # the official title shown on screen
 
 
+class GenderedTitle(BaseModel):
+    """One title (a word or a phrase) in its masculine and its feminine form; both equal means the title does not inflect."""
+
+    male: str
+    female: str
+
+
 class LabelWords(BaseModel):
     """The title words of one language for the speaker label (the film shows who is speaking, never the narrator): the kinds of person with their official titles in the order they are tried, the words of a relative
     ("Victim's mother" before the victim is named, "<Name>'s mother" after), the plain title of a kind of person with no other title, and how the parts are joined."""
@@ -277,6 +284,9 @@ class LabelWords(BaseModel):
     kinds: list[LabelKind]
     skip_words: list[str] = []         # the words that start what is left of a role title and are not part of the descriptor (the, who, that)
     plain: dict[str, str]              # a filler class -> its title when no kind matches
+    gendered_titles: list[GenderedTitle] = []          # the masculine and feminine form of every title the label and the role names use: the label of a woman is shown in the feminine form (empty: the language's titles do not inflect)
+    leading_articles: dict[str, list[str]] = {}        # gender -> the articles that may start a role title ("der", "die"): a title that starts with the other gender's article is refused
+    proclitics: list[str] = []                         # attached prefixes of a title word (the Arabic article) that are no part of the form
 
 
 class SpeakerLabelSettings(BaseModel):

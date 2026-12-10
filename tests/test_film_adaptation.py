@@ -243,6 +243,8 @@ def test_the_model_is_told_the_word_budget_and_the_hesitation_rule_and_gets_its_
     words = [len(p.split()) for p in stored_paragraphs(source, beat["id"])]
     assert [beat["words_allowed"][str(i)] for i in range(1, len(words) + 1)] == [[math.ceil(w * rules.min_length_ratio), math.floor(w * rules.max_length_ratio)] for w in words]
     assert "hesitation_sound_required_in_turns_of_at_least_words" in beat
+    turns = next(b["turns"] for b in first["beats"] if b["turns"])
+    assert all("gender" in t for t in turns.values()) and {t["gender"] for t in turns.values()} <= {"male", "female", None}
     assert retry["your_last_answer_for_these_beats"]["B04"] == bad["beats"][3]["paragraphs"]
 
 
@@ -297,3 +299,15 @@ def test_the_model_is_told_the_repetition_limits_it_is_checked_against(db_sessio
     asyncio.run(FilmAdaptation(db_session, case.id, gen).adapt(db_session, case, master, source, "de"))
     craft = CFG.dialogue.craft
     assert gen.calls[0]["repeat_limits_per_paragraph"] == {"same_word_at_most": craft.max_word_in_scene, "same_two_words_at_most": craft.max_phrase_in_scene, "words_of_at_least_letters": craft.repeat_min_letters}
+
+
+def test_the_adaptation_refuses_a_role_title_of_the_wrong_gender_and_tells_the_model_the_gender(db_session):
+    case, master, source = english_with_turn(db_session)
+    fa = FilmAdaptation(db_session, case.id, object())
+    fa.titles = {}
+    meta = speakers_of(source)
+    meta["roles"]["the keeper"]["gender"] = "female"
+    why = fa._titles_of("B03", {"roles": {"the keeper": {"title": "der Wärter", "who": "Die Frau, die das Licht betreute."}}}, meta, "de")
+    assert any("other gender" in p and "der" in p for p in why) and "the keeper" not in fa.titles
+    assert not fa._titles_of("B03", {"roles": {"the keeper": {"title": "die Wärterin", "who": "Die Frau, die das Licht betreute."}}}, meta, "de")
+    assert fa.titles["the keeper"]["title"] == "die Wärterin"
