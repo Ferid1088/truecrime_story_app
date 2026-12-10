@@ -10,8 +10,6 @@ import { Dialog } from "@/components/ui/dialog";
 
 const ACTION_LABEL: Record<CaseControlAction, string> = {
   naming_approve: "Approve title",
-  thumbnail_approve: "Approve",
-  thumbnail_reject: "Reject",
 };
 
 /** One reusable preview/apply boundary for case-level actions outside a job. */
@@ -54,7 +52,7 @@ export function CaseActionPreview({
 
   return (
     <>
-      <Button size="sm" variant={action === "thumbnail_reject" ? "outline" : "default"} onClick={() => void openPreview()} loading={busy && !preview}>
+      <Button size="sm" variant="default" onClick={() => void openPreview()} loading={busy && !preview}>
         {ACTION_LABEL[action]}
       </Button>
       {error && <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">{error}</p>}

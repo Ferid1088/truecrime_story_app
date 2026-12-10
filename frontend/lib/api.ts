@@ -14,9 +14,6 @@ import type {
   BlockReviewOverview,
   BlockReviewReplace,
   BlockReviewStatus,
-  CoverItem,
-  CoversOverview,
-  CoversSummary,
   TagItem,
   YoutubeChaptersOverview,
   TitlesOverview,
@@ -39,9 +36,9 @@ import type {
   HostAppearanceItem,
   StoryPlan,
   StoryPlanPreview,
-  ThumbnailOptions,
-  ThumbnailRecord,
   CaseNaming,
+  OwnerCoversOverview,
+  SuppliedCover,
   EpisodeIdentity,
   NamingLanguage,
   TitleCandidate,
@@ -431,27 +428,6 @@ export const api = {
   approveTitle: (caseId: number, candidateId: number, revise = false) =>
     post<EpisodeIdentity>(`/api/cases/${caseId}/naming/${candidateId}/approve`, { revise }),
 
-  // Thumbnails
-  thumbnails: (caseId: number, language: NamingLanguage) =>
-    request<ThumbnailRecord[]>(`/api/cases/${caseId}/thumbnails${query({ language })}`),
-  thumbnailOptions: (caseId: number, language: NamingLanguage) =>
-    request<ThumbnailOptions>(`/api/cases/${caseId}/thumbnails/options${query({ language })}`),
-  setThumbnailOutfit: (caseId: number, language: NamingLanguage, outfit_id: string) =>
-    patch<{ case_id: number; language: NamingLanguage; outfit_id: string }>(`/api/cases/${caseId}/thumbnails/outfit`, { language, outfit_id }),
-  composeThumbnail: (
-    caseId: number,
-    payload: {
-      language: NamingLanguage;
-      side?: "left" | "right";
-      pose?: string;
-      size?: "large" | "xl";
-      primary_asset_id?: number;
-      text?: string;
-    },
-  ) => post<ThumbnailRecord>(`/api/cases/${caseId}/thumbnails`, payload),
-  decideThumbnail: (id: number, approve: boolean, override = false) =>
-    post<ThumbnailRecord>(`/api/thumbnails/${id}/decision`, { approve, override }),
-
   monitorStatus: () => request<MonitorStatus>("/api/monitor"),
   /** Starts a monitor run in the background (202); follow it via `monitorStatus`. */
   runMonitor: () => post<{ started: boolean }>("/api/monitor/run"),
@@ -690,11 +666,14 @@ export const api = {
   rejectTags: (caseId: number, language: string) => request<TagSetView>(`/api/cases/${caseId}/tags/${language}/reject`, { method: "POST", body: "{}" }),
   useTagSuggestion: (caseId: number, language: string) => request<TagSetView>(`/api/cases/${caseId}/tags/${language}/candidate/use`, { method: "POST", body: "{}" }),
   dropTagSuggestion: (caseId: number, language: string) => request<TagSetView>(`/api/cases/${caseId}/tags/${language}/candidate/drop`, { method: "POST", body: "{}" }),
-  coversSummary: (caseId: number) => request<CoversSummary>(`/api/cases/${caseId}/covers/summary`),
-  covers: (caseId: number, language: string) => request<CoversOverview>(`/api/cases/${caseId}/covers/${language}`),
-  changeCover: (caseId: number, language: string, key: string, body: { title: string }) =>
-    put<CoverItem>(`/api/cases/${caseId}/covers/${language}/${key}`, body),
-  skipCover: (caseId: number, language: string, key: string) => post<CoverItem>(`/api/cases/${caseId}/covers/${language}/${key}/skip`),
+  ownerCovers: (caseId: number) => request<OwnerCoversOverview>(`/api/cases/${caseId}/covers`),
+  /** Hands one finished cover image over; the backend refuses a wrong shape or size with a message. */
+  supplyCover: (caseId: number, language: string, key: string, file: File, replaceOnYoutube: boolean) => {
+    const form = new FormData();
+    form.set("file", file);
+    form.set("replace_on_youtube", String(replaceOnYoutube));
+    return request<SuppliedCover>(`/api/cases/${caseId}/covers/${language}/${key}`, { method: "POST", body: form, headers: {} });
+  },
   openingReview: (versionId: number) => request<BlockReview>(`/api/documentary/versions/${versionId}/opening-voice-review`),
   openOpeningReview: (versionId: number) => post<BlockReviewOverview>(`/api/documentary/versions/${versionId}/opening-voice-review/open`),
   editOpeningBlock: (versionId: number, blockId: string, body: { text?: string; words: { n: number; surface?: string; finglish?: string }[] }) =>
@@ -1578,22 +1557,7 @@ export type StudioSnapshot = {
 export type LampState = "published" | "incomplete" | "waiting" | "failed" | "uncertain" | "unscheduled";
 export type PublicationLamp = { id: number; language: string; platform: string; kind: string; asset_key: string; status: string; state: LampState; scheduled_at: string | null; error: string | null; revision: number; missing: string | null; unchecked: boolean; manual: { state: "running" | "failed"; reason: string } | null };
 
-export type CoverShapeKey = "reel" | "feed" | "grid" | "film";
-export type CoverVariantView = {
-  id: number; shape: CoverShapeKey; label: string; version: number; status: "proposed" | "approved" | "rejected" | "superseded"; title: string; highlight: string; subject: string | null; photo_asset_id: number | null;
-  width: number; height: number; problems: string[]; evidence: { title_status?: string; title_confidence?: number | null; plate?: string; measured?: { host_sharpness: number; title_contrast: number; title_px: number };
-    photo?: { code: string; authorized: boolean; why: string; rights_status: string; license: string | null; credit: string | null; source: string | null; copyright_note: string }; paid_calls?: number };
-  image_url: string; approved_by: string | null; approved_at: string | null; created_at: string | null;
-};
-export type CoverFace = { faces: number; face_is: "female" | "male" | "unclear" | "none"; ok: boolean; why: string };
-export type CoverPerson = { entity_key: string; name: string; photos: { asset_id: number; code: string; authorized: boolean; why: string; rights_status: string; license: string | null; credit: string | null; source: string | null; width: number | null; height: number | null; editorial_approved_by: string | null; face: CoverFace | null; image_url: string }[] };
-export type CoverShapes = {
-  case_id: number; language: string; key: string; rights_note: string; can_render: boolean; people: CoverPerson[];
-  shapes: Record<CoverShapeKey, { label: string; newest: CoverVariantView | null; approved: CoverVariantView | null; history: CoverVariantView[] }>;
-  platforms: { destination: string; takes: string; candidate_shape: CoverShapeKey | null; uploaded_now: string; preview_only: CoverShapeKey[] }[];
-  hook: { title: string | null; status: string | null; confidence: number | null; reason: string | null }; plate: { available: boolean; outfit: string | null; problem: string | null };
-};
-export type TextReviewItem = { kind: "film_title" | "cover_text" | "short_title"; key: string; label: string; text: string; id: string; status: "ok" | "refused" | "empty"; reason: string | null; proposed?: string | null };
+export type TextReviewItem = { kind: "film_title" | "short_title" | "description"; key: string; label: string; text: string; id: string; status: "ok" | "refused" | "empty"; reason: string | null; proposed?: string | null };
 export type TextEnforceResult = { language: string; checked: number; refused: number; rewritten: string[]; failed: string[]; state: TextReviewState };
 export type TextReviewState = { language: string; required: boolean; released: boolean; changed_since_release: boolean; released_by: string | null; released_at: string | null; items: TextReviewItem[] };
 export const textReviewApi = {
@@ -1601,41 +1565,23 @@ export const textReviewApi = {
   edit: (caseId: number, language: string, kind: string, key: string, text: string, revisePublished = false) =>
     request<TextReviewState>(`/api/cases/${caseId}/texts/${language}/${kind}/${key}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, revise_published: revisePublished }) }),
   enforce: (caseId: number, language: string) => post<TextEnforceResult>(`/api/cases/${caseId}/texts/${language}/enforce`, {}),
-  release: (caseId: number, language: string) => post<TextReviewState & { covers?: { made: number; skipped: { key: string; reason: string }[] } | null }>(`/api/cases/${caseId}/texts/${language}/release`, { approved_by: "owner" }),
+  release: (caseId: number, language: string) => post<TextReviewState>(`/api/cases/${caseId}/texts/${language}/release`, { approved_by: "owner" }),
   withdraw: (caseId: number, language: string) => request<TextReviewState>(`/api/cases/${caseId}/texts/${language}/release`, { method: "DELETE" }),
-};
-export type CoverPhotosState = { finished: boolean; approved_by: string | null; assignment: Record<string, number>; override: number[]; photo_ids: number[]; finished_at: string | null; made?: number; skipped?: { language: string; key: string; reason: string }[] };
-export const coverPhotosApi = {
-  status: (caseId: number) => request<CoverPhotosState>(`/api/cases/${caseId}/cover-photos/finished`),
-  check: (caseId: number) => post<{ photos: (CoverFace & { asset_id: number; code: string })[] }>(`/api/cases/${caseId}/cover-photos/check`, {}),
-  finish: (caseId: number, assignment: Record<string, number>, override: number[]) => post<CoverPhotosState>(`/api/cases/${caseId}/cover-photos/finished`, { approved_by: "owner", assignment, override }),
-  withdraw: (caseId: number) => request<CoverPhotosState>(`/api/cases/${caseId}/cover-photos/finished`, { method: "DELETE" }),
 };
 export type TitleReviewState = "approved" | "waiting" | "changed";
 export type TitleReviewCase = { id: number; title: string; status: string; review: TitleReviewState };
-export type TitleCover = { key: string; label: string; title: TextReviewItem | null; cover_text: TextReviewItem | null; photo_asset_id: number | null };
-export type TitlePhoto = { asset_id: number; person: string; code: string; image_url: string; width: number; height: number; face_ok: boolean; face_note: string | null };
+export type TitleEntry = { key: string; label: string; title: TextReviewItem | null };
 export type TextsFromSource = {
   state: string; languages?: string[]; done?: string[]; written?: Record<string, number>; error?: string | null;
   locked?: { language: string; label: string; proposed: string }[];
   refused?: { language: string; text: string; proposed: string; why: string }[];
   failed?: { language: string; text?: string; why: string }[];
 };
-export type TitleReview = { case: { id: number; title: string; status: string }; language: string; review: TitleReviewState; released_at: string | null; covers: TitleCover[]; photos: TitlePhoto[]; propagation: TextsFromSource };
+export type TitleReview = { case: { id: number; title: string; status: string }; language: string; review: TitleReviewState; released_at: string | null; titles: TitleEntry[]; description: TextReviewItem | null; propagation: TextsFromSource };
 export const titleReviewApi = {
   cases: (q: string) => request<{ cases: TitleReviewCase[] }>(`/api/title-review/cases?q=${encodeURIComponent(q)}`),
   review: (caseId: number) => request<TitleReview>(`/api/cases/${caseId}/title-review`),
-  photos: (caseId: number, assignment: Record<string, number>) =>
-    request<CoverPhotosState>(`/api/cases/${caseId}/title-review/photos`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ assignment }) }),
-  approve: (caseId: number) => post<{ released: boolean; covers: { made: number; skipped: { key: string; reason: string }[] } | null; propagation: { state: string } }>(`/api/cases/${caseId}/title-review/approve`, {}),
-};
-export const coverShapesApi = {
-  overview: (caseId: number, language: string, key: string) => request<CoverShapes>(`/api/cases/${caseId}/covers/${language}/${key}/shapes`),
-  render: (caseId: number, language: string, key: string, body: { shapes?: CoverShapeKey[]; highlight?: string; subject_entity?: string; use_photo?: boolean; photo_asset_id?: number; subject_name?: string }) =>
-    post<CoverShapes>(`/api/cases/${caseId}/covers/${language}/${key}/shapes`, body),
-  approve: (id: number) => post<CoverVariantView>(`/api/cover-variants/${id}/approve`, {}),
-  reject: (id: number) => post<CoverVariantView>(`/api/cover-variants/${id}/reject`),
-  approveEditorial: (assetId: number, approvedBy: string) => post<unknown>(`/api/visuals/${assetId}/approve-editorial`, { approved_by: approvedBy }),
+  approve: (caseId: number) => post<{ released: boolean; propagation: { state: string } }>(`/api/cases/${caseId}/title-review/approve`, {}),
 };
 
 export type Propagation = { changed: { id: number; platform: string; kind: string; fields: string[] }[]; skipped: { id: number; platform: string; kind: string; reason: string }[]; pieces: { old: string; new: string }[]; unplaced: number };

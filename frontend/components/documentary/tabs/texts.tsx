@@ -25,7 +25,7 @@ function writeDrafts(key: string, drafts: Record<string, string>) {
   try { if (Object.keys(drafts).length > 0) window.localStorage.setItem(key, JSON.stringify(drafts)); else window.localStorage.removeItem(key); } catch { /* not kept */ }
 }
 
-/** The titles and cover texts of a language the owner reviews before any cover is made: each can be corrected, and one press releases them exactly as they are. */
+/** The titles and descriptions of a language the owner reviews: each can be corrected, and one press releases them exactly as they are. */
 export function TextsTab({ caseId, settings, refreshKey, language, onLanguageChange }: LanguageTabProps) {
   return (
     <div className="space-y-4" data-testid="texts-tab">
@@ -70,12 +70,12 @@ function TextsPanel({ caseId, language, refreshKey }: { caseId: number; language
         <Card>
           <CardHeader>
             <CardTitle>
-              Titles and cover texts{" "}
+              Titles{" "}
               {!data.required ? <Badge variant="success">no release needed</Badge> : data.released ? <Badge variant="success">released</Badge> : data.changed_since_release ? <Badge variant="warning">changed since release: release again</Badge> : <Badge variant="warning">waiting for your review</Badge>}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">{data.required ? "No cover of this language is made before you release these texts. Correct any text, save it, then release them all." : "These texts need no release: they count as soon as they pass the checks. You can still correct any text and save it."} A text that fails a check (a discouraged word, a statement of guilt in an unsolved case, a name or a wrong length in a cover text) is shown with the reason and cannot be released until it is corrected.</p>
+            <p className="text-sm text-muted-foreground">{data.required ? "Correct any text, save it, then release them all." : "These texts need no release: they count as soon as they pass the checks. You can still correct any text and save it."} A text that fails a check (a discouraged word, a statement of guilt in an unsolved case, a wrong length) is shown with the reason and cannot be released until it is corrected.</p>
             {data.items.some((item) => item.status === "refused") && (
               <Button type="button" variant="outline" disabled={busy} onClick={() => void enforce()}>Check the texts and rewrite the refused ones</Button>
             )}
@@ -97,7 +97,7 @@ function TextsPanel({ caseId, language, refreshKey }: { caseId: number; language
               );
             })}
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              {data.required && <Button type="button" disabled={busy || unsaved.length > 0 || data.released} onClick={() => void act(async () => { const r = await textReviewApi.release(caseId, language); return r.covers ? `Released: ${r.covers.made} covers made with your photographs${r.covers.skipped.length ? `, ${r.covers.skipped.length} skipped` : ""}.` : "Released: choose the cover photographs, then the covers are made."; })}>
+              {data.required && <Button type="button" disabled={busy || unsaved.length > 0 || data.released} onClick={() => void act(async () => { await textReviewApi.release(caseId, language); return "Released."; })}>
                 I have reviewed all texts: release them
               </Button>}
               {data.required && data.released && <Button type="button" variant="outline" disabled={busy} onClick={() => void act(async () => { await textReviewApi.withdraw(caseId, language); return "The release is taken back."; })}>Take the release back</Button>}

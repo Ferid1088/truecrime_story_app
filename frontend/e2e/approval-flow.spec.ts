@@ -9,16 +9,11 @@ test.beforeEach(async ({ request }) => {
   expect((await response.json()).database).toBe("truecrime_e2e");
 });
 
-test("recorded naming succeeds and thumbnail approval applies", async ({ page }) => {
+test("recorded naming succeeds", async ({ page }) => {
   await page.goto("/cases/1");
   await page.getByRole("button", { name: "Naming", exact: true }).click();
   await page.getByRole("button", { name: /Generate 7 titles per language/ }).click();
   await expect(page.getByText("The Harbor Ledger 1").first()).toBeVisible({ timeout: 20_000 });
-
-  await page.getByRole("button", { name: "Thumbnail", exact: true }).click();
-  await page.getByRole("button", { name: "Approve", exact: true }).first().click();
-  await page.getByRole("button", { name: "Apply", exact: true }).click();
-  await expect(page.getByText(/Applied; changed outside scope: none/)).toBeVisible();
 });
 
 test("production Shorts worker renders a 1080x1920 captioned Persian-safe package", async ({ page, request }) => {

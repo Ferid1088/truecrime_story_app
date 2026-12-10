@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { apiFileUrl, coverShapesApi, facebookApi, type FacebookConnection, type FacebookMode, type FacebookThumbnails, type FacebookUploads, type PublicationView } from "@/lib/api";
+import { api, apiFileUrl, facebookApi, type FacebookConnection, type FacebookMode, type FacebookThumbnails, type FacebookUploads, type PublicationView } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -82,9 +82,9 @@ function FacebookCover({ pub, coverUrl, videoId, caseId, language }: { pub: Publ
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const [set, setSet] = useState<number | null>(null);
-  const { data: shapes } = useApi(() => coverShapesApi.overview(caseId, language, pub.asset_key), [caseId, language, pub.asset_key], { keepPrevious: true });
+  const { data: handed } = useApi(() => api.ownerCovers(caseId), [caseId], { keepPrevious: true });
   const { data: connection } = useApi(() => facebookApi.connection(), [], { keepPrevious: true });
-  const reel = shapes?.shapes.reel?.newest ?? null;
+  const reel = handed?.languages.find((l) => l.language === language)?.covers.find((c) => c.key === pub.asset_key)?.approved ?? null;
   const sendCover = async () => {
     if (!reel) return;
     setBusy(true); setProblem(null); setAsking(false);
@@ -99,14 +99,14 @@ function FacebookCover({ pub, coverUrl, videoId, caseId, language }: { pub: Publ
     <div className="space-y-2 rounded border border-border p-2" data-testid="facebook-cover">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">Cover</span>
-        <Badge variant={reel || coverUrl ? "success" : "warning"} data-testid="facebook-cover-local">{reel ? `new cover v${reel.version} (${reel.status})` : coverUrl ? "approved here" : "no cover"}</Badge>
+        <Badge variant={reel || coverUrl ? "success" : "warning"} data-testid="facebook-cover-local">{reel ? `handed-over cover v${reel.version}` : coverUrl ? "approved here" : "no cover"}</Badge>
         <Badge variant={set ? "success" : "warning"} data-testid="facebook-cover-state">{set ? `reel cover v${set} sent to Facebook` : "no cover sent to Facebook yet"}</Badge>
       </div>
       <div className="flex flex-wrap items-start gap-4">
         <figure className="space-y-1">
           {/* eslint-disable-next-line @next/next/no-img-element -- served by our own API */}
-          {reel ? <img src={apiFileUrl(reel.image_url)} alt={`New cover ${pub.asset_key}`} data-testid="facebook-cover-approved" className="aspect-[9/16] w-24 rounded border border-border object-cover" /> : coverUrl ? <img src={apiFileUrl(coverUrl)} alt={`Cover ${pub.asset_key}`} data-testid="facebook-cover-approved" className="aspect-[9/16] w-24 rounded border border-border object-cover" /> : <div className="aspect-[9/16] w-24 rounded border border-dashed border-border" />}
-          <figcaption className="max-w-32 text-muted-foreground">{reel ? "New cover (not on Facebook yet)" : "Cover here"}</figcaption>
+          {reel ? <img src={apiFileUrl(reel.image_url)} alt={`Handed-over cover ${pub.asset_key}`} data-testid="facebook-cover-approved" className="aspect-[9/16] w-24 rounded border border-border object-cover" /> : coverUrl ? <img src={apiFileUrl(coverUrl)} alt={`Cover ${pub.asset_key}`} data-testid="facebook-cover-approved" className="aspect-[9/16] w-24 rounded border border-border object-cover" /> : <div className="aspect-[9/16] w-24 rounded border border-dashed border-border" />}
+          <figcaption className="max-w-32 text-muted-foreground">{reel ? "Handed-over cover (not on Facebook yet)" : "Cover here"}</figcaption>
         </figure>
         <figure className="space-y-1">
           {used?.uri
@@ -121,15 +121,14 @@ function FacebookCover({ pub, coverUrl, videoId, caseId, language }: { pub: Publ
           {problem && <p className="text-rose-700 dark:text-rose-400" data-testid="facebook-cover-error">{problem}</p>}
           {reel && (
             <div className="space-y-1 rounded border border-border p-2" data-testid="facebook-cover-set">
-              <p className="font-medium">New reel cover v{reel.version} ({reel.status})</p>
+              <p className="font-medium">Handed-over reel cover v{reel.version}</p>
               {asking ? (
                 <span className="flex flex-wrap items-center gap-2">A cover sent to Facebook cannot be changed or deleted through the API.
                   <Button type="button" size="sm" data-testid="facebook-cover-confirm" onClick={() => void sendCover()}>Yes, set it</Button><Button type="button" size="sm" variant="ghost" onClick={() => setAsking(false)}>Cancel</Button></span>
               ) : (
-                <Button type="button" size="sm" variant="outline" className={DISABLED} disabled={busy || !connection?.cover_ready || reel.problems.length > 0} data-testid="facebook-cover-send" onClick={() => setAsking(true)}>Set this cover on the Facebook video</Button>
+                <Button type="button" size="sm" variant="outline" className={DISABLED} disabled={busy || !connection?.cover_ready} data-testid="facebook-cover-send" onClick={() => setAsking(true)}>Set this cover on the Facebook video</Button>
               )}
               {connection && !connection.cover_ready && <p className="text-amber-700 dark:text-amber-400" data-testid="facebook-cover-permissions">The token lacks {connection.cover_missing_permissions.join(", ")}. Generate the system-user token again with these permissions in Meta Business settings, store it, then press Test connection.</p>}
-              {reel.problems.length > 0 && <p className="text-rose-700 dark:text-rose-400">This cover has problems: {reel.problems.join("; ")}</p>}
             </div>
           )}
           <p className="text-muted-foreground" data-testid="facebook-cover-manual">Facebook picks a frame itself unless a cover is set, and its feed cuts the 9:16 picture to about 4:5. Use the button above (it needs pages_read_user_content and pages_manage_engagement on the token), or in Meta Business Suite open the draft, choose Cover and upload the picture by hand. Reading the picture cannot tell a chosen cover from a chosen frame, so compare the two pictures here.</p>

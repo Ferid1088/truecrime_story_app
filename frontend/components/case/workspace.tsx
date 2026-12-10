@@ -30,7 +30,6 @@ import { FilmsTab } from "./tabs/films";
 import { PublishingTab } from "./tabs/publishing";
 import { AuditTab } from "./tabs/audit";
 import { NamingTab } from "./tabs/naming";
-import { ThumbnailTab } from "./tabs/thumbnail";
 import { StageControlPanel } from "@/components/documentary/stage-control";
 import { CaseControls } from "@/components/case/controls";
 import { Select } from "@/components/ui/select";
@@ -40,7 +39,6 @@ const TABS = [
   "Pipeline",
   "Status",
   "Naming",
-  "Thumbnail",
   "Films",
   "Publishing",
   "Sources",
@@ -242,7 +240,6 @@ export function CaseWorkspace({ caseId }: { caseId: number }) {
       {tab === "Pipeline" && <CasePipelineTab caseId={caseId} jobs={caseJobs.data ?? []} loading={caseJobs.loading && !caseJobs.data} error={caseJobs.error} onRetry={caseJobs.refetch} />}
       {tab === "Status" && <StatusTab caseData={caseData} onChanged={refetch} />}
       {tab === "Naming" && <NamingTab caseId={caseId} />}
-      {tab === "Thumbnail" && <ThumbnailTab caseId={caseId} />}
       {tab === "Films" && <FilmsTab caseId={caseId} />}
       {tab === "Publishing" && <PublishingTab caseId={caseId} />}
       {tab === "Sources" && <SourcesTab caseId={caseId} refreshKey={researchTick} />}

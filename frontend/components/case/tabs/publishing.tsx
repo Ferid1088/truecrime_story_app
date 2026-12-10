@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { api, ApiError, apiFileUrl, facebookApi, publishingAiApi, publishingApi, youtubeApi, type FacebookUploads, type Propagation, type PublicationLamp, type PublicationMetadata, type PublicationView, type StudioAsset, type YouTubeChannel, type YouTubeUploads } from "@/lib/api";
+import { ApiError, facebookApi, publishingAiApi, publishingApi, youtubeApi, type FacebookUploads, type Propagation, type PublicationLamp, type PublicationMetadata, type PublicationView, type StudioAsset, type YouTubeChannel, type YouTubeUploads } from "@/lib/api";
+import type { OwnerCoverKey } from "@/lib/types";
 import { AiPanel, ApprovePlanPanel, CalendarPanel, Preview } from "./publishing-intelligence";
 import { AccountMatrix } from "./account-matrix";
 import { InstagramConnectionPanel } from "./instagram-connection";
 import { ConnectAll, LampReport, PORTALS, PublishingStatus, TestAll, usePortalLamps, type Portal } from "./publishing-portals";
 import { TabBar } from "@/components/ui/tabs";
 import { FACEBOOK_ACTIVE, FacebookConnectionPanel, FacebookUpload } from "./facebook-publishing";
-import { CoverTriptych, useNewCovers, type NewCover, type NewCovers } from "./cover-triptych";
+import { OwnerCovers } from "@/components/covers/owner-covers";
 import { PlacementPreviews } from "./placement-previews";
 import { ACTIVE_UPLOAD, YouTubeChannelsPanel, YouTubeUpload } from "./youtube-publishing";
 import { useApi } from "@/lib/hooks";
@@ -274,27 +275,6 @@ function PublicationCard({ pub, language, advice, onChanged, extra }: { pub: Pub
   );
 }
 
-function CoverBlock({ asset, newCover }: { asset: StudioAsset; newCover?: NewCover }) {
-  return (
-    <div className="space-y-1 text-xs" data-testid={`cover-${asset.key}`}>
-      {newCover && (
-        <div className="space-y-1" data-testid={`new-cover-${asset.key}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- the cover is served by our own API */}
-          <img src={newCover.url} alt={`New cover ${asset.key}`} className={asset.kind === "film" ? "aspect-video w-64 rounded border border-border object-cover" : "aspect-[9/16] w-32 rounded border border-border object-cover"} />
-          <p className="max-w-64 text-muted-foreground"><span className="font-medium text-foreground">New cover</span> · {asset.kind === "film" ? "film" : "reel"} v{newCover.version} ({newCover.status}). A proposal: it is not uploaded anywhere yet.</p>
-        </div>
-      )}
-      {!newCover && (
-        <>
-          {/* eslint-disable-next-line @next/next/no-img-element -- the cover is served by our own API, not an optimizable static asset */}
-          {asset.cover_url ? <img src={apiFileUrl(asset.cover_url)} alt={`Cover ${asset.key}`} className={asset.kind === "film" ? "aspect-video w-48 rounded object-cover" : "aspect-[9/16] w-20 rounded object-cover"} /> : <p className="text-muted-foreground">No cover picture yet.</p>}
-          <p className="text-muted-foreground">Cover: {asset.cover_state}</p>
-        </>
-      )}
-    </div>
-  );
-}
-
 const PUBLISH_PLATFORMS: { platform: string; label: string }[] = [{ platform: "youtube", label: "YouTube" }, { platform: "facebook", label: "Facebook" }, { platform: "instagram", label: "Instagram" }];
 const RUNNING = ["uploading", "processing", "publishing"];
 
@@ -345,8 +325,6 @@ type YouTubeProps = { uploads: YouTubeUploads | null; status: YouTubeChannel | n
 
 function AssetBlock({ caseId, asset, language, advice, onChanged, youtube, facebook, platform, lamps }: { lamps: PublicationLamp[]; caseId: number; asset: StudioAsset; language: string; advice: Record<string, { method: string; reason: string }>; onChanged: () => void; youtube: YouTubeProps | null; facebook: FacebookProps | null; platform?: string }) {
   const publications = platform ? asset.publications.filter((p) => p.platform === platform) : asset.publications;
-  const [coverTick, setCoverTick] = useState(0);
-  const newCovers: NewCovers = useNewCovers(caseId, language, asset.kind === "short" ? asset.key : "long", coverTick);
   return (
     <div id={`asset-view-${asset.key}`} className="scroll-mt-4">
     <Card data-testid={`asset-${asset.key}`}>
@@ -358,10 +336,9 @@ function AssetBlock({ caseId, asset, language, advice, onChanged, youtube, faceb
         <PublishButtons caseId={caseId} language={language} asset={asset} lamps={lamps} onChanged={onChanged} />
         <div className="flex flex-wrap items-start gap-4">
           <Preview url={asset.preview_url} kind={asset.kind} />
-          <CoverBlock asset={asset} newCover={asset.kind === "short" ? newCovers.reel : newCovers.film} />
         </div>
-        {asset.kind === "short" && <PlacementPreviews coverUrl={asset.cover_url} covers={newCovers} label={asset.key} />}
-        {<CoverTriptych caseId={caseId} language={language} coverKey={asset.kind === "film" ? "long" : asset.key} onChanged={() => { setCoverTick((t) => t + 1); onChanged(); }} />}
+        {asset.kind === "short" && <PlacementPreviews coverUrl={asset.cover_url} label={asset.key} />}
+        <OwnerCovers caseId={caseId} language={language} keys={[asset.kind === "film" ? "long" : (asset.key as OwnerCoverKey)]} onChanged={onChanged} />
         {publications.length === 0
           ? <p className="text-sm text-muted-foreground">Not planned yet: this language has no publishing plan, so there is nothing to approve or publish here.</p>
           : publications.map((pub) => <PublicationCard key={pub.id} pub={pub} language={language} advice={advice[`${pub.platform}/${pub.kind}`]} onChanged={onChanged}

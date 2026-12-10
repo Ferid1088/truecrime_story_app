@@ -1652,10 +1652,7 @@ export interface StageControlAuditEvent {
   context: Record<string, unknown>;
 }
 
-export type CaseControlAction =
-  | "naming_approve"
-  | "thumbnail_approve"
-  | "thumbnail_reject";
+export type CaseControlAction = "naming_approve";
 
 export interface CaseControlPreview {
   case_id: number;
@@ -3168,72 +3165,6 @@ export interface CaseNaming {
   languages: Record<NamingLanguage, NamingLanguageState>;
 }
 
-// --- Thumbnails -------------------------------------------------------------
-
-export interface ThumbnailScorecard {
-  host_visibility: number | null;
-  case_visual_clarity: number | null;
-  brand_consistency: number | null;
-  cleanliness: number | null;
-  curiosity: number | null;
-  authenticity: number | null;
-  readability: number | null;
-  /** Risks: 0 is best. */
-  crowding: number | null;
-  spoiler_risk: number | null;
-  misleading_risk: number | null;
-  automation_feel: number | null;
-}
-
-export interface ThumbnailCritic {
-  verdict: "pass" | "needs_review" | "fail";
-  vision_checked: boolean;
-  failures: string[];
-  problems?: string[];
-  reason?: string;
-  checks: { name: string; ok: boolean; detail: string }[];
-  scorecard: ThumbnailScorecard;
-}
-
-export interface ThumbnailRecord {
-  id: number;
-  case_id: number;
-  language: NamingLanguage;
-  version: number;
-  status: "draft" | "approved" | "rejected" | "superseded";
-  brief: {
-    channel: string;
-    resolution_label: string;
-    thumbnail_text: string;
-    host: { person: string; side: "left" | "right"; size: string; pose: string; outfit_id: string };
-    case_visuals: { asset_id: number; kind: string; role: string }[];
-  };
-  critic: ThumbnailCritic;
-  outfit_id: string | null;
-  status_label: string | null;
-  image_url: string;
-}
-
-export interface ThumbnailAssetOption {
-  asset_id: number;
-  code: string;
-  kind: string;
-  title: string | null;
-  rights: string;
-  tier: number | null;
-  thumb: string;
-  reason?: string;
-}
-
-export interface ThumbnailOptions {
-  outfit_id: string | null;
-  outfits: { id: string; label: string; pose_count: number }[];
-  host_poses: { id: string; pose: string; facing: string }[];
-  host_error: string | null;
-  usable: ThumbnailAssetOption[];
-  rejected: ThumbnailAssetOption[];
-}
-
 export interface ShortQueueItem {
   id: number;
   film_job_id: number;
@@ -3795,30 +3726,42 @@ export interface BlockReviewReplaceMatch {
 export type BlockReviewReplace = { applied: false; blocks_found: number; places_found: number; matches: BlockReviewReplaceMatch[] } |
   (BlockReviewOverview & { applied: true; blocks_found: number; places_found: number; matches: BlockReviewReplaceMatch[] });
 
-export type CoverStatus = "proposed" | "open" | "approved" | "skipped";
+export type OwnerCoverKey = "long" | "C1" | "C2";
 
-export interface CoverItem {
+/** A cover the owner handed over, as the app stored it. */
+export interface OwnerCoverApproved {
   id: number;
-  key: string;
-  kind: "long" | "short";
+  key: OwnerCoverKey;
+  shape: "film" | "reel";
+  label: string;
   version: number;
-  source: "agent" | "owner";
-  status: CoverStatus;
-  title: string;
-  reason: string;
-  validation: { issues?: { type: string; fix?: string }[] };
-  preview_url: string | null;
-  approved_url: string | null;
+  status: string;
+  width: number;
+  height: number;
+  image_url: string;
+  approved_by: string | null;
+  approved_at: string | null;
+  source: string | null;
+  created_at: string | null;
 }
 
-export interface CoversOverview {
+export interface OwnerCoverSlot {
+  key: OwnerCoverKey;
+  label: "Full film" | "Short 1" | "Short 2";
+  aspect: "16:9" | "9:16";
+  shape: "film" | "reel";
+  approved: OwnerCoverApproved | null;
+  versions: number;
+}
+
+export interface OwnerCoversOverview {
   case_id: number;
-  language: string;
-  look: string;
-  expected: number;
-  covers: CoverItem[];
-  platform_cover_ways: Record<string, string>;
-  safe_zones: string;
+  languages: { language: string; covers: OwnerCoverSlot[] }[];
+}
+
+export interface SuppliedCover {
+  cover: OwnerCoverApproved;
+  youtube: null | { replaced: boolean; publication_id?: number; reason?: string };
 }
 
 export interface FilmOpeningView {
@@ -3890,7 +3833,6 @@ export interface FilmTitles {
   published: boolean;
   options: TitleOption[];
   hook: string | null;
-  cover: { status: string; title: string; preview_url: string | null; approved_url: string | null } | null;
   validation: { ok: boolean; issues: string[] };
 }
 
@@ -3986,11 +3928,6 @@ export interface TagsOverview {
   target_tags: number[];
   categories: { key: string; label: string }[];
   languages: TagSetView[];
-}
-
-export interface CoversSummary {
-  expected_per_language: number;
-  languages: Record<string, { proposed: number; open: number; approved: number; skipped: number; missing: number }>;
 }
 
 export interface CostRow {

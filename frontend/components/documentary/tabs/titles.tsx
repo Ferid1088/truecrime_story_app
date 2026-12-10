@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, apiFileUrl } from "@/lib/api";
+import { api } from "@/lib/api";
 import type { FilmTitles, NamingLanguage, TitlesOverview } from "@/lib/types";
 import { isRtl, langLabel } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { LanguagePicker, type LanguageTabProps } from "../shared";
 
-/** One language: the title the film has, the other two options, the idea behind them, the film cover it is paired with and the checks. Chosen automatically; you may replace it. */
+/** One language: the title the film has, the other two options, the idea behind them, and the checks. Chosen automatically; you may replace it. */
 function LanguageTitles({ caseId, view, onChanged }: { caseId: number; view: FilmTitles; onChanged: () => void }) {
   const rtl = isRtl(view.language);
   const dir = rtl ? "rtl" : "ltr";
@@ -94,21 +94,6 @@ function LanguageTitles({ caseId, view, onChanged }: { caseId: number; view: Fil
           ))}
         </CardContent>
       </Card>
-
-      <Card>
-        <CardHeader><CardTitle className="text-sm">Film cover</CardTitle></CardHeader>
-        <CardContent className="space-y-2">
-          {view.cover ? (
-            <>
-              {(view.cover.approved_url ?? view.cover.preview_url) ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={apiFileUrl((view.cover.approved_url ?? view.cover.preview_url) as string)} alt={`Film cover in ${langLabel(view.language)}`} className="w-full max-w-xl rounded border" />
-              ) : <p className="text-xs text-muted-foreground">No preview yet.</p>}
-              <p className="text-xs text-muted-foreground">Thumbnail text: <span dir={dir} lang={view.language}>{view.cover.title}</span> · cover {view.cover.status}</p>
-            </>
-          ) : <p className="text-xs text-muted-foreground">The cover is not planned yet (Film cover tab).</p>}
-        </CardContent>
-      </Card>
     </div>
   );
 }
@@ -139,7 +124,7 @@ export function TitlesTab({ caseId, language, onLanguageChange, refreshKey }: La
         <CardHeader><CardTitle>Titles</CardTitle></CardHeader>
         <CardContent className="space-y-2 text-sm">
           <p className="text-muted-foreground">
-            The title writer proposes titles that say what happened, each built on a different angle, in each language; the cover planner says which one its scene and thumbnail text complement best; the app takes that one when it ranks close to the best, else the best. Nothing here needs your approval: replace a title any time.
+            The title writer proposes titles that say what happened, each built on a different angle, in each language: the app takes the best ranked one. Nothing here needs your approval: replace a title any time.
           </p>
           {error && <p role="alert" className="text-xs text-rose-600">{error}</p>}
         </CardContent>

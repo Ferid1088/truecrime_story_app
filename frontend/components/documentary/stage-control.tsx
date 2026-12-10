@@ -251,12 +251,10 @@ export function ActionPanel({ caseId, jobId, state, expanded, onPreview, onAutom
   const editable = new Set(["spoken_version", "chapter_plan", "chapter_cards", "timeline_cards"]);
   const canEdit = !!editArtifact && editable.has(editArtifact.type);
   const editTitle = editArtifact?.type === "naming" ? "Edit naming" :
-    editArtifact?.type === "visual_asset" ? "Edit thumbnail brief" :
     editArtifact?.type === "audio_blocks" ? "Edit audio plan" :
     editArtifact?.type === "chapter_cards" || editArtifact?.type === "chapter_plan" || editArtifact?.type === "timeline_cards" ? "Edit chapter cards" :
     "Edit spoken chapter text";
   const structuredEditor = editArtifact?.type === "naming" ? { href: `/cases/${caseId}?tab=Naming`, label: "Open naming editor" } :
-    editArtifact?.type === "visual_asset" ? { href: `/cases/${caseId}?tab=Thumbnail`, label: "Open thumbnail editor" } :
     editArtifact?.type === "audio_blocks" ? { href: `/documentary/${caseId}`, label: "Open audio plan editor" } : null;
   const changeAutomatic = async (enabled: boolean) => {
     setAutomaticBusy(true);

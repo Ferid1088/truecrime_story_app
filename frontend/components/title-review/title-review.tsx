@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Search, Wand2 } from "lucide-react";
-import { apiFileUrl, titleReviewApi, textReviewApi, type TitleCover, type TitlePhoto, type TitleReview, type TitleReviewState, type TextReviewItem } from "@/lib/api";
+import { titleReviewApi, textReviewApi, type TitleEntry, type TitleReview, type TitleReviewState, type TextReviewItem } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/page-header";
@@ -12,7 +12,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { InlineAlert } from "@/components/documentary/shared";
-import { PhotoPicker } from "./photo-picker";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -22,7 +21,7 @@ const STATE: Record<TitleReviewState, { label: string; variant: "success" | "war
   waiting: { label: "Waiting for review", variant: "default" },
 };
 
-/** The title review: the last cases on the left, one case's English film title, cover texts and Short texts on the right. After the owner approves, every other language is written from his English texts. */
+/** The title review: the last cases on the left, one case's English film title, Short titles and description on the right. After the owner approves, every other language is written from his English texts. */
 export function TitleReviewPage() {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
@@ -106,7 +105,7 @@ function CasePanel({ caseId, onChanged, registerSave, flushSaves }: { caseId: nu
   };
   if (error && !data) return <InlineAlert tone="error">{error} <button className="underline" onClick={refetch}>Retry</button></InlineAlert>;
   if (!data) return <Skeleton className="h-96 w-full" />;
-  const missing = data.covers.flatMap((c) => [c.title, c.cover_text]).filter((i): i is TextReviewItem => i !== null && i.status !== "ok");
+  const missing = [...data.titles.map((t) => t.title), data.description].filter((i): i is TextReviewItem => i !== null && i.status !== "ok");
   const enforce = () => act(async () => {
     if (!await flushSaves()) throw new Error("Save the current draft before checking and rewriting.");
     const r = await textReviewApi.enforce(caseId, data.language);
@@ -115,13 +114,7 @@ function CasePanel({ caseId, onChanged, registerSave, flushSaves }: { caseId: nu
   const approve = () => act(async () => {
     if (!await flushSaves()) throw new Error("Save the current draft before approving.");
     const r = await titleReviewApi.approve(caseId);
-    return `Approved. ${r.covers ? `${r.covers.made} English covers made${r.covers.skipped.length ? `, ${r.covers.skipped.length} skipped` : ""}.` : "The English covers wait for photographs."} The other languages are being written from your texts.`;
-  });
-  const choosePhoto = (cover: TitleCover, assetId: number | null) => act(async () => {
-    const next = Object.fromEntries(data.covers.filter((c) => c.photo_asset_id !== null && c.key !== cover.key).map((c) => [c.key, c.photo_asset_id as number]));
-    if (assetId !== null) next[cover.key] = assetId;
-    await titleReviewApi.photos(caseId, next);
-    return `${cover.label}: photograph ${assetId === null ? "removed" : "chosen"}.`;
+    return r.released ? "Approved. The other languages are being written from your texts." : "Approved.";
   });
   return (
     <div className="space-y-4">
@@ -140,33 +133,29 @@ function CasePanel({ caseId, onChanged, registerSave, flushSaves }: { caseId: nu
       </div>
       {note && <InlineAlert tone={note.tone === "ok" ? "warning" : "error"}>{note.text}</InlineAlert>}
       {missing.length > 0 && <InlineAlert tone="warning">Not ready to approve: {missing.map((i) => i.label).join(", ")} {missing.length === 1 ? "is" : "are"} empty, refused or not checked. Write it yourself or press “Check and rewrite”.</InlineAlert>}
+      <p className="text-sm text-muted-foreground" data-testid="title-review-covers-note">Covers are made by you and handed over on the Covers tab.</p>
       <div className="space-y-4">
-        {data.covers.map((cover) => (
-          <CoverCard key={`${caseId}:${cover.key}`} caseId={caseId} language={data.language} cover={cover} photos={data.photos} busy={busy} onPhoto={(id) => void choosePhoto(cover, id)} onSaved={(text) => { setNote({ tone: "ok", text }); reload(); }} onFailed={(text) => setNote({ tone: "bad", text })} registerSave={registerSave} />
+        {data.titles.map((entry) => (
+          <TitleCard key={`${caseId}:${entry.key}`} caseId={caseId} language={data.language} entry={entry} onSaved={(text) => { setNote({ tone: "ok", text }); reload(); }} onFailed={(text) => setNote({ tone: "bad", text })} registerSave={registerSave} />
         ))}
+        <Card>
+          <CardHeader className="space-y-0"><CardTitle className="text-sm">Description</CardTitle></CardHeader>
+          <CardContent>
+            <TextField caseId={caseId} language={data.language} item={data.description} label="Description" onSaved={(text) => { setNote({ tone: "ok", text }); reload(); }} onFailed={(text) => setNote({ tone: "bad", text })} registerSave={registerSave} />
+          </CardContent>
+        </Card>
       </div>
       <PropagationCard propagation={data.propagation} />
     </div>
   );
 }
 
-function CoverCard({ caseId, language, cover, photos, busy, onPhoto, onSaved, onFailed, registerSave }: { caseId: number; language: string; cover: TitleCover; photos: TitlePhoto[]; busy: boolean; onPhoto: (id: number | null) => void; onSaved: (text: string) => void; onFailed: (text: string) => void; registerSave: (id: string, flush: (() => Promise<boolean>) | null) => void }) {
-  const photo = photos.find((p) => p.asset_id === cover.photo_asset_id) ?? null;
+function TitleCard({ caseId, language, entry, onSaved, onFailed, registerSave }: { caseId: number; language: string; entry: TitleEntry; onSaved: (text: string) => void; onFailed: (text: string) => void; registerSave: (id: string, flush: (() => Promise<boolean>) | null) => void }) {
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
-        <CardTitle className="text-sm">{cover.label}</CardTitle>
-        <PhotoPicker label={cover.label} photos={photos} value={cover.photo_asset_id} disabled={busy} onChange={onPhoto} />
-      </CardHeader>
-      <CardContent className="grid gap-4 md:grid-cols-[minmax(0,1fr)_9rem]">
-        <div className="space-y-3">
-          <TextField caseId={caseId} language={language} item={cover.title} label={cover.key === "long" ? "Film title" : "Short title"} onSaved={onSaved} onFailed={onFailed} registerSave={registerSave} />
-          <TextField caseId={caseId} language={language} item={cover.cover_text} label="Cover text" onSaved={onSaved} onFailed={onFailed} registerSave={registerSave} />
-        </div>
-        <div className="flex items-start justify-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {photo ? <img src={apiFileUrl(photo.image_url)} alt={`Photograph ${photo.code} of ${photo.person}`} className="max-h-44 rounded-md border border-border object-cover" /> : <div className="flex h-32 w-full items-center justify-center rounded-md border border-dashed border-border text-xs text-muted-foreground">No photograph chosen</div>}
-        </div>
+      <CardHeader className="space-y-0"><CardTitle className="text-sm">{entry.label}</CardTitle></CardHeader>
+      <CardContent>
+        <TextField caseId={caseId} language={language} item={entry.title} label={entry.key === "long" ? "Film title" : "Short title"} onSaved={onSaved} onFailed={onFailed} registerSave={registerSave} />
       </CardContent>
     </Card>
   );
