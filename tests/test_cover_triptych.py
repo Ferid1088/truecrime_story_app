@@ -35,12 +35,12 @@ def assets(tmp_path, monkeypatch):
     return tmp_path
 
 
-def make(assets, language="en", title="The Break-In That Left Nothing Behind At All", **kw):
+def make(assets, language="en", title="The Break-In Left Nothing Behind", **kw):
     return T.compose_set(language, title, assets / "plate.png", assets / "logo.png", highlight=kw.pop("highlight", "Nothing"), **kw)
 
 
 def test_the_three_formats_are_composed_at_their_own_sizes_for_a_latin_and_a_right_to_left_language(assets):
-    for language, title, key in (("en", "The Break-In That Left Nothing Behind At All", "Nothing"), ("fa", "زنی که هیچ ردی از خود برنگذاشت و کسی ندید", "برنگذاشت"), ("ar", "اقتحامٌ لم يترك خلفه شيئًا ولم يره أحد قط", "شيئًا")):
+    for language, title, key in (("en", "The Break-In Left Nothing Behind", "Nothing"), ("fa", "زنی که هیچ ردی برنگذاشت", "برنگذاشت"), ("ar", "اقتحامٌ لم يترك خلفه شيئًا", "شيئًا")):
         out = make(assets, language, title, highlight=key, subject="Name")
         assert {k: out[k]["image"].size for k in out} == {"reel": (1080, 1920), "feed": (1080, 1350), "grid": (1080, 1080)}
         for name, made in out.items():
@@ -73,10 +73,10 @@ def test_the_banner_shows_a_dark_tag_never_the_name_of_the_person_and_stays_insi
     assert "banner" not in make(assets)["reel"]["elements"]                                       # no person on the cover, no banner
 
 
-def test_a_photo_appears_only_when_one_is_given_and_a_cover_text_of_seven_or_nineteen_words_is_refused(assets):
+def test_a_photo_appears_only_when_one_is_given_and_a_cover_text_of_two_or_seven_words_is_refused(assets):
     assert "photo" not in make(assets)["reel"]["elements"]
-    assert "photo" in make(assets, photo=assets / "photo.png")["reel"]["elements"] and make(assets, title="one two three four five six seven eight")["reel"]["elements"]["title"]      # eight words is the fewest
-    for count in (7, 19):
+    assert "photo" in make(assets, photo=assets / "photo.png")["reel"]["elements"] and make(assets, title="one two three")["reel"]["elements"]["title"]      # three words is the fewest
+    for count in (2, 7):
         with pytest.raises(CoverError):
             make(assets, title=" ".join(["word"] * count))
 
@@ -102,7 +102,7 @@ def test_a_right_to_left_film_cover_turns_both_places_of_the_swap_over(assets):
     turned = T._mirrored(lay)
     for part in ("victim", "host"):
         assert turned["with_photo"][part]["face_x"] == pytest.approx(1 - lay["with_photo"][part]["face_x"])
-    fa = make(assets, "fa", "زنی که هیچ ردی از خود برنگذاشت و کسی ندید", highlight="برنگذاشت", subject="Name", photo=assets / "photo.png", shapes=("film",))["film"]
+    fa = make(assets, "fa", "زنی که هیچ ردی برنگذاشت", highlight="برنگذاشت", subject="Name", photo=assets / "photo.png", shapes=("film",))["film"]
     en = make(assets, "en", photo=assets / "photo.png", shapes=("film",))["film"]
     assert (fa["elements"]["photo"][0] + fa["elements"]["photo"][2] / 2 < 1920 / 2) != (en["elements"]["photo"][0] + en["elements"]["photo"][2] / 2 < 1920 / 2)          # the person on opposite sides
 
@@ -145,7 +145,7 @@ from app.outfits import registry  # noqa: E402
 
 OUTFIT = Path(__file__).resolve().parents[1] / "data" / "outfits" / "en" / "navyBlazerBeigeChinos" / "en_navyBlazerBeigeChinos_front.png"
 needs_assets = pytest.mark.skipif(not OUTFIT.exists(), reason="the host's outfit image is needed")
-TITLE = "The Break-In That Left Nothing Behind At All"
+TITLE = "The Break-In Left Nothing Behind"
 
 
 @pytest.fixture
@@ -369,7 +369,7 @@ from app.db.models import StoryVersion  # noqa: E402
 
 
 def test_the_key_phrase_is_the_meaningful_words_by_rule_and_not_the_last_word():
-    assert T.key_phrase("The Break-In That Left Nothing Behind At All", "en") == "LEFT NOTHING"
+    assert T.key_phrase("The Break-In Left Nothing Behind", "en") == "LEFT NOTHING"
     assert T.key_phrase("Le cambriolage qui n'a rien laissé derrière lui", "fr")== "RIEN LAISSÉ"
     assert T.key_phrase("Ein Einbruch, der nichts hinterließ", "de").startswith("NICHTS")
     assert "هیچ" in T.key_phrase("دزدی که هیچ ردی از خودش نگذاشت", "fa")
@@ -418,7 +418,7 @@ def test_the_stroke_of_a_key_phrase_is_measured_without_a_trailing_space_so_it_s
 
 def test_the_banner_keeps_a_latin_name_in_latin_letters_inside_arabic_and_persian(assets):
     for language in ("ar", "fa"):
-        out = make(assets, language, "اقتحامٌ لم يترك خلفه شيئًا ولم يره أحد قط", highlight="شيئًا", subject="Ashley Flynn")
+        out = make(assets, language, "اقتحامٌ لم يترك خلفه شيئًا", highlight="شيئًا", subject="Ashley Flynn")
         assert "banner" in out["reel"]["elements"] and not [p for p in out["reel"]["problems"] if "banner" in p]
 
 
@@ -477,7 +477,7 @@ def test_the_reel_keeps_its_logo_title_banner_and_face_inside_the_part_a_feed_cr
 
 
 def test_the_film_cover_is_one_16_by_9_picture_mirrored_for_right_to_left_languages_and_checked_like_the_others(assets):
-    for language, title, key, host_on_the_right in (("en", "The Love Song That Ended In Silence One Winter Night", "Night", True), ("fa", "عاشقانه‌ای که در سکوت یک شب زمستانی تمام شد", "تمام شد", False)):
+    for language, title, key, host_on_the_right in (("en", "The Love Song Ended In Silence", "Silence", True), ("fa", "عاشقانه‌ای که در سکوت تمام شد", "تمام شد", False)):
         made = T.compose_set(language, title, assets / "plate.png", assets / "logo.png", highlight=key, subject="Name", shapes=T.FILM_SHAPES)
         assert list(made) == ["film"] and made["film"]["image"].size == (1920, 1080)
         title_box, logo = made["film"]["elements"]["title"], made["film"]["elements"]["logo"]

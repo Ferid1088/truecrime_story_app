@@ -119,15 +119,19 @@ def gate_discouraged(title: str, language: str) -> str | None:
 def gate_epistemic(title: str, language: str, ctx: dict) -> str | None:
     if ctx.get("claim_limits", {}).get("may_state_guilt"):
         return None
-    stems = [norm_title(s) for s in ai_config.case_naming.accusation_terms.get(language, [])]
+    stems = [norm_title(s) + ("=" if s.endswith("=") else "") for s in ai_config.case_naming.accusation_terms.get(language, [])]
     for tok in norm_title(title).split():
         forms = {tok}
         if language == "ar":              # definite article / clitics: القاتل, والقاتل
             forms |= {tok[2:], tok[3:]} if tok.startswith(("ال", "لل")) or tok.startswith("وال") else set()
         for stem in stems:
-            # German compounds (Kindermörder) carry the stem inside the word
-            if stem and any((stem in f if language == "de" and len(stem) >= 5 else f.startswith(stem))
-                            for f in forms if f):
+            if not stem:
+                continue
+            if stem.endswith("="):             # a whole word only: the stem alone is a different word with other endings (وحش monster, but وحشي brutal)
+                hit = stem[:-1] in forms
+            else:                              # German compounds (Kindermörder) carry the stem inside the word
+                hit = any((stem in f if language == "de" and len(stem) >= 5 else f.startswith(stem)) for f in forms if f)
+            if hit:
                 return f"states guilt or killing as fact ('{tok}') but responsibility is not established"
     return None
 

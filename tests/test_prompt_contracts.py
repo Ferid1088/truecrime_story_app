@@ -140,22 +140,21 @@ def test_every_writer_keeps_an_act_inside_its_own_purpose():
 
 def test_every_title_cover_and_short_prompt_bans_rape_and_sex_words_and_says_assaulted_abused_instead():
     """Owner order 2026-12-10: YouTube hardly distributes titles with rape or sex words; the prompts name the sexual crime only with safe words."""
-    for name in ("covers/theme_writer", "covers/theme_judge", "publishing/title_standard"):
+    for name in ("covers/theme_writer", "publishing/title_standard"):
         text = prompt(name)
         assert "rape" in text and "assault" in text and "abused" in text, name
         assert "named plainly" not in text and "naming it counts" not in text, name
 
 
 def test_every_title_cover_and_short_prompt_puts_betrayal_hidden_relationships_and_superlatives_forward_without_sexualising_her():
-    for name in ("covers/theme_writer", "covers/theme_judge", "publishing/title_standard"):
+    for name in ("covers/theme_writer", "publishing/title_standard"):
         text = prompt(name)
         assert "betrayal" in text and ("secret relationship" in text or "hidden or secret relationship" in text) and "never sexualised" in text and "superlative" in text.lower(), name
 
 
-def test_the_theme_judge_and_writer_hold_a_text_to_the_spoiler_and_the_theme_only_and_leave_the_wording_free_of_the_story():
-    """Owner decision 2026-12-01: the stage that required every claim to be supported by the story is very loose; what stays is the theme, no spoiler and no sexualised victim."""
-    judge, writer = prompt("covers/theme_judge"), prompt("covers/theme_writer")
-    assert "does not spoil the story" in judge and "NOT a limit for the wording" in judge and "supported by the story" not in judge
+def test_the_text_writer_holds_a_text_to_the_spoiler_and_leaves_the_wording_free_of_the_story():
+    """Owner decision 2026-12-01: the stage that required every claim to be supported by the story is very loose; what stays is no spoiler and no sexualised victim. No theme judge exists any more (owner order 2026-12-10)."""
+    writer = prompt("covers/theme_writer")
     assert "NO SPOILER" in writer and "not a limit" in writer and "supports" not in writer
 
 
@@ -165,5 +164,15 @@ def test_the_cover_text_writers_know_the_favourite_question_hook_with_the_victim
         text = prompt(name)
         assert "name_rule" in text or "title_name_rule" in text, name
         assert "VICTIM'S" in text and "Did the severity of the rape" not in text, name
-    assert "Did the abuse lead to the death of beautiful 17-year-old Anna" in prompt("agents/creative_pack")
-    assert "NAMES (the input's" in prompt("covers/theme_judge") and "killer_name_instead" in prompt("covers/theme_judge")
+    assert "Did the abuse lead to the death of the beautiful 17-year-old girl" in prompt("agents/creative_pack") and "NO name at all" in prompt("agents/creative_pack")
+    assert "NAME RULE (the input's" in prompt("covers/theme_writer") and "killer_name_instead" in prompt("covers/theme_writer")
+
+
+def test_no_theme_judge_exists_any_more():
+    """Owner order 2026-12-10: the owner reviews the texts himself; only code checks and the writer remain."""
+    from pathlib import Path
+
+    from app.core.ai_config import ai_config
+
+    assert "texts_theme_judge" not in ai_config.agents and not Path("prompts/covers/theme_judge.md").exists()
+    assert not Path("app/covers/theme_gate.py").exists()

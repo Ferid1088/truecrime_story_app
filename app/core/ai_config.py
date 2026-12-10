@@ -103,7 +103,6 @@ REQUIRED_ROLES = {
     "opening_director",
     "opening_native_writer",
     "tag_generator",
-    "texts_theme_judge",
     "texts_theme_writer",
     "texts_source_writer",
     "publishing_planner",
@@ -3854,15 +3853,13 @@ class FaceRuleConfig(BaseModel):
     aspect: float = Field(gt=0.2, lt=2.0)
 
 
-class ThemeGateConfig(BaseModel):
-    """The owner's rule for every title and cover text (covers/theme_gate.py): it must be about the erotic, sexual or betrayal side of the case. `story_chars` of the approved English story are what
-    the judge reads; a text that fails is written again `attempts` times before it is reported as failed."""
+class TextWriterConfig(BaseModel):
+    """The writer of the titles and cover texts the code checks refused (covers/text_writer.py): `story_chars` of the approved English story are what it reads; a text that fails the code checks is
+    written again `attempts` times before it is reported as failed."""
 
     story_chars: int = Field(ge=1000)
     attempts: int = Field(ge=1, le=6)
-    # Cases whose texts are not held to the rule: a case with no erotic, sexual or betrayal side would otherwise get no title at all (owner decision 2026-11-25, case 443).
-    exempt_case_ids: list[int] = Field(default_factory=list)
-    # The owner's own direction for one case's titles and cover texts (case id -> text). It replaces the theme for that case: the judge accepts what follows it and the writer follows it, the story's facts still bound every claim.
+    # The owner's own direction for one case's titles and cover texts (case id -> text): the writer follows it, the story's facts still bound every claim.
     case_directions: dict[int, str] = Field(default_factory=dict)
 
 
@@ -3880,9 +3877,9 @@ class CoversConfig(BaseModel):
     scene_image: dict
     avatar: dict
     description_max_characters: int = Field(ge=100)   # the longest YouTube description the owner reviews with the titles (the assembled description adds chapters, hashtags and the channel line within the platform's own limit)
-    text_review_languages: list[str] = []           # languages whose titles and cover texts wait for the owner's release before any cover is made (none now: the owner's theme rule decides, not a click)
+    text_review_languages: list[str] = []           # languages whose titles and cover texts wait for the owner's release before any cover is made
     title_review_pinned_case_ids: list[int] = []   # cases the title review page lists besides the last five
-    theme_gate: ThemeGateConfig
+    text_writer: TextWriterConfig
     face_rule: FaceRuleConfig
     themes: dict[str, CoverThemeConfig]
     triptych: dict
@@ -4617,14 +4614,14 @@ class CaseNamingConfig(BaseModel):
         "ar": ["السر المظلم", "الليلة الاخيرة", "الحقيقة الخفية", "اختفاء بلا اثر", "اللغز",
                "اليوم الاخير", "اختفاء غامض", "سر دفين"],
     }
-    # stems (compared as token prefixes) that state guilt or killing as fact
+    # stems (compared as token prefixes; a stem ending in "=" is a whole word) that state guilt or killing as fact
     accusation_terms: dict[str, list[str]] = {
         "en": ["kill", "murder", "slain", "slay", "guilty", "culprit", "butcher", "strangl",
                "monster", "psychopath", "executioner"],
         "de": ["morder", "mord", "getotet", "ermordet", "tater", "schuldig", "killer",
                "monster", "henker"],
         "fa": ["قاتل", "کشت", "جنایتکار", "مقصر", "گناهکار", "مجرم", "هیولا"],
-        "ar": ["قاتل", "قتل", "قتلة", "مجرم", "جاني", "مذنب", "وحش"],
+        "ar": ["قاتل", "قتل", "قتلة", "مجرم", "جاني", "مذنب", "وحش="],
     }
 
 

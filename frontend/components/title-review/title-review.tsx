@@ -106,11 +106,11 @@ function CasePanel({ caseId, onChanged, registerSave, flushSaves }: { caseId: nu
   };
   if (error && !data) return <InlineAlert tone="error">{error} <button className="underline" onClick={refetch}>Retry</button></InlineAlert>;
   if (!data) return <Skeleton className="h-96 w-full" />;
-  const missing = data.covers.flatMap((c) => [c.title, c.cover_text]).filter((i): i is TextReviewItem => i !== null && i.theme !== "ok");
+  const missing = data.covers.flatMap((c) => [c.title, c.cover_text]).filter((i): i is TextReviewItem => i !== null && i.status !== "ok");
   const enforce = () => act(async () => {
     if (!await flushSaves()) throw new Error("Save the current draft before checking and rewriting.");
     const r = await textReviewApi.enforce(caseId, data.language);
-    return `Checked ${r.judged} texts: ${r.refused} refused, ${r.rewritten.length} rewritten${r.failed.length ? `, still failing: ${r.failed.join(", ")}` : ""}.`;
+    return `Checked ${r.checked} texts: ${r.refused} refused, ${r.rewritten.length} rewritten${r.failed.length ? `, still failing: ${r.failed.join(", ")}` : ""}.`;
   });
   const approve = () => act(async () => {
     if (!await flushSaves()) throw new Error("Save the current draft before approving.");
@@ -134,8 +134,8 @@ function CasePanel({ caseId, onChanged, registerSave, flushSaves }: { caseId: nu
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => void enforce()} disabled={busy} title="Judge every text against the theme rule and write the refused ones again"><Wand2 /> Check and rewrite</Button>
-          <Button onClick={() => void approve()} disabled={busy || missing.length > 0 || data.review === "approved"} title={missing.length ? "Every text must pass the theme rule first" : undefined}><Check /> Approved</Button>
+          <Button variant="outline" onClick={() => void enforce()} disabled={busy} title="Check every text by code and write the refused ones again"><Wand2 /> Check and rewrite</Button>
+          <Button onClick={() => void approve()} disabled={busy || missing.length > 0 || data.review === "approved"} title={missing.length ? "Every text must pass the checks first" : undefined}><Check /> Approved</Button>
         </div>
       </div>
       {note && <InlineAlert tone={note.tone === "ok" ? "warning" : "error"}>{note.text}</InlineAlert>}
@@ -234,7 +234,7 @@ function TextField({ caseId, language, item, label, onSaved, onFailed, registerS
     <div>
       <div className="mb-1 flex items-center justify-between gap-2 text-xs font-medium">
         <span>{label}</span>
-        {item.theme === "ok" ? <Badge variant="success">On theme</Badge> : <Badge variant="warning">{item.theme === "refused" ? "Refused" : item.theme === "empty" ? "Empty" : "Not checked"}</Badge>}
+        {item.status === "ok" ? <Badge variant="success">OK</Badge> : <Badge variant="warning">{item.status === "refused" ? "Refused" : "Empty"}</Badge>}
       </div>
       <Textarea lang={language} rows={2} value={value} onChange={(e) => change(e.target.value)} onBlur={() => void save()} className="text-base leading-relaxed" aria-label={label} />
       {saveState && <p className="mt-1 text-xs text-muted-foreground" role="status">{saveState === "editing" ? "Editing…" : saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : "Save failed. Your text remains here."}</p>}
@@ -244,7 +244,7 @@ function TextField({ caseId, language, item, label, onSaved, onFailed, registerS
           <button type="button" className="underline" onClick={() => { const proposed = item.proposed ?? ""; latest.current = proposed; setValue(proposed); void save(proposed); }}>Use this</button>
         </p>
       )}
-      {item.theme !== "ok" && item.withheld && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">Withheld: {item.withheld}</p>}
+      {item.reason && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">Refused: {item.reason}</p>}
     </div>
   );
 }
@@ -265,7 +265,7 @@ function PropagationCard({ propagation }: { propagation: TitleReview["propagatio
         )}
         {(propagation.refused ?? []).length > 0 && (
           <div>
-            <p className="font-medium">Refused by the theme rule:</p>
+            <p className="font-medium">Refused by the checks:</p>
             <ul className="list-disc pl-5 text-muted-foreground">{propagation.refused!.map((t, i) => <li key={i}>{t.language.toUpperCase()} {t.text}: {t.why}</li>)}</ul>
           </div>
         )}

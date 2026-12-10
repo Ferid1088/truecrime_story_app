@@ -369,7 +369,7 @@ def test_the_configuration_asks_for_the_two_models_and_two_free_shorts():
     cfg = ai_config.creative_pack
     assert cfg.languages == LANGUAGES and cfg.clip_keys == KEYS and PRODUCTION_KEYS == ["C1", "C2"] and cfg.target_seconds == [15, 17] and cfg.short_title_max_characters == 100
     assert ai_config.alias_for("creative_pack") == "sol" and ai_config.alias_for("creative_polisher") == "luna"
-    assert ai_config.generation_provider().models["luna"] == "gpt-5.6-luna" and ai_config.covers_settings().title["min_words"] == 8 and ai_config.case_naming.min_words == 8
+    assert ai_config.generation_provider().models["luna"] == "gpt-5.6-luna" and ai_config.covers_settings().title["min_words"] == 3 and ai_config.case_naming.min_words == 8
     assert ai_config.agents["creative_polisher"].output == "text" and FILL
 
 

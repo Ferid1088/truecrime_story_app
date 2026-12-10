@@ -398,6 +398,43 @@ class YouTubeUploader:
         self.db.commit()
         return True
 
+    async def update_metadata(self, publication_id: int, *, title: str | None = None, caption: str | None = None, tags: list[str] | None = None) -> dict:
+        """Refresh the title, the description (`caption`: the text before its hashtags and chapters, which compose_description adds as at the upload) and the tags of a video that is on YouTube, in ONE
+        videos.update (`update_snippet` keeps the language, the category and every field not named). The limits of the upload apply (title 100 characters, description 5000 bytes, tags 500 characters,
+        no < or >). YouTube is changed first; the stored metadata follows only when YouTube accepted it. The previous title, caption and tags go into the event `youtube_metadata_updated`
+        (`context.before`): calling this method again with those values is the rollback. Returns {"before": {...}, "after": {...}}."""
+        session = self.session_of(publication_id)
+        if session is None or not session.remote_video_id:
+            raise Refused("no_video", "This publication has no video on YouTube yet.")
+        pub = self.registry.get(publication_id)
+        stored = json.loads(pub.metadata_json or "{}")
+        before = {"title": stored.get("title") or "", "caption": pub.caption, "tags": [str(k) for k in stored.get("keywords") or []]}
+        after = {"title": before["title"] if title is None else title.strip(), "caption": before["caption"] if caption is None else caption, "tags": before["tags"] if tags is None else [str(t) for t in tags]}
+        pub.caption = after["caption"]
+        description = compose_description(pub)
+        pub.caption = before["caption"]
+        problems = []
+        if not after["title"] or len(after["title"]) > 100:
+            problems.append(f"The title has {len(after['title'])} characters (1 to 100 are accepted).")
+        if len(description.encode("utf-8")) > 5000:
+            problems.append(f"The description has {len(description.encode('utf-8'))} bytes (limit 5000 bytes).")
+        if tag_length(after["tags"]) > 500:
+            problems.append(f"The tags use {tag_length(after['tags'])} of 500 characters.")
+        if any(c in f"{after['title']}{description}" for c in "<>"):
+            problems.append("The title or description contains < or >, which YouTube refuses.")
+        if problems:
+            raise Refused("metadata_invalid", " ".join(problems))
+        try:
+            video = await self.client.video(session.remote_video_id)
+            await self.client.update_snippet(video, title=after["title"], description=description, tags=after["tags"])
+        except (YouTubeError, OAuthError) as exc:
+            raise Refused("metadata_failed", self.oauth.tokens.redact(str(exc))) from exc
+        pub.caption = after["caption"]
+        pub.metadata_json = json.dumps({**stored, "title": after["title"], "keywords": after["tags"]}, ensure_ascii=False)
+        self._event(pub, "youtube_metadata_updated", "title, description and tags refreshed", session_id=session.id, before=before, after=after)
+        self.db.commit()
+        return {"before": before, "after": after}
+
     async def add_film_addresses(self, case_id: int, language: str) -> list[dict]:
         """Put the film addresses into the first rows of the description of every YouTube Short of the language that is public already (a Short still being prepared gets them when the film is
         uploaded). YouTube is changed first; this application's text follows only when YouTube accepted it. The rest of the video is untouched."""

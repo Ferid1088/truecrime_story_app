@@ -1,4 +1,4 @@
-"""A Short that becomes a Studio clip gets its title and cover text from its own words (the old ones belonged to the clip it replaced); a text that is off the owner's theme is an error."""
+"""A Short that becomes a Studio clip gets its title and cover text from its own words (the old ones belonged to the clip it replaced); a text that fails the code checks is an error."""
 
 import json
 
@@ -7,7 +7,7 @@ from test_host import _plan_story
 
 from app.core.ai_config import ai_config
 from app.covers import proposals as P
-from app.covers import theme_gate as TH
+from app.covers import text_writer as TW
 from app.db.models import CoverProposal, ShortClip
 from app.providers.generation.base import GenerationResult
 from app.publishing import hook_titles as HT
@@ -31,13 +31,11 @@ def _fakes(monkeypatch, ok: bool):
         return {"candidates": [{"title": "عنوان تازه از حرف های همین کلیپ"}], "winner": 0, "backup": 0}
 
     async def agent(name, gen, user, **kw):
-        sent = json.loads(user)
-        if name == "texts_theme_judge":
-            return {"verdicts": [{"id": t["id"], "ok": ok, "why": "not about the affair"} for t in sent["texts"]]}, GenerationResult(text="{}", model="m", provider="fake")
-        return {"text": "متن تازه روی جلد درباره همین کلیپ و راز خانه"}, GenerationResult(text="{}", model="m", provider="fake")
+        assert name == "texts_theme_writer", name
+        return {"text": "متن تازه روی جلد کلیپ" if ok else "یک دو سه چهار پنج شش هفت هشت"}, GenerationResult(text="{}", model="m", provider="fake")
 
     monkeypatch.setattr(HT, "write", title)
-    monkeypatch.setattr(TH, "run_agent", agent)
+    monkeypatch.setattr(TW, "run_agent", agent)
     monkeypatch.setattr("app.providers.generation.get_generation_provider", lambda: object())
 
 
@@ -64,7 +62,7 @@ def test_the_cover_the_owner_approved_keeps_its_text_and_is_reported(db_session,
     assert P.current(db_session, clip.case_id, "fa")["C1"].version == 1
 
 
-def test_a_text_off_the_theme_is_an_error_not_an_old_text(db_session, clip, monkeypatch):
+def test_a_text_that_fails_the_code_checks_is_an_error_not_an_old_text(db_session, clip, monkeypatch):
     _fakes(monkeypatch, False)
     with pytest.raises(ST.ShortTextsFailed):
         ST.ensure(db_session, clip)
@@ -85,13 +83,13 @@ def test_a_title_the_model_does_not_give_is_asked_for_again(db_session, clip, mo
     assert ST.ensure(db_session, clip)["title"].startswith("عنوان تازه") and len(calls) == 2
 
 
-def test_a_case_with_an_owner_direction_gets_its_short_title_from_the_theme_writer(db_session, clip, monkeypatch):
+def test_a_case_with_an_owner_direction_gets_its_short_title_from_the_text_writer(db_session, clip, monkeypatch):
     _fakes(monkeypatch, True)
-    monkeypatch.setitem(ai_config.covers_settings().theme_gate.case_directions, clip.case_id, "name the murder")
+    monkeypatch.setitem(ai_config.covers_settings().text_writer.case_directions, clip.case_id, "name the murder")
 
     async def no_standard_writer(*args, **kw):
         raise AssertionError("the standard title writer does not know the owner's direction")
 
     monkeypatch.setattr(HT, "write", no_standard_writer)
     done = ST.ensure(db_session, clip)
-    assert done["title"] == "متن تازه روی جلد درباره همین کلیپ و راز خانه"
+    assert done["title"] == "متن تازه روی جلد کلیپ"

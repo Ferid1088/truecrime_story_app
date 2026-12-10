@@ -46,6 +46,13 @@ One JSON object, the dossier: `case_id`, `language`, `locale` (the target audien
 8. A `channel` tag is only the `channel_name` as given, and only when it is not null.
 9. Each tag has one `category` of the allowed keys and `evidence`: the `evidence_refs` ids that support it (`identity`, `search_phrases`, `geography_history` and `classification` tags always cite at least one; `genre_terms` and `channel` may cite none). Never invent an id.
 
+## Owner's title rules for tags (2026-12-10; input `name_rule` and `discouraged_words`)
+
+- The tags carry the NAME: when `name_rule.victim_name_in_title` is true the victim's name (as the facts spell it) is a tag of its own and among the first; when `name_rule.killer_name_instead` is true (a known serial killer's case) the killer's name or known label is a tag of its own as well. Other `must_tag` entries stay as before.
+- Add case, place and crime-type terms the facts support, and betrayal / hidden-relationship / affair / double-life terms ONLY where the verified facts show that angle (never invent it).
+- Never use a word of `discouraged_words` (rape, sex, porn, nude, incest, molest, gore and their equivalents in the language): say assault, abused, affair, secret relationship, double life, betrayed instead. Code rejects a tag with such a word.
+- For a language other than English the input holds the approved `english_tags`: ADAPT them to the language (the way a native viewer would search), do not translate word by word; names stay, spelled in the language's script.
+
 ## Output
 
 Return one JSON object and nothing else:

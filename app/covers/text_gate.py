@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import logging
 
 from sqlalchemy.orm import Session
 
@@ -14,12 +13,12 @@ from app.core.ai_config import ai_config
 from app.covers import compose as C
 from app.covers import description_draft as DD
 from app.covers import proposals as P
-from app.covers import theme_gate as TH
+from app.covers import text_writer as TW
+from app.covers import title_rules as TR
 from app.db.models import AppSetting, Case, CoverProposal, TextApproval
+from app.naming import gates as G
 from app.shortform import clips as SC
 from app.utils import utc_now
-
-log = logging.getLogger(__name__)
 
 
 class TextsNotReleased(Exception):
@@ -85,22 +84,31 @@ def _identified(texts: list[dict]) -> list[dict]:
     return [{**t, "id": f"{t['kind']}:{t['key']}"} for t in texts]
 
 
+def refusal(case: Case, language: str, kind: str, text: str) -> str | None:
+    """The first reason the CODE refuses a text, else None (no model is asked): a discouraged word of the language (config creative_pack.title_rules), a statement of guilt in a case that is not solved,
+    a name or a wrong length in a cover text (`covers.title`), the character limit of a title (`_limits`) and of a description (`covers.description_max_characters`). The owner reviews the rest himself."""
+    if reason := TR.refusal(text, language):
+        return reason
+    if reason := G.gate_epistemic(text, language, {"claim_limits": {"may_state_guilt": case.resolution_status == "SOLVED"}}):
+        return reason
+    if kind == "cover_text":
+        return next(iter(C.title_issues(text)), None) or TR.cover_refusal(text, case)
+    limits = _limits(kind, language)
+    if "characters_max" in limits and len(text) > limits["characters_max"]:
+        return f"{len(text)} characters (at most {limits['characters_max']})"
+    return None
+
+
 def shown(db: Session, case: Case, language: str, texts: list[dict]) -> list[dict]:
-    """Show every saved draft, including a refused one, while keeping its approval gate closed."""
-    verdicts = TH.verdicts_of(db, case.id, language, _identified(texts))
+    """Every text with its code status: `ok`, `empty`, or `refused` with the code's reason. A refused draft stays visible; it only cannot be released."""
     out = []
     for t in _identified(texts):
-        verdict = verdicts.get(t["id"])
         if not t["text"].strip():
-            out.append({**t, "theme": "empty", "withheld": None})
-        elif t["kind"] == "cover_text" and (issues := C.title_issues(t["text"])):
-            out.append({**t, "theme": "refused", "withheld": issues[0]})
-        elif verdict is None:
-            out.append({**t, "theme": "unjudged", "withheld": "Not checked against the owner's rule yet (erotic, sexual or betrayal side of the case)."})
-        elif not verdict["ok"]:
-            out.append({**t, "theme": "refused", "withheld": verdict["why"] or "Not about the erotic, sexual or betrayal side of the case."})
+            out.append({**t, "status": "empty", "reason": None})
+        elif reason := refusal(case, language, t["kind"], t["text"]):
+            out.append({**t, "status": "refused", "reason": reason})
         else:
-            out.append({**t, "theme": "ok", "withheld": None})
+            out.append({**t, "status": "ok", "reason": None})
     proposed = _proposed(db, case.id, language)
     return [{**item, "proposed": proposed.get(item["id"])} for item in out]
 
@@ -170,8 +178,8 @@ def release(db: Session, case: Case, language: str, approved_by: str = "owner") 
     texts = items(db, case, language)
     if empty := [t["label"] for t in texts if not t["text"].strip()]:
         raise TextError(f"These texts are empty: {', '.join(empty)}")
-    if held := [t["label"] for t in shown(db, case, language, texts) if t["theme"] != "ok"]:
-        raise TextError(f"These texts are not about the erotic, sexual or betrayal side of the case (or were not checked yet): {', '.join(held)}")
+    if refused := [f"{t['label']} ({t['reason']})" for t in shown(db, case, language, texts) if t["status"] == "refused"]:
+        raise TextError(f"These texts fail the code checks: {'; '.join(refused)}")
     row = db.query(TextApproval).filter_by(case_id=case.id, language=language).first() or TextApproval(case_id=case.id, language=language, approved_by=approved_by, texts_hash="")
     row.approved_by, row.texts_hash, row.texts_json = approved_by, fingerprint(texts), json.dumps(texts, ensure_ascii=False)
     db.add(row)
@@ -185,55 +193,43 @@ def withdraw(db: Session, case: Case, language: str) -> dict:
     return status(db, case, language)
 
 
-async def edit_checked(db: Session, case: Case, language: str, kind: str, key: str, text: str, gen, *, revise: bool = False) -> dict:
-    """Save the owner's draft first; its verdict controls release, never whether the draft survives."""
-    text = " ".join(text.split())
-    edit(db, case, language, kind, key, text, revise=revise)
-    try:
-        await TH.judge(db, case, language, gen, [{"id": f"{kind}:{key}", "kind": kind, "text": text}])
-    except Exception:
-        log.exception("Theme check failed after saving %s text for case %s", language, case.id)
-        db.rollback()
-    return status(db, case, language)
-
-
-def _limits(kind: str) -> dict:
+def _limits(kind: str, language: str | None = None) -> dict:
+    """The limits a writer is told. A film title in a known `language` gets what is left of the platform's limit once the status and the channel are added (`title_budget`), as the title gate counts."""
     if kind == "cover_text":
         cfg = ai_config.covers_settings().title
         return {"words_min": cfg["min_words"], "words_max": cfg["max_words"]}
     if kind == "description":
         return {"characters_max": ai_config.covers_settings().description_max_characters, "paragraphs": "two or three short paragraphs, the hook first"}
+    if kind == "film_title" and language:
+        from app.identity.titles import title_budget
+
+        return {"characters_max": min(ai_config.case_naming.max_chars, title_budget(language))}
     return {"characters_max": ai_config.creative_pack.short_title_max_characters if kind == "short_title" else 100}
 
 
 async def enforce(db: Session, case: Case, language: str, gen) -> dict:
-    """Judges every text of the language and writes each refused one again (`theme_gate.attempts` tries, each judged); what still fails stays withheld and is reported. The new title of a film that is
-    already published is not written: it is reported under `locked` with the text that passed the judge, for the owner to revise explicitly."""
-    texts = _identified(items(db, case, language))
-    verdicts = await TH.judge(db, case, language, gen, [t for t in texts if t["text"].strip()])
-    refused = [t for t in texts if t["id"] in verdicts and not verdicts[t["id"]]["ok"]]
-    empty = [t for t in texts if not t["text"].strip() and (t["kind"] != "description" or language == ai_config.creative_pack.source_language)]   # another language's description is adapted from the released English one, never written alone
-    attempts = ai_config.covers_settings().theme_gate.attempts
+    """Checks every text of the language by code and writes each refused or empty one again (`text_writer.attempts` tries, each checked by code); what still fails stays visible and is reported. The new title
+    of a film that is already published is not written: it is reported under `locked` with the text that passed the checks, for the owner to revise explicitly."""
+    texts = shown(db, case, language, items(db, case, language))
+    refused = [t for t in texts if t["status"] == "refused"]
+    empty = [t for t in texts if t["status"] == "empty" and (t["kind"] != "description" or language == ai_config.creative_pack.source_language)]   # another language's description is adapted from the released English one, never written alone
+    attempts = ai_config.covers_settings().text_writer.attempts
     failed, fixed, locked = [], [], []
     for item in [*refused, *empty]:                                      # an empty place is written like a refused text
-        reason, done = (verdicts[item["id"]]["why"] if item["id"] in verdicts else "there is no text here yet: write one"), False
+        reason, done = item["reason"] or "there is no text here yet: write one", False
         for _ in range(attempts):
             others = [t["text"] for t in items(db, case, language) if t["text"].strip() and t["key"] != item["key"] and t["text"] != item["text"]]
-            candidate = await TH.rewrite(db, case, language, gen, item, reason, others, _limits(item["kind"]))
-            if item["kind"] == "cover_text" and C.title_issues(candidate):
-                reason = C.title_issues(candidate)[0]
+            candidate = await TW.rewrite(db, case, language, gen, item, reason, others, _limits(item["kind"]))
+            if reason := refusal(case, language, item["kind"], candidate):
                 continue
-            verdict = (await TH.judge(db, case, language, gen, [{"id": item["id"], "kind": item["kind"], "text": candidate}]))[item["id"]]
-            if verdict["ok"]:
-                try:
-                    edit(db, case, language, item["kind"], item["key"], candidate)
-                    fixed.append(item["label"])
-                except TextLocked:
-                    locked.append({"label": item["label"], "kind": item["kind"], "key": item["key"], "old": item["text"], "proposed": candidate})
-                    _keep_proposed(db, case.id, language, {**_proposed(db, case.id, language), item["id"]: candidate})
-                done = True
-                break
-            reason = verdict["why"]
+            try:
+                edit(db, case, language, item["kind"], item["key"], candidate)
+                fixed.append(item["label"])
+            except TextLocked:
+                locked.append({"label": item["label"], "kind": item["kind"], "key": item["key"], "old": item["text"], "proposed": candidate})
+                _keep_proposed(db, case.id, language, {**_proposed(db, case.id, language), item["id"]: candidate})
+            done = True
+            break
         if not done:
             failed.append(item["label"])
-    return {"language": language, "judged": len(texts) - len(empty), "refused": len(refused), "rewritten": fixed, "locked": locked, "failed": failed}
+    return {"language": language, "checked": len(texts) - len(empty), "refused": len(refused), "rewritten": fixed, "locked": locked, "failed": failed}

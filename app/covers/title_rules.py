@@ -2,7 +2,7 @@
 
 Words: a title or cover text that holds a discouraged word of its language (rape, sex and the like: they suppress reach and ads) is blocked by code with the safe words to use instead; the block is
 reported, never dropped silently. Names: the victim's name may stand in a film title, a Short title and a cover text (switch `victim_name_in_title`); for a known serial killer's case the culprit's
-name stands instead (`serial_killer_name_instead`). Code cannot tell a victim from a culprit (the case record holds names without roles), so it hands the writers and the theme judge the rule and
+name stands instead (`serial_killer_name_instead`). Code cannot tell a victim from a culprit (the case record holds names without roles), so it hands the writers the rule and
 the signals, and they apply it to the story."""
 
 from __future__ import annotations
@@ -68,7 +68,22 @@ def fame_sources(db: Session, case: Case) -> list[str]:
     return [r.title for r in rows if any(d in (r.url or "") for d in rules.fame_source_domains) and any(p in (r.title or "").casefold() for p in people)]
 
 
+def names_in(text: str, case: Case) -> list[str]:
+    """The words of a text that are a name of a person or place of the case (people, location, country): a cover text may hold none (owner decision 2026-12-10)."""
+    skip = ai_config.tags_settings().required_names.skip_markers           # an entry of the case record that is a role ("Unidentified teenage girl (victim)"), not a name
+    names = [*(n for n in json.loads(case.people_json or "[]") if not any(m in str(n).casefold() for m in skip)), case.location or "", case.country or ""]
+    words = {w.casefold() for n in names for w in re.findall(r"[\w’-]+", str(n)) if len(w) > 2}
+    return sorted(w for w in {t.casefold() for t in re.findall(r"[\w’-]+", text or "")} if w in words)
+
+
+def cover_refusal(text: str, case: Case) -> str | None:
+    """The reason a cover text is blocked for a name in it, or None."""
+    found = names_in(text, case)
+    return f"a cover text holds no name; it names {', '.join(found)} (use a role: the young woman, the husband)" if found else None
+
+
 def name_rule(db: Session, case: Case) -> dict:
-    """What the writers and the theme judge are told about names in a title, cover text or description: {victim_name_in_title, killer_name_instead, known_labels, fame_sources}."""
+    """What the writers are told about names in a title, cover text or description: {victim_name_in_title, killer_name_instead, known_labels, fame_sources, cover_text_names (always false)}."""
     rules = _rules()
-    return {"victim_name_in_title": rules.victim_name_in_title, "killer_name_instead": known_killer(case), "known_labels": _aliases(case), "fame_sources": fame_sources(db, case)}
+    return {"victim_name_in_title": rules.victim_name_in_title, "killer_name_instead": known_killer(case), "known_labels": _aliases(case), "fame_sources": fame_sources(db, case), "cover_text_names": False,
+            "may_state_guilt": (case.resolution_status or "") == "SOLVED", "resolution_status": case.resolution_status or "UNKNOWN"}

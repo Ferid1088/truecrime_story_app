@@ -389,3 +389,24 @@ def test_the_documentary_run_has_a_tags_stage_after_the_names_and_it_can_be_swit
     assert names.index("tags") == names.index("naming") + 1
     monkeypatch.setattr(ai_config.tags_settings(), "generate_in_pipeline", False)
     assert "tags" not in [s["name"] for s in plan_stages(["en", "de"])]
+
+
+def test_a_tag_with_a_discouraged_word_is_an_error_with_the_safe_words_and_the_generator_sends_the_title_rules(db_session, monkeypatch):
+    report = V.check([tag("Madeleine rape case"), tag("secret affair")], dossier(), CFG)
+    bad = [i for i in report["issues"] if i["type"] == "discouraged_word"]
+    assert len(bad) == 1 and bad[0]["severity"] == "error" and bad[0]["tag"] == "Madeleine rape case" and "assault" in bad[0]["message"] and report["ok"] is False
+    case = make_case(db_session)
+    model = use(monkeypatch, [answer(case)])
+    asyncio.run(G.TagGenerator().generate(db_session, case, "en"))
+    sent = model.calls[0][1]
+    assert sent["name_rule"]["victim_name_in_title"] is True and sent["discouraged_words"] and any("rap" in d["pattern"] for d in sent["discouraged_words"])
+
+
+def test_a_tag_that_states_killing_in_a_case_that_is_not_solved_is_an_error_even_as_a_known_label_and_a_solved_case_may():
+    open_case = V.check([tag("2001 Frankfurt Main River Murder", evidence=("case.title",)), tag("Frankfurt 2001 case"), tag("Mord am Main")], {**dossier(), "case": {**dossier()["case"], "aliases": ["2001 Frankfurt Main River Murder"]}}, CFG)
+    flagged = {i["tag"] for i in open_case["issues"] if i["type"] == "states_guilt"}
+    assert flagged == {"2001 Frankfurt Main River Murder"} and open_case["ok"] is False
+    german = V.check([tag("Mord am Main")], dossier("de"), CFG)
+    assert [i["tag"] for i in german["issues"] if i["type"] == "states_guilt"] == ["Mord am Main"]
+    solved = V.check([tag("Frankfurt river murder case")], dossier(status="SOLVED"), CFG)
+    assert "states_guilt" not in kinds(solved)

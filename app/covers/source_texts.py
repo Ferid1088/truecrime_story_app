@@ -1,5 +1,5 @@
 """The owner's approved texts of the source language (English) are the source of every other language's film title, cover texts and Short titles. `propagate` writes each other language's version of them with one
-request per language (`texts_source_writer`), judges them against the owner's theme rule and stores them as the language's texts. The film's title of a film that is already published is not written: it is reported
+request per language (`texts_source_writer`), checks them by code (`text_gate.refusal`) and stores them as the language's texts. The film's title of a film that is already published is not written: it is reported
 under `locked` for an explicit title revision. Nothing here makes a cover or touches a platform."""
 
 from __future__ import annotations
@@ -10,11 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.agents.runner import run_agent
 from app.core.ai_config import ai_config
-from app.covers import compose as C
 from app.covers import proposals as P
 from app.covers import text_gate as TG
 from app.covers import title_rules as TR
-from app.covers import theme_gate as TH
 from app.db.models import AppSetting, Case
 from app.services.tracking import stamp_run, track_run
 from app.shortform import pack as PK
@@ -45,7 +43,7 @@ def _save(db: Session, case_id: int, data: dict) -> dict:
 async def propagate(db: Session, case: Case, gen, languages: list[str] | None = None) -> dict:
     """The versions of the released source texts in every other language (or `languages`). Returns, and keeps, {state, languages, done, written, locked, refused, failed, error}."""
     if PK.settled_source(db, case) is None:
-        raise SourceTextsError(f"The {PK.source_language()} texts are not approved yet (every text must pass the theme rule and be released).")
+        raise SourceTextsError(f"The {PK.source_language()} texts are not approved yet (every text must pass the code checks and be released).")
     source = PK.source_language()
     targets = [code for code in (languages or ai_config.creative_pack.languages) if code != source]
     items = [item for item in TG.items(db, case, source) if item["text"].strip()]
@@ -77,24 +75,19 @@ async def _one_language(db: Session, case: Case, gen, source: str, code: str, it
         data, res = await run_agent("texts_source_writer", gen, json.dumps(payload, ensure_ascii=False))
         stamp_run(run, res, ai_config.agents["texts_source_writer"].role)
     written = _texts_of(data)
-    too_long = [{"id": ident, "kind": ident.split(":")[0], "text": text, "problem": problems[0]} for ident, text in written.items()
-                if (problems := [*(C.title_issues(text) if ident.startswith("cover_text:") else []), *filter(None, [TR.refusal(text, code)])])]
+    too_long = [{"id": ident, "kind": ident.split(":")[0], "text": text, "problem": problem} for ident, text in written.items() if (problem := TG.refusal(case, code, ident.split(":")[0], text))]
     if too_long:                                                                                      # one more try: the writer fixes what broke a limit or used a discouraged word
         with track_run(db, case.id, f"Texts from {source} ({code}): shorten", input_summary=f"{len(too_long)} texts") as run:
             again, res = await run_agent("texts_source_writer", gen, json.dumps({**payload, "texts": too_long}, ensure_ascii=False))
             stamp_run(run, res, ai_config.agents["texts_source_writer"].role)
         written.update(_texts_of(again))
-    wanted = [i for i in items if written.get(f"{i['kind']}:{i['key']}")]
-    verdicts = await TH.judge(db, case, code, gen, [{"id": f"{i['kind']}:{i['key']}", "kind": i["kind"], "text": written[f"{i['kind']}:{i['key']}"]} for i in wanted])
     stored = 0
     for item in items:
-        ident, text = f"{item['kind']}:{item['key']}", written.get(f"{item['kind']}:{item['key']}", "")
+        text = written.get(f"{item['kind']}:{item['key']}", "")
         if not text:
             result["failed"].append({"language": code, "text": item["label"], "why": "the writer gave no text"})
-        elif item["kind"] == "cover_text" and (problems := C.title_issues(text)):
-            result["failed"].append({"language": code, "text": item["label"], "why": problems[0]})
-        elif not verdicts[ident]["ok"]:
-            result["refused"].append({"language": code, "text": item["label"], "proposed": text, "why": verdicts[ident]["why"]})
+        elif reason := TG.refusal(case, code, item["kind"], text):
+            result["refused"].append({"language": code, "text": item["label"], "proposed": text, "why": reason})
         else:
             try:
                 if item["kind"] == "cover_text" and P.current(db, case.id, code).get(item["key"]) is None:          # a language that has no cover proposal yet gets one

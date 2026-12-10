@@ -32,9 +32,9 @@ def test_what_no_upload_has_shown_is_marked_to_test():
     assert cfg.scene_image["max_images_per_scene"] == 1 and cfg.scene_image["model"] == "gpt-image-2.6-flare" and cfg.scene["source"] == "generated"
 
 
-def test_a_cover_text_has_eight_to_eighteen_words_and_turkish_capitals_keep_their_dot():
-    assert C.title_issues(" ".join(["word"] * 8)) == [] and C.title_issues(" ".join(["word"] * 18)) == []
-    assert C.title_issues("Who sent it") and C.title_issues(" ".join(["word"] * 7)) and C.title_issues(" ".join(["word"] * 19)) and C.title_issues("")
+def test_a_cover_text_has_three_to_six_words_and_turkish_capitals_keep_their_dot():
+    assert C.title_issues(" ".join(["word"] * 3)) == [] and C.title_issues(" ".join(["word"] * 6)) == []
+    assert C.title_issues("Who sent") and C.title_issues(" ".join(["word"] * 7)) and C.title_issues(" ".join(["word"] * 19)) and C.title_issues("")
     assert C.display_title("Açık kapı", "tr") == "AÇIK KAPI" and C.display_title("izler", "tr") == "İZLER"
     assert C.display_title("دری که باز ماند", "fa") == "دری که باز ماند"
 

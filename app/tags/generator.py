@@ -55,7 +55,7 @@ class TagGenerator:
     async def generate(self, db: Session, case: Case, language: str) -> dict:
         """{tags, warnings, fixes, report, fingerprint, model}: a checked list. Raises TagError when no tags can be read."""
         dossier = D.build(db, case, language)
-        view = D.model_view(dossier, D.approved_english(db, case.id), json.loads(prompt("tags/reference_examples")))
+        view = {**D.model_view(dossier, D.approved_english(db, case.id), json.loads(prompt("tags/reference_examples"))), **D.rule_view(db, case, language)}
 
         async def ask(extra: dict):
             with track_run(db, case.id, f"Tag Generator ({language})", input_summary=language) as run:

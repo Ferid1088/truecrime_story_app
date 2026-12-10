@@ -106,10 +106,10 @@ class Ports:
         await naming_agent.generate_case_titles(
             db, case, naming_api._gen(), naming_api._embedder(), languages)
         await photos.choose_automatically(db, case)          # the owner's rule: covers show photographs with a woman on them, chosen by the app unless he chose himself
-        for lang in languages:          # the owner's rule: no title or cover text of any language stands unless it is about the erotic, sexual or betrayal side of the case
+        for lang in languages:          # the owner's rule: every title and cover text of any language passes the code checks (discouraged words, guilt, cover text rules)
             outcome = await texts.enforce(db, case, lang, naming_api._gen())
             if outcome["failed"]:
-                raise RuntimeError(f"The {lang} texts that still fail the owner's theme rule after every rewrite: {', '.join(outcome['failed'])}")
+                raise RuntimeError(f"The {lang} texts that still fail the code checks after every rewrite: {', '.join(outcome['failed'])}")
             photos.make_for_language(db, case, lang)          # this language's covers are made with the chosen photographs (the owner's choice, else the app's)
 
 

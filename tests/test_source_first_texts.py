@@ -61,7 +61,7 @@ def _status(items, required, released):
 
 
 def test_the_english_texts_are_handed_on_once_every_one_passed_the_rule_and_the_owner_released_them(db_session, case, monkeypatch):
-    ok = [{"kind": "film_title", "key": "film", "text": "A title", "theme": "ok"}, {"kind": "cover_text", "key": "long", "text": "A cover", "theme": "ok"}]
+    ok = [{"kind": "film_title", "key": "film", "text": "A title", "status": "ok"}, {"kind": "cover_text", "key": "long", "text": "A cover", "status": "ok"}]
     handed = {"film_title": "A title", "film_cover_text": "A cover", "shorts": {}}
     monkeypatch.setattr(TG, "status", _status(ok, required=True, released=True))
     assert PK.settled_source(db_session, case) == handed
@@ -69,6 +69,6 @@ def test_the_english_texts_are_handed_on_once_every_one_passed_the_rule_and_the_
     assert PK.settled_source(db_session, case) is None                                          # not released by the owner yet
     monkeypatch.setattr(TG, "status", _status(ok, required=False, released=False))
     assert PK.settled_source(db_session, case) == handed                                        # a source language that needs no review
-    refused = [ok[0], {"kind": "cover_text", "key": "long", "text": "", "theme": "refused"}]
+    refused = [ok[0], {"kind": "cover_text", "key": "long", "text": "", "status": "refused"}]
     monkeypatch.setattr(TG, "status", _status(refused, required=True, released=True))
     assert PK.settled_source(db_session, case) is None
