@@ -121,3 +121,58 @@ def test_a_premade_voice_is_cast_only_when_no_native_voice_fits_outside_the_engl
         voice = cast_film(old_woman, language, cfg).voices["her mother"]
         assert not voice.label_source.startswith("ElevenLabs premade"), language
     assert cast_film(old_woman, "en", cfg).voices["her mother"].name == "Lily"          # the English film keeps its premade cast
+
+
+def _shared(language: str, roles: list[str], gender: str = "male") -> dict[str, str]:
+    people = {r: {"filler_class": "officer", "standing": "investigator", "gender": gender} for r in roles}
+    return Labeller(language, [], people).titles(roles, 9)
+
+
+def test_the_real_spanish_descriptor_is_not_cut_at_the_relative_pronoun():
+    out = _shared("es", ["uno de los agentes que registraron el campo donde apareció el cuerpo", "el agente que revisó las grabaciones"])
+    assert out["uno de los agentes que registraron el campo donde apareció el cuerpo"] == "Agente de policía, uno de los agentes"
+    assert not any(t.endswith((" que", " de", " los")) for t in out.values())
+
+
+def test_the_real_french_descriptor_is_not_cut_after_a_relative_verb_and_an_article():
+    out = _shared("fr", ["l'inspecteur qui a étudié les dossiers de la victime", "l'inspectrice qui a lu les messages de la famille"])
+    assert all(t.split(", ", 1)[1].split()[-1] not in {"les", "qui", "a", "la", "de"} for t in out.values())
+
+
+SHORT = {**{k: v["detective"] for k, v in NATIVE.items()}, "en": "the officer who read the messages"}
+LONG = {
+    "en": "the officer who searched the flat where the body lay",
+    "de": "der Beamte, der die Wohnung durchsuchte und die Zeugen befragte",
+    "es": "el agente que registró el piso donde estaba el cuerpo",
+    "it": "l'agente che ha esaminato le prove nell'appartamento della vittima",
+    "fr": "l'enquêteur qui a étudié les dossiers de la victime",
+    "pt": "o agente que revistou o apartamento onde estava o corpo",
+    "tr": "evde arama yapan ve tanıkları sorgulayan polis",
+    "ar": "الضابط الذي فتش الشقة التي وجدت فيها الجثة",
+}
+
+
+@pytest.mark.parametrize("language", sorted(LONG))
+def test_a_long_role_gives_a_complete_descriptor_in_every_language_that_never_ends_on_a_function_word(language):
+    out = _shared(language, [LONG[language], SHORT[language]])
+    words = ai_config.audiodrama_settings().film_perspective.speaker_labels.languages[language]
+    dangling = {w.lower() for w in [*words.dangling_words, *words.clause_starts]}
+    for label in out.values():
+        last = label.rsplit(" ", 1)[-1].lower().strip(",.")
+        assert last not in dangling and not label.endswith(("'", "’")), label
+    assert len(set(out.values())) == 2
+
+
+def test_the_english_descriptor_ends_before_where():
+    assert _shared("en", ["the officer who searched the flat where the body lay", "the officer who read the messages"])["the officer who searched the flat where the body lay"] == "Police officer, searched the flat"
+
+
+def test_nothing_complete_left_is_a_title_only_label_and_two_people_with_one_label_are_refused_loudly():
+    assert _shared("en", ["the officer who"]) == {"the officer who": "Police officer"}
+    with pytest.raises(LabelMissing, match="share one speaker label"):
+        _shared("en", ["the officer who", "an officer that"])
+
+
+def test_a_descriptor_that_is_the_same_when_short_is_told_apart_by_the_longer_complete_one():
+    out = _shared("en", ["the officer who searched the old flat on Mill Road", "the officer who searched the old flat on Station Road"])
+    assert len(set(out.values())) == 2 and all(t.split(", ", 1)[1].split()[-1] not in {"the", "on"} for t in out.values())

@@ -283,6 +283,8 @@ class LabelWords(BaseModel):
     judge_titles: dict[str, str] = {}   # gender -> the form of address of a judge the source names ("Mrs Justice"): shown title first, then the name
     kinds: list[LabelKind]
     skip_words: list[str] = []         # the words that start what is left of a role title and are not part of the descriptor (the, who, that)
+    clause_starts: list[str] = []      # the relative pronouns (who, que, qui, الذي): a descriptor that has to be shortened ends before the first one, so a clause is never cut in the middle
+    dangling_words: list[str] = []     # the articles, prepositions, conjunctions, possessives and auxiliaries a descriptor never ends on
     plain: dict[str, str]              # a filler class -> its title when no kind matches
     gendered_titles: list[GenderedTitle] = []          # the masculine and feminine form of every title the label and the role names use: the label of a woman is shown in the feminine form (empty: the language's titles do not inflect)
     leading_articles: dict[str, list[str]] = {}        # gender -> the articles that may start a role title ("der", "die"): a title that starts with the other gender's article is refused
@@ -291,13 +293,14 @@ class LabelWords(BaseModel):
 
 class SpeakerLabelSettings(BaseModel):
     """The on-screen label of a person who speaks in a film (config `film_perspective.speaker_labels`): shown while the person speaks, `lead_s` before and `tail_s` after, one label for turns less than `merge_gap_s`
-    apart; a descriptor of at most `max_descriptor_words` words tells apart people who share a title. The label is drawn on the left, its lower edge `bottom_fraction` of the frame height above the bottom edge (owner order 2026-12-10)."""
+    apart; a descriptor of at most `max_descriptor_words` complete words tells apart people who share a title (when that does not tell them apart, `max_descriptor_words_when_shared` is the hard limit of the longer descriptor). The label is drawn on the left, its lower edge `bottom_fraction` of the frame height above the bottom edge (owner order 2026-12-10)."""
 
     enabled: bool
     lead_s: float = Field(ge=0)
     tail_s: float = Field(ge=0)
     merge_gap_s: float = Field(ge=0)
     max_descriptor_words: int = Field(ge=1)
+    max_descriptor_words_when_shared: int = Field(ge=1)
     bottom_fraction: float = Field(gt=0, lt=1)
     languages: dict[str, LabelWords]
 

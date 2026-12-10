@@ -103,12 +103,23 @@ class Labeller:
                 break
         return " ".join(name) if last >= 0 else ""
 
-    def _descriptor(self, person: Person, matched: str, name: str) -> str:
+    def _descriptor(self, person: Person, matched: str, name: str, limit: int, cut_clause: bool = True) -> str:
+        """The words of the role title that tell a person apart, at most `limit` of them and always a complete phrase: a longer role is shortened before its first relative pronoun or comma (`cut_clause`), and the
+        words a phrase cannot end on (articles, prepositions, conjunctions, auxiliaries, elided articles) are dropped from its end; nothing complete left is an empty descriptor."""
         title_words = {*matched.lower().split(), *name.lower().split()}
         tokens = [t for t in person.role.split() if t.lower().strip(",.") not in title_words]
         while tokens and tokens[0].lower() in self.words.skip_words:          # the article and the relative pronoun that start what is left of the title
             tokens.pop(0)
-        return " ".join(tokens[:self.cfg.max_descriptor_words])
+        if len(tokens) > limit:
+            tokens = tokens[:limit]
+            if cut_clause:
+                stops = [i for i, t in enumerate(tokens) if i and (t.lower() in self.words.clause_starts or t.endswith(","))]
+                if stops:
+                    tokens = tokens[:stops[0] + 1 if tokens[stops[0]].endswith(",") else stops[0]]
+        dangling = {w.lower() for w in self.words.dangling_words}
+        while tokens and (tokens[-1].lower().strip(",.") in dangling or tokens[-1][-1] in "'’" or tokens[-1].lower() in self.words.clause_starts):
+            tokens.pop()
+        return " ".join(tokens).rstrip(",.")
 
     # -- the label -------------------------------------------------------------------------------------------------------
     def _mask(self, text: str, act: int) -> str:
@@ -123,7 +134,7 @@ class Labeller:
                     text = re.sub(rf"(?<![\w]){re.escape(token)}(?![\w])", word + suffix, text)
         return text
 
-    def label(self, role: str, act: int, shared: bool = False) -> str:
+    def label(self, role: str, act: int, shared: bool = False, longer: bool = False) -> str:
         person = self.people[role]
         if person.honorific:          # a person the source names by honorific (a judge) is shown as the source names the person: title first, then the name
             return self._checked(self._honorific(person), act)
@@ -144,7 +155,7 @@ class Labeller:
             name = ""          # the story does not name this person yet
         text = f"{title}{self.words.separator + name if name else ''}"
         if shared and not name:
-            descriptor = self.gender.agree(self._mask(self._descriptor(person, matched, name), act), person.gender)          # the words of the role title that the descriptor keeps agree with the gender, too
+            descriptor = self.gender.agree(self._mask(self._descriptor(person, matched, name, self.cfg.max_descriptor_words_when_shared if longer else self.cfg.max_descriptor_words, cut_clause=not longer), act), person.gender)          # the words of the role title that the descriptor keeps agree with the gender, too
             if descriptor:
                 text += f"{self.words.descriptor_join}{descriptor}"
         return self._checked(text, act)
@@ -156,10 +167,18 @@ class Labeller:
         return text
 
     def titles(self, roles: list[str], act: int) -> dict[str, str]:
-        """The labels of the people who speak at `act`: people who share a title are told apart by a short descriptor."""
+        """The labels of the people who speak at `act`: people who share a title are told apart by a short descriptor; when that leaves two people with one label, the longer complete descriptor is tried, and a label
+        two people still share raises `LabelMissing` (the viewer could not tell them apart)."""
         base = {r: self.label(r, act) for r in roles}
         count = {t: sum(1 for x in base.values() if x == t) for t in base.values()}
-        return {r: (self.label(r, act, shared=True) if count[t] > 1 else t) for r, t in base.items()}
+        out = {r: (self.label(r, act, shared=True) if count[t] > 1 else t) for r, t in base.items()}
+        same = {r for r in roles if count[base[r]] > 1 and sum(1 for x in out.values() if x == out[r]) > 1}
+        for role in same:
+            out[role] = self.label(role, act, shared=True, longer=True)
+        clash = sorted({t for t in out.values() if sum(1 for x in out.values() if x == t) > 1 and any(out[r] == t for r in same)})
+        if clash:
+            raise LabelMissing("people share one speaker label: " + ", ".join(clash))
+        return out
 
 
 def speaker_overlays(db, case, version, blocks: list[dict], avoid: list[tuple[float, float]]) -> list[dict]:
