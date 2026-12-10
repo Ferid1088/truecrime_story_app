@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 
 from sqlalchemy.orm import Session
 
@@ -15,6 +16,7 @@ from app.covers import face_rule as FR
 from app.covers import proposals as P
 from app.covers import variants as V
 from app.db.models import Case, CoverPhotoApproval, VisualAsset
+from app.documentary.speaker_labels import entries_of
 
 log = logging.getLogger(__name__)
 KEYS = ("long", *ai_config.creative_pack.clip_keys)           # the film's cover and the Shorts'
@@ -47,19 +49,39 @@ def status(db: Session, case_id: int) -> dict:
             "finished_at": row.finished_at.isoformat() if row else None}
 
 
+def _slug(name: str) -> str:
+    return re.sub(r"\W+", "_", name.lower()).strip("_")
+
+
+def _victim_first(db: Session, case: Case, people: list[dict]) -> list[dict]:
+    """The people of the cover review with the case's VICTIM first and alone as the covers' subject: the person whose name is the victim role's name (a photograph the owner flagged for the covers does not
+    make another entity the subject). A photograph flagged for the covers under another person's entity (a mislabelled entity such as a lawyer's name) is not one of the victim's. Empty when the case names
+    no victim among the people that have photographs."""
+    victim = next((set(re.findall(r"\w+", e["name"].lower())) for e in entries_of(db, case) if e["role"] == "victim"), None)
+    person = next((p for p in people if victim and victim <= set(re.findall(r"\w+", p["name"].lower()))), None)
+    if person is None:
+        return []
+    own = _slug(person["entity_key"])
+    foreign = {p["asset_id"] for p in person["photos"] if (asset := db.get(VisualAsset, p["asset_id"])) is not None and asset.cover_photo and asset.entity_key and _slug(asset.entity_key) != own}
+    return [{**person, "photos": [p for p in person["photos"] if p["asset_id"] not in foreign]}, *(q for q in people if q is not person)]
+
+
 def approved_photos(db: Session, case: Case, language: str) -> tuple[str | None, list[int]]:
-    """(the entity key of the person the covers show, the ids of that person's approved photographs): the first person the cover review lists (the victim, by the cover rule)."""
-    people = V.subject_candidates(db, case, language)
+    """(the entity key of the person the covers show, the ids of that person's approved photographs): the case's victim (by the victim role of its story), never the person who merely has the most or the
+    owner-flagged photographs; (None, []) when the victim has no photograph in the review."""
+    people = _victim_first(db, case, V.subject_candidates(db, case, language))
     if not people:
+        log.warning("case %s: the victim is not among the people with photographs; no cover subject is chosen", case.id)
         return None, []
     person = people[0]
     return person["entity_key"], [p["asset_id"] for p in person["photos"] if (asset := db.get(VisualAsset, p["asset_id"])) is not None and V.cleared(asset)[0]]
 
 
 def owners_of_photos(db: Session, case: Case, language: str = "en") -> dict[int, str]:
-    """{photograph id: the entity key of the person it belongs to} for every approved photograph of every person of the case."""
+    """{photograph id: the entity key of the person it belongs to} for every approved photograph of every person of the case (the victim's photographs belong to the victim)."""
     out: dict[int, str] = {}
-    for person in V.subject_candidates(db, case, language):
+    people = V.subject_candidates(db, case, language)
+    for person in _victim_first(db, case, people) or people:
         for p in person["photos"]:
             if (asset := db.get(VisualAsset, p["asset_id"])) is not None and V.cleared(asset)[0]:
                 out.setdefault(p["asset_id"], person["entity_key"])

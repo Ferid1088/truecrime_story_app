@@ -148,3 +148,50 @@ def test_a_title_that_does_not_fit_is_wrapped_at_the_layout_minimum_and_never_ma
     font, lines, size = T._wrap(words, "en", 600, 60)
     assert size == 60 and len(lines) > 3 and " ".join(lines).split() == words
     assert all(T.TY.text_width(line, font, "en") <= 600 or " " not in line for line in lines)
+
+
+def _photo(db, case, key, flagged=False, entity=None):
+    row = VisualAsset(case_id=case.id, asset_code=f"VIS_{uuid.uuid4().hex[:8]}", asset_type="photo", entities_json="[]", asset_role="portrait", story_functions_json="[]", provider="test", rights_status="open",
+                      verification_status="verified", reveals_json="[]", has_original_audio=False, human_override=False, local_path="x.jpg", sha256=uuid.uuid4().hex, spec_json="{}", cover_photo=flagged, entity_key=entity)
+    db.add(row)
+    db.commit()
+    return row
+
+
+def _people_of_a_mislabelled_case(db, monkeypatch, case):
+    """Case 448's shape: the victim has three photographs and one more that the owner flagged under a lawyer's entity; the flagged lawyer entity is the most "important" person by the review's own count."""
+    best, other, wrong, flagged = (_photo(db, case, "x"), _photo(db, case, "x"), _photo(db, case, "x", True, "Tom Little KC"), _photo(db, case, "x", True, "Tom Little"))
+    listing = lambda row: {"asset_id": row.id, "authorized": True, "why": "test"}  # noqa: E731
+    people = [{"entity_key": "Tom Little", "name": "Tom Little", "photos": [listing(flagged)]},
+              {"entity_key": "Tom Little KC", "name": "Tom Little Kc", "photos": [listing(wrong)]},
+              {"entity_key": "sarah_mayhew", "name": "Sarah Mayhew", "photos": [listing(best), listing(other), listing(wrong)]},
+              {"entity_key": "steven_sansom", "name": "Steven Sansom", "photos": []}]
+    monkeypatch.setattr(V, "subject_candidates", lambda db, c, language: [dict(p) for p in people])
+    monkeypatch.setattr(PG, "entries_of", lambda db, c: [{"name": "Sarah Mayhew", "role": "victim", "reveal": 2, "tokens": set()}, {"name": "Steven Sansom", "role": "culprit", "reveal": 6, "tokens": set()}])
+    return best, other, wrong, flagged
+
+
+def test_the_cover_subject_is_the_victim_even_when_a_mislabelled_entity_has_the_owner_flagged_photographs(db_session, monkeypatch):
+    case, _, _ = _plan_story(db_session)
+    best, other, wrong, flagged = _people_of_a_mislabelled_case(db_session, monkeypatch, case)
+
+    key, ids = PG.approved_photos(db_session, case, "en")
+
+    assert key == "sarah_mayhew" and ids == [best.id, other.id]          # not "Tom Little", and not the flagged photograph that carries another person's entity
+
+
+def test_the_photograph_owners_put_the_victims_photographs_with_the_victim(db_session, monkeypatch):
+    case, _, _ = _plan_story(db_session)
+    best, other, wrong, flagged = _people_of_a_mislabelled_case(db_session, monkeypatch, case)
+
+    owners = PG.owners_of_photos(db_session, case, "en")
+
+    assert owners[best.id] == owners[other.id] == "sarah_mayhew" and owners[wrong.id] == "Tom Little KC"
+
+
+def test_no_cover_subject_is_chosen_when_the_victim_is_not_among_the_people_with_photographs(db_session, monkeypatch):
+    case, _, _ = _plan_story(db_session)
+    _people_of_a_mislabelled_case(db_session, monkeypatch, case)
+    monkeypatch.setattr(PG, "entries_of", lambda db, c: [{"name": "Nobody Known", "role": "victim", "reveal": 2, "tokens": set()}])
+
+    assert PG.approved_photos(db_session, case, "en") == (None, [])
