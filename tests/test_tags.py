@@ -102,6 +102,9 @@ def test_a_known_label_that_holds_a_discouraged_word_is_not_a_must_tag_and_as_a_
     named = {**dossier(status="UNSOLVED"), "case": {**dossier()["case"], "aliases": [label]}, "must_tag": ["Madeleine McCann", label]}
     assert "missing_known_name" not in kinds(V.check([tag("Madeleine McCann")], named, CFG))          # the bug: the label was demanded and refused at once
     assert "discouraged_word" in kinds(V.check([tag("Madeleine McCann"), tag(label, "identity", ("case.aliases",))], named, CFG))
+    for language in ("de", "es"):          # the label is English: its English word is refused in every language's tags, and it is no must-tag there either
+        assert "missing_known_name" not in kinds(V.check([tag("Madeleine McCann")], {**named, "language": language}, CFG))
+        assert "discouraged_word" in kinds(V.check([tag("Madeleine McCann"), tag(label, "identity", ("case.aliases",))], {**named, "language": language}, CFG))
 
 
 def test_a_known_label_with_an_accusation_word_is_a_name_not_a_verdict():
@@ -117,6 +120,14 @@ def test_the_dossier_lists_every_named_person_and_alias_of_the_case_and_skips_ro
     db_session.commit()
     assert D.required_names(case) == ["Sara Graham", "Burnis Wilkins", "Sara Graham Case", "The Mountain Killer"]
     assert D.build(db_session, case, "de")["must_tag"] == D.required_names(case) and D.model_view(D.build(db_session, case, "de"), None, None)["must_tag"]
+
+
+def test_a_label_with_a_discouraged_word_is_not_sent_to_the_writers_as_a_name_that_must_be_a_tag(db_session):
+    case = make_case(db_session)
+    case.people_json = json.dumps(["Sarah Mayhew"])
+    case.aliases_json = json.dumps(["Sarah Mayhew Dismemberment Case", "Rowdown Fields Murder"])
+    db_session.commit()
+    assert D.required_names(case) == ["Sarah Mayhew", "Rowdown Fields Murder"]          # the bug: the label was in every language's must-tag list
 
 
 def test_the_generator_sends_the_names_that_must_be_tags_and_sends_back_a_list_that_lacks_one(db_session, monkeypatch):

@@ -8,7 +8,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
-from app.core.ai_config import TagsConfig
+from app.core.ai_config import TagsConfig, ai_config
 from app.covers import title_rules as TR
 from app.naming import gates as NG
 
@@ -92,6 +92,13 @@ def _names(text: str) -> set[str]:
     return {w.casefold().strip("'’-") for w in LATIN_WORD.findall(unicodedata.normalize("NFC", text)) if w[0].isupper()}
 
 
+def _refusal(text: str, language: str, dossier: dict) -> str | None:
+    """Why a tag holds a discouraged word: in the tag's language, or, for a known label of the case, in the language the label is written in (the source language: a label like «Sarah Mayhew Dismemberment Case» is no tag in any language)."""
+    source = ai_config.creative_pack.source_language
+    label = plain_key(text) in {plain_key(a) for a in dossier["case"]["aliases"]}
+    return TR.refusal(text, language) or (TR.refusal(text, source) if label else None)
+
+
 def plain_key(text: str) -> str:
     """A name for comparing: no accents, one case, single spaces."""
     stripped = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
@@ -129,7 +136,7 @@ def check(tags: list[Tag], dossier: dict, cfg: TagsConfig) -> dict:
             issues.append(_issue("empty_tag", "error", "A tag is empty.", tag.text))
         if "#" in tag.text:
             issues.append(_issue("hashtag", "error", "A video tag has no `#` (hashtags are separate).", tag.text))
-        if reason := TR.refusal(tag.text, language):
+        if reason := _refusal(tag.text, language, dossier):
             issues.append(_issue("discouraged_word", "error", f"The tag {reason}.", tag.text))
         if SEPARATORS.search(tag.text):
             issues.append(_issue("separator_in_tag", "error", "A tag has a comma inside; it would be two tags.", tag.text))
@@ -169,7 +176,7 @@ def check(tags: list[Tag], dossier: dict, cfg: TagsConfig) -> dict:
             issues.append(_issue("wrong_script", "error", f"The script does not belong to the language {language}.", tag.text))
     present = " | ".join(plain_key(t.text) for t in tags)
     for name in dossier.get("must_tag", []):
-        if tags and plain_key(name) not in present and not TR.refusal(name, language):          # a label that holds a discouraged word cannot be a tag (the same check refuses it above): it is no must-tag
+        if tags and plain_key(name) not in present and not _refusal(name, language, dossier):          # a label that holds a discouraged word cannot be a tag (the same check refuses it above): it is no must-tag
             issues.append(_issue("missing_known_name", "error", f"«{name}» is a person or a known label of the case and must be a tag of its own, written as the case record writes it."))
     if language in RTL and tags and not any(ARABIC_SCRIPT.search(t.text) for t in tags):
         issues.append(_issue("no_native_script", "error", f"No tag is written in the script of {language}."))

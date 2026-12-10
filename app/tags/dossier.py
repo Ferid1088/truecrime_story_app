@@ -46,14 +46,17 @@ def _case_fields(case: Case) -> dict[str, str]:
 
 def required_names(case: Case) -> list[str]:
     """The names every tag set must carry as tags of their own (config tags.required_names): the people of the case record (the victim, the murderer, an accused or a suspect; an entry that is
-    a role and no name is skipped) and its aliases, the known labels of the case ("Mountain Killer"). Written exactly as the record writes them; no role is guessed here."""
+    a role and no name is skipped) and its aliases, the known labels of the case ("Mountain Killer"). Written exactly as the record writes them; no role is guessed here. A label that holds a word of the
+    discouraged list (in the language the record is written in) is no tag in any language and so no must-tag."""
+    from app.covers import title_rules as TR
+
     cfg = ai_config.tags_settings().required_names
     names: list[str] = []
     if "case.people" in cfg.sources:
         names += [n for n in _list(case.people_json) if not any(marker in n.casefold() for marker in cfg.skip_markers)]
     if "case.aliases" in cfg.sources:
         names += _list(case.aliases_json)
-    return list(dict.fromkeys(n.strip() for n in names if n.strip()))
+    return list(dict.fromkeys(n.strip() for n in names if n.strip() and not TR.refusal(n, ai_config.creative_pack.source_language)))
 
 
 def build(db: Session, case: Case, language: str) -> dict:
