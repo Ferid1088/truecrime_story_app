@@ -91,10 +91,11 @@ def fingerprint(dossier: dict, script_hash: str | None) -> str:
 
 
 def rule_view(db: Session, case: Case, language: str) -> dict:
-    """The owner's title rules the tag writer follows too (config creative_pack.title_rules): the name rule (the victim's name, or a known serial killer's instead) and the discouraged words of the language."""
+    """The owner's title rules the tag writer follows too (config creative_pack.title_rules): the name rule (the victim's name, or a known serial killer's instead), the discouraged words of the language and the names as the language's film writes them."""
     from app.covers import title_rules as TR
+    from app.naming import spellings
 
-    return {"name_rule": TR.name_rule(db, case), "discouraged_words": TR.discouraged_words(language)}
+    return {"name_rule": TR.name_rule(db, case), "discouraged_words": TR.discouraged_words(language), "name_spellings": spellings.for_case(db, case, language)}
 
 
 def model_view(dossier: dict, english_tags: list[str] | None, examples: dict | None) -> dict:

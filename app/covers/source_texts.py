@@ -14,6 +14,7 @@ from app.covers import proposals as P
 from app.covers import text_gate as TG
 from app.covers import title_rules as TR
 from app.db.models import AppSetting, Case
+from app.naming import spellings as NS
 from app.services.tracking import stamp_run, track_run
 from app.shortform import pack as PK
 from app.utils import utc_now
@@ -69,7 +70,7 @@ def _texts_of(data) -> dict[str, str]:
 async def _one_language(db: Session, case: Case, gen, source: str, code: str, items: list[dict], result: dict) -> None:
     payload = {"source_language": PK.LANGUAGE_NAMES.get(source, source), "target_language": PK.LANGUAGE_NAMES.get(code, code),
                "texts": [{"id": f"{i['kind']}:{i['key']}", "kind": i["kind"], "text": i["text"]} for i in items],
-               "name_rule": TR.name_rule(db, case), "discouraged_words": TR.discouraged_words(code),
+               "name_rule": TR.name_rule(db, case), "discouraged_words": TR.discouraged_words(code), "name_spellings": NS.for_case(db, case, code),
                "limits": {"cover_text": TG._limits("cover_text"), "short_title": TG._limits("short_title"), "film_title": TG._limits("film_title"), "description": TG._limits("description")}}
     with track_run(db, case.id, f"Texts from {source} ({code})", input_summary=f"{len(items)} texts") as run:
         data, res = await run_agent("texts_source_writer", gen, json.dumps(payload, ensure_ascii=False))

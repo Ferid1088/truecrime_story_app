@@ -34,6 +34,7 @@ from app.db.models import Case, StoryVersion
 from app.documentary import film_integrity
 from app.documentary.film_length import word_budget
 from app.documentary.spoken import _fold
+from app.naming.spellings import collisions
 
 _DIGIT = re.compile(r"\d")
 _WORD = re.compile(r"[\w']+")
@@ -361,6 +362,8 @@ class FilmAdaptation(GrammarGate, FilmPerspective):
                     why.append(f"the name {name} is lost: names lists it as «{entry}» but your paragraphs do not write it that way; the value in names must be the name letter for letter as it stands in your paragraphs")
                 else:
                     why.append(f"the name {name} is lost (write it in your text and list it in names under the key «{name}», with the value exactly as your paragraphs write it)")
+        for name, other in collisions({**self.written_names, **{str(k): str(v) for k, v in written.items() if v}}).items():
+            why.append(f"the name {name} is written like the different word «{other}» (its last word is the same as the word listed for «{other}»); spell {name} letter by letter from its sounds, so no reader takes it for «{other}»")
         act = self.beat_acts.get(beat, 0)
         said = self._pieces(text)
         early = [name for name, reveal in self.culprits.items() if name in said and act < reveal]

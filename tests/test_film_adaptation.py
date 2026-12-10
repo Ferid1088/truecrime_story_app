@@ -453,3 +453,11 @@ def test_the_model_is_told_the_gender_rules_of_the_language(db_session):
     gen = ByBeat(german(source))
     asyncio.run(FilmAdaptation(db_session, case.id, gen).adapt(db_session, case, master, source, "de"))
     assert gen.calls[0]["gender_agreement"] == CFG.film_adaptation.gender_agreement["de"].note
+
+
+def test_a_name_written_like_another_listed_word_is_refused_with_the_word_named(db_session):
+    fa = FilmAdaptation(None, None, object())
+    fa.written_names = {"May": "مايو"}
+    problems = fa._problems_of("B02", ["سارة مايو"], ["Sarah Mayhew"], {"paragraphs": {}, "roles": {}}, "ar", {"Sarah Mayhew": "سارة مايو"})
+    assert [p for p in problems if "Sarah Mayhew is written like the different word «May»" in p], problems
+    assert not [p for p in fa._problems_of("B02", ["سارة مايهيو"], ["Sarah Mayhew"], {"paragraphs": {}, "roles": {}}, "ar", {"Sarah Mayhew": "سارة مايهيو"}) if "written like" in p]
