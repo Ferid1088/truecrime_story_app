@@ -2874,6 +2874,8 @@ class DetectiveToolkitConfig(BaseModel):
     min_alternative_share: float = Field(default=0.30, ge=0.0, le=1.0)
     max_alternative_share: float = Field(default=0.40, ge=0.0, le=1.0)
     attempts: int = Field(default=2, ge=1, le=5)
+    # the builders of one blueprint's graph take turns (the film jobs of all languages share it); a waiting job looks again after this many seconds
+    build_lock_poll_seconds: float = Field(default=2.0, gt=0.0, le=30.0)
     # every film has these kinds (the map and the board are placed by their own systems)
     required_kinds: list[str] = Field(default_factory=lambda: ["map", "detective_board", "timeline"])
     # the card pipeline: parts of the text per analyser call, card makers running at the same time, how many times the

@@ -29,6 +29,7 @@
     ],
     "max_alternative_share": 0.4,
     "attempts": 2,
+    "build_lock_poll_seconds": 2.0,
     "analyser_units_per_call": 160,
     "concurrency": 6,
     "inspector_rounds": 2,

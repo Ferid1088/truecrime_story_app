@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.core.ai_config import ai_config
 from app.db.models import DetectiveScene, EditorialBlueprint, NarrationUnit, RevealGraph
 from app.documentary.detective import buildable as BD
+from app.documentary.detective.build_lock import graph_build_lock
 from app.documentary.detective import cards as CD
 from app.documentary.detective import language_gate as LG
 from app.documentary.detective import timeline_cards as TC
@@ -105,8 +106,9 @@ def ensure_graph(db: Session, case, blueprint_row: EditorialBlueprint) -> Reveal
 async def stage_toolkit(db: Session, case, blueprint_row: EditorialBlueprint) -> tuple[RevealGraph, ToolkitResult]:
     """The toolkit's stage, run before the Main Visual Planner's needs stage: it makes the reveal graph and, when enabled,
     the film's cards."""
-    graph = ensure_graph(db, case, blueprint_row)
-    return graph, await invoke(db, case, blueprint_row, graph)
+    async with graph_build_lock(db, blueprint_row.id):          # the film jobs of all languages share the graph: one builds, the others reuse
+        graph = ensure_graph(db, case, blueprint_row)
+        return graph, await invoke(db, case, blueprint_row, graph)
 
 
 def reset_plan(db: Session, graph_id: int) -> dict[str, int]:
