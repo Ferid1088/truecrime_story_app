@@ -41,9 +41,9 @@ class AdaptationError(RuntimeError):
 
 
 def names_of(text: str) -> dict[str, str]:
-    """The names of a text: runs of capitalized words that do not open a sentence ("New Addington", "Bromley Magistrates' Court" are one name each), folded -> as written."""
+    """The names of a text: runs of capitalized words that do not open a sentence (a closing quote after the full stop ends it too; "New Addington", "Bromley Magistrates' Court" are one name each), folded -> as written."""
     found: dict[str, str] = {}
-    for sentence in re.split(r"(?<=[.!?…])\s+|\n+", text or ""):
+    for sentence in re.split(r"(?<=[.!?…])[\"”’')]*\s+|\n+", text or ""):
         run: list[str] = []
         for i, word in enumerate([*_WORD.findall(sentence), ""]):
             base = re.split(r"['’]", word)[0]
@@ -215,6 +215,19 @@ class FilmAdaptation(FilmPerspective):
         act = self.beat_acts.get(beat, 0)
         return sorted(name for name, reveal in self.culprits.items() if act < reveal)
 
+    def _with_stripped_affixes(self, words: set[str], language: str) -> set[str]:
+        """The words of a text and each of them without the one-piece prefixes and the possessive endings of the language (config `attached_prefixes`: وميتشام is "and Mitcham"; `attached_suffixes`: German Sarahs is Sarah's), so a name inside one is found."""
+        rules = self.cfg.film_adaptation
+        prefixes, suffixes = rules.attached_prefixes.get(language, []), rules.attached_suffixes.get(language, [])
+        todo, seen = list(words), set(words)
+        while todo:
+            word = todo.pop()
+            for rest in [word[len(p):] for p in prefixes if word.startswith(p)] + [word[:-len(x)] for x in suffixes if word.endswith(x)]:
+                if len(rest) >= 3 and rest not in seen:
+                    seen.add(rest)
+                    todo.append(rest)
+        return seen
+
     # -- the checks ------------------------------------------------------------------------------------------------------
     def _problems_of(self, beat: str, rows: list[str], source: list[str], meta: dict, language: str, written: dict) -> list[str]:
         rules, fp, why = self.cfg.film_adaptation, self.cfg.film_perspective, []
@@ -244,7 +257,7 @@ class FilmAdaptation(FilmPerspective):
             found = [w for w in self.cfg.film_adaptation.class_forbidden_words.get(language, {}).get(kind, []) if re.search(rf"(?<![\w']){re.escape(w)}(?![\w'])", " ".join(spoken).lower())]
             if found:
                 why.append(f"{kind}: the spoken forms {', '.join(found)} are not used by this kind of speaker (clean, plain speech)")
-        have = {_fold(w) for w in _WORD.findall(text)}
+        have = self._with_stripped_affixes({_fold(w) for w in _WORD.findall(text)}, language)
         given = [({_fold(w) for w in _WORD.findall(key)}, [_fold(w) for w in _WORD.findall(str(value))]) for key, value in written.items()]
         for folded, name in names_of(" ".join(source)).items():
             parts = [w for w in folded.split() if w not in rules.not_names]

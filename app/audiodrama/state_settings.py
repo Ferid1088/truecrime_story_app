@@ -374,4 +374,6 @@ class FilmAdaptationSettings(BaseModel):
     english_only_words: list[str]            # words of the source language that (almost) no other Latin-script language uses: one left in an adapted text (not in the names the model listed) is an unadapted word
     english_words_valid_in: dict[str, list[str]] = {}   # language -> words of `english_only_words` that are also real words of that language ("her" is Turkish 'every' and German 'hither'): not checked there
     class_forbidden_words: dict[str, dict[str, list[str]]]      # language -> filler class (or "narrator") -> spoken forms that kind of speaker never uses (an officer's clean speech, the narrator's plain style)
-    not_names: list[str]                      # capitalized words of the source that are no names (months, weekdays), folded: they are written in the language's own way and not checked as names
+    attached_prefixes: dict[str, list[str]] = {}   # language -> one-letter words and articles written in one piece with the next word (Arabic و "and", ب "in", ال "the"): a name behind one still counts as written
+    attached_suffixes: dict[str, list[str]] = {}   # language -> endings written in one piece with a name (German possessive: Sarahs): a name inside one still counts as written
+    not_names: list[str]                    # capitalized words of the source that are no names (months, weekdays), folded: they are written in the language's own way and not checked as names

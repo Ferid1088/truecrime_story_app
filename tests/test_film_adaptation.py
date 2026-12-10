@@ -311,3 +311,26 @@ def test_the_adaptation_refuses_a_role_title_of_the_wrong_gender_and_tells_the_m
     assert any("other gender" in p and "der" in p for p in why) and "the keeper" not in fa.titles
     assert not fa._titles_of("B03", {"roles": {"the keeper": {"title": "die Wärterin", "who": "Die Frau, die das Licht betreute."}}}, meta, "de")
     assert fa.titles["the keeper"]["title"] == "die Wärterin"
+
+
+def test_a_sentence_start_after_a_closing_quote_is_not_a_name():
+    source = ["Then Sansom said, “we are not evil. We done the world a service…”", "The documented account also names Watts. “Not me,” she said. The court heard Cutts."]
+    assert names_of(" ".join(source)) == {"sansom": "Sansom", "watts": "Watts", "cutts": "Cutts"}
+    assert names_of("He said “stop.” The court agreed.") == {}
+
+
+def test_a_name_behind_an_attached_arabic_prefix_is_found(db_session):
+    fa = FilmAdaptation(None, None, object())
+    source = ["We looked for who could reach New Addington and Mitcham."]
+    rows = ["كنت أبحث عمّن يصل إلى نيو أدينغتون وميتشام."]
+    names = {"New Addington": "نيو أدينغتون", "Mitcham": "ميتشام"}
+    assert not _lost(fa, rows, source, "ar", names)
+    assert any("Mitcham is lost" in p for p in _lost(fa, rows, source, "ar", {"New Addington": "نيو أدينغتون"}))
+    assert any("Mitcham is lost" in p for p in _lost(fa, rows, source, "tr", names))
+
+
+def test_a_name_with_a_german_possessive_ending_is_found(db_session):
+    fa = FilmAdaptation(None, None, object())
+    source = ["They left parts of Sarah in the bags."]
+    assert not _lost(fa, ["Sie ließen Teile von Sarahs Körper in den Taschen."], source, "de", {"Sarah": "Sarah"})
+    assert _lost(fa, ["Sie ließen Teile von Annas Körper in den Taschen."], source, "de", {"Sarah": "Sarah"})

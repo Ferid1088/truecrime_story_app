@@ -7615,6 +7615,22 @@
       "max_rounds": 3,
       "min_length_ratio": 0.5,
       "max_length_ratio": 1.7,
+      "attached_prefixes": {
+        "ar": [
+          "و",
+          "ف",
+          "ب",
+          "ل",
+          "ك",
+          "ال",
+          "لل"
+        ]
+      },
+      "attached_suffixes": {
+        "de": [
+          "s"
+        ]
+      },
       "not_names": [
         "monday",
         "tuesday",
