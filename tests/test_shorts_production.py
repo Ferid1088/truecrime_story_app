@@ -585,3 +585,27 @@ def test_the_illustration_label_is_burned_into_the_vertical_short(tmp_path, monk
     export.build_export_package(tmp_path / "out2", language="en", title="t", duration_seconds=10,
                                source_video=source, captions_burned_in=True)
     assert seen["filter"].count("subtitles=") == 1
+
+
+def test_the_pair_is_chosen_on_the_english_film_of_another_job_of_the_case(db_session, tmp_path):
+    english_job = _job(db_session, tmp_path)
+    german_job = DocumentaryJob(case_id=english_job.case_id, master_version_id=english_job.master_version_id, languages_json='["de"]',
+                                status="completed", stages_json=json.dumps(plan_stages(["de"])))
+    db_session.add(german_job)
+    db_session.commit()
+    db_session.query(Video).filter_by(job_id=english_job.id, language="de").delete()
+    german_film = db_session.query(ProductionScript).filter_by(case_id=english_job.case_id, language="de").one()
+    db_session.add(Video(case_id=english_job.case_id, job_id=german_job.id, language="de", state="rendered", production_script_id=german_film.id))
+    db_session.commit()
+
+    assert pipeline._english_film(db_session, german_job).job_id == english_job.id
+    assert len(pipeline._choose_pair(db_session, german_job)) == 2
+
+
+def test_no_english_film_in_the_case_stops_with_the_reason(db_session, tmp_path):
+    job = _job(db_session, tmp_path)
+    db_session.query(Video).filter_by(job_id=job.id, language="en").delete()
+    db_session.commit()
+
+    with pytest.raises(pipeline.TU.NoPair, match="English film is not rendered yet"):
+        pipeline._choose_pair(db_session, job)

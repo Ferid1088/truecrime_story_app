@@ -506,13 +506,19 @@ def _already_made_before_the_rule(db: Session, job: DocumentaryJob) -> bool:
     return any(not (json.loads(r.selection_json or "{}").get("turns")) for r in rows)
 
 
+def _english_film(db: Session, job: DocumentaryJob) -> Video | None:
+    """The rendered English film the Shorts are chosen on: the job's own, else the case's latest one (every language is its own film job, so the English film lives in the English job)."""
+    own = db.query(Video).filter_by(job_id=job.id, language="en", state="rendered").order_by(Video.id.desc()).first()
+    return own or db.query(Video).filter_by(case_id=job.case_id, language="en", state="rendered").order_by(Video.id.desc()).first()
+
+
 def _choose_pair(db: Session, job: DocumentaryJob) -> list[TU.Pick]:
     """The two Shorts of the film, chosen on the English film (English is made first and the other languages follow it)."""
-    english = (db.query(Video).filter_by(job_id=job.id, language="en", state="rendered").order_by(Video.id.desc()).first())
+    english = _english_film(db, job)
     script = _film_script(db, english)
     if script is None:
         raise TU.NoPair("the English film is not rendered yet: the Shorts of every language are chosen on it")
-    names, acts, written = _film_gate(db, job, "en")
+    names, acts, written = _film_gate(db, db.get(DocumentaryJob, english.job_id), "en")
     return TU.choose(TU.film_timeline(script, "en"), names, acts, written)
 
 
