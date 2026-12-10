@@ -141,7 +141,7 @@ def test_a_cover_text_that_breaks_the_word_limit_is_written_again_shorter(db_ses
                 return {"texts": [{"id": t["id"], "text": " ".join(["word"] * 25) if t["kind"] == "cover_text" else t["text"]} for t in sent["texts"]]}, RESULT
             if name == "texts_source_writer":
                 self.asked.append((name, sent))
-                return {"texts": [{"id": t["id"], "text": "one two three four five six seven eight nine ten"} for t in sent["texts"]]}, RESULT
+                return {"texts": [{"id": t["id"], "text": "one two three four five six"} for t in sent["texts"]]}, RESULT
             return await super().__call__(name, gen, user, **kw)
 
     writer = LongThenShort()

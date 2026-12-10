@@ -70,8 +70,8 @@ def test_a_correction_of_the_owner_that_is_off_theme_is_refused_with_the_reason(
 
 def test_a_refused_text_is_written_again_until_the_judge_accepts_it(db_session, review, models):  # noqa: F811
     old = TG.items(db_session, review, "en")[3]["text"]
-    models.refuse = {old, "متن دوم هنوز فقط درباره قتل است و خیانتی ندارد اصلا هیچ"}
-    models.rewrites = ["متن دوم هنوز فقط درباره قتل است و خیانتی ندارد اصلا هیچ", "خیانت پنهان و هوس ممنوع در خانه همسایه با کلمات کافی برای جلد"]
+    models.refuse = {old, "متن دوم فقط درباره قتل است"}
+    models.rewrites = ["متن دوم فقط درباره قتل است", "خیانت پنهان و هوس ممنوع"]
     result = asyncio.run(TG.enforce(db_session, review, "en", object()))
     assert result["refused"] == 1 and result["rewritten"] == ["Short 1 cover text"] and result["failed"] == []
     assert next(t for t in TG.items(db_session, review, "en") if t["key"] == "C1" and t["kind"] == "cover_text")["text"].startswith("خیانت پنهان")
@@ -82,7 +82,7 @@ def test_a_refused_text_is_written_again_until_the_judge_accepts_it(db_session, 
 def test_a_text_that_still_fails_after_every_try_stays_withheld_and_is_reported(db_session, review, models, monkeypatch):  # noqa: F811
     monkeypatch.setattr(ai_config.covers_settings().theme_gate, "attempts", 2)
     old = TG.items(db_session, review, "en")[3]["text"]
-    bad = "متن بد که باز هم فقط درباره قتل است و هیچ خیانتی ندارد برای جلد"
+    bad = "متن بد فقط درباره قتل است"
     models.refuse = {old, bad}
     models.rewrites = [bad, bad]
     result = asyncio.run(TG.enforce(db_session, review, "en", object()))
@@ -167,7 +167,7 @@ def test_the_new_title_of_a_published_film_is_reported_not_written_and_the_other
     first = TG.items(db_session, review, "en")
     _publish_the_film_title(db_session, review)
     models.refuse = {first[0]["text"], first[3]["text"]}
-    models.rewrites = ["عنوان تازه درباره خیانت پنهان و هوس ممنوع", "متن تازه جلد درباره خیانت پنهان و هوس ممنوع در خانه"]
+    models.rewrites = ["عنوان تازه درباره خیانت پنهان و هوس ممنوع", "متن تازه جلد درباره خیانت پنهان"]
     result = asyncio.run(TG.enforce(db_session, review, "en", object()))
     assert result["locked"] == [{"label": "Film title", "kind": "film_title", "key": "film", "old": first[0]["text"], "proposed": "عنوان تازه درباره خیانت پنهان و هوس ممنوع"}]
     assert result["rewritten"] == ["Short 1 cover text"] and result["failed"] == []

@@ -26,7 +26,7 @@ def review(db_session, monkeypatch):
     sync_identity(db_session, case, "en", title="عنوان فیلم برای آزمایش بازبینی متن")
     for key in KEYS:
         db_session.add(CoverProposal(case_id=case.id, language="en", cover_key=key, kind="long" if key == "long" else "short", version=1, source="agent", status="open",
-                                     title=f"متن روی جلد {key} با هشت کلمه یا بیشتر برای آزمایش", scene_prompt=""))
+                                     title=f"متن روی جلد {key} آزمایش", scene_prompt=""))
         if key != "long":
             db_session.add(ShortClip(case_id=case.id, language="en", clip_key=key, kind="native", story_version_id=master.id, version=1, status="valid",
                                      script_json=json.dumps({"package": {"title": f"عنوان کوتاه {key}"}})))
@@ -121,7 +121,7 @@ def test_a_language_that_is_not_reviewed_is_not_held_and_the_routes_work(db_sess
     ok = client.put(f"/api/cases/{review.id}/texts/en/short_title/C1", json={"text": "عنوان اصلاح شده از راه مسیر"})
     _pass_theme(db_session, review)
     assert ok.status_code == 200 and client.post(f"/api/cases/{review.id}/texts/en/release", json={}).status_code == 409
-    client.put(f"/api/cases/{review.id}/texts/en/cover_text/C1", json={"text": "خیانت پنهان در خانه و رازی که سرانجام آشکار شد"})
+    client.put(f"/api/cases/{review.id}/texts/en/cover_text/C1", json={"text": "خیانت پنهان و رازی آشکار شد"})
     _pass_theme(db_session, review)
     assert client.post(f"/api/cases/{review.id}/texts/en/release", json={}).json()["released"] is True
     assert client.delete(f"/api/cases/{review.id}/texts/en/release").json()["released"] is False

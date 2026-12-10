@@ -186,7 +186,7 @@ def test_the_dry_preview_returns_a_title_a_cover_text_and_a_description_and_writ
             usage = {"model": "m", "provider": "p", "cost_usd": 0.01, "input_tokens": 100, "output_tokens": 10}
             if role == "texts_theme_judge":
                 return {"verdicts": [{"id": t["id"], "ok": True, "why": "betrayal"} for t in sent["texts"]]}, GenerationResult(text="{}", **usage)
-            text = {"description": "The affair of Sarah Mayhew\n\nShe led a double life.", "cover_text": "The secret affair nobody ever knew about her"}.get(sent["kind"]) or next(titles)
+            text = {"description": "The affair of Sarah Mayhew\n\nShe led a double life.", "cover_text": "The secret affair nobody knew"}.get(sent["kind"]) or next(titles)
             return {"text": text}, GenerationResult(text="{}", **usage)
 
     before = (db_session.query(AppSetting).count(), db_session.query(CaseTitleCandidate).count(), db_session.query(CoverProposal).count())

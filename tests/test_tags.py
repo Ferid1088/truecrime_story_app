@@ -400,3 +400,13 @@ def test_a_tag_with_a_discouraged_word_is_an_error_with_the_safe_words_and_the_g
     asyncio.run(G.TagGenerator().generate(db_session, case, "en"))
     sent = model.calls[0][1]
     assert sent["name_rule"]["victim_name_in_title"] is True and sent["discouraged_words"] and any("rap" in d["pattern"] for d in sent["discouraged_words"])
+
+
+def test_a_tag_that_states_killing_in_a_case_that_is_not_solved_is_an_error_even_as_a_known_label_and_a_solved_case_may():
+    open_case = V.check([tag("2001 Frankfurt Main River Murder", evidence=("case.title",)), tag("Frankfurt 2001 case"), tag("Mord am Main")], {**dossier(), "case": {**dossier()["case"], "aliases": ["2001 Frankfurt Main River Murder"]}}, CFG)
+    flagged = {i["tag"] for i in open_case["issues"] if i["type"] == "states_guilt"}
+    assert flagged == {"2001 Frankfurt Main River Murder"} and open_case["ok"] is False
+    german = V.check([tag("Mord am Main")], dossier("de"), CFG)
+    assert [i["tag"] for i in german["issues"] if i["type"] == "states_guilt"] == ["Mord am Main"]
+    solved = V.check([tag("Frankfurt river murder case")], dossier(status="SOLVED"), CFG)
+    assert "states_guilt" not in kinds(solved)

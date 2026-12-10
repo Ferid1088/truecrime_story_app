@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 
 from app.core.ai_config import TagsConfig
 from app.covers import title_rules as TR
+from app.naming import gates as NG
 
 ARABIC_SCRIPT = re.compile(r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")
 OTHER_SCRIPT = re.compile(r"[Ͱ-ϿЀ-ӿ֐-׿ऀ-෿฀-࿿぀-鿿가-힯]")
@@ -155,6 +156,8 @@ def check(tags: list[Tag], dossier: dict, cfg: TagsConfig) -> dict:
                 issues.append(_issue("name_unverified", "warning", f"Not found in the cited evidence: {', '.join(missing)}. Check the spelling.", tag.text))
         if tag.category == "channel" and (not dossier["channel_name"] or same_tag_key(tag.text) != same_tag_key(dossier["channel_name"])):
             issues.append(_issue("wrong_channel", "error", "A channel tag is exactly the channel's name.", tag.text))
+        if guilt := NG.gate_epistemic(tag.text, language, {"claim_limits": {"may_state_guilt": dossier["case"]["resolution_status"] == "SOLVED"}}):      # the title gate's rule: a case that is not solved states no killing or guilt, a known label included
+            issues.append(_issue("states_guilt", "error", f"The tag {guilt}.", tag.text))
         term = _term_in(tag.text, cfg.accusation_terms.get(language, []))
         known_label = plain_key(tag.text) in {plain_key(a) for a in dossier["case"]["aliases"]}          # a label the case is known by is a name, not a verdict
         if term and not known_label and not (dossier["case"]["resolution_status"] == "SOLVED" and tag.evidence):
