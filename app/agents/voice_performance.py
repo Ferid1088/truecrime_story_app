@@ -11,6 +11,7 @@ from app.core.concurrency import gather_limited
 from app.db.models import Case, StoryVersion, VoicePerformance
 from app.providers.generation import get_generation_provider
 from app.services.tracking import stamp_run, track_run
+from app.documentary.spoken_lineage import ancestors
 from app.documentary.voice_performance import (
     ARC_SYSTEM,
     LEVEL_NAMES,
@@ -85,7 +86,9 @@ class VoicePerformanceDirector:
         bp_beats = [b for b in blueprint.get("beats") or [] if b["id"] in structure]
         if not bp_beats:  # no beat mapping: one pseudo-beat per section
             bp_beats = [{"id": bid, "purpose": "timeline"} for bid in structure]
-        prev = latest_performance(db, version.id)
+        own = latest_performance(db, version.id)
+        parents = (latest_performance(db, v.id) for v in ancestors(db, version))
+        prev = own or next((p for p in parents if p is not None), None)          # a repaired text starts from its parent's direction: only the changed sentences are directed again
         prev_data = json.loads(prev.performance_json or "{}") if prev else {}
         prev_recs = performance_records(prev)
         model = None
@@ -122,8 +125,8 @@ class VoicePerformanceDirector:
                         "raw": (old or {}).get("raw"),
                     })
         todo = [r for r in records if r["beat_id"] in wanted and not r["directed"]]
-        if prev is not None and not todo and prev.status != "failed":
-            return prev  # everything asked for is directed already
+        if own is not None and not todo and own.status != "failed":
+            return own  # everything asked for is directed already
         size = self.cfg.sentences_per_call
         chunks: list[list[dict]] = []
         cur: list[dict] = []
@@ -197,7 +200,7 @@ class VoicePerformanceDirector:
                       "examples": examples}
         row = VoicePerformance(
             case_id=case.id, story_version_id=version.id, language=language,
-            version=(prev.version + 1) if prev else 1,
+            version=(own.version + 1) if own else 1,
             status="failed" if errors and not directed else (
                 "partial" if errors or len(directed) < len(records) else "ready"),
             performance_json=json.dumps(data, ensure_ascii=False),

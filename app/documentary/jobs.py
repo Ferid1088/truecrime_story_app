@@ -235,7 +235,7 @@ def job_dict(job: DocumentaryJob) -> dict:
         "from_zero": bool(job.from_zero), "target_minutes": job.target_minutes,
         "batch_id": job.batch_id,
         "production_type": job.production_type or "original",
-        "follow_up_id": job.follow_up_id,
+        "follow_up_id": job.follow_up_id, "spoken_version_id": job.spoken_version_id,
         "status": job.status, "stage": job.stage, "progress": round(job.progress or 0, 3),
         "stages": json.loads(job.stages_json or "[]"),
         "result": result, "error": job.error,
@@ -505,9 +505,15 @@ class DocumentaryPipeline(StageRunner):
                     result["degraded"] = "the spoken version has open findings: " + ", ".join(map(str, outcome.reasons))
                 return result
 
+            async def given_spoken():
+                row = db.get(StoryVersion, job.spoken_version_id)
+                meta = json.loads(row.narrative_structure or "{}").get("perspective") or {}
+                return {"version_id": row.id, "status": row.status, "verdict": "approved", "redos": 0, "rejected_before": [], "failures": [], "given": True,
+                        "perspective": {k: meta.get(k) for k in ("turns", "open_findings")}}
+
             adapted = uses_adaptation(lang)
             try:
-                d = await self._stage(f"spoken:{lang}", adapt_spoken if adapted else make_spoken)
+                d = await self._stage(f"spoken:{lang}", given_spoken if job.spoken_version_id else adapt_spoken if adapted else make_spoken)
             except JobCancelled:
                 raise
             except Exception as e:
@@ -903,17 +909,36 @@ def _adapted_from(master: StoryVersion, language: str) -> bool:
     return uses_adaptation(language) and master.language == ai_config.audiodrama_settings().film_adaptation.source_language
 
 
+def _check_given_spoken(db: Session, master: StoryVersion | None, language: str, version_id: int) -> None:
+    """A spoken version a job is told to use: a finished spoken text of this film (the job's final story) in the job's language, with its people's turns, that the film gate passes."""
+    from app.documentary import film_integrity
+
+    version = db.get(StoryVersion, version_id)
+    if master is None:
+        raise ValueError("A job that uses a given spoken version needs the final version of its film.")
+    if version is None or version.kind != "spoken" or version.language != language or version.case_id != master.case_id or version.master_version_id != master.id:
+        raise ValueError(f"Version {version_id} is no spoken version of this film in {language}.")
+    if version.status == "archived":
+        raise ValueError(f"Spoken version {version_id} is archived.")
+    if not (json.loads(version.narrative_structure or "{}").get("perspective") or {}).get("turns"):
+        raise ValueError(f"Spoken version {version_id} has no first-person turns: the film needs them.")
+    case = db.get(Case, master.case_id)
+    film_integrity.assert_clean(db, case, version, language)
+
+
 def create_job(db: Session, case: Case, master: StoryVersion | None, languages: list[str],
                mode: str, pilot_seconds: float | None, profile: str,
                refresh_visuals: bool = False, from_zero: bool = False,
-               target_minutes: float | None = None, batch_id: str | None = None
-               ) -> DocumentaryJob:
+               target_minutes: float | None = None, batch_id: str | None = None,
+               spoken_version_id: int | None = None) -> DocumentaryJob:
     if master is None and not from_zero:
         raise ValueError("A job needs the final version of its language unless it starts from zero.")
     if len(languages) != 1:
         raise ValueError("A documentary job belongs to one language.")
     if master is not None and master.language != languages[0] and not _adapted_from(master, languages[0]):
         raise ValueError("The final version must be in the job's language.")
+    if spoken_version_id is not None:
+        _check_given_spoken(db, master, languages[0], spoken_version_id)
     effective_target_minutes = (float(pilot_seconds) / 60.0
                                 if mode == "pilot" and pilot_seconds else target_minutes)
     job = DocumentaryJob(
@@ -921,7 +946,7 @@ def create_job(db: Session, case: Case, master: StoryVersion | None, languages: 
         refresh_visuals=refresh_visuals, from_zero=from_zero,
         target_minutes=effective_target_minutes, batch_id=batch_id,
         languages_json=json.dumps(languages), pilot_seconds=pilot_seconds,
-        render_profile=profile, status="queued",
+        render_profile=profile, status="queued", spoken_version_id=spoken_version_id,
         stages_json=json.dumps(plan_stages(languages, from_zero)),
     )
     db.add(job)

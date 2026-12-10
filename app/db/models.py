@@ -2091,6 +2091,8 @@ class DocumentaryJob(Base):
     worker_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
     heartbeat_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     auto_resumes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # A finished, repaired spoken version of the job's language: the spoken stage uses it as it is (no adaptation, no new text); everything after it is made for it.
+    spoken_version_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 # ---------------------------------------------------------------------------
