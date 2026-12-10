@@ -251,7 +251,7 @@ def test_the_model_is_told_the_word_budget_and_the_hesitation_rule_and_gets_its_
     assert "hesitation_sound_required_in_turns_of_at_least_words" in beat
     turns = next(b["turns"] for b in first["beats"] if b["turns"])
     assert all("gender" in t for t in turns.values()) and {t["gender"] for t in turns.values()} <= {"male", "female", None}
-    assert retry["your_last_answer_for_these_beats"]["B04"] == bad["beats"][3]["paragraphs"]
+    assert retry["your_last_answer_for_these_beats"]["B04"]["paragraphs"] == bad["beats"][3]["paragraphs"]
 
 
 def stored_paragraphs(source, beat):
@@ -274,7 +274,7 @@ def test_a_name_of_several_words_listed_under_its_whole_spelling_is_kept_in_anot
     rows = ["وُجد في نيو أدينغتون.", "كانت الجثة في روداون فيلدز."]
     assert not _lost(fa, rows, source, "ar", {"New Addington": "نيو أدينغتون", "Rowdown Fields": "روداون فيلدز"})
     lost = _lost(fa, rows, source, "ar", {"Rowdown Fields": "روداون فيلدز"})
-    assert any("New Addington is lost" in p and "whole English spelling" in p for p in lost), lost
+    assert any("New Addington is lost" in p and "key «New Addington»" in p for p in lost), lost
 
 
 def test_a_translated_name_of_several_words_is_kept_when_the_answer_lists_it(db_session):
@@ -333,6 +333,25 @@ def test_a_name_behind_an_attached_arabic_prefix_is_found(db_session):
     assert not _lost(fa, rows, source, "ar", names)
     assert any("Mitcham is lost" in p for p in _lost(fa, rows, source, "ar", {"New Addington": "نيو أدينغتون"}))
     assert any("Mitcham is lost" in p for p in _lost(fa, rows, source, "tr", names))
+
+
+def test_a_name_listed_with_a_spelling_the_text_lacks_is_refused_with_that_spelling(db_session):
+    fa = FilmAdaptation(None, None, object())
+    source = ["Now we had found something too, here in south London."]
+    rows = ["Ahora también habíamos encontrado algo, aquí en el sur de Londres."]
+    refusal = _lost(fa, rows, source, "es", {"London": "London"})
+    assert refusal and "lists it as «London»" in refusal[0]
+    assert "key «London»" in _lost(fa, rows, source, "es", {})[0]
+    assert not _lost(fa, rows, source, "es", {"London": "Londres"})
+    assert fa._names_to_list(source) == ["London"]
+
+
+def test_a_name_behind_an_elided_article_is_found(db_session):
+    fa = FilmAdaptation(None, None, object())
+    source = ["The Evening Standard wrote that Sarah was forty-eight."]
+    for language, rows in (("it", ["L'Evening Standard scriveva che Sarah aveva quarantotto anni."]), ("fr", ["L’Evening Standard écrivait que Sarah avait quarante-huit ans."])):
+        assert not _lost(fa, rows, source, language, {"Evening Standard": "Evening Standard", "Sarah": "Sarah"})
+        assert any("Evening Standard is lost" in p for p in _lost(fa, ["Il giornale scriveva che Sarah aveva quarantotto anni."], source, language, {"Sarah": "Sarah"}))
 
 
 def test_a_name_with_a_german_possessive_ending_is_found(db_session):

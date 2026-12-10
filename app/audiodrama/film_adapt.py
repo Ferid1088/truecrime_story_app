@@ -136,6 +136,7 @@ class FilmAdaptation(GrammarGate, FilmPerspective):
                                         for n, r in (meta["paragraphs"].get(b) or {}).items()},
                               "words_allowed": {str(i): self._budget(p) for i, p in enumerate(paras[b], 1)},
                               "hesitation_sound_required_in_turns_of_at_least_words": self._hesitation_roles(b, meta),
+                              "names_to_list": self._names_to_list(paras[b]),
                               "withheld_until": self._withheld_in(b)} for b in chunk],
                    "repeat_limits_per_paragraph": {"same_word_at_most": craft.max_word_in_scene, "same_two_words_at_most": craft.max_phrase_in_scene, "words_of_at_least_letters": craft.repeat_min_letters},
                    "gender_agreement": self.cfg.film_adaptation.gender_agreement[language].note,
@@ -143,10 +144,11 @@ class FilmAdaptation(GrammarGate, FilmPerspective):
         accepted: dict[str, list[str]] = {}
         refused: list[str] = []
         last: dict[str, list[str]] = {}
+        last_names: dict[str, dict] = {}
         for _ in range(rules.max_rounds + 1):
             todo = [b for b in chunk if b not in accepted]
             user = json.dumps({**payload, "beats": [x for x in payload["beats"] if x["id"] in todo], "your_last_answer_was_refused_fix_this": refused,
-                               "your_last_answer_for_these_beats": {b: last[b] for b in todo if b in last}}, ensure_ascii=False)
+                               "your_last_answer_for_these_beats": {b: {"paragraphs": last[b], "names": last_names.get(b, {})} for b in todo if b in last}}, ensure_ascii=False)
             data, _ = await self._run(f"Film adaptation {chunk[0]}-{chunk[-1]} {language}", lambda user=user: run_agent(
                 "audiodrama_director", self.gen, user, system=prompt("audiodrama/film_adaptation"), prefix=DialogueWriter._prefix(language),
                 cache_key=f"film{self.case_id or ''}:adaptation:{language}"), "drama_writer")
@@ -158,6 +160,7 @@ class FilmAdaptation(GrammarGate, FilmPerspective):
                     continue
                 rows = [self._marks(str(p).strip(), language) for p in row.get("paragraphs") or []]
                 last[beat] = rows
+                last_names[beat] = row.get("names") or {}
                 why = self._problems_of(beat, rows, paras[beat], meta, language, row.get("names") or {})
                 if not why:
                     self.written_names.update({str(k): str(v) for k, v in (row.get("names") or {}).items() if v})
@@ -221,6 +224,10 @@ class FilmAdaptation(GrammarGate, FilmPerspective):
             found.setdefault(beat, []).append(f"paragraph {number}: gender disagreement «{issue.get('word')}», write «{issue.get('should_be')}» ({issue.get('why')})")
         return found
 
+    def _names_to_list(self, source: list[str]) -> list[str]:
+        """The names of the English paragraphs of a beat, each under its exact English spelling: the answer lists every one of them in "names" (key: this spelling, value: the name as the paragraphs write it)."""
+        return [name for folded, name in names_of(" ".join(source)).items() if any(w not in self.cfg.film_adaptation.not_names for w in folded.split())]
+
     def _budget(self, source: str) -> list[int]:
         """The fewest and the most words an adapted paragraph may have (the length ratio of config `film_adaptation` applied to the English paragraph), told to the model so that it does not have to guess."""
         rules, words = self.cfg.film_adaptation, len(source.split())
@@ -270,6 +277,11 @@ class FilmAdaptation(GrammarGate, FilmPerspective):
         act = self.beat_acts.get(beat, 0)
         return sorted(name for name, reveal in self.culprits.items() if act < reveal)
 
+    @staticmethod
+    def _pieces(text: str) -> set[str]:
+        """The folded words of a text, a word with an apostrophe in each of its pieces too (Italian "L'Evening", French "d'Arsenal": the name behind an elided article counts as written)."""
+        return {_fold(piece) for word in _WORD.findall(text) for piece in [word, *re.split(r"['’]", word)] if piece}
+
     def _with_stripped_affixes(self, words: set[str], language: str) -> set[str]:
         """The words of a text and each of them without the one-piece prefixes and the possessive endings of the language (config `attached_prefixes`: وميتشام is "and Mitcham"; `attached_suffixes`: German Sarahs is Sarah's), so a name inside one is found."""
         rules = self.cfg.film_adaptation
@@ -312,15 +324,19 @@ class FilmAdaptation(GrammarGate, FilmPerspective):
             found = [w for w in self.cfg.film_adaptation.class_forbidden_words.get(language, {}).get(kind, []) if re.search(rf"(?<![\w']){re.escape(w)}(?![\w'])", " ".join(spoken).lower())]
             if found:
                 why.append(f"{kind}: the spoken forms {', '.join(found)} are not used by this kind of speaker (clean, plain speech)")
-        have = self._with_stripped_affixes({_fold(w) for w in _WORD.findall(text)}, language)
-        given = [({_fold(w) for w in _WORD.findall(key)}, [_fold(w) for w in _WORD.findall(str(value))]) for key, value in written.items()]
+        have = self._with_stripped_affixes(self._pieces(text), language)
+        given = [({_fold(w) for w in _WORD.findall(key)}, sorted(self._pieces(str(value)))) for key, value in written.items()]
         for folded, name in names_of(" ".join(source)).items():
             parts = [w for w in folded.split() if w not in rules.not_names]
             listed_parts = set().union(*(own for own, shown in given if shown and all(w in have for w in shown)))
             if any(w not in have and w not in listed_parts for w in parts):
-                why.append(f"the name {name} is lost (write it in your text and list it in names, a name of several words under its whole English spelling)")
+                entry = next((str(value) for key, value in written.items() if value and set(parts) & {_fold(w) for w in _WORD.findall(key)}), None)
+                if entry:
+                    why.append(f"the name {name} is lost: names lists it as «{entry}» but your paragraphs do not write it that way; the value in names must be the name letter for letter as it stands in your paragraphs")
+                else:
+                    why.append(f"the name {name} is lost (write it in your text and list it in names under the key «{name}», with the value exactly as your paragraphs write it)")
         act = self.beat_acts.get(beat, 0)
-        said = {_fold(w) for w in _WORD.findall(text)}
+        said = self._pieces(text)
         early = [name for name, reveal in self.culprits.items() if name in said and act < reveal]
         if early:
             why.append(f"a culprit's name ({', '.join(early)}) before the story reveals it")
