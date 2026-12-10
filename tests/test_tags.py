@@ -97,6 +97,13 @@ def test_a_person_or_a_known_label_of_the_case_that_is_no_tag_is_an_error():
     assert "missing_known_name" not in kinds(complete)
 
 
+def test_a_known_label_that_holds_a_discouraged_word_is_not_a_must_tag_and_as_a_tag_it_is_still_refused():
+    label = "Sarah Mayhew Dismemberment Case"
+    named = {**dossier(status="UNSOLVED"), "case": {**dossier()["case"], "aliases": [label]}, "must_tag": ["Madeleine McCann", label]}
+    assert "missing_known_name" not in kinds(V.check([tag("Madeleine McCann")], named, CFG))          # the bug: the label was demanded and refused at once
+    assert "discouraged_word" in kinds(V.check([tag("Madeleine McCann"), tag(label, "identity", ("case.aliases",))], named, CFG))
+
+
 def test_a_known_label_with_an_accusation_word_is_a_name_not_a_verdict():
     labelled = {**dossier(status="UNSOLVED"), "case": {**dossier()["case"], "aliases": ["Mountain Killer"]}, "must_tag": ["Mountain Killer"]}
     assert "unsupported_accusation" not in kinds(V.check([tag("Mountain Killer", "identity", ("case.aliases",))], labelled, CFG))

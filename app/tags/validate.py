@@ -169,7 +169,7 @@ def check(tags: list[Tag], dossier: dict, cfg: TagsConfig) -> dict:
             issues.append(_issue("wrong_script", "error", f"The script does not belong to the language {language}.", tag.text))
     present = " | ".join(plain_key(t.text) for t in tags)
     for name in dossier.get("must_tag", []):
-        if tags and plain_key(name) not in present:
+        if tags and plain_key(name) not in present and not TR.refusal(name, language):          # a label that holds a discouraged word cannot be a tag (the same check refuses it above): it is no must-tag
             issues.append(_issue("missing_known_name", "error", f"«{name}» is a person or a known label of the case and must be a tag of its own, written as the case record writes it."))
     if language in RTL and tags and not any(ARABIC_SCRIPT.search(t.text) for t in tags):
         issues.append(_issue("no_native_script", "error", f"No tag is written in the script of {language}."))
