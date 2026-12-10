@@ -12,6 +12,7 @@ from app.documentary.visuals.usage import UsageTracker
 
 if TYPE_CHECKING:
     from app.documentary.mvp.direct import Item
+    from app.documentary.visual_selection.gates import PersonGate
 
 PRIORITY = {"high": 0, "medium": 1, "low": 2}
 
@@ -91,9 +92,10 @@ class ScriptRequirementPass:
 
     def __init__(self, shots: list[dict], required: dict[str, list[dict]], assets: dict, tracker: UsageTracker,
                  blocked: Callable[[str, object], bool], usable: Callable[[object], bool],
-                 asset_info: Callable[[object], dict]):
+                 asset_info: Callable[[object], dict], person_gate: PersonGate | None = None):
         self.shots, self.required, self.assets, self.tracker = shots, required, assets, tracker
         self.blocked, self.usable, self.asset_info = blocked, usable, asset_info
+        self.person_gate = person_gate          # the Poirot rule: no photo of a person before the film names them, at the moment of the shot
         self.placed: list[dict] = []
 
     def run(self) -> list[dict]:
@@ -115,6 +117,8 @@ class ScriptRequirementPass:
             if shot.get("kind") != "image" or not shot.get("asset_id") or not self._expendable(beat, mine, shot):
                 continue
             for asset in options:
+                if self.person_gate is not None and self.person_gate.blocks_at(asset, shot["start"]):
+                    continue
                 self.tracker.discard(shot["asset_id"], shot["start"], shot["end"])
                 if self.tracker.allows(asset.asset_code, shot["start"], shot["end"])[0]:
                     self.tracker.add(asset.asset_code, shot["start"], shot["end"])

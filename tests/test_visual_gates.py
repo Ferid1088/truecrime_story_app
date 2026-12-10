@@ -387,3 +387,40 @@ def test_the_film_items_api_serves_the_review(client, db_session):
     assert client.get(f"/api/cases/{case.id}/mvp/film-items/shots").json()["script_id"] is None
     state = client.get(f"/api/cases/{case.id}/mvp/visual-approval").json()
     assert state["unseen_items"] == 1 and state["unseen_item_codes"] == ["P2"]
+
+
+def test_the_last_requirement_pass_never_puts_the_victim_on_screen_before_the_film_names_her(db_session):
+    from app.documentary.mvp import satisfy as SA
+    from app.documentary.visuals.usage import UsageTracker
+
+    case = make_case(db_session)
+    story_plan(db_session, case, [{"name": "Jane Roe", "role": "victim", "reveal_act": "act2"}])
+    gate = G.PersonGate.for_film(db_session, case, SENTENCES, ENTITIES)             # she is named at 100 s
+    portrait = photo(db_session, case, "WANT", "Jane Roe, 38, was found", entities=["Jane Roe"])
+    filler = photo(db_session, case, "FILL", "Mill Lane", subject="place")
+    assets = {a.asset_code: a for a in (portrait, filler)}
+    required = {"B01": [{"key": "B01.1", "priority": "high", "approved": {"WANT"}}]}
+
+    def run(start):
+        shots = [{"beat_id": "B01", "kind": "image", "asset_id": "FILL", "start": start, "end": start + 20.0, "repeat": True}]
+        tracker = UsageTracker({c: {"asset_id": c, "tier": 3} for c in assets})
+        tracker.add("FILL", start, start + 20.0)
+        placed = SA.ScriptRequirementPass(shots, required, assets, tracker, lambda beat, asset: False, lambda a: True,
+                                          lambda a: {"asset_id": a.asset_code, "type": "photo"}, gate).run()
+        return shots, placed
+
+    shots, placed = run(40.0)
+    assert [s["asset_id"] for s in shots] == ["FILL"] and placed == [], "before act 2 the requirement stays unmet instead of showing her"
+    assert G.person_gate_problems(shots, assets, gate) == []
+    shots, placed = run(120.0)
+    assert [s["asset_id"] for s in shots] == ["WANT"] and placed[0]["asset"] == "WANT", "after her name she may be shown"
+
+
+def test_the_production_script_checks_the_person_gate_again_after_the_requirement_pass():
+    import inspect
+
+    from app.documentary.production import script
+
+    source_text = inspect.getsource(script.build_production_script)
+    after_pass = source_text.split("satisfy_requirements(db, plan_row, script, assets, person_gate)", 1)[1]
+    assert 'person_gate_problems(script["shots"], assets, person_gate)' in after_pass.split("speaker_overlays")[0]

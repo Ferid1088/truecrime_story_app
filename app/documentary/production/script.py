@@ -1453,7 +1453,7 @@ def link_music_usage(db: Session, film_key: str, language: str, production_scrip
     return n
 
 
-def satisfy_requirements(db: Session, plan_row: VisualPlan, script: dict, assets: dict[str, VisualAsset]) -> list[dict]:
+def satisfy_requirements(db: Session, plan_row: VisualPlan, script: dict, assets: dict[str, VisualAsset], person_gate: PersonGate | None = None) -> list[dict]:
     """A requirement that the compiled film left without its approved picture gets one (mvp/satisfy.py). A film in a language other than
     English has no requirements of its own: it shows the English film's pictures only."""
     from app.documentary.mvp import reference as REF
@@ -1469,7 +1469,7 @@ def satisfy_requirements(db: Session, plan_row: VisualPlan, script: dict, assets
     firewall = SP.Firewall.from_json(script.get("firewall"))
     tracker = UsageTracker.from_shots(script["shots"], _facts(assets))
     return ScriptRequirementPass(script["shots"], counted_requirements(db, needs), assets, tracker,
-                                 firewall.blocks, _still_usable, _asset_info).run()
+                                 firewall.blocks, _still_usable, _asset_info, person_gate).run()
 
 
 async def build_production_script(db: Session, version: StoryVersion, plan_row: VisualPlan,
@@ -1533,6 +1533,8 @@ async def build_production_script(db: Session, version: StoryVersion, plan_row: 
             db, version.case_id, detective_actions, language, text_version=plan_row.version)
     from app.documentary.mvp import direct as DR
 
+    person_gate = PersonGate.for_film(db, case, manifest["timeline"].get("sentences") or [],
+                                      json.loads(plan_row.requirements_json or "{}").get("entities") or [], NS.load(db, version.case_id, language))
     needs = db.get(VisualPlan, (json.loads(plan_row.validation_json or "{}").get("mvp") or {}).get("needs_plan_id") or plan_row.id)
     approved_pics = {i.code for group in DR.approved_items(db, needs).values() for i in group}
     script = compose(manifest, plan, assets, texts, language, incident_beat=incident, approved_codes=approved_pics,
@@ -1542,13 +1544,14 @@ async def build_production_script(db: Session, version: StoryVersion, plan_row: 
                      case_status=getattr(case, "resolution_status", None),
                      production_type=production_type or "original", opening_strategy=opening,
                      person_hints=PE.hints_of(db, version.case_id, language), names=NS.load(db, version.case_id, language),
-                     person_gate=PersonGate.for_film(db, case, manifest["timeline"].get("sentences") or [],
-                                                     json.loads(plan_row.requirements_json or "{}").get("entities") or [], NS.load(db, version.case_id, language)))
+                     person_gate=person_gate)
     if unapproved := unapproved_shots(script["shots"], assets, approved_pics):          # only what the owner approved (or the app made) is in a film
         raise RuntimeError(f"The film shows {len(unapproved)} picture(s) or clip(s) that were never approved: " + "; ".join(unapproved[:6]))
     script["audio"] = {"path": (manifest.get("mix") or {}).get("files", {}).get("documentary_wav")
                        or manifest["files"].get("narration_wav")}
-    script["requirements_placed"] = satisfy_requirements(db, plan_row, script, assets)
+    script["requirements_placed"] = satisfy_requirements(db, plan_row, script, assets, person_gate)
+    if breaks := person_gate_problems(script["shots"], assets, person_gate):          # the last picture pass ran after the gate: the gate is checked again on the finished shots, in every language
+        raise RuntimeError("A person is shown or named before the film names them: " + "; ".join(breaks[:5]))
     from app.documentary.speaker_labels import speaker_overlays
 
     windows = [(float(w["start"]), float(w["end"])) for w in (script.get("engagement") or {}).get("windows") or []]
