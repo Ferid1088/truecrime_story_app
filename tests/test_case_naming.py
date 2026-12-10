@@ -272,7 +272,8 @@ def test_all_production_languages_are_titled_in_a_fixed_order():
     ("L'assassino di Via Roma", "it", True), ("Il caso della villa sul lago", "it", False),
     ("Le meurtrier de la rue Caron", "fr", True), ("Disparition à Lyon", "fr", False),
     ("Quem matou Anna Berg", "pt", True), ("O desaparecimento de Lena Voss", "pt", False),
-    ("Katillerin Peşinde", "tr", True), ("Zeynep Kaya Dosyası", "tr", False)])
+    ("Katillerin Peşinde", "tr", True), ("Zeynep Kaya Dosyası", "tr", False),
+    ("الوحش في المدينة", "ar", True), ("وحش المدينة", "ar", True), ("موت وحشي وآثار إساءة", "ar", False), ("القاتل في الحي", "ar", True)])
 def test_a_title_that_names_a_killer_is_refused_in_every_new_language(title, language, blocked):
     assert bool(G.gate_epistemic(title, language, {})) is blocked
 

@@ -4617,14 +4617,14 @@ class CaseNamingConfig(BaseModel):
         "ar": ["السر المظلم", "الليلة الاخيرة", "الحقيقة الخفية", "اختفاء بلا اثر", "اللغز",
                "اليوم الاخير", "اختفاء غامض", "سر دفين"],
     }
-    # stems (compared as token prefixes) that state guilt or killing as fact
+    # stems (compared as token prefixes; a stem ending in "=" is a whole word) that state guilt or killing as fact
     accusation_terms: dict[str, list[str]] = {
         "en": ["kill", "murder", "slain", "slay", "guilty", "culprit", "butcher", "strangl",
                "monster", "psychopath", "executioner"],
         "de": ["morder", "mord", "getotet", "ermordet", "tater", "schuldig", "killer",
                "monster", "henker"],
         "fa": ["قاتل", "کشت", "جنایتکار", "مقصر", "گناهکار", "مجرم", "هیولا"],
-        "ar": ["قاتل", "قتل", "قتلة", "مجرم", "جاني", "مذنب", "وحش"],
+        "ar": ["قاتل", "قتل", "قتلة", "مجرم", "جاني", "مذنب", "وحش="],
     }
 
 
