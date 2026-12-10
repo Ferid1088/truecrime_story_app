@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -71,12 +72,14 @@ class CtaVoice:
         res = await provider.synthesize(req)
         raw = folder / f"{stem}.raw.mp3"
         storage.write_atomic(raw, res.audio)
-        with tempfile.TemporaryDirectory() as tmp:
-            padded = Path(tmp) / "padded.wav"
+        with tempfile.TemporaryDirectory(dir=folder) as tmp:          # two Shorts of one language ask for the same take at once: each makes its own files and moves them in whole, so nobody reads a half-written one
+            padded, made_wav, made_mp3 = Path(tmp) / "padded.wav", Path(tmp) / wav.name, Path(tmp) / mp3.name
             A.to_wav(raw, padded, n.sample_rate, lead_silence=n.lead_silence_s, tail_silence=n.tail_silence_s)
-            loudness = A.normalize_loudness(padded, wav, n.target_lufs, n.true_peak_db, n.lra, n.sample_rate)
-        A.encode_mp3(wav, mp3)
-        seconds = A.probe_duration(wav)
+            loudness = A.normalize_loudness(padded, made_wav, n.target_lufs, n.true_peak_db, n.lra, n.sample_rate)
+            A.encode_mp3(made_wav, made_mp3)
+            seconds = A.probe_duration(made_wav)
+            os.replace(made_wav, wav)
+            os.replace(made_mp3, mp3)
         storage.write_atomic(meta, json.dumps({"language": language, "text": text, "voice_id": res.voice_id,
                                                "model_id": res.model_id, "settings": req.settings, "seed": req.seed, "request_id": res.request_id,
                                                "characters": res.character_cost or len(text), "seconds": seconds, "loudness_before": loudness},

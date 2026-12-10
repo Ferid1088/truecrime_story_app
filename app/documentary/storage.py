@@ -11,6 +11,7 @@ data/cases/<case_id>/
 from __future__ import annotations
 
 import os
+import uuid
 from pathlib import Path
 
 from app.core.ai_config import ai_config
@@ -77,9 +78,9 @@ def resolve(path: str | None) -> Path | None:
 
 def write_atomic(path: Path, data: bytes | str) -> Path:
     """Write next to the target and rename: a crash leaves the old file
-    or the new one, never half of one (paid takes, sidecars, manifests)."""
+    or the new one, never half of one (paid takes, sidecars, manifests); the temporary name is the call's own, so two writers of one target never share it."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".part")
+    tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex[:8]}.part")
     if isinstance(data, str):
         tmp.write_text(data, encoding="utf-8")
     else:

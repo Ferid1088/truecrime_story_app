@@ -186,6 +186,29 @@ def test_the_spoken_cta_is_paid_once_and_then_read_from_disk(tmp_path, monkeypat
     assert voice.request("en", "x").voice_id == ai_config.voice.languages["en"].voice_id
 
 
+def test_two_shorts_asking_for_the_same_cta_never_read_a_half_written_take(tmp_path, monkeypatch):
+    """The bug: Shorts of one language made their call-to-action at once and one read the wav the other was still writing ("ffprobe failed: Invalid data"). The take is made in a private folder and moved in whole."""
+    import threading
+
+    from app.documentary import audio as A
+
+    mp3 = tmp_path / "tone.mp3"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=220:duration=2", str(mp3)], check=True)
+    voice = CtaVoice(FakeProvider(mp3.read_bytes()))
+    monkeypatch.setattr(voice.cfg.narrator, "cache_dir", str(tmp_path / "cache"))
+    written = []
+    real = A.normalize_loudness
+    monkeypatch.setattr(A, "normalize_loudness", lambda src, dst, *a, **k: (written.append(dst), real(src, dst, *a, **k))[1])
+    results = []
+    threads = [threading.Thread(target=lambda: results.append(asyncio.run(voice.render_async("en", "Hello there.")))) for _ in range(2)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    final = voice.cache_dir("en") / f"cta__{voice.key(voice.request('en', 'Hello there.'))}.wav"
+    assert len(results) == 2 and all(r.wav == final for r in results)
+    assert written and all(path != final for path in written)          # nobody writes the shared file in place
+    assert A.probe_duration(final) == pytest.approx(2.0 + CFG.narrator.lead_silence_s + CFG.narrator.tail_silence_s, abs=0.1)
+
+
 # --- the voice stage -------------------------------------------------------------------------------------------------------------------
 
 class FakeMaker:
