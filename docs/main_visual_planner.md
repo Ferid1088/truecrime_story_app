@@ -12,6 +12,7 @@ Models, sampling parameters and limits are in `config/models.json` (the `mvp_*` 
 | `mvp_research` | `research.py` | 1 initial + 2 further rounds per unmet requirement, each recorded with query, yield and cost; shortages recorded |
 | `mvp_direct:<lang>` | `direct.py` | slots at sentence boundaries, agent choice validated by rules, held pictures, date/quote cards |
 | `mvp_coverage:<lang>` | `coverage.py` | coverage measured on the compiled script |
+| `youtube_chapters:<lang>` | `film_chapters.py` | the full film's YouTube chapter list from its real timeline, native titles, into its metadata (degraded when none) |
 | `mvp_review:<lang>` | `coverage.py`, `review.py` | the rendered file probed (ffprobe/blackdetect/freezedetect/ebur128), then `AWAITING_OWNER_REVIEW` |
 
 Owner review is a persisted state machine (`mvp_film_reviews`): IMPLEMENTING -> PRODUCING -> VALIDATING ->

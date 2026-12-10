@@ -16,6 +16,7 @@ from app.covers import proposals as P
 from app.covers import text_writer as TW
 from app.covers import title_rules as TR
 from app.db.models import AppSetting, Case, CoverProposal, TextApproval
+from app.documentary import youtube_description as YD
 from app.naming import gates as G
 from app.shortform import clips as SC
 from app.utils import utc_now
@@ -93,6 +94,8 @@ def refusal(case: Case, language: str, kind: str, text: str) -> str | None:
         return reason
     if kind == "cover_text":
         return next(iter(C.title_issues(text)), None) or TR.cover_refusal(text, case)
+    if kind == "description" and (reason := TR.dark_refusal(text, language) or YD.reveal_issue(text, language)):
+        return reason
     limits = _limits(kind, language)
     if "characters_max" in limits and len(text) > limits["characters_max"]:
         return f"{len(text)} characters (at most {limits['characters_max']})"
@@ -202,7 +205,8 @@ def _limits(kind: str, language: str | None = None) -> dict:
         cfg = ai_config.covers_settings().title
         return {"words_min": cfg["min_words"], "words_max": cfg["max_words"]}
     if kind == "description":
-        return {"characters_max": ai_config.covers_settings().description_max_characters, "paragraphs": "two or three short paragraphs, the hook first"}
+        low, high = ai_config.description_settings().target_characters
+        return {"characters_max": ai_config.covers_settings().description_max_characters, "characters_target": [low, high], "paragraphs": "two or three short paragraphs, the hook first"}
     if kind == "film_title" and language:
         from app.identity.titles import title_budget
 

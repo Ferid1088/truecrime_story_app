@@ -47,6 +47,27 @@ def refusal(text: str, language: str) -> str | None:
     return f"contains the discouraged word(s) {words} (they suppress reach and ads)" + (f"; say instead: {alternatives}" if alternatives else "")
 
 
+@lru_cache(maxsize=None)
+def _dark(language: str) -> tuple[tuple[re.Pattern, tuple[str, ...]], ...]:
+    entries = ai_config.description_settings().dark_words.get(language, [])
+    return tuple((re.compile(rf"(?<!\w)(?:{e.pattern})", re.IGNORECASE), tuple(e.use)) for e in entries)
+
+
+def dark_words(language: str) -> list[dict]:
+    """The language's dark-word rules for a description as the writers read them: [{pattern, use}] (config description.dark_words)."""
+    return [{"pattern": e.pattern, "use": e.use} for e in ai_config.description_settings().dark_words.get(language, [])]
+
+
+def dark_refusal(text: str, language: str) -> str | None:
+    """The reason a description is refused for a graphic or dark word (sexual violence, dismemberment, gore; naming the words and the softer ones), or None. The discouraged words are `refusal`'s."""
+    found = [(m.group(0), use) for pattern, use in _dark(language) for m in pattern.finditer(text or "")]
+    if not found:
+        return None
+    words = ", ".join(sorted({w.casefold() for w, _ in found}))
+    alternatives = ", ".join(dict.fromkeys(a for _, use in found for a in use))
+    return f"contains the dark or graphic word(s) {words} (a description is soft)" + (f"; say instead: {alternatives}" if alternatives else "")
+
+
 def _aliases(case: Case) -> list[str]:
     return [str(a) for a in json.loads(case.aliases_json or "[]")]
 

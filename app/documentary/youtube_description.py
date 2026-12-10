@@ -84,6 +84,8 @@ def check(narrative: str, case: Case, language: str, title: str | None, known: s
         add("length", "error", f"{count} words; between {cfg.min_words} and {cfg.max_words} are accepted (about {cfg.target_words[0]} to {cfg.target_words[1]} are intended).")
     if reason := TR.refusal(narrative, language):
         add("discouraged_word", "error", f"The description {reason}.")
+    if reason := TR.dark_refusal(narrative, language):
+        add("dark_word", "error", f"The description {reason}.")
     if re.search(r"[#<>]", narrative):
         add("characters", "error", "A `#` or an angle bracket in the narrative.")
     if re.search(r"https?://|www\.", narrative, re.IGNORECASE):

@@ -14,6 +14,7 @@ from app.core.member_ids import ensure_pipeline_member_ids
 from app.db.models import Case, ChapterPlan, Contradiction, EditorialBlueprint, Fact, Source, StoryVersion
 from app.documentary.chapters import AUDITOR_SYSTEM, WRITER_SYSTEM, _loads, _text, acts_of, cold_open, safe_beats, story_beats, told_events, youtube_count
 from app.core.prompts import prompt
+from app.covers import title_rules as TR
 from app.documentary import youtube_chapters as YT
 from app.documentary import youtube_description as YD
 from app.providers.generation import get_generation_provider
@@ -95,7 +96,7 @@ class ChapterWriter:
             payload["story_chapters"] = {"count": youtube_count(len(beats))}
         if beats and "description" in tasks:
             cfg = ai_config.description_settings()
-            payload["description"] = {"case": ctx["case_block"], "words": cfg.target_words, "beats": safe_beats(beats)}
+            payload["description"] = {"case": ctx["case_block"], "words": cfg.target_words, "dark_words": TR.dark_words(language), "beats": safe_beats(beats)}
             if not auditor:
                 example = json.loads(prompt("documentary/chapters/description_examples")).get(language)
                 if example:
@@ -148,12 +149,14 @@ class ChapterWriter:
                  else ai_config.chapters.max_title_chars)
         if not text:
             return "missing"
+        if key.startswith("story_chapter:") and language and (reason := TR.dark_refusal(text, language)):
+            return reason
         if key == "description":
             cfg = ai_config.description_settings()
             words = len(text.split())
             if not cfg.min_words <= words <= cfg.max_words:
                 return f"{words} words; write between {cfg.min_words} and {cfg.max_words}"
-            return YD.reveal_issue(text, language) if language else None
+            return (YD.reveal_issue(text, language) or TR.dark_refusal(text, language)) if language else None
         if len(text) > limit:
             return f"longer than {limit} characters"
         if key.startswith("event:") and re.search(r"[\"\u201c\u201d\u201e\u00ab\u00bb]", text):

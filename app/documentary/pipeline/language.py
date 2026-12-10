@@ -11,7 +11,7 @@ from pathlib import Path
 
 from app.core.ai_config import ai_config
 from app.core.concurrency import slot
-from app.db.models import ProductionScript, VisualPlan
+from app.db.models import ProductionScript, Video, VisualPlan
 from app.documentary import storage
 from app.documentary.mvp import coverage as CV
 from app.documentary.performance import performance_for_version
@@ -402,6 +402,17 @@ class LanguageChain:
             return {**info, "video_id": video.id, "youtube_title": video.youtube_title}
 
         await pipe._stage(f"render:{lang}", render)
+
+        async def youtube_chapters():
+            # the film's chapter list for its YouTube description (owner order 2026-12-10): a full film without a valid list is reported, never silently published without chapters
+            from app.documentary import film_chapters
+
+            if job.mode != "full":
+                return {"skipped": True, "reason": "not a full film"}
+            out = await film_chapters.ensure(db, case, db.get(Video, renders[lang]["video_id"]))
+            return {**out, **({"degraded": f"no YouTube chapter list: {out['reason']}"} if out["status"] != "ok" else {})}
+
+        await pipe._stage(f"youtube_chapters:{lang}", youtube_chapters)
 
         async def mvp_review():
             db.refresh(ps)

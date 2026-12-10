@@ -59,7 +59,7 @@
       "pt": "#CrimesReais",
       "tr": "#GerçekSuç"
     },
-    "note": "The narrative is written by the chapter writer in its own call from the opening beats only (`safe_purposes`: the first beats that only set the scene, at most `safe_beat_share` of the film); the chapters, the disclosure, the hashtags and the channel are added by code. `hint_stems` are the words of doubt, staging and contradiction (a description, a chapter title and a film title never cast doubt on an account or hint at what the evidence shows). A description holds no references: no sources, no links, no picture credits. A hashtag has no space; `#` and `<`/`>` are never in the narrative.",
+    "note": "The narrative is written by the chapter writer in its own call from the opening beats only (`safe_purposes`: the first beats that only set the scene, at most `safe_beat_share` of the film); the chapters, the disclosure, the hashtags and the channel are added by code. `hint_stems` are the words of doubt, staging and contradiction (a description, a chapter title and a film title never cast doubt on an account or hint at what the evidence shows). A description holds no references: no sources, no links, no picture credits. A hashtag has no space; `#` and `<`/`>` are never in the narrative. Owner order 2026-12-10: a film description is short (`target_characters`, 600 to 900 characters of narrative before the chapters and hashtags) and soft: `dark_words` (per language: sexual violence, dismemberment, gore, graphic wording; regular expressions matched from the start of a word, with the safe words to use instead) are refused by code in every description, which is then written again. The chapter titles of a film are held to the same `dark_words` (the chapter writer writes a refused title again).",
     "safe_purposes": [
       "hook",
       "orientation",
@@ -243,6 +243,684 @@
         "iddia",
         "güya",
         "söyledi"
+      ]
+    },
+    "target_characters": [
+      600,
+      900
+    ],
+    "dark_words": {
+      "en": [
+        {
+          "pattern": "dismember\\w*",
+          "use": [
+            "found",
+            "discovered"
+          ]
+        },
+        {
+          "pattern": "(?:(?:her|his|their|its|human|the|and|skeletal)\\s+)?remains\\s+(?:were|was|of|found|had)\\b|(?:human|her|his|their|skeletal)\\s+remains\\b",
+          "use": [
+            "found",
+            "discovered"
+          ]
+        },
+        {
+          "pattern": "body parts?",
+          "use": [
+            "what was found"
+          ]
+        },
+        {
+          "pattern": "corpses?\\b",
+          "use": [
+            "the victim"
+          ]
+        },
+        {
+          "pattern": "cadavers?\\b",
+          "use": [
+            "the victim"
+          ]
+        },
+        {
+          "pattern": "mutilat\\w*",
+          "use": [
+            "harmed"
+          ]
+        },
+        {
+          "pattern": "decapitat\\w*",
+          "use": [
+            "harmed"
+          ]
+        },
+        {
+          "pattern": "gor(?:e|y)\\b",
+          "use": [
+            "disturbing"
+          ]
+        },
+        {
+          "pattern": "blood\\w*",
+          "use": [
+            "traces"
+          ]
+        },
+        {
+          "pattern": "stab\\w*",
+          "use": [
+            "attack"
+          ]
+        },
+        {
+          "pattern": "strangl\\w*",
+          "use": [
+            "attack"
+          ]
+        },
+        {
+          "pattern": "bodies\\b",
+          "use": [
+            "victims"
+          ]
+        },
+        {
+          "pattern": "butcher\\w*",
+          "use": [
+            "harmed"
+          ]
+        },
+        {
+          "pattern": "torso\\w*",
+          "use": [
+            "what was found"
+          ]
+        },
+        {
+          "pattern": "severed",
+          "use": [
+            "found"
+          ]
+        },
+        {
+          "pattern": "bleach\\w*",
+          "use": [
+            "cleaning"
+          ]
+        },
+        {
+          "pattern": "autops\\w*",
+          "use": [
+            "examination"
+          ]
+        },
+        {
+          "pattern": "burn(?:t|ed)\\b",
+          "use": [
+            "damaged"
+          ]
+        },
+        {
+          "pattern": "post-?mortem\\w*",
+          "use": [
+            "examination"
+          ]
+        }
+      ],
+      "de": [
+        {
+          "pattern": "zerstückel\\w*",
+          "use": [
+            "gefunden"
+          ]
+        },
+        {
+          "pattern": "zerstück\\w*",
+          "use": [
+            "gefunden"
+          ]
+        },
+        {
+          "pattern": "Leichen?teil\\w*",
+          "use": [
+            "was gefunden wurde"
+          ]
+        },
+        {
+          "pattern": "sterbliche Überreste",
+          "use": [
+            "gefunden"
+          ]
+        },
+        {
+          "pattern": "Überreste",
+          "use": [
+            "gefunden"
+          ]
+        },
+        {
+          "pattern": "Leichnam\\w*",
+          "use": [
+            "das Opfer"
+          ]
+        },
+        {
+          "pattern": "Leiche\\w*\\b",
+          "use": [
+            "das Opfer"
+          ]
+        },
+        {
+          "pattern": "verstümmel\\w*",
+          "use": [
+            "verletzt"
+          ]
+        },
+        {
+          "pattern": "enthaupt\\w*",
+          "use": [
+            "verletzt"
+          ]
+        },
+        {
+          "pattern": "Blut\\w*",
+          "use": [
+            "Spuren"
+          ]
+        },
+        {
+          "pattern": "erstoch\\w*",
+          "use": [
+            "Angriff"
+          ]
+        },
+        {
+          "pattern": "erwürg\\w*",
+          "use": [
+            "Angriff"
+          ]
+        },
+        {
+          "pattern": "Obduktion\\w*",
+          "use": [
+            "Untersuchung"
+          ]
+        },
+        {
+          "pattern": "abgetrennt\\w*",
+          "use": [
+            "gefunden"
+          ]
+        }
+      ],
+      "es": [
+        {
+          "pattern": "desmembr\\w*",
+          "use": [
+            "hallada"
+          ]
+        },
+        {
+          "pattern": "restos\\b",
+          "use": [
+            "hallazgo"
+          ]
+        },
+        {
+          "pattern": "partes del cuerpo",
+          "use": [
+            "lo hallado"
+          ]
+        },
+        {
+          "pattern": "cad[áa]ver\\w*",
+          "use": [
+            "la víctima"
+          ]
+        },
+        {
+          "pattern": "cuerpos?\\b",
+          "use": [
+            "la víctima"
+          ]
+        },
+        {
+          "pattern": "mutila\\w*",
+          "use": [
+            "herida"
+          ]
+        },
+        {
+          "pattern": "decapita\\w*",
+          "use": [
+            "herida"
+          ]
+        },
+        {
+          "pattern": "sangr\\w*",
+          "use": [
+            "huellas"
+          ]
+        },
+        {
+          "pattern": "apuñal\\w*",
+          "use": [
+            "ataque"
+          ]
+        },
+        {
+          "pattern": "estrangul\\w*",
+          "use": [
+            "ataque"
+          ]
+        },
+        {
+          "pattern": "autopsia\\w*",
+          "use": [
+            "examen"
+          ]
+        },
+        {
+          "pattern": "descuartiz\\w*",
+          "use": [
+            "hallada"
+          ]
+        }
+      ],
+      "it": [
+        {
+          "pattern": "smembr\\w*",
+          "use": [
+            "trovata"
+          ]
+        },
+        {
+          "pattern": "resti\\b",
+          "use": [
+            "ritrovamento"
+          ]
+        },
+        {
+          "pattern": "parti del corpo",
+          "use": [
+            "ciò che fu trovato"
+          ]
+        },
+        {
+          "pattern": "cadaver\\w*",
+          "use": [
+            "la vittima"
+          ]
+        },
+        {
+          "pattern": "cadavere",
+          "use": [
+            "la vittima"
+          ]
+        },
+        {
+          "pattern": "corpo\\b",
+          "use": [
+            "la vittima"
+          ]
+        },
+        {
+          "pattern": "mutil\\w*",
+          "use": [
+            "ferita"
+          ]
+        },
+        {
+          "pattern": "decapit\\w*",
+          "use": [
+            "ferita"
+          ]
+        },
+        {
+          "pattern": "sangu\\w*",
+          "use": [
+            "tracce"
+          ]
+        },
+        {
+          "pattern": "accoltell\\w*",
+          "use": [
+            "aggressione"
+          ]
+        },
+        {
+          "pattern": "strangol\\w*",
+          "use": [
+            "aggressione"
+          ]
+        },
+        {
+          "pattern": "autopsi\\w*",
+          "use": [
+            "esame"
+          ]
+        },
+        {
+          "pattern": "squartat\\w*",
+          "use": [
+            "trovata"
+          ]
+        }
+      ],
+      "fr": [
+        {
+          "pattern": "démembr\\w*",
+          "use": [
+            "retrouvée"
+          ]
+        },
+        {
+          "pattern": "restes\\b",
+          "use": [
+            "découverte"
+          ]
+        },
+        {
+          "pattern": "parties du corps",
+          "use": [
+            "ce qui fut retrouvé"
+          ]
+        },
+        {
+          "pattern": "cadavre\\w*",
+          "use": [
+            "la victime"
+          ]
+        },
+        {
+          "pattern": "corps\\b",
+          "use": [
+            "la victime"
+          ]
+        },
+        {
+          "pattern": "mutil\\w*",
+          "use": [
+            "blessée"
+          ]
+        },
+        {
+          "pattern": "décapit\\w*",
+          "use": [
+            "blessée"
+          ]
+        },
+        {
+          "pattern": "sang\\w*",
+          "use": [
+            "traces"
+          ]
+        },
+        {
+          "pattern": "poignard\\w*",
+          "use": [
+            "agression"
+          ]
+        },
+        {
+          "pattern": "étrangl\\w*",
+          "use": [
+            "agression"
+          ]
+        },
+        {
+          "pattern": "autopsi\\w*",
+          "use": [
+            "examen"
+          ]
+        },
+        {
+          "pattern": "dépec\\w*",
+          "use": [
+            "retrouvée"
+          ]
+        }
+      ],
+      "pt": [
+        {
+          "pattern": "desmembr\\w*",
+          "use": [
+            "encontrada"
+          ]
+        },
+        {
+          "pattern": "restos\\b",
+          "use": [
+            "achado"
+          ]
+        },
+        {
+          "pattern": "partes do corpo",
+          "use": [
+            "o que foi encontrado"
+          ]
+        },
+        {
+          "pattern": "cad[áa]ver\\w*",
+          "use": [
+            "a vítima"
+          ]
+        },
+        {
+          "pattern": "corpo\\w*\\b",
+          "use": [
+            "a vítima"
+          ]
+        },
+        {
+          "pattern": "mutil\\w*",
+          "use": [
+            "ferida"
+          ]
+        },
+        {
+          "pattern": "decapit\\w*",
+          "use": [
+            "ferida"
+          ]
+        },
+        {
+          "pattern": "sangu\\w*",
+          "use": [
+            "vestígios"
+          ]
+        },
+        {
+          "pattern": "esfaque\\w*",
+          "use": [
+            "agressão"
+          ]
+        },
+        {
+          "pattern": "estrangul\\w*",
+          "use": [
+            "agressão"
+          ]
+        },
+        {
+          "pattern": "aut[óo]psia\\w*",
+          "use": [
+            "exame"
+          ]
+        },
+        {
+          "pattern": "esquarte\\w*",
+          "use": [
+            "encontrada"
+          ]
+        }
+      ],
+      "tr": [
+        {
+          "pattern": "parçalan\\w*",
+          "use": [
+            "bulundu"
+          ]
+        },
+        {
+          "pattern": "parçala\\w*",
+          "use": [
+            "bulundu"
+          ]
+        },
+        {
+          "pattern": "kalıntı\\w*",
+          "use": [
+            "bulgu"
+          ]
+        },
+        {
+          "pattern": "vücut parça\\w*",
+          "use": [
+            "bulunanlar"
+          ]
+        },
+        {
+          "pattern": "ceset\\w*",
+          "use": [
+            "kurban"
+          ]
+        },
+        {
+          "pattern": "cenaze\\w*",
+          "use": [
+            "kurban"
+          ]
+        },
+        {
+          "pattern": "cesed\\w*",
+          "use": [
+            "kurban"
+          ]
+        },
+        {
+          "pattern": "sakatla\\w*",
+          "use": [
+            "yaralandı"
+          ]
+        },
+        {
+          "pattern": "kafası kes\\w*",
+          "use": [
+            "yaralandı"
+          ]
+        },
+        {
+          "pattern": "kan\\w*\\b",
+          "use": [
+            "iz"
+          ]
+        },
+        {
+          "pattern": "bıçakla\\w*",
+          "use": [
+            "saldırı"
+          ]
+        },
+        {
+          "pattern": "boğ\\w*",
+          "use": [
+            "saldırı"
+          ]
+        },
+        {
+          "pattern": "otopsi\\w*",
+          "use": [
+            "inceleme"
+          ]
+        }
+      ],
+      "ar": [
+        {
+          "pattern": "[وبلفكس]?(?:ال)?تقطيع\\w*",
+          "use": [
+            "عُثر"
+          ]
+        },
+        {
+          "pattern": "[وبلفكس]?(?:ال)?مقطّع\\w*",
+          "use": [
+            "عُثر"
+          ]
+        },
+        {
+          "pattern": "[وبلفكس]?(?:ال)?مقطع\\w*",
+          "use": [
+            "عُثر"
+          ]
+        },
+        {
+          "pattern": "[وبلفكس]?(?:ال)?رفات",
+          "use": [
+            "ما عُثر عليه"
+          ]
+        },
+        {
+          "pattern": "[وبلفكس]?(?:ال)?أشلاء",
+          "use": [
+            "ما عُثر عليه"
+          ]
+        },
+        {
+          "pattern": "[وبلفكس]?(?:ال)?جثمان",
+          "use": [
+            "الضحية"
+          ]
+        },
+        {
+          "pattern": "[وبلفكس]?(?:ال)?أجزاء\\s+من\\s+الجسد",
+          "use": [
+            "ما عُثر عليه"
+          ]
+        },
+        {
+          "pattern": "[وبلفكس]?(?:ال)?تشويه",
+          "use": [
+            "إصابة"
+          ]
+        },
+        {
+          "pattern": "[وبلفكس]?(?:ال)?دم\\w*",
+          "use": [
+            "آثار"
+          ]
+        },
+        {
+          "pattern": "[وبلفكس]?(?:ال)?طعن\\w*",
+          "use": [
+            "اعتداء"
+          ]
+        },
+        {
+          "pattern": "[وبلفكس]?(?:ال)?خنق\\w*",
+          "use": [
+            "اعتداء"
+          ]
+        },
+        {
+          "pattern": "[وبلفكس]?(?:ال)?تشريح\\w*",
+          "use": [
+            "فحص"
+          ]
+        },
+        {
+          "pattern": "[وبلفكس]?(?:ال)?بتر\\w*",
+          "use": [
+            "إصابة"
+          ]
+        },
+        {
+          "pattern": "[وبلفكس]?(?:ال)?جث\\w*",
+          "use": [
+            "الضحية"
+          ]
+        }
       ]
     }
   }

@@ -61,7 +61,9 @@ YOUTUBE CHAPTERS (only when story_chapters is present)
 While you write the cards, also choose the chapters of the film's
 YouTube description: between count[0] and count[1] beats where the story
 really turns (a new place, a new line of inquiry, a change of direction,
-the last stretch); the first one is always the first beat of the list.
+the last stretch); the first one is always the first beat of the list. Spread them over the
+WHOLE film (the last third of the story needs chapters too: no stretch of
+more than about a fifth of the film without one).
 Return them as story_chapters: [[beat id, title], ...] in film order, in
 your language only. A title is at most {max_title} characters, no full
 stop, no quotation marks, native, concrete (a place, an object, a role
@@ -98,7 +100,11 @@ only neutral open questions about what happened and what the investigators
 found, never whether a story holds or whether someone really did or saw
 something. An UNSOLVED case suggests no solution and speculation is never
 fact. Never invent anything, no quotation
-and no evidence that the record does not hold. Cinematic but credible, no
+and no evidence that the record does not hold. SHORT and SOFT: between
+words[0] and words[1] words and about 600 to 900 characters; no sexual violence, no
+dismemberment, no gore, no graphic wording ("dismembered", "remains", "body parts",
+"blood", "corpse" and their equivalents in your language): say neutrally that something
+was found, that the police searched, that the investigation began. Cinematic but credible, no
 sensationalism, no generic openings ("you won't believe", "the most shocking
 crime"), no templates. Do not repeat the film's title whole. Natural for a
 native speaker of the language and its audience. "tone" and "example" show

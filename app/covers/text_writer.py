@@ -34,7 +34,7 @@ def direction(case_id: int) -> str:
 
 async def rewrite(db: Session, case: Case, language: str, gen, item: dict, reason: str, others: list[str], limits: dict) -> str:
     """One new text for an item the code refused or that is empty (not stored, not checked)."""
-    payload = {"language": language, "kind": item["kind"], "story": story_of(db, case), "owner_direction": direction(case.id), "name_rule": title_rules.name_rule(db, case), "discouraged_words": title_rules.discouraged_words(language), "refused_text": item["text"], "reason": reason, "limits": limits, "other_texts": others}
+    payload = {"language": language, "kind": item["kind"], "story": story_of(db, case), "owner_direction": direction(case.id), "name_rule": title_rules.name_rule(db, case), "discouraged_words": title_rules.discouraged_words(language), "dark_words": title_rules.dark_words(language) if item["kind"] == "description" else [], "refused_text": item["text"], "reason": reason, "limits": limits, "other_texts": others}
     with track_run(db, case.id, f"Text Writer ({language})", input_summary=item["label"]) as run:
         data, res = await run_agent("texts_theme_writer", gen, json.dumps(payload, ensure_ascii=False))
         stamp_run(run, res, ai_config.agents["texts_theme_writer"].role)

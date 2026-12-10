@@ -2688,12 +2688,21 @@ class NamesConfig(BaseModel):
     min_form_chars: int = Field(default=3, ge=2, le=10)
 
 
+class DarkWord(BaseModel):
+    """A graphic or dark word of a description: `pattern` is a regular expression (case-insensitive, matched from the start of a word), `use` the softer words the writers are told to take instead."""
+
+    pattern: str
+    use: list[str] = []
+
+
 class DescriptionConfig(BaseModel):
     """The YouTube description of a film (config/parameters/description.json): the narrative of `target_words` words (hard bounds `min_words` to `max_words`) is written by the chapter writer
     in its own call from what the story's first `safe_beat_share` of beats tells; code adds the chapters, the disclosure, hashtags and the channel, within `max_chars`
-    (YouTube's limit): the channel line goes first when it is too long. The writer is given only the opening beats that merely set the scene (`safe_purposes`) and never the film's central question; `hint_stems` are words that cast doubt on an account or hint at staging (a description and a chapter title avoid them), `common_noun_capitals` the languages whose nouns are capitalised (no name check there). A description holds no references (no sources, no links, no picture credits)."""
+    (YouTube's limit): the channel line goes first when it is too long. The writer is given only the opening beats that merely set the scene (`safe_purposes`) and never the film's central question; `hint_stems` are words that cast doubt on an account or hint at staging (a description and a chapter title avoid them), `common_noun_capitals` the languages whose nouns are capitalised (no name check there). A description holds no references (no sources, no links, no picture credits). Owner order 2026-12-10: it is short (`target_characters`, the narrative before the chapters and hashtags) and soft (`dark_words` per language are refused by code)."""
 
     enabled: bool = True
+    target_characters: list[int]
+    dark_words: dict[str, list[DarkWord]]
     min_words: int = Field(ge=10)
     max_words: int = Field(ge=20)
     target_words: list[int]
@@ -2709,8 +2718,8 @@ class DescriptionConfig(BaseModel):
 
     @model_validator(mode="after")
     def _check(self) -> "DescriptionConfig":
-        if self.min_words > self.max_words or len(self.target_words) != 2:
-            raise ValueError("description: min_words <= max_words and target_words is [low, high]")
+        if self.min_words > self.max_words or len(self.target_words) != 2 or len(self.target_characters) != 2:
+            raise ValueError("description: min_words <= max_words and target_words and target_characters are [low, high]")
         for language in self.disclosure:
             if set(self.disclosure[language]) != {"narration", "presenter"} or not self.genre_hashtags.get(language, "").startswith("#"):
                 raise ValueError(f"description: incomplete texts for {language}")

@@ -6,7 +6,7 @@ A cover text carries no name (the English cover text has none: keep it so, roles
 
 WORDS THAT HURT REACH AND ADS: never use rape, rapist, sex, sexual, porn, nude, incest, molest, dismember, gore or their equivalents in the target language ("discouraged_words" lists them, each with the safe words). Say "assaulted", "abused", "attacked", "affair", "secret relationship", "double life", "betrayed" in the target language's natural words. Code blocks a text that holds such a word.
 
-A "description" is the film's YouTube description (paragraphs separated by a blank line): adapt it paragraph by paragraph the same way, keep the blank lines and the hook first, add nothing the English one does not say.
+A "description" is the film's YouTube description (paragraphs separated by a blank line): it is SHORT and SOFT, so keep it within "limits".description.characters_target and never use a word of "dark_words" (the target language's graphic words, each with softer ones; code refuses a description that holds one); adapt it paragraph by paragraph the same way, keep the blank lines and the hook first, add nothing the English one does not say.
 
 Keep to the limits. A text may carry "problem": your earlier version of it broke a limit or a rule. Write it again so that it keeps them (shorter, or with the safe word; the same meaning and tone).
 

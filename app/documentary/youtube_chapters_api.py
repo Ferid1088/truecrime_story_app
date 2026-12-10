@@ -7,12 +7,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.agents.chapters import ChapterWriter
 from app.db.base import get_db
-from app.db.models import Case, EditorialBlueprint, ProductionScript, StoryVersion, Video
+from app.db.models import Case, EditorialBlueprint, ProductionScript, Video
+from app.documentary import film_chapters as FC
 from app.documentary import youtube_chapters as YT
 from app.documentary.chapters import latest_chapter_plan, plan_covers
-from app.documentary.openings import master_of
 from app.lifecycle.videos import apply_metadata
 from app.services.budget import BudgetStopped
 from app.tags.dossier import tagged_languages
@@ -78,9 +77,8 @@ async def write_youtube_parts(db: Session, case: Case, languages: list[str], tas
         bp = db.get(EditorialBlueprint, ps.blueprint_id) if ps and ps.blueprint_id else None
         if bp is None or (not force and plan_covers(latest_chapter_plan(db, bp.id), [language])):
             continue
-        spoken = db.get(StoryVersion, ps.story_version_id)
         try:
-            await ChapterWriter().add_youtube_parts(db, case, bp, master_of(db, spoken), language, spoken, latest_chapter_plan(db, bp.id), tasks if force else None)
+            await FC.write(db, case, video, tasks if force else None)
         except BudgetStopped as e:
             raise HTTPException(status_code=409, detail=str(e)) from e
         done.append(language)

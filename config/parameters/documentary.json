@@ -556,7 +556,7 @@
       "enabled": true,
       "min_chapters": 3,
       "max_chapters": 10,
-      "beats_per_chapter": 8,
+      "beats_per_chapter": 5,
       "min_chapter_seconds": 10.0,
       "summary_chars": 90,
       "chars_per_token": 4,

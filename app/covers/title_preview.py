@@ -50,7 +50,7 @@ class _Metered:
 
 def _checked(case: Case, ctx: dict, kind: str, text: str) -> list[str]:
     """What code finds against one text: the discouraged words, the title gates (film title), the cover text's word limits."""
-    found = [reason for reason in (TR.refusal(text, LANGUAGE),) if reason]
+    found = [reason for reason in (TR.refusal(text, LANGUAGE), TR.dark_refusal(text, LANGUAGE) if kind == "description" else None) if reason]
     if kind == "film_title" and (gate := G.run_gates(text, LANGUAGE, ctx, {})):
         found.append(gate)
     elif kind != "film_title" and (gate := G.gate_epistemic(text, LANGUAGE, ctx)):
@@ -63,7 +63,7 @@ def _checked(case: Case, ctx: dict, kind: str, text: str) -> list[str]:
 async def _write(case: Case, gen, rule: dict, story: str, kind: str, others: list[str], refused: str = "", reason: str = "") -> str:
     """One text; with `refused` and `reason` the rewrite of a text the checks refused (the way `TW.rewrite` is asked in the gate)."""
     payload = {"language": LANGUAGE, "kind": kind, "story": story, "owner_direction": TW.direction(case.id), "name_rule": rule, "discouraged_words": TR.discouraged_words(LANGUAGE),
-               "refused_text": refused, "reason": reason or "there is no text here yet: write one", "limits": TG._limits(kind, LANGUAGE), "other_texts": others}
+               "dark_words": TR.dark_words(LANGUAGE) if kind == "description" else [], "refused_text": refused, "reason": reason or "there is no text here yet: write one", "limits": TG._limits(kind, LANGUAGE), "other_texts": others}
     data, _ = await run_agent("texts_theme_writer", gen, json.dumps(payload, ensure_ascii=False))
     raw = str((data or {}).get("text") or "")
     return "\n\n".join(" ".join(p.split()) for p in raw.splitlines() if p.strip()) if kind == "description" else " ".join(raw.split())
