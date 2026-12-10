@@ -65,17 +65,12 @@ REQUIRED_ROLES = {
     "research_assembler",
     # Documentary engine: editorial blueprint (beats, reveals, intents).
     "narrative_director",
-    # Language pipeline: the shared English draft, then per language the native
-    # rewrite, the independent inspection and the final text.
+    # Story pipeline: the shared English draft, then the English rewrite, the independent inspection and the final story.
     "language_draft_writer",
     "language_rewrite_writer",
     "language_inspector",
     "language_safety_inspector",
     "language_final_writer",
-    # The Persian and Arabic writers have their own roles, so that their model is chosen apart from
-    # the English and German writers (owner decision, 2026-10-18).
-    "language_rewrite_writer_fa_ar",
-    "language_final_writer_fa_ar",
     "english_evidence_auditor",
     # Spoken storytelling adaptation (author) + its independent checks.
     "spoken_writer",
@@ -831,7 +826,6 @@ class LanguagePipelineEstimateConfig(BaseModel):
     # Planning figures for the checks of a delivered text (no ledger measured them before the first run):
     # what the correction of audit findings reads and the visible answers of the meaning check.
     audit_fix_input_tokens: int = Field(ge=0)
-    fidelity_output_tokens: int = Field(ge=0)
     # Measured on a case's ledger, every attempt included (calibration.py measures them again):
     # the share of the range maximum a writer delivers and the draft's calls over its scenes
     # (failed and repeated scenes).
@@ -978,9 +972,6 @@ class LanguageAgentsConfig(BaseModel):
     final: str
     # The one-time bounded length correction (stage 5); a language without it is a config error.
     length_correction: str
-    # The meaning check of a translated language against the approved English text; required for a
-    # language whose stage config says check "fidelity".
-    fidelity: str | None = None
 
 
 class LanguageStageConfig(BaseModel):
@@ -994,22 +985,13 @@ class LanguageStageConfig(BaseModel):
     # only the master's names the text lacks ("missing"; a language that capitalises all nouns cannot
     # tell added names from other words), or none (another script cannot be matched).
     report_names: Literal["added_and_missing", "missing", "none"] = "none"
-    # Also count what a right-to-left display or a voice can trip over (Persian-form letters,
-    # mixed digit styles, bidirectional control characters, tatweel, Latin letters, text beside a
-    # marker). Information only.
-    report_script_hygiene: bool = False
     # No act's word target exceeds this many times the average act target (the targets add up to
     # the middle of the language's allowed word range; see lengths.act_word_targets).
     act_target_cap_ratio: float = Field(ge=1.0, le=5.0)
-    # What the language is re-told from: the approved English draft (English itself) or the approved
-    # English final text (every other language), and what its delivered text is checked for after the
-    # inspection: the evidence ("evidence_audit", English) or the meaning of the English text ("fidelity").
-    source: Literal["draft", "english_final"]
-    check: Literal["evidence_audit", "fidelity"]
 
 
 class ReviewConfig(BaseModel):
-    """What the review of a delivered text (inspector, fidelity check, evidence audit) lets through."""
+    """What the review of a delivered text (inspector, evidence audit) lets through."""
 
     # An unresolved item of one of these severities keeps the text open (no approval).
     blocking_severities: list[Literal["high", "medium", "low"]]
@@ -1127,9 +1109,6 @@ class LanguagePipelineConfig(BaseModel):
     long_draft_minutes: int = Field(ge=1, le=240)
     requested_minutes_default: int = Field(ge=1, le=240)
     rewrite_headroom_minutes: int = Field(ge=0, le=60)
-    # Stage 2 of one language runs to the end first so the other languages' stage 2 reads the
-    # shared prefix (plan, evidence, draft) from the provider's cache.
-    stage2_cache_primer: bool
     final_length_tolerance: float = Field(ge=0.0, le=0.5)
     # A final text (any stage 2-4 gate, before or after the correction or the audit fix) is accepted from this many spoken minutes, whatever the requested length.
     final_accepted_minutes: float = Field(gt=0)
@@ -5193,7 +5172,7 @@ class AIConfig(BaseModel):
     def _validate_language_agents(self) -> None:
         lp = self.language_pipeline
         named = {a for entry in lp.language_agents.values()
-                 for a in (entry.rewrite, entry.inspect, entry.final, entry.length_correction, entry.fidelity)
+                 for a in (entry.rewrite, entry.inspect, entry.final, entry.length_correction)
                  if a}
         unknown = named - set(self.agents)
         if unknown:
@@ -5203,21 +5182,10 @@ class AIConfig(BaseModel):
             raise ValueError(f"language_pipeline.narrative_styles names agents that are not defined: {sorted(styled - set(self.agents))}")
         if lp.default_narrative_style not in lp.narrative_styles:
             raise ValueError(f"language_pipeline.default_narrative_style {lp.default_narrative_style!r} is not in narrative_styles")
-        languages = set(self.multilingual.producible_languages)
         for table in ("language_agents", "language_stages"):
             entries = set(getattr(lp, table))
-            if entries != languages:
-                raise ValueError(
-                    f"language_pipeline.{table} must have exactly one entry per producible language "
-                    f"{sorted(languages)}; missing {sorted(languages - entries)}, "
-                    f"unknown {sorted(entries - languages)}")
-        for language, stage in lp.language_stages.items():
-            if (stage.source == "draft") != (language == lp.draft_language):
-                raise ValueError(
-                    f"language_pipeline.language_stages.{language}.source must be 'draft' for the draft "
-                    f"language ({lp.draft_language}) and 'english_final' for every other language")
-            if stage.check == "fidelity" and not lp.language_agents[language].fidelity:
-                raise ValueError(f"language_pipeline.language_agents.{language} needs a fidelity agent")
+            if entries != {lp.draft_language}:
+                raise ValueError(f"language_pipeline.{table} must have exactly one entry, for the story language {lp.draft_language!r}; found {sorted(entries)}")
 
     def _validate_native_writer(self) -> None:
         nw = self.native_writer

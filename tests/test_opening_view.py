@@ -41,7 +41,7 @@ def test_only_openings_with_a_voice_are_listed_and_the_latest_version_counts(db_
     add(db_session, case, "tr", media={"audio": {"path": str(tmp_path / "gone.wav"), "seconds": 5}})        # the file is gone
     out = client.get(f"/api/cases/{case.id}/openings").json()
     assert [x["language"] for x in out["languages"]] == ["en", "de"] and out["languages"][1]["hook"] == "Neuer Hook" and out["languages"][1]["version"] == 2
-    assert out["languages"][0]["kind"] == "master" and out["languages"][0]["status"] == "valid"
+    assert out["outcome"]["kind"] == "master" and out["outcome"]["status"] == "valid"
 
 
 def test_a_case_without_any_opening_lists_nothing(db_session, client, case):

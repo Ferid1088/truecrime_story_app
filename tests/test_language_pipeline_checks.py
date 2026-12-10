@@ -110,7 +110,7 @@ def test_the_estimate_counts_scenes_stages_and_gates_and_is_labelled_an_estimate
     acts = [{"id": "act1", "key_beats": ["a", "b", "c"], "target_words": 100, "evidence_ids": []},
             {"id": "act2", "key_beats": ["d", "e"], "target_words": 100, "evidence_ids": []}]
     material = _material(facts, acts)
-    result = estimate(material, ["ar", "en", "tr", "de"], 60)
+    result = estimate(material, 60)
     assert result["estimate"] is True and result["note"] == NOTE
     by = {(lg["stage"], lg["language"]): lg for lg in result["lines"]}
     from app.core.ai_config import ai_config
@@ -118,14 +118,12 @@ def test_the_estimate_counts_scenes_stages_and_gates_and_is_labelled_an_estimate
     factor = ai_config.language_pipeline.estimate.draft_attempt_factor
     assert by[("draft", None)]["calls"] == round(5 * factor)       # one call per key beat, and the repeats
     assert {s for s, _ in by} == {"draft", "audit", "draft_review", "rewrite", "inspect", "final", "review",
-                                  "fidelity", "audit_final", "audit_fix"}               # no fact-check loop
+                                  "audit_final", "audit_fix"}               # no fact-check loop
     assert by[("draft_review", None)]["calls"] == 1                # the inspector reads the draft once
-    # a language is written twice and inspected once (one final call), then its delivered text is reviewed
-    # and checked: English against the evidence, every other language for its meaning against the English
-    assert {by[("final", lg)]["calls"] for lg in ("en", "tr", "de", "ar")} == {1}
-    assert {lg for s, lg in by if s == "fidelity"} == {"tr", "de", "ar"} and ("audit_fix", None) in by
+    # the story is written twice and inspected once (one final call), then its delivered text is reviewed and checked against the evidence
+    assert by[("final", "en")]["calls"] == 1 and ("audit_fix", None) in by and {lg for _, lg in by} == {None, "en"}
     audit_calls = by[("audit", None)]["calls"] + by[("audit_final", None)]["calls"]
-    assert result["calls"] == round(5 * factor) + audit_calls + 1 + 1 + 4 * 4 + 3    # draft review, audit fix, 4 chains of 4, 3 fidelity checks
+    assert result["calls"] == round(5 * factor) + audit_calls + 1 + 1 + 4    # draft review, audit fix, one chain of 4
     assert "revision round" in result["contingencies"]
     assert result["large_calls"] == result["calls"]
     assert result["total_eur"] == round(sum(lg["eur"] for lg in result["lines"]), 2)
@@ -154,18 +152,18 @@ def test_the_estimate_is_shown_beside_the_ledger_per_stage_and_language(db_sessi
     db_session.add(case)
     db_session.commit()
     _ledger(db_session, case.id, [("language_draft", 4, 1000, 0, 500, 0.10),
-                                  ("language_final:tr", 3, 2000, 100, 1100, 0.20),
-                                  ("language_gates:tr", 2, 500, 50, 80, 0.05)])
+                                  ("language_final:en", 3, 2000, 100, 1100, 0.20),
+                                  ("language_gates:en", 2, 500, 50, 80, 0.05)])
     facts = [_fact(i, "x" * 400) for i in range(1, 11)]
     acts = [{"id": "act1", "key_beats": ["a", "b"], "target_words": 100, "evidence_ids": []}]
-    result = estimate(_material(facts, acts), ["tr"], 60)
+    result = estimate(_material(facts, acts), 60)
     rows = {(r["stage"], r["language"]): r for r in calibration.compare(db_session, case.id, result)}
     assert rows[("draft", None)]["actual_calls"] == 4 and rows[("draft", None)]["actual_eur"] == 0.4
-    assert rows[("final", "tr")]["actual_calls"] == 3 and rows[("final", "tr")]["estimated_eur"] > 0
-    assert rows[("final", "tr")]["ratio"] == round(0.6 / rows[("final", "tr")]["estimated_eur"], 2)
-    assert rows[("rewrite", "tr")]["actual_eur"] is None         # nothing run yet: no actual number
+    assert rows[("final", "en")]["actual_calls"] == 3 and rows[("final", "en")]["estimated_eur"] > 0
+    assert rows[("final", "en")]["ratio"] == round(0.6 / rows[("final", "en")]["estimated_eur"], 2)
+    assert rows[("rewrite", "en")]["actual_eur"] is None         # nothing run yet: no actual number
     material = _material(facts, acts)
-    factors = calibration.measure(db_session, case.id, material, ["tr"])
+    factors = calibration.measure(db_session, case.id, material, ["en"])
     assert factors["draft_attempt_factor"] == 2.0 and factors["ledger_eur"] == 1.1
 
 
@@ -175,7 +173,7 @@ def test_the_estimate_leaves_out_the_stages_that_already_have_their_row():
     facts = [_fact(i, "x" * 400) for i in range(1, 11)]
     acts = [{"id": "act1", "key_beats": ["a", "b"], "target_words": 100, "evidence_ids": []}]
     material = _material(facts, acts)
-    stages = lambda existing: {line["stage"] for line in estimate(material, ["en"], 60, existing)["lines"]}  # noqa: E731
+    stages = lambda existing: {line["stage"] for line in estimate(material, 60, existing)["lines"]}  # noqa: E731
     chain = {"rewrite", "inspect", "final", "review", "audit_final", "audit_fix"}      # English: delivered text checked
     assert stages(frozenset()) == {"draft", "audit", "draft_review"} | chain
     assert stages(frozenset({"draft"})) == {"audit", "draft_review"} | chain
@@ -189,9 +187,9 @@ def test_the_draft_is_priced_at_the_measured_cache_share_with_the_worst_run_as_t
     facts = [_fact(i, "x" * 400) for i in range(1, 11)]
     acts = [{"id": "act1", "key_beats": ["a", "b", "c"], "target_words": 100, "evidence_ids": []}]
     material = _material(facts, acts)
-    none = estimate(material, ["en"], 60)
+    none = estimate(material, 60)
     assert none["cache"]["source"].startswith("none measured") and none["cache"]["share_used"] == 0.0
-    good = estimate(material, ["en"], 60, cache={"overall": 0.9, "worst_run": 0.2, "runs": 5})
+    good = estimate(material, 60, cache={"overall": 0.9, "worst_run": 0.2, "runs": 5})
     assert good["cache"] == {"source": "ledger", "runs_measured": 5, "share_used": 0.9, "worst_run_share": 0.2}
     # Gemini Flash has no cached-input price, so the draft costs the same at any cache share
     assert good["scenarios"]["measured_cache"] == good["scenarios"]["worst_measured_run"] == none["total_eur"]
@@ -205,8 +203,8 @@ def test_with_a_model_that_has_a_cached_input_price_the_measured_share_lowers_th
     facts = [_fact(i, "x" * 400) for i in range(1, 11)]
     acts = [{"id": "act1", "key_beats": ["a", "b", "c"], "target_words": 100, "evidence_ids": []}]
     material = _material(facts, acts)
-    none = estimate(material, ["en"], 60)
-    good = estimate(material, ["en"], 60, cache={"overall": 0.9, "worst_run": 0.2, "runs": 5})
+    none = estimate(material, 60)
+    good = estimate(material, 60, cache={"overall": 0.9, "worst_run": 0.2, "runs": 5})
     assert good["scenarios"]["measured_cache"] < good["scenarios"]["worst_measured_run"] < none["total_eur"]
     assert good["total_eur"] == good["scenarios"]["measured_cache"]
 

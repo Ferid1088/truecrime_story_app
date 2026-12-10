@@ -16,7 +16,7 @@ from app.language_pipeline.lengths import act_length_report, act_word_targets, f
 from app.language_pipeline.store import FINAL
 from app.services.writer_metrics import trigram_overlap
 
-LANGUAGES = ("en", "tr", "de", "ar")
+LANGUAGES = ("en",)
 
 
 def span(language="en", minutes=60):
@@ -64,7 +64,7 @@ class LongThenShort(FakeGen):
 
 def test_a_scene_over_one_and_three_tenths_of_its_budget_is_written_again_once_with_the_reason(setup):
     gen = LongThenShort()
-    asyncio.run(_pipeline(gen).run_case(setup.id, ["en"], 60))
+    asyncio.run(_pipeline(gen).run_case(setup.id, 60))
     scenes = [c for c in gen.calls if c["role"] == "language_draft_writer"]
     assert len(scenes) == 2 * len(ACTS)                         # each scene twice, never a third time
     first, second = scenes[0], scenes[1]
@@ -88,7 +88,7 @@ class Retelling(FakeGen):
 
 def test_a_scene_that_retells_the_story_is_written_again_once(setup):
     gen = Retelling()
-    asyncio.run(_pipeline(gen).run_case(setup.id, ["en"], 60))
+    asyncio.run(_pipeline(gen).run_case(setup.id, 60))
     scenes = [c["user"] for c in gen.calls if c["role"] == "language_draft_writer"]
     assert len(scenes) == 3                                     # act1 once; act2 retold, then new
     assert "already stands earlier in the story" in scenes[2]["correction"]
@@ -104,13 +104,13 @@ def test_the_second_answer_is_taken_as_it_comes_even_when_it_is_still_too_long(s
             return await super().generate_text(role, system, user, images, **k)
 
     gen = AlwaysLong()
-    asyncio.run(_pipeline(gen).run_case(setup.id, ["en"], 60))
+    asyncio.run(_pipeline(gen).run_case(setup.id, 60))
     assert len([c for c in gen.calls if c["role"] == "language_draft_writer"]) == 2 * len(ACTS)
 
 
 def test_a_scene_within_budget_and_new_is_written_once(setup):
     gen = FakeGen()
-    asyncio.run(_pipeline(gen).run_case(setup.id, ["en"], 60))
+    asyncio.run(_pipeline(gen).run_case(setup.id, 60))
     assert gen.count("language_draft_writer") == len(ACTS)
 
 
@@ -197,7 +197,7 @@ def test_the_blocking_gates_stay_markers_and_total_length_only():
 
 
 def test_the_final_stores_the_act_report_with_the_stage_row(setup, db_session):
-    asyncio.run(_pipeline(FakeGen()).run_case(setup.id, ["en"], 60))
+    asyncio.run(_pipeline(FakeGen()).run_case(setup.id, 60))
     db_session.expire_all()
     final = db_session.query(StoryVersion).filter_by(case_id=setup.id, kind=FINAL, language="en").one()
     report = json.loads(final.critic_notes)["act_lengths"]

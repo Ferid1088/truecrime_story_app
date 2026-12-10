@@ -35,7 +35,7 @@ def _add_audit(add, material: SharedMaterial, per_token, text_tokens: float, sta
         calls=calls, cached=evidence * (calls - 1))
 
 
-def estimate(material: SharedMaterial, languages: list[str], requested_minutes: float | None = None,
+def estimate(material: SharedMaterial, requested_minutes: float | None = None,
              existing: frozenset[str] = frozenset(), cache: dict | None = None) -> dict:
     """Planning figures for a run. A stage in `existing` ("draft", "audit", "draft_review") already has its
     row and is not planned: a resumed run does not call it again. `cache` is the measured cache
@@ -82,36 +82,30 @@ def estimate(material: SharedMaterial, languages: list[str], requested_minutes: 
         add("draft_review", None, "language_inspector",
             per_token(dump(material.inspector_plan_view())) + draft_tokens, est.critique_tokens,
             est.critique_tokens * est.reasoning_tokens_ratio["language_inspector"])
-    for language in languages:
-        span = final_range(language, requested_minutes)
-        share, ratio = est.words_share_of_max, est.reasoning_tokens_ratio
-        # every language reads the master and the plan, no evidence pack, and is held to markers and
-        # length only
-        plan_in = per_token(dump(material.film_plan_view()))
-        agents = cfg.agents_for(language)
-        rewrite_role, final_role = ai_config.agents[agents.rewrite].role, ai_config.agents[agents.final].role
-        rewrite_out = span.words_max * share[rewrite_role] * est.tokens_per_word[language]
-        out = span.words_max * share[final_role] * est.tokens_per_word[language]
-        add("rewrite", language, rewrite_role, plan_in + draft_tokens, rewrite_out,
-            rewrite_out * ratio[rewrite_role])
-        add("inspect", language, "language_inspector",
-            per_token(dump(material.inspector_plan_view())) + rewrite_out,
-            est.critique_tokens, est.critique_tokens * ratio["language_inspector"])
-        # a language is written twice and inspected once: one final call
-        add("final", language, final_role,
-            plan_in + draft_tokens + rewrite_out + est.critique_tokens, out,
-            out * ratio[final_role])
-        # then the delivered text is reviewed by the inspector, and checked: English against the evidence
-        # (the audit of the final, below), every other language for its meaning against the English text
-        add("review", language, "language_inspector", per_token(dump(material.inspector_plan_view())) + out,
-            est.critique_tokens, est.critique_tokens * ratio["language_inspector"])
-        if cfg.language_stages[language].check == "fidelity":
-            add("fidelity", language, "english_evidence_auditor", 2 * out + 2000, est.fidelity_output_tokens,
-                est.fidelity_output_tokens * ratio["english_evidence_auditor"])
-        elif cfg.evidence_audit.enabled:
-            _add_audit(add, material, per_token, out, stage="audit_final")
-            add("audit_fix", None, "english_evidence_auditor", est.audit_fix_input_tokens,
-                est.audit_output_tokens_per_call, est.audit_output_tokens_per_call * ratio["english_evidence_auditor"])
+    language = cfg.draft_language
+    span = final_range(language, requested_minutes)
+    share, ratio = est.words_share_of_max, est.reasoning_tokens_ratio
+    plan_in = per_token(dump(material.film_plan_view()))
+    agents = cfg.agents_for(language)
+    rewrite_role, final_role = ai_config.agents[agents.rewrite].role, ai_config.agents[agents.final].role
+    rewrite_out = span.words_max * share[rewrite_role] * est.tokens_per_word[language]
+    out = span.words_max * share[final_role] * est.tokens_per_word[language]
+    add("rewrite", language, rewrite_role, plan_in + draft_tokens, rewrite_out,
+        rewrite_out * ratio[rewrite_role])
+    add("inspect", language, "language_inspector",
+        per_token(dump(material.inspector_plan_view())) + rewrite_out,
+        est.critique_tokens, est.critique_tokens * ratio["language_inspector"])
+    # the story is written twice and inspected once: one final call
+    add("final", language, final_role,
+        plan_in + draft_tokens + rewrite_out + est.critique_tokens, out,
+        out * ratio[final_role])
+    # then the delivered text is reviewed by the inspector and checked against the evidence (the audit of the final, below)
+    add("review", language, "language_inspector", per_token(dump(material.inspector_plan_view())) + out,
+        est.critique_tokens, est.critique_tokens * ratio["language_inspector"])
+    if cfg.evidence_audit.enabled:
+        _add_audit(add, material, per_token, out, stage="audit_final")
+        add("audit_fix", None, "english_evidence_auditor", est.audit_fix_input_tokens,
+            est.audit_output_tokens_per_call, est.audit_output_tokens_per_call * ratio["english_evidence_auditor"])
     calls = sum(lg["calls"] for lg in lines)
     large = sum(lg["calls"] for lg in lines)
     total = round(sum(lg["eur"] for lg in lines), 2)
@@ -122,7 +116,7 @@ def estimate(material: SharedMaterial, languages: list[str], requested_minutes: 
                       "worst_run_share": round(worst_share, 3)},
             "scenarios": {"measured_cache": total, "worst_measured_run": round(total + conservative_extra, 2)},
             "contingencies": ("not included: a revision round (one final call and its checks) and the bounded "
-                              "length correction (one call), each at most once per language"),
+                              "length correction (one call), each at most once"),
             "lines": lines, "total_eur": total,
             "total_tokens_in": sum(lg["tokens_in"] for lg in lines),
             "total_tokens_out": sum(lg["tokens_out"] + lg["reasoning_tokens"] for lg in lines)}

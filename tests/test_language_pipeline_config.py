@@ -2,6 +2,7 @@
 and the narrow reviewer-on-author-model exception."""
 
 import copy
+import re
 
 import pytest
 
@@ -33,28 +34,22 @@ def test_sol_declares_reasoning_and_prompt_caching_from_the_live_probe():
 
 
 def test_each_role_is_one_agent_with_its_own_prompt():
-    # the Persian/Arabic length correction is the same prompt under a role of its own (see
-    # test_the_persian_and_arabic_writers_run_on_luna...), so it is not counted as another prompt
     styled_agents = {a for table in ai_config.language_pipeline.narrative_styles.values() for a in table.values()}          # a narrative style's own agents are tested in test_narrative_style
     agents = {n: d for n, d in ai_config.agents.items()
-              if n.startswith("language.") and n not in ("language.glossary", "language.length_correction.fa_ar") and n not in styled_agents}
-    assert {d.role for d in agents.values()} == {
-        "language_draft_writer", *STAGE_ROLES, "language_rewrite_writer_fa_ar", "language_final_writer_fa_ar",
-        "english_evidence_auditor"}                                              # the fidelity check uses the audit role
-    # the draft, the fidelity check and the length correction are shared; every language has its own three
-    # stage agents (rewrite, inspect, final), the English one included
-    shared = 3
-    assert len({d.prompt for d in agents.values()}) == len(agents) == shared + 3 * len(
-        ai_config.multilingual.producible_languages)
+              if n.startswith("language.") and n != "language.glossary" and n not in styled_agents}
+    assert {d.role for d in agents.values()} == {"language_draft_writer", *STAGE_ROLES}
+    # the draft and the length correction are shared; the one story language has its own three stage agents (rewrite, inspect, final)
+    assert len({d.prompt for d in agents.values()}) == len(agents) == 2 + 3
 
 
-def test_every_producible_language_names_its_own_three_stage_agents_and_the_prompts_exist():
+def test_the_story_language_is_the_only_language_with_stage_agents_and_the_prompts_exist():
     from app.core.prompts import prompt
-    for language in ai_config.multilingual.producible_languages:
-        entry = ai_config.language_pipeline.agents_for(language)
-        for kind, agent in (("rewrite", entry.rewrite), ("inspect", entry.inspect), ("final", entry.final)):
-            assert agent == f"language.{kind}.{language}"
-            assert prompt(ai_config.agents[agent].prompt)
+    assert set(ai_config.language_pipeline.language_agents) == set(ai_config.language_pipeline.language_stages) == {"en"}
+    entry = ai_config.language_pipeline.agents_for("en")
+    for kind, agent in (("rewrite", entry.rewrite), ("inspect", entry.inspect), ("final", entry.final)):
+        assert agent == f"language.{kind}.en"
+        assert prompt(ai_config.agents[agent].prompt)
+    assert not [n for n in ai_config.agents if re.match(r"language\.(rewrite|inspect|final)\.(?!en)", n)]
 
 
 def _raw_with_same_model_group(**group):
@@ -99,16 +94,9 @@ def test_the_glossary_agent_is_a_cheap_validator_role_with_its_own_prompt():
     assert ai_config.language_pipeline.cross_language.glossary.seed_from_evidence == ["en"]
 
 
-def test_the_arabic_writers_run_on_luna_and_every_other_language_agent_keeps_sol():
-    """Owner decision 2026-10-18: gpt-5.6-luna writes the Arabic texts (rewrite, final, length
-    correction); the inspectors, the meaning check, the audit and the English and German writers stay on sol."""
-    sonnet_free = {"language.draft": "gpt-6.1-sol"}
-    luna = ["language.length_correction.fa_ar", *(f"language.{stage}.{lg}" for stage in ("rewrite", "final")
-                                                  for lg in ("ar",))]
-    sol = ["language.length_correction",
-           *(f"language.inspect.{lg}" for lg in ("en", "de", "ar")),
-           *(f"language.{stage}.{lg}" for stage in ("rewrite", "final") for lg in ("en", "de"))]
-    expected = {**sonnet_free, "english.evidence_audit": "claude-sonnet-5-5", "english.audit_fix": "claude-sonnet-5-5", "language.fidelity": "claude-sonnet-5-5", **dict.fromkeys(sol, "gpt-6.1-sol"), **dict.fromkeys(luna, "gpt-5.6-luna")}
+def test_the_story_agents_run_on_sol_and_the_audits_on_sonnet():
+    expected = {"language.draft": "gpt-6.1-sol", "english.evidence_audit": "claude-sonnet-5-5", "english.audit_fix": "claude-sonnet-5-5",
+                **dict.fromkeys(["language.length_correction", "language.inspect.en", "language.rewrite.en", "language.final.en"], "gpt-6.1-sol")}
     for name, model in expected.items():
         assert ai_config.model_for(ai_config.agents[name].role) == model, name
     assert [n for n, d in ai_config.agents.items() if d.role == "language_draft_writer"] == ["language.draft", "language.draft.christie"]
@@ -121,9 +109,6 @@ def test_luna_is_declared_priced_and_has_no_fallback():
 
     caps = ai_config.capabilities_of("gpt-5.6-luna")
     assert (caps.reasoning_effort, caps.streaming) == (True, True)
-    for role in ("language_rewrite_writer_fa_ar", "language_final_writer_fa_ar"):
-        assert ai_config.generation_for(role).reasoning_effort == "high"
-        assert ai_config.fallback_models_for(role) == []             # a failure stays visible; no silent switch
     # priced from the gateway's list (0.2 USD in, 1.2 USD out, 0.02 USD cached per 1M tokens), not the
     # conservative stand-in for a model without a price
     rate = load_pricing()["exchange_rates"]["usd_to_eur"]
@@ -162,16 +147,14 @@ def test_the_safety_retry_of_the_review_uses_its_own_model_route_and_the_neutral
         assert seen["system"].startswith(prompt("language_pipeline/safety_preamble").strip()[:40]) is safety
 
 
-def test_the_default_run_produces_all_configured_production_languages():
+def test_the_story_pipeline_serves_the_english_story_only():
     import pytest
     from fastapi import HTTPException
 
-    from app.api.language_pipeline import _languages
+    from app.api.language_pipeline import _story_language
 
-    multilingual = ai_config.multilingual
-    assert _languages(None) == multilingual.production_languages
-    assert multilingual.optional_production_languages == []
-    assert _languages(["es", "tr"]) == ["es", "tr"]
-    with pytest.raises(HTTPException) as caught:
-        _languages(["xx"])
-    assert caught.value.status_code == 422
+    assert _story_language("en") == "en"
+    for other in ("de", "tr", "xx"):
+        with pytest.raises(HTTPException) as caught:
+            _story_language(other)
+        assert caught.value.status_code == 422

@@ -211,21 +211,17 @@ def _master(db, case, version, language):
     return v
 
 
-def test_pick_final_serves_the_asked_language_and_prefers_one_with_a_blueprint(db_session):
-    """A film starts from the final version of its own language; with no language the first
-    production language that has a final text."""
+def test_pick_final_serves_the_english_story_and_prefers_one_with_a_blueprint(db_session):
+    """Every film starts from the English final story; another language's final is refused."""
     from app.documentary.api import _pick_final
 
     case = _case(db_session, "Opt final")
     de = _master(db_session, case, 1, "de")
     en = _master(db_session, case, 2, "en")
-    assert _pick_final(db_session, case.id, None, "de").id == de.id
-    assert _pick_final(db_session, case.id, None, "en").id == en.id
-    assert _pick_final(db_session, case.id, None).id == en.id        # fa has none, en comes next
-    assert _pick_final(db_session, case.id, de.id, "de").id == de.id
+    assert _pick_final(db_session, case.id, None).id == en.id
+    assert _pick_final(db_session, case.id, en.id).id == en.id
     with pytest.raises(HTTPException):
-        _pick_final(db_session, case.id, de.id, "en")           # a de final is not an en film
-    assert _pick_final(db_session, case.id, en.id, "de").id == en.id   # an adapted language films from the English final
+        _pick_final(db_session, case.id, de.id)           # a de final is not a film's master
 
 
 def test_a_film_starts_only_from_a_final_version(client, db_session):

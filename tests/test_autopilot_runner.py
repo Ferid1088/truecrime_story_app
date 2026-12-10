@@ -27,7 +27,7 @@ LANGS = ["en", "de"]
 
 
 class FakePorts(R.Ports):
-    def __init__(self, approve=LANGS, titles=7):
+    def __init__(self, approve=["en"], titles=7):
         self.calls: list[str] = []
         self.approve, self.titles = approve, titles
 
@@ -39,12 +39,12 @@ class FakePorts(R.Ports):
         db.add(Fact(case_id=case.id, claim="A fact."))
         db.commit()
 
-    async def write_texts(self, db, case, languages):
+    async def write_story(self, db, case):
         self.calls.append("texts")
         for lang in self.approve:
             make_story_version(db, case, kind="final", language=lang, approved_at=utc_now(),
                                approved_by="automatic")
-        return {"languages": [{"language": lang, "status": "done"} for lang in self.approve]}
+        return {"outcome": {"language": "en", "status": "done"}}
 
     async def write_titles(self, db, case, languages, selected):
         self.calls.append(f"titles:{','.join(languages)}")
@@ -56,12 +56,10 @@ class FakePorts(R.Ports):
 
 
 @pytest.fixture(autouse=True)
-def own_story_path(monkeypatch):
-    """These tests are about the path where every language writes its own story from the English final (config audiodrama.film_adaptation.enabled false, the explicit switch). The adapted path has its own
-    tests in test_autopilot_adapted.py."""
-    from app.core.ai_config import ai_config
-
-    monkeypatch.setattr(ai_config.audiodrama_settings().film_adaptation, "enabled", False)
+def english_spoken_text_exists(monkeypatch):
+    """The other languages' films start once the English spoken text with its turns exists; that rule has its own tests in test_autopilot_adapted.py."""
+    monkeypatch.setattr(R, "source_spoken_ready", lambda db, case_id: object())
+    monkeypatch.setattr(R, "own_text_ready", lambda db, case_id, language: R.approved_story(db, case_id) is not None)
 
 
 @pytest.fixture(autouse=True)
@@ -165,18 +163,6 @@ def test_one_film_job_per_language_is_made_from_the_approved_final_with_the_conf
     passes(db_session, run, ports)
     assert S.film_job_ids(run) == ids
     assert db_session.query(DocumentaryJob).filter_by(case_id=case.id).count() == 2
-
-
-def test_a_language_whose_text_is_not_approved_is_listed_and_the_others_still_get_a_film(
-        db_session, run):
-    ports = FakePorts(approve=["en"])
-    passes(db_session, run, ports)
-    approve_english(db_session, run)
-    passes(db_session, run, ports)
-    assert set(S.film_job_ids(run)) == {"en"}
-    need = next(n for n in S.needs(run) if n["kind"] == "text_not_approved")
-    assert need["language"] == "de" and need["blocking"] is True
-    assert run.status == "waiting_owner"
 
 
 def test_a_stopped_film_is_listed_with_its_reason_and_clears_when_the_job_is_resumed(
@@ -466,24 +452,13 @@ def test_a_failed_research_is_listed_with_its_reason(db_session, run):
     assert "search layer exploded" in need["message"] and run.status == "waiting_owner"
 
 
-def test_a_language_left_unapproved_is_not_paid_for_again_on_every_pass(db_session, run):
-    ports = FakePorts(approve=["en"])
-    passes(db_session, run, ports)
-    approve_english(db_session, run)
-    passes(db_session, run, ports, n=4)
-    assert ports.calls.count("texts") == 2          # English alone, then once for all the languages
-    need = next(n for n in S.needs(run) if n["kind"] == "text_not_approved")
-    assert need["language"] == "de" and run.status == "waiting_owner"
-
-
 def test_the_reason_a_text_is_not_approved_names_its_open_issue(db_session, run, case):
     ports = FakePorts(approve=["en"])
     notes = {"checks": {"open_issues": [{"severity": "high", "kind": "wrong_detail",
                                          "problem": "The ending states a date as certain."}]}}
-    make_story_version(db_session, case, kind="final", language="de", status="open_issues",
+    make_story_version(db_session, case, kind="final", language="en", status="open_issues",
                        critic_notes=json.dumps(notes))
-    passes(db_session, run, ports)
-    approve_english(db_session, run)
+    ports = FakePorts(approve=[])
     passes(db_session, run, ports)
     need = next(n for n in S.needs(run) if n["kind"] == "text_not_approved")
     assert "The ending states a date as certain." in need["message"]
@@ -504,9 +479,7 @@ def test_a_failing_provider_call_is_tried_the_configured_number_of_times_then_le
 
 
 def test_a_phase_that_waits_for_the_owner_is_shown_as_waiting(db_session, run):
-    ports = FakePorts(approve=["en"])
-    passes(db_session, run, ports)
-    approve_english(db_session, run)
+    ports = FakePorts(approve=[])
     passes(db_session, run, ports)
     assert S.step_status(run, "texts") == "waiting"
 
@@ -522,7 +495,7 @@ def test_a_text_the_owner_gets_approved_lets_the_autopilot_go_on_to_the_film_and
     assert set(S.film_job_ids(run)) == {"en"}
     approve_english(db_session, run)
     passes(db_session, run, ports)
-    assert ports.calls.count("texts") == 3             # one as soon as English was approved (the stories of every other language are written then), one more when all the languages join the run
+    assert ports.calls.count("texts") == 1            # the English story is written once; no other language writes one
 
 
 def test_no_finished_long_film_needs_an_owner_review(db_session, run):
@@ -577,32 +550,16 @@ def test_only_the_english_text_is_written_until_the_english_film_is_approved(db_
     seen = []
 
     class Recording(FakePorts):
-        async def write_texts(self, db, case, languages):
-            seen.append(list(languages))
-            return await super().write_texts(db, case, languages)
+        async def write_story(self, db, case):
+            seen.append("en")
+            return await super().write_story(db, case)
 
     ports = Recording()
     passes(db_session, run, ports)
-    assert seen == [["en"]] and set(S.film_job_ids(run)) == {"en"}
+    assert seen == ["en"] and set(S.film_job_ids(run)) == {"en"}
     approve_english(db_session, run)
     passes(db_session, run, ports)
     assert set(S.film_job_ids(run)) == set(LANGS)
-
-
-def test_without_the_english_first_rule_no_language_waits_for_the_english_film_to_be_approved(db_session, run, monkeypatch):
-    monkeypatch.setattr(ai_config.mvp().review, "require_english_first", False)
-    seen = []
-
-    class Recording(FakePorts):
-        async def write_texts(self, db, case, languages):
-            seen.append(list(languages))
-            return await super().write_texts(db, case, languages)
-
-    ports = Recording()
-    passes(db_session, run, ports)
-    assert seen == [LANGS], "the texts of every language are written at once, no language waits for the English film's approval"
-    assert set(S.film_job_ids(run)) == set(LANGS), "a language's film starts the moment its own final text is approved: nothing waits for the English film's searches"
-    assert "before you approve the case's pictures and videos" in S.step_detail(run, "films")
 
 
 def test_a_film_that_waits_for_the_visual_approval_goes_on_by_itself_when_the_owner_approves(db_session, run, monkeypatch):
@@ -647,7 +604,7 @@ def test_an_unrelated_failed_film_is_not_resumed_by_the_visual_approval(db_sessi
 
 def test_a_failed_texts_write_is_retried_up_to_the_limit_then_listed(db_session, run):
     class Boom(FakePorts):
-        async def write_texts(self, db, case, languages):
+        async def write_story(self, db, case):
             self.calls.append("texts")
             raise ValueError("gateway exploded")
 
@@ -722,25 +679,6 @@ def test_a_failed_language_is_isolated_the_others_go_on_and_a_transient_failure_
     assert [n["language"] for n in stopped] == ["de"]
     assert es.status == "running"                                          # a problem in another language touched nothing here
     assert tr.status == "queued" and tr.error is None and tr.auto_resumes == 1
-
-
-def test_the_stories_of_all_autopilot_languages_are_written_after_english_not_only_the_saved_film_languages():
-    from app.autopilot.runner import story_languages
-    from app.autopilot import service as SV
-
-    assert story_languages(["en"]) == ["en", *[lang for lang in SV.default_languages() if lang != "en"]]
-    assert story_languages(["de", "en"])[:2] == ["de", "en"] and len(set(story_languages(["de", "en"]))) == len(story_languages(["de", "en"]))
-
-
-def test_a_run_whose_texts_were_finished_earlier_still_gets_the_other_languages_stories(db_session, run, case):
-    ports = FakePorts(approve=["en"])
-    passes(db_session, run, ports, n=3)
-    before = ports.calls.count("texts")
-    S.remember(run, "texts", "other_stories_started", False)
-    S.set_step(run, "texts", "done")
-    db_session.commit()
-    passes(db_session, run, ports, n=2)
-    assert ports.calls.count("texts") >= before and S.recall(run, "texts", "other_stories_started", False)
 
 
 def test_a_film_needs_no_avatar_when_the_avatar_is_switched_off(db_session, run, case, monkeypatch):

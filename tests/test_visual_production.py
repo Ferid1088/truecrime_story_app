@@ -1582,11 +1582,11 @@ def test_a_job_belongs_to_one_language_so_a_failing_language_cannot_stop_another
                       story_text="x", status="ready")
     db_session.add(de)
     db_session.commit()
-    with pytest.raises(ValueError, match="job's language"):
-        J.create_job(db_session, case, de, ["en"], "pilot", 60.0, "preview")
+    with pytest.raises(ValueError, match="English final story"):
+        J.create_job(db_session, case, de, ["de"], "pilot", 60.0, "preview")
     first = J.create_job(db_session, case, master, ["en"], "pilot", 60.0, "preview")
-    second = J.create_job(db_session, case, de, ["de"], "pilot", 60.0, "preview")
-    assert first.id != second.id and first.master_version_id != second.master_version_id
+    second = J.create_job(db_session, case, master, ["de"], "pilot", 60.0, "preview")
+    assert first.id != second.id and first.master_version_id == second.master_version_id
 
 
 def test_a_job_waits_for_the_owner_to_approve_the_final_version(db_session, documentary_env):

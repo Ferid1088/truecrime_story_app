@@ -97,7 +97,7 @@ def test_with_two_beats_to_a_call_the_draft_makes_fewer_calls_and_hands_the_writ
     _beats(db_session, setup, 5)
     monkeypatch.setattr(ai_config.language_pipeline.draft_packaging, "scenes_per_call", 2)
     gen = FakeGen()
-    out = asyncio.run(_pipeline(gen).run_case(setup.id, ["en"], 60))
+    out = asyncio.run(_pipeline(gen).run_case(setup.id, 60))
     calls = [c["user"] for c in gen.calls if c["role"] == "language_draft_writer"]
     assert len(calls) == 2 * 3                                                    # 5 beats in 3 calls per act
     first = calls[0]
@@ -116,7 +116,7 @@ def test_with_two_beats_to_a_call_the_draft_makes_fewer_calls_and_hands_the_writ
 def test_in_act_mode_each_call_carries_the_package_of_its_act_and_a_cache_key_of_its_own(setup, db_session, monkeypatch):
     monkeypatch.setattr(ai_config.language_pipeline.draft_packaging, "mode", "act")
     gen = FakeGen()
-    asyncio.run(_pipeline(gen).run_case(setup.id, ["en"], 60))
+    asyncio.run(_pipeline(gen).run_case(setup.id, 60))
     drafts = [c for c in gen.calls if c["role"] == "language_draft_writer"]
     assert [c["prefix"].split("\n")[0] for c in drafts] == ["ACT PACKAGE act1 (JSON: the evidence of this act only)",
                                                            "ACT PACKAGE act2 (JSON: the evidence of this act only)"]
@@ -128,6 +128,6 @@ def test_the_default_is_the_full_block_one_beat_per_call_until_a_measurement_say
     cfg = ai_config.language_pipeline.draft_packaging
     assert (cfg.mode, cfg.scenes_per_call) == ("full", 1)
     gen = FakeGen()
-    asyncio.run(_pipeline(gen).run_case(setup.id, ["en"], 60))
+    asyncio.run(_pipeline(gen).run_case(setup.id, 60))
     assert all(c["prefix"].startswith("SHARED MATERIAL") for c in gen.calls if c["role"] == "language_draft_writer")
     assert ACTS == ["act1", "act2"]

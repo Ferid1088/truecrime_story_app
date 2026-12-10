@@ -1,5 +1,4 @@
-"""The language pipeline: its state, the cost estimate, a run (one language or all) and the
-owner's approval of a language's final text."""
+"""The story pipeline: its state, the cost estimate, a run and the owner's approval of the English final story. The English story is the only one."""
 
 import json
 
@@ -29,10 +28,9 @@ router = APIRouter()
 
 
 class RunRequest(BaseModel):
-    languages: list[str] | None = None
     requested_minutes: float | None = Field(default=None, gt=0)
     tone: str = "documentary"
-    # Set aside the chain of each language that was started from its current base and did not end
+    # Set aside the English chain that was started from its current base and did not end
     # approved, and write a new one (the old rows stay as history). An approved chain is never set aside.
     new_attempt: bool = False
 
@@ -59,13 +57,11 @@ class ApprovalRequest(BaseModel):
     approved_by: str = Field(default="operator", min_length=1, max_length=200)
 
 
-def _languages(requested: list[str] | None) -> list[str]:
-    multilingual = ai_config.multilingual
-    chosen = requested or multilingual.production_languages
-    unknown = [lg for lg in chosen if lg not in multilingual.producible_languages]
-    if unknown:
-        raise HTTPException(status_code=422, detail=f"not a production language: {unknown}")
-    return chosen
+def _story_language(language: str) -> str:
+    story = ai_config.language_pipeline.draft_language
+    if language != story:
+        raise HTTPException(status_code=422, detail=f"the only story is the {story} one; other languages adapt its spoken text")
+    return language
 
 
 def _minutes(requested: float | None) -> float:
@@ -84,18 +80,16 @@ def get_state(case_id: int, text: bool = False, db: Session = Depends(get_db)):
 
 
 @router.get("/api/cases/{case_id}/language-pipeline/estimate")
-def get_estimate(case_id: int, requested_minutes: float | None = None,
-                 languages: str | None = None, db: Session = Depends(get_db)):
+def get_estimate(case_id: int, requested_minutes: float | None = None, db: Session = Depends(get_db)):
     """Tokens and price per stage for a run, printed before it. An estimate, never a spend."""
     case = get_case_or_404(db, case_id)
     minutes = _minutes(requested_minutes)
-    chosen = _languages(languages.split(",") if languages else None)
     cfg = ai_config.language_pipeline
     plan = StoryPlanService(db).usable_approved(case, cfg.draft_language, cfg.long_draft_minutes)
     if plan is None:
         plan = StoryPlanService(db).latest(case.id, cfg.draft_language)
     material = load_material(db, case, plan)
-    result = estimator.estimate(material, chosen, minutes, _existing_stages(db, material),
+    result = estimator.estimate(material, minutes, _existing_stages(db, material),
                                 calibration.measure_cache_share(db))
     result["vs_actual"] = calibration.compare(db, case.id, result)
     return result
@@ -116,7 +110,6 @@ def _existing_stages(db: Session, material) -> frozenset[str]:
 async def run_pipeline(case_id: int, payload: RunRequest, db: Session = Depends(get_db)):
     """Start or resume: stages that already have their row are not run again."""
     case = get_case_or_404(db, case_id)
-    languages = _languages(payload.languages)
     minutes = _minutes(payload.requested_minutes)
     provider_status = await deps.require_generation_authorized()
     report = build_readiness(db, case.id, minutes, provider_status=provider_status or {})
@@ -136,12 +129,11 @@ async def run_pipeline(case_id: int, payload: RunRequest, db: Session = Depends(
             "capacity": capacity, "source_readiness": report["source_readiness"]})
     job = background_jobs.create_job(
         db, case_id=case.id, kind="language_pipeline",
-        input_data={"languages": languages, "requested_minutes": minutes, "tone": payload.tone,
+        input_data={"requested_minutes": minutes, "tone": payload.tone,
                     "new_attempt": payload.new_attempt},
         timeout_seconds=ai_config.language_pipeline.job_timeout_seconds)
     background_jobs.launch(job.id)
-    return {"job_id": job.id, "status": job.status, "languages": languages,
-            "requested_minutes": minutes}
+    return {"job_id": job.id, "status": job.status, "requested_minutes": minutes}
 
 
 @router.post("/api/cases/{case_id}/language-pipeline/{language}/improve")
@@ -149,7 +141,7 @@ async def improve_final(case_id: int, language: str, payload: ImproveRequest,
                         db: Session = Depends(get_db)):
     """The owner's instruction for one language's final text: stage 4 again, through the gates."""
     case = get_case_or_404(db, case_id)
-    _languages([language])
+    _story_language(language)
     _final(db, case_id, language)
     await deps.require_generation_authorized()
     job = background_jobs.create_job(
@@ -165,7 +157,7 @@ async def improve_final(case_id: int, language: str, payload: ImproveRequest,
 async def audit_final(case_id: int, language: str, db: Session = Depends(get_db)):
     """The one-pass evidence audit on a language's current final text: a report, nothing changes."""
     case = get_case_or_404(db, case_id)
-    _languages([language])
+    _story_language(language)
     _final(db, case_id, language)
     await deps.require_generation_authorized()
     job = background_jobs.create_job(
@@ -179,7 +171,7 @@ async def audit_final(case_id: int, language: str, db: Session = Depends(get_db)
 async def revise_final(case_id: int, language: str, payload: ReviseRequest, db: Session = Depends(get_db)):
     """The one revision round of a language's delivered text, from the items of its review: once per version."""
     case = get_case_or_404(db, case_id)
-    _languages([language])
+    _story_language(language)
     _final(db, case_id, language)
     await deps.require_generation_authorized()
     job = background_jobs.create_job(
@@ -193,7 +185,7 @@ async def revise_final(case_id: int, language: str, payload: ReviseRequest, db: 
 @router.get("/api/cases/{case_id}/language-pipeline/{language}/final")
 def get_final(case_id: int, language: str, db: Session = Depends(get_db)):
     get_case_or_404(db, case_id)
-    row = _final(db, case_id, language)
+    row = _final(db, case_id, _story_language(language))
     return stage_dict(row, with_text=True)
 
 
@@ -204,7 +196,7 @@ def approve_final(case_id: int, language: str, payload: ApprovalRequest,
     language before this, and no language waits for another. A final whose gates failed can be
     approved as is; the failures stay on the version and the override is recorded."""
     get_case_or_404(db, case_id)
-    row = _final(db, case_id, language)
+    row = _final(db, case_id, _story_language(language))
     if row.approved_at is not None:
         raise HTTPException(status_code=409, detail="This final version is already approved.")
     overridden = row.status != "ready"
@@ -229,6 +221,13 @@ def _final(db: Session, case_id: int, language: str) -> StoryVersion:
 
 
 # ---------------------------------------------------------------- glossary of names and places
+def _glossary_language(language: str) -> str:
+    if language not in ai_config.multilingual.producible_languages:
+        raise HTTPException(status_code=422, detail=f"not a production language: {language}")
+    return language
+
+
+
 def _glossary_view(db: Session, case_id: int) -> dict:
     glossary = GlossaryStore(db, case_id).load()
     languages = ai_config.multilingual.production_languages
@@ -272,7 +271,7 @@ async def propose_glossary(case_id: int, db: Session = Depends(get_db)):
 def edit_glossary(case_id: int, language: str, payload: GlossaryEdit, db: Session = Depends(get_db)):
     """The owner's spellings for one entity; the entry is a proposal again until approved."""
     get_case_or_404(db, case_id)
-    _languages([language])
+    _glossary_language(language)
     try:
         GlossaryStore(db, case_id).set_spellings(language, payload.entity, payload.spellings, "owner")
     except KeyError as e:
@@ -284,6 +283,6 @@ def edit_glossary(case_id: int, language: str, payload: GlossaryEdit, db: Sessio
 def approve_glossary(case_id: int, language: str, payload: GlossaryApproval,
                      db: Session = Depends(get_db)):
     get_case_or_404(db, case_id)
-    _languages([language])
+    _glossary_language(language)
     GlossaryStore(db, case_id).approve(language, payload.approved_by)
     return _glossary_view(db, case_id)

@@ -25,7 +25,7 @@ from app.agents.story import (
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt, prompt_sha256
 from app.db.models import Case
-from app.language_pipeline.film_schema import FidelityReport, FilmInspection
+from app.language_pipeline.film_schema import FilmInspection
 from app.language_pipeline.lengths import (
     LengthRange,
     act_word_targets,
@@ -44,7 +44,6 @@ DRAFT_REVIEW_STAGE = "language_draft_review"
 FINAL_STAGE = "language_final"
 LENGTH_CORRECTION_STAGE = "length_correction"
 REVIEW_STAGE = "language_review"
-FIDELITY_STAGE = "language_fidelity"
 AUDIT_FIX_STAGE = "english_audit_fix"
 
 
@@ -317,37 +316,6 @@ class LanguageStages:
                 "items": items[:ai_config.language_pipeline.max_inspector_items],
                 "summary": inspection.summary}
 
-    # -- the meaning check of a translated language against the approved English text ----------
-    @property
-    def _fidelity_checkers(self) -> dict:
-        return {"language.fidelity": self._fidelity}
-
-    async def fidelity(self, db: Session, case: Case, material: SharedMaterial, language: str,
-                       english_text: str, text: str) -> tuple[FidelityReport, GenerationResult]:
-        """Does the film text tell what the approved English text tells? A comparison of two texts:
-        no evidence goes in. An answer that does not validate is asked for once more, like the
-        inspector's; a second failure fails the check."""
-        agent = ai_config.language_pipeline.agents_for(language).fidelity
-        if not agent:
-            raise StageFailed(FIDELITY_STAGE, f"language_pipeline.language_agents.{language} has no fidelity agent")
-        return await self._runner(self._fidelity_checkers, agent)(db, case, material, language, english_text, text)
-
-    async def _fidelity(self, db, case, material, language, english_text, text):
-        task = ordered_dump({"language": language_name(language), "english_master": english_text, "story": text})
-        system = self._prompt_of("language.fidelity")
-        for attempt in range(ai_config.limits_settings().language_pipeline.inspector_attempts):
-            data, res = await self.call(
-                db, case, lambda: run_agent("language.fidelity", self.gen, task, system=system,
-                                            cache_key=material.cache_key()),
-                "english_evidence_auditor", "Language Fidelity Check", FIDELITY_STAGE, language,
-                f"{language} {len(text.split())} words")
-            try:
-                return FidelityReport.model_validate(data), res
-            except ValidationError as e:
-                if attempt + 1 == ai_config.limits_settings().language_pipeline.inspector_attempts:
-                    raise StageFailed(FIDELITY_STAGE, f"the {language} fidelity answer is not valid "
-                                      f"after {ai_config.limits_settings().language_pipeline.inspector_attempts} attempts: {e}") from e
-
     async def audit_fix(self, db: Session, case: Case, material: SharedMaterial, message: str):
         """The findings of the evidence audit checked against the evidence, with the edit for each
         confirmed one. Returns (data, result); the caller validates the answer."""
@@ -393,8 +361,7 @@ class LanguageStages:
     # -- stage 5: the bounded length correction (at most once per chain) ---------------------
     @property
     def _correctors(self) -> dict:
-        return {"language.length_correction": self._correct,
-                "language.length_correction.fa_ar": self._correct_fa_ar}
+        return {"language.length_correction": self._correct}
 
     async def correct_length(self, db: Session, case: Case, material: SharedMaterial, language: str,
                              acts: list[dict]) -> StageOutput:
@@ -407,12 +374,6 @@ class LanguageStages:
         return await self._correction(
             db, case, material, language, acts, "language.length_correction",
             lambda task, system: run_agent("language.length_correction", self.gen, task, system=system,
-                                           cache_key=material.cache_key()))
-
-    async def _correct_fa_ar(self, db, case, material, language, acts) -> StageOutput:
-        return await self._correction(
-            db, case, material, language, acts, "language.length_correction.fa_ar",
-            lambda task, system: run_agent("language.length_correction.fa_ar", self.gen, task, system=system,
                                            cache_key=material.cache_key()))
 
     async def _correction(self, db, case, material, language, acts, agent: str, call) -> StageOutput:

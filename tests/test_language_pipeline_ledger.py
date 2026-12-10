@@ -57,7 +57,7 @@ def test_a_later_scene_call_receives_the_ledger_and_the_prompt_is_formatted(setu
     fact.people_json = json.dumps(["Abby Borden"])
     db_session.commit()
     gen = NamedDraft()
-    out = asyncio.run(_pipeline(gen).run_case(setup.id, ["en"], 60))
+    out = asyncio.run(_pipeline(gen).run_case(setup.id, 60))
     scenes = [c for c in gen.calls if c["role"] == "language_draft_writer"]
     assert scenes[0]["user"]["told_so_far"]["names_introduced"] == []
     second = scenes[1]["user"]["told_so_far"]
@@ -84,7 +84,7 @@ def test_the_draft_prompt_names_the_fields_the_draft_stage_really_sends(setup):
     from app.core.prompts import prompt
 
     gen = NamedDraft()
-    asyncio.run(_pipeline(gen).run_case(setup.id, ["en"], 60))
+    asyncio.run(_pipeline(gen).run_case(setup.id, 60))
     call = next(c for c in gen.calls if c["role"] == "language_draft_writer")
     sent = set(call["user"]) | set(json.loads(call["prefix"].split("\n", 1)[1]))
     sent |= set(call["user"]["told_so_far"]) | set(call["user"]["act"])

@@ -1,5 +1,5 @@
 """What the story page and the API show: the shared draft once (with its audit, its reports and its
-approval), the rows of the retired fact-check loop, then one block per language with its stages,
+approval), the rows of the retired fact-check loop, then the block of the English story with its stages,
 critique, gates, models, effort, minutes and cost. Built from the stored rows and the ledger only."""
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ from app.db.models import ProviderCall, StoryVersion
 from app.language_pipeline.review import OPEN_ISSUES
 from app.language_pipeline.store import (
     DRAFT,
-    FIDELITY,
     FINAL,
     INSPECTION,
     LENGTH_CORRECTION,
@@ -58,25 +57,6 @@ def stage_dict(row: StoryVersion, with_text: bool = False) -> dict:
 def _latest(rows: list[StoryVersion], kind: str, language: str) -> StoryVersion | None:
     found = [r for r in rows if r.kind == kind and r.language == language and r.status != "retired"]
     return found[-1] if found else None
-
-
-def _waiting_reason(rows: list[StoryVersion], language: str, english: str,
-                    english_final: StoryVersion | None) -> str | None:
-    """Every non-English language is re-told from the approved English final, so until English's own
-    checks clear there is nothing for it to start from — it has no stages at all, which otherwise
-    looks indistinguishable from "not started yet" or "stuck". None once this language has its own
-    final (its own `stale`/`open` fields explain its state from there)."""
-    if language == english or english_final is not None:
-        return None
-    base_finals = [r for r in rows if r.language == english and r.kind == FINAL and r.status != "retired"]
-    if not base_finals:
-        return "Waiting for the English story to be written."
-    latest = base_finals[-1]
-    open_issues = (_notes(latest).get("checks") or {}).get("open_issues") or []
-    detail = (f"{len(open_issues)} open item(s) of blocking severity" if open_issues
-             else f"status {latest.status}")
-    return (f"Waiting for the English story to be approved — version {latest.id}, "
-           f"round {len(base_finals)}, {detail}.")
 
 
 def _saving_eur(model: str | None, cached_tokens: int) -> float:
@@ -141,105 +121,76 @@ def retired_method(db: Session, case_id: int) -> list[dict]:
 
 
 def _check_row(rows: list[StoryVersion], kind: str, final: StoryVersion | None) -> StoryVersion | None:
-    """The newest check row (review or fidelity) made on exactly this final text."""
+    """The newest check row (the review) made on exactly this final text."""
     if final is None:
         return None
     found = [r for r in rows if r.kind == kind and pipeline_of(r).get("checks_version_id") == final.id]
     return found[-1] if found else None
 
 
-def _stale(final: StoryVersion | None, language: str, english: str, english_final: StoryVersion | None,
-           approved_draft: StoryVersion | None) -> tuple[bool, str | None]:
-    """A language version is out of date when the approved text it was re-told from is no longer the
-    current one: its checks and its approval then no longer hold for the base the language now has."""
-    if final is None:
+def _stale(final: StoryVersion | None, approved_draft: StoryVersion | None) -> tuple[bool, str | None]:
+    """The English final is out of date when the approved draft it was re-told from is no longer the current one: its checks and its approval then no longer hold."""
+    if final is None or approved_draft is None:
         return False, None
     source = pipeline_of(final).get("derived_from") or {}
-    if language == english:
-        if approved_draft is not None and source.get("id") != approved_draft.id:
-            return True, f"written from draft {source.get('id')}; the approved draft is now {approved_draft.id}"
-        return False, None
-    if english_final is None:
-        return True, "there is no approved English final text any more"
-    if source.get("kind") != FINAL or source.get("id") != english_final.id:
-        return True, (f"re-told from {source.get('kind')} {source.get('id')}; the approved English final is "
-                      f"now {english_final.id}")
-    if source.get("text_hash") and source["text_hash"] != english_final.text_hash:
-        return True, "the English text it was re-told from has changed"
+    if source.get("id") != approved_draft.id:
+        return True, f"written from draft {source.get('id')}; the approved draft is now {approved_draft.id}"
     return False, None
 
 
 def case_state(db: Session, case_id: int, with_text: bool = False) -> dict:
+    """The case's one story: the shared draft and the English chain (`languages` holds that one block)."""
     drafts = (db.query(StoryVersion).filter(StoryVersion.case_id == case_id, StoryVersion.kind == DRAFT)
               .order_by(StoryVersion.id).all())
-    languages = ai_config.multilingual.production_languages
+    english = ai_config.language_pipeline.draft_language
     retired = retired_method(db, case_id)
     if not drafts:
         return {"draft": None, "retired_method": retired,
-                "optional_languages": list(ai_config.multilingual.optional_production_languages),
-                "languages": [{"language": lg, "stages": {},
-                              "waiting_reason": "Waiting for the shared English draft to be written."}
-                             for lg in languages],
+                "languages": [{"language": english, "stages": {},
+                              "waiting_reason": "Waiting for the shared English draft to be written."}],
                 "ledger": ledger_table(db, case_id), "cost_total_eur": 0.0}
     draft = drafts[-1]
-    english = ai_config.language_pipeline.draft_language
     approved_draft = next((d for d in reversed(drafts) if d.approved_at is not None), None)
     rows = (db.query(StoryVersion).filter(
-        StoryVersion.case_id == case_id, StoryVersion.kind.in_(STAGE_KINDS)).order_by(StoryVersion.id).all())
-    english_final = next((r for r in reversed(rows) if r.kind == FINAL and r.language == english
-                          and r.approved_at is not None and r.status == "ready"), None)
-    blocks = []
-    started = {r.language for r in rows}
-    for language in [*languages, *(lg for lg in ai_config.multilingual.optional_production_languages
-                                   if lg in started)]:
-        mine = [r for r in rows if r.language == language]
-        final = _latest(mine, FINAL, language)
-        links = pipeline_of(final) if final is not None else {}
-        by_id = {r.id: r for r in mine}
-        rewrite = by_id.get(links.get("rewrite_id") or 0) if final is not None else None
-        inspection = by_id.get(links.get("parent_id") or 0) if final is not None else None
-        review = _check_row(mine, REVIEW, final)
-        fidelity = _check_row(mine, FIDELITY, final)
-        stages = {}
-        for kind, row in ((REWRITE, rewrite), (INSPECTION, inspection), (FINAL, final),
-                          (REVIEW, review), (FIDELITY, fidelity)):
-            if row is not None:
-                stages[kind] = stage_dict(row, with_text)
-        stale, reason = _stale(final, language, english, english_final, approved_draft)
-        notes_f = _notes(final) if final else {}
-        block = {"language": language, "stages": stages,
-                 "direction": ai_config.multilingual.language_catalog[language].direction,
-                 "critique": _notes(inspection) if inspection else None,
-                 "review": _notes(review) if review else None,
-                 "fidelity": _notes(fidelity) if fidelity else None,
-                 "gates": notes_f.get("quality_gates"),
-                 "gate_history": notes_f.get("gate_history"),
-                 "blocking_gates": ai_config.language_pipeline.blocking_gates_for(language),
-                 "automatic_approval": ai_config.language_pipeline.automatic_approval_for(language),
-                 "fact_report": notes_f.get("fact_report"),
-                 "act_lengths": notes_f.get("act_lengths"),
-                 "evidence_audit": notes_f.get("evidence_audit"),
-                 "audit_fix": notes_f.get("audit_fix"),
-                 "checks": notes_f.get("checks"),
-                 "length_correction": notes_f.get("length_correction"),
-                 "originality": (notes_f.get("quality_gates") or {}).get("reports", {}).get("originality"),
-                 "source": ai_config.language_pipeline.language_stages[language].source,
-                 "derived_from": links.get("derived_from") if final is not None else None,
-                 "stale": stale, "stale_reason": reason,
-                 "approved": bool(final and final.approved_at and not stale),
-                 "open": bool(final and final.status == OPEN_ISSUES),
-                 "final_version_id": final.id if final else None,
-                 "waiting_reason": (_waiting_reason(rows, language, english, english_final)
-                                   if final is None else None)}
-        blocks.append(block)
+        StoryVersion.case_id == case_id, StoryVersion.language == english,
+        StoryVersion.kind.in_(STAGE_KINDS)).order_by(StoryVersion.id).all())
+    final = _latest(rows, FINAL, english)
+    links = pipeline_of(final) if final is not None else {}
+    by_id = {r.id: r for r in rows}
+    rewrite = by_id.get(links.get("rewrite_id") or 0) if final is not None else None
+    inspection = by_id.get(links.get("parent_id") or 0) if final is not None else None
+    review = _check_row(rows, REVIEW, final)
+    stages = {kind: stage_dict(row, with_text) for kind, row in
+              ((REWRITE, rewrite), (INSPECTION, inspection), (FINAL, final), (REVIEW, review)) if row is not None}
+    stale, reason = _stale(final, approved_draft)
+    notes_f = _notes(final) if final else {}
+    block = {"language": english, "stages": stages,
+             "direction": ai_config.multilingual.language_catalog[english].direction,
+             "critique": _notes(inspection) if inspection else None,
+             "review": _notes(review) if review else None,
+             "gates": notes_f.get("quality_gates"),
+             "gate_history": notes_f.get("gate_history"),
+             "blocking_gates": ai_config.language_pipeline.blocking_gates_for(english),
+             "automatic_approval": ai_config.language_pipeline.automatic_approval_for(english),
+             "fact_report": notes_f.get("fact_report"),
+             "act_lengths": notes_f.get("act_lengths"),
+             "evidence_audit": notes_f.get("evidence_audit"),
+             "audit_fix": notes_f.get("audit_fix"),
+             "checks": notes_f.get("checks"),
+             "length_correction": notes_f.get("length_correction"),
+             "originality": (notes_f.get("quality_gates") or {}).get("reports", {}).get("originality"),
+             "derived_from": links.get("derived_from") if final is not None else None,
+             "stale": stale, "stale_reason": reason,
+             "approved": bool(final and final.approved_at and not stale),
+             "open": bool(final and final.status == OPEN_ISSUES),
+             "final_version_id": final.id if final else None,
+             "waiting_reason": None}
     ledger = ledger_table(db, case_id)
     notes = _notes(draft)
     return {"draft": {**stage_dict(draft, with_text), "evidence_audit": notes.get("evidence_audit"),
                       "draft_checks": notes.get("draft_checks"), "approval": notes.get("approval"),
                       "plan_note": _plan_note(db, case_id, draft)},
-            "retired_method": retired, "languages": blocks, "ledger": ledger,
-            "optional_languages": [lg for lg in ai_config.multilingual.optional_production_languages
-                                   if lg not in started],
+            "retired_method": retired, "languages": [block], "ledger": ledger,
             "cost_total_eur": round(sum(r["eur"] for r in ledger), 4),
             "calls_total": sum(r["calls"] for r in ledger)}
 

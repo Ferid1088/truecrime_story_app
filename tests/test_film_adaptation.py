@@ -192,8 +192,6 @@ def test_an_adapted_language_waits_for_the_source_branch_and_a_missing_source_is
     from app.audiodrama.film_adapt import adaptation_source, uses_adaptation
 
     assert uses_adaptation("de") and not uses_adaptation("en") and not uses_adaptation("fa")
-    off = CFG.model_copy(update={"film_adaptation": CFG.film_adaptation.model_copy(update={"enabled": False})})
-    assert not uses_adaptation("de", off)
 
     async def scenario():
         spoken, done = {}, asyncio.Event()

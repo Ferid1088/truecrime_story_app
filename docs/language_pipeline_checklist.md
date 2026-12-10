@@ -1,5 +1,7 @@
 # Language pipeline checklist (docs/story_change_1.txt, T1-T17)
 
+> Historical record (2026-10). The per-language story chain described here (other languages re-told from the English final, their fidelity check, the stage-2 cache primer) was removed on 2026-12-11 by owner order: the app has one story, the English one; every other language adapts the English spoken text.
+
 Reading recorded: the owner's "fr" means **fa** (Persian). The languages are the existing catalog's
 `multilingual.production_languages` = fa, en, de, ar. French is not added.
 The "no commit" rule of this task is followed; commit `b742051` (the eight prompt files of

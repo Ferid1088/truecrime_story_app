@@ -24,8 +24,8 @@ def finding(number, severity="high", kind="wrong_detail", act="act1", **extra):
             "correction": "remove", **extra}
 
 
-def run(gen, case, languages=("en",)):
-    return asyncio.run(_pipeline(gen).run_case(case.id, list(languages), 60))
+def run(gen, case):
+    return asyncio.run(_pipeline(gen).run_case(case.id, 60))
 
 
 def draft_notes(db_session, out):
@@ -37,7 +37,7 @@ def draft_notes(db_session, out):
 def test_the_auditor_gets_the_evidence_and_the_chunk_and_nothing_else(setup, monkeypatch):
     monkeypatch.setattr(ai_config.language_pipeline.evidence_audit, "acts_per_call", 1)
     gen = FakeGen()
-    run(gen, setup, ("en", "de"))
+    run(gen, setup)
     calls = [c for c in gen.calls if c["role"] == "english_evidence_auditor" and "chunk" in c["user"] and
              c["user"]["chunk"]["acts"][0]["text"].startswith("dword")]                    # the draft's audit
     assert len(calls) == 2
@@ -92,7 +92,7 @@ def test_the_audit_changes_no_text_and_makes_no_further_model_call(setup, db_ses
     assert gen.count("english_reviser") == 0                                   # nothing was applied
     draft = db_session.get(StoryVersion, out["draft_version_id"])
     assert all(w.startswith("dword") or w.endswith(".") for w in draft.story_text.split())
-    assert draft.status == "ready" and out["languages"][0]["status"] == "done"
+    assert draft.status == "ready" and out["outcome"]["status"] == "done"
     audit = json.loads(draft.critic_notes)["evidence_audit"]
     assert audit["report_only"] is True and audit["note"] == "Report only: nothing was changed."
 
@@ -154,7 +154,7 @@ def test_a_failed_audit_is_recorded_as_failed_and_the_pipeline_goes_on(setup, db
     audit = draft_notes(db_session, out)["evidence_audit"]
     assert audit["status"] == "failed" and audit["verdict"] == "failed" and audit["items"] == []
     assert error.kind in audit["chunks"][0]["error"]
-    assert out["languages"][0]["status"] == "open"               # the delivered text could not be checked: not approved
+    assert out["outcome"]["status"] == "open"               # the delivered text could not be checked: not approved
 
 
 def test_an_invalid_answer_is_asked_again_once_then_recorded_as_failed(setup, db_session):
@@ -162,14 +162,14 @@ def test_an_invalid_answer_is_asked_again_once_then_recorded_as_failed(setup, db
     out = run(gen, setup)
     assert gen.count("english_evidence_auditor") == 4                            # asked, then once more: draft and final
     assert draft_notes(db_session, out)["evidence_audit"]["status"] == "failed"
-    assert out["languages"][0]["status"] == "open"
+    assert out["outcome"]["status"] == "open"
 
 
 def test_an_unexpected_error_in_the_audit_is_recorded_and_does_not_stop_the_pipeline(setup, db_session):
     gen = Broken(RuntimeError("bug"))
     out = run(gen, setup)
     audit = draft_notes(db_session, out)["evidence_audit"]
-    assert audit["status"] == "failed" and "bug" in audit["error"] and out["languages"][0]["status"] == "open"
+    assert audit["status"] == "failed" and "bug" in audit["error"] and out["outcome"]["status"] == "open"
 
 
 def test_the_audit_runs_once_and_a_failed_chunk_is_tried_again_alone(setup, db_session, monkeypatch):
@@ -314,7 +314,7 @@ def test_the_delivered_final_is_audited_with_the_same_audit_and_the_report_is_st
     texts = {a["act_id"]: a["text"] for c in audited for a in c["user"]["chunk"]["acts"]}
     assert set(texts) == {"act1", "act2"} and all(t.startswith("enxword") for t in texts.values())     # the final, not the draft
     db_session.expire_all()
-    final = db_session.get(StoryVersion, out["languages"][0]["final_version_id"])
+    final = db_session.get(StoryVersion, out["outcome"]["final_version_id"])
     report = json.loads(final.critic_notes)["evidence_audit"]
     assert report["status"] == "ok" and report["report_only"] is True and len(report["items"]) == 1
     assert report["items"][0]["act"] == "act2" and draft_notes(db_session, out)["evidence_audit"] == draft_before

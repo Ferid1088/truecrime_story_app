@@ -225,34 +225,25 @@ def _loads(text, default):
 
 
 def _finals(db: Session, case_id: int) -> list[StoryVersion]:
-    """The final versions of the case, newest first (one set per language)."""
+    """The final versions of the case, newest first."""
     return (db.query(StoryVersion)
             .filter(StoryVersion.case_id == case_id, StoryVersion.kind == "final")
             .order_by(StoryVersion.id.desc()).all())
 
 
-def _pick_final(db: Session, case_id: int, version_id: int | None,
-                language: str | None = None) -> StoryVersion:
-    """The final version a language's film starts from: the one asked for, else that
-    language's newest one that already has a blueprint (work is reused), else its newest.
-    Without a language: the first production language that has a final version."""
+def _pick_final(db: Session, case_id: int, version_id: int | None) -> StoryVersion:
+    """The English final story every film starts from: the one asked for, else the newest that already has a blueprint (work is reused), else the newest."""
     if version_id:
         v = db.get(StoryVersion, version_id)
         if not v or v.case_id != case_id:
             raise HTTPException(status_code=404, detail="Story version not found")
-        if v.kind != "final" or (language and v.language != language
-                                 and not J._adapted_from(v, language)):
-            raise HTTPException(status_code=409,
-                                detail="A film starts from the final version of its language.")
+        if v.kind != "final" or not J.is_story_language(v.language):
+            raise HTTPException(status_code=409, detail="A film starts from the English final story.")
         return v
-    finals = _finals(db, case_id)
-    languages = [language] if language else ai_config.multilingual.production_languages
-    for lang in languages:
-        mine = [f for f in finals if f.language == lang]
-        if mine:
-            return next((f for f in mine if latest_blueprint(db, f.id)), mine[0])
-    raise HTTPException(status_code=409,
-                        detail="Run the language pipeline first (no final version yet).")
+    finals = [f for f in _finals(db, case_id) if J.is_story_language(f.language)]
+    if finals:
+        return next((f for f in finals if latest_blueprint(db, f.id)), finals[0])
+    raise HTTPException(status_code=409, detail="Run the story pipeline first (no English final story yet).")
 
 
 def asset_dict(a: VisualAsset) -> dict:
@@ -414,13 +405,12 @@ def update_dynamic_eq_settings(payload: DynamicEQPatch):
 
 
 @router.get("/api/cases/{case_id}/documentary")
-def documentary_overview(case_id: int, version_id: int | None = None,
-                         language: str | None = None, db: Session = Depends(get_db)):
+def documentary_overview(case_id: int, version_id: int | None = None, db: Session = Depends(get_db)):
     case = _case(db, case_id)
     finals = _finals(db, case_id)
     master = None
     try:
-        master = _pick_final(db, case_id, version_id, language)
+        master = _pick_final(db, case_id, version_id)
     except HTTPException:
         pass
     out: dict[str, Any] = {
@@ -452,16 +442,14 @@ def documentary_overview(case_id: int, version_id: int | None = None,
         if vp:
             out["visual_plan"] = {"id": vp.id, "status": vp.status, "version": vp.version,
                                   "validation": _loads(vp.validation_json, {})}
-    # Every language has its own final text, its own blueprint and its own spoken version: one entry per language, each from that language's own chain
-    # (the master above is only the story the blueprint, audio plan and visual plan shown beside it belong to).
-    for lang in sorted({f.language for f in finals if f.language}):
-        own = master if master.language == lang else _pick_final(db, case_id, None, lang)
-        own_bp = bp if own.id == master.id else latest_blueprint(db, own.id)
-        v = J.latest_spoken(db, own, lang, own_bp.id) if own_bp else None
+    # One entry per language that has a spoken version of this film (English written, the others adapted from it).
+    for lang in sorted({v.language for v in db.query(StoryVersion).filter(
+            StoryVersion.case_id == case_id, StoryVersion.kind == "spoken", StoryVersion.master_version_id == master.id) if v.language}):
+        v = J.latest_spoken(db, master, lang, bp.id) if bp else None
         if not v:
             out["languages"][lang] = None
             continue
-        own_ap = latest_audio_plan(db, own_bp.id)
+        own_ap = latest_audio_plan(db, bp.id)
         plan = json.loads(own_ap.plan_json) if own_ap else None
         crit = _loads(v.critic_notes, {})
         ps = J.latest_production(db, v.id)
@@ -483,7 +471,7 @@ def documentary_overview(case_id: int, version_id: int | None = None,
 
 
 class JobRequest(BaseModel):
-    """One documentary of ONE language, from that language's approved final version."""
+    """One documentary of ONE language, from the approved English final story."""
     language: str
     final_version_id: int | None = None
     mode: Literal["pilot", "full", "plan"] = "pilot"
@@ -512,7 +500,7 @@ def _start_job(db: Session, case: Case, payload: JobRequest, langs: list[str],
     master = None
     if payload.final_version_id or not payload.from_zero:
         try:
-            master = _pick_final(db, case.id, payload.final_version_id, langs[0])
+            master = _pick_final(db, case.id, payload.final_version_id)
         except HTTPException:
             if not payload.from_zero:
                 raise
@@ -1058,7 +1046,7 @@ def get_visual_plan(case_id: int, version_id: int | None = None, db: Session = D
 @router.get("/api/cases/{case_id}/documentary/production/{language}")
 def get_production(case_id: int, language: str, version_id: int | None = None,
                    db: Session = Depends(get_db)):
-    master = _pick_final(db, case_id, version_id, language)
+    master = _pick_final(db, case_id, version_id)
     bp = latest_blueprint(db, master.id)
     v = J.latest_spoken(db, master, language, bp.id if bp else None)
     ps = J.latest_production(db, v.id) if v else None
@@ -1081,7 +1069,7 @@ def get_media_coverage(case_id: int, language: str, version_id: int | None = Non
     per beat, with the gap list (Part 4a)."""
     from app.documentary.visuals import coverage as C
 
-    master = _pick_final(db, case_id, version_id, language)
+    master = _pick_final(db, case_id, version_id)
     bp = latest_blueprint(db, master.id)
     v = J.latest_spoken(db, master, language, bp.id if bp else None)
     ps = J.latest_production(db, v.id) if v else None

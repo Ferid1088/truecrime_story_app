@@ -26,11 +26,8 @@ import { langLabel } from "@/lib/format";
 import { AuditPanel, EvidenceAudit } from "@/components/studio/evidence-audit";
 
 const MINUTES = [45, 50, 55, 60, 65, 70, 75, 80];
-const LANGUAGE_ORDER = ["en", "fa", "de", "ar", "es", "it", "fr", "pt", "tr"];
-const byLanguageOrder = (a: PipelineLanguage, b: PipelineLanguage) =>
-  LANGUAGE_ORDER.indexOf(a.language) - LANGUAGE_ORDER.indexOf(b.language);
 const STAGE_LABEL: Record<string, string> = {
-  rewrite: "2 · Native rewrite",
+  rewrite: "2 · Rewrite",
   inspection: "3 · Independent inspection",
   final: "4 · Final text",
 };
@@ -75,12 +72,11 @@ export function LanguagePipeline({ caseId }: { caseId: number }) {
     return () => clearInterval(timer);
   }, [job, refetch]);
 
-  async function run(languages?: string[]) {
-    setStarting(languages?.join(",") ?? "all");
+  async function run() {
+    setStarting("story");
     setStartError(null);
     try {
       const started = await api.runLanguagePipeline(caseId, {
-        languages,
         requested_minutes: minutes,
       });
       setJob(await api.backgroundJob(started.job_id));
@@ -102,17 +98,17 @@ export function LanguagePipeline({ caseId }: { caseId: number }) {
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Language pipeline</CardTitle>
+          <CardTitle>Story pipeline</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <p className="text-muted-foreground">
             One English draft of 90 minutes is written once from the shared story plan and all the evidence. An
             independent auditor reads it once against the evidence and reports; nothing is changed by the report.
-            The draft is then approved automatically and every language, English included, re-tells it
+            The draft is then approved automatically and the English story re-tells it
             (stage 2), is criticised by an independent inspector (stage 3) and finished from that critique
-            (stage 4): exactly three model calls per language, no retry. Each film text is held to markers and
-            length only; its numbers (and, for Latin-script languages, names) are compared with the draft in a
-            report.
+            (stage 4): exactly three model calls, no retry. The text is held to markers and
+            length only; its numbers and names are compared with the draft in a report. This is the only story:
+            every other language adapts the English spoken text inside its film job.
           </p>
           <div className="flex flex-wrap items-end gap-3">
             <label className="text-xs text-muted-foreground">
@@ -129,32 +125,15 @@ export function LanguagePipeline({ caseId }: { caseId: number }) {
                 ))}
               </Select>
             </label>
-            <Button onClick={() => run()} loading={starting === "all"} disabled={running}>
-              <Play className="size-3.5" /> Run all languages
+            <Button onClick={() => run()} loading={starting === "story"} disabled={running}>
+              <Play className="size-3.5" /> Run the story
             </Button>
             {state.draft && (
               <span className="text-xs text-muted-foreground">
-                Stages that already exist are not run again; a failed language resumes at its failed stage.
+                Stages that already exist are not run again; a failed story resumes at its failed stage.
               </span>
             )}
           </div>
-          {state.optional_languages.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span>Not part of “Run all languages”; start one when you want it:</span>
-              {state.optional_languages.map((code) => (
-                <Button
-                  key={code}
-                  size="sm"
-                  variant="outline"
-                  onClick={() => run([code])}
-                  loading={starting === code}
-                  disabled={running || !state.draft}
-                >
-                  <Play className="size-3.5" /> Add {langLabel(code)}
-                </Button>
-              ))}
-            </div>
-          )}
           {startError && <p className="text-sm text-destructive">{startError}</p>}
           {job && (
             <div className="rounded-md border border-border p-2 text-xs">
@@ -214,15 +193,15 @@ export function LanguagePipeline({ caseId }: { caseId: number }) {
       </Card>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {[...state.languages].sort(byLanguageOrder).map((lang) => (
+        {state.languages.map((lang) => (
           <LanguageCard
             key={lang.language}
             caseId={caseId}
             lang={lang}
             draft={state.draft}
-            busy={starting === lang.language}
+            busy={starting === "story"}
             running={running}
-            onRun={() => run([lang.language])}
+            onRun={() => run()}
             onChanged={refetch}
             minutes={minutes}
             onJob={setJob}

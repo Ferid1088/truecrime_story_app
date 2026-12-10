@@ -111,8 +111,6 @@
         "language_inspector": "sol",
         "language_safety_inspector": "premium",
         "language_final_writer": "sol",
-        "language_rewrite_writer_fa_ar": "luna",
-        "language_final_writer_fa_ar": "luna",
         "english_evidence_auditor": "premium",
         "host_meaning_checker": "writer",
         "mvp_needs_planner": "writer",
@@ -172,8 +170,6 @@
         "language_draft_writer",
         "language_rewrite_writer",
         "language_final_writer",
-        "language_rewrite_writer_fa_ar",
-        "language_final_writer_fa_ar",
         "host_angle",
         "host_writer",
         "host_writer_fa_ar",
@@ -408,16 +404,6 @@
       "reasoning_effort": "high"
     },
     "language_final_writer": {
-      "temperature": 0.4,
-      "max_tokens": 64000,
-      "reasoning_effort": "high"
-    },
-    "language_rewrite_writer_fa_ar": {
-      "temperature": 0.6,
-      "max_tokens": 64000,
-      "reasoning_effort": "high"
-    },
-    "language_final_writer_fa_ar": {
       "temperature": 0.4,
       "max_tokens": 64000,
       "reasoning_effort": "high"

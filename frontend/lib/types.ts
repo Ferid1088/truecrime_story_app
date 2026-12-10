@@ -3412,8 +3412,6 @@ export interface LanguagePipelineState {
   /** Rows of the retired fact-check loop: history, never the source of a stage. */
   retired_method: { id: number; kind: string; status: string; cost_eur: number | null; round: number | null; retired: { reason: string; at: string; was: string } | null; created_at: string }[];
   languages: PipelineLanguage[];
-  /** Languages the pipeline can produce when asked for by name and this case has not started yet. */
-  optional_languages: string[];
   ledger: LedgerRow[];
   cost_total_eur: number;
   calls_total?: number;

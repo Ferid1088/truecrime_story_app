@@ -886,25 +886,16 @@ def test_names_are_compared_without_accents_case_or_a_suffix_after_an_apostrophe
     assert missing_anchors("Dann traf Martin Zoë.", "Dann traf er sie.", "de") == ([], 0)     # German is not checked: it capitalizes every noun
 
 
-def test_the_documentary_overview_reports_the_spoken_version_of_every_language_not_only_of_the_master(db_session, client, monkeypatch):
-    """Each language has its own final text, blueprint and spoken version; the Language Versions tab showed "not generated" for every
-    language but the one of the master story."""
-    from datetime import UTC, datetime
-
+def test_the_documentary_overview_reports_the_spoken_version_of_every_language_of_the_one_master(db_session, client, monkeypatch):
+    """The English story is the only master; an adapted language's spoken version hangs on it and the Language Versions tab shows it."""
     from app.db.models import StoryVersion
-    from app.documentary.blueprint import NarrativeDirector
 
     case, en_final, en_spoken = _narrate(db_session, monkeypatch, SpokenGen())
-    de_final = StoryVersion(
-        case_id=case.id, version=2, kind="final", language="de", narrative_angle="{}", narrative_structure=en_final.narrative_structure,
-        story_text=en_final.story_text, text_hash="h-de", engagement_score=80.0, status="ready", approved_by="test",
-        approved_at=datetime(2026, 1, 1, tzinfo=UTC))
-    db_session.add(de_final)
+    de_spoken = StoryVersion(
+        case_id=case.id, version=1, kind="spoken", language="de", narrative_angle="{}", narrative_structure=en_spoken.narrative_structure,
+        story_text=en_spoken.story_text, text_hash="h-de", status="ready", master_version_id=en_final.id)
+    db_session.add(de_spoken)
     db_session.commit()
-    _director(monkeypatch, [_no_contradiction(_good())])
-    asyncio.run(NarrativeDirector().create(db_session, case, de_final))
-    monkeypatch.setattr("app.agents.spoken.get_generation_provider", lambda: SpokenGen())
-    de_spoken = asyncio.run(SP.SpokenNarrator().create(db_session, case, de_final, "de"))
 
     languages = client.get(f"/api/cases/{case.id}/documentary").json()["languages"]
     assert languages["en"]["version_id"] == en_spoken.id

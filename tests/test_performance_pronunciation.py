@@ -505,12 +505,12 @@ def test_batch_api_starts_one_job_per_case(client, db_session, monkeypatch):
         "languages": ["en", "de"], "mode": "pilot", "pilot_seconds": 180})
     assert r.status_code == 200, r.text
     body = r.json()
-    # one job per case AND language; c1 and c2 only have an English final text
-    assert len(body["jobs"]) == 4 and len(launched) == 4
+    # one job per case AND language; every film starts from the English final story (the German one is adapted from its spoken text)
+    assert len(body["jobs"]) == 6 and len(launched) == 6
     assert {(j["case_id"], tuple(j["languages"])) for j in body["jobs"]} == {
-        (c1.id, ("en",)), (c2.id, ("en",)), (c3.id, ("en",)), (c3.id, ("de",))}
+        (c.id, (lang,)) for c in (c1, c2, c3) for lang in ("en", "de")}
     assert [r["reason"] for r in body["rejected"] if r["case_id"] == 999999] == ["case not found"]
-    assert {(r["case_id"], r.get("language")) for r in body["rejected"]} >= {(c1.id, "de"), (c2.id, "de")}
+    assert body["rejected"] == [{"case_id": 999999, "reason": "case not found"}]
     fresh = next(j for j in body["jobs"] if j["case_id"] == c3.id)
     assert fresh["from_zero"] and fresh["final_version_id"] is None
     # In pilot mode the pilot is the editorial target too: 180 seconds is a
@@ -518,10 +518,10 @@ def test_batch_api_starts_one_job_per_case(client, db_session, monkeypatch):
     # full-film target field.
     assert fresh["stages"][0]["name"] == "research" and fresh["target_minutes"] == 3.0
     batch = client.get(f"/api/documentary/batches/{body['batch_id']}").json()
-    assert len(batch["jobs"]) == 4 and batch["statuses"] == {"queued": 4}
+    assert len(batch["jobs"]) == 6 and batch["statuses"] == {"queued": 6}
     sched = client.get("/api/documentary/scheduler").json()
     assert sched["max_parallel_jobs"] == ai_config.concurrency.jobs
-    assert len(sched["queued"]) >= 4
+    assert len(sched["queued"]) >= 6
     listed = client.get("/api/documentary/jobs?status=queued").json()
     assert {j["case_title"] for j in listed} >= {"Fresh case"}
     # without from_zero a case needs a master story

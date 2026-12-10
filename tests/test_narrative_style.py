@@ -30,7 +30,7 @@ def test_a_new_case_gets_the_default_style_and_an_earlier_case_keeps_the_documen
     old = _case(db_session, "Old Case", narrative_style="documentary")
     assert styled(old, "language.draft") == "language.draft"
     assert styled(new, "language.draft") == "language.draft.christie"
-    assert styled(new, "language.fidelity") == "language.fidelity"          # an agent the style does not replace stays
+    assert styled(new, "language.glossary") == "language.glossary"          # an agent the style does not replace stays
 
 
 def test_every_styled_prompt_takes_the_same_placeholders_as_the_prompt_it_replaces_and_opens_with_the_persona():

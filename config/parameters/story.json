@@ -314,9 +314,7 @@
         "authors": [
           "language_draft_writer",
           "language_rewrite_writer",
-          "language_final_writer",
-          "language_rewrite_writer_fa_ar",
-          "language_final_writer_fa_ar"
+          "language_final_writer"
         ],
         "reviewers": [
           "language_inspector"

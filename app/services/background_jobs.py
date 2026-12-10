@@ -82,11 +82,8 @@ async def _dispatch(db: Session, job: BackgroundJob) -> dict[str, Any]:
                 other.commit()
 
         pipeline = LanguagePipeline(embedder=default_embedder(), progress=progress)
-        result = await pipeline.run_case(case.id, data.get("languages"),
-                                         data.get("requested_minutes"),
-                                         data.get("tone") or "documentary",
-                                         new_attempt=bool(data.get("new_attempt")),
-                                         parallel_languages=True)
+        result = await pipeline.run_case(case.id, data.get("requested_minutes"), data.get("tone") or "documentary",
+                                         new_attempt=bool(data.get("new_attempt")))
         return {**result, "events": events[-200:]}
 
     if job.kind == "language_improve":

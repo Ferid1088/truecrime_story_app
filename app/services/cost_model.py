@@ -196,11 +196,10 @@ def _scale(metrics: dict[str, float], key: str, factor: float) -> dict[str, floa
 
 
 
-def _language_pipeline_lines(db: Session, case: Case, languages: list[str],
-                             target_minutes: float | None, pilot_seconds: float | None,
+def _language_pipeline_lines(db: Session, case: Case, target_minutes: float | None, pilot_seconds: float | None,
                              multipliers: dict[str, float]) -> list[CostLine]:
-    """The shared draft and each language's rewrite, inspection and final text, from the
-    language pipeline's own planning estimate (a pilot writes no long text of its own here)."""
+    """The shared draft and the English rewrite, inspection and final story, from the
+    story pipeline's own planning estimate (a pilot writes no long text of its own here)."""
     from app.language_pipeline import estimate as pipeline_estimate
     from app.language_pipeline.materials import load_material
     from app.services.story_plan_service import StoryPlanService
@@ -208,7 +207,7 @@ def _language_pipeline_lines(db: Session, case: Case, languages: list[str],
     cfg = ai_config.language_pipeline
     plan = StoryPlanService(db).latest(case.id, cfg.draft_language)
     requested = None if pilot_seconds else target_minutes
-    planned = pipeline_estimate.estimate(load_material(db, case, plan), languages, requested)
+    planned = pipeline_estimate.estimate(load_material(db, case, plan), requested)
     lines = []
     for item in planned["lines"]:
         name = f"language_{item['stage']}" + (f":{item['language']}" if item["language"] else "")
@@ -269,7 +268,7 @@ def estimate_lines(db: Session, case: Case, languages: list[str] | None = None,
     tokens = metrics["tokens"]
     lines.append(_llm_line(pricing, "research", "cheap",
                            tokens["research_input"], tokens["research_output"]))
-    lines.extend(_language_pipeline_lines(db, case, languages, target_minutes, pilot_seconds,
+    lines.extend(_language_pipeline_lines(db, case, target_minutes, pilot_seconds,
                                           assumptions["range_multipliers"]))
     film_seconds = float(pilot_seconds) if pilot_seconds else 60.0 * float(
         target_minutes or assumptions["target_minutes"]["expected"])

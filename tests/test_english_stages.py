@@ -20,8 +20,8 @@ from app.providers.generation.base import GenerationError
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(gen, case, languages=("en",)):
-    return asyncio.run(_pipeline(gen).run_case(case.id, list(languages), 60))
+def run(gen, case):
+    return asyncio.run(_pipeline(gen).run_case(case.id, 60))
 
 
 # ----------------------------------------------------------------------------- the draft's approval
@@ -37,16 +37,15 @@ def test_the_draft_gets_an_automatic_approval_record_with_time_draft_version_and
 
 def test_a_failed_audit_does_not_gate_the_drafts_approval_but_the_english_final_is_not_approved_unchecked(setup, db_session):
     gen = Broken(GenerationError("forbidden", "APIMaster permission/quota failure (403)."))
-    out = run(gen, setup, ("en", "tr"))
+    out = run(gen, setup)
     db_session.expire_all()
     draft = db_session.get(StoryVersion, out["draft_version_id"])
     notes = json.loads(draft.critic_notes)
     assert notes["evidence_audit"]["status"] == "failed" and notes["approval"]["evidence_audit"] == "failed"
     assert draft.approved_by == "automatic"
     # the factual check of the delivered English text could not be made: the text stays open, nothing derives from it
-    english, persian = out["languages"]
+    english = out["outcome"]
     assert english["status"] == "open" and english["open_issues"] == 1
-    assert persian["status"] == "failed" and "no approved en final text" in persian["error"]
     final = db_session.get(StoryVersion, english["final_version_id"])
     assert final.status == "open_issues" and final.approved_at is None
 
@@ -62,11 +61,11 @@ def test_the_approval_is_written_once_and_a_second_run_changes_nothing(setup, db
     assert again.count("language_draft_writer") == 0 and again.count("language_rewrite_writer") == 0
 
 
-def test_no_language_starts_before_the_text_it_is_re_told_from_is_approved(setup, db_session):
-    out = run(FakeGen(), setup, ("en",))
+def test_the_english_chain_does_not_start_before_the_draft_it_is_re_told_from_is_approved(setup, db_session):
+    out = run(FakeGen(), setup)
     db_session.expire_all()
     draft = db_session.get(StoryVersion, out["draft_version_id"])
-    english = db_session.get(StoryVersion, out["languages"][0]["final_version_id"])
+    english = db_session.get(StoryVersion, out["outcome"]["final_version_id"])
     saved = (draft.approved_by, draft.approved_at)
     draft.approved_by, draft.approved_at = None, None          # an approval that was never written
     db_session.commit()
@@ -75,25 +74,15 @@ def test_no_language_starts_before_the_text_it_is_re_told_from_is_approved(setup
     material = asyncio.run(pipeline._material(db_session, db_session.get(Case, setup.id)))
     outcome = asyncio.run(pipeline.run_language(setup.id, "en", material, draft.id, 60))
     assert outcome.status == "failed" and "no approval record" in outcome.error
-    english.approved_by, english.approved_at = None, None      # nor is the English final approved
-    english.status = "open_issues"
-    db_session.commit()
-    outcome = asyncio.run(pipeline.run_language(setup.id, "tr", material, english.id, 60))
-    assert outcome.status == "failed" and "no approval record" in outcome.error
-    assert gen.calls == []                                     # not one model call was made
     draft.approved_by, draft.approved_at = saved
-    StageStore(db_session).approve_automatically(english, {})
-    db_session.query(StoryVersion).filter_by(id=english.id).update({"status": "ready"})
     db_session.commit()
-    outcome = asyncio.run(pipeline.run_language(setup.id, "tr", material, english.id, 60))
-    assert outcome.status == "done" and gen.count("language_rewrite_writer") == 1
+    assert asyncio.run(pipeline.run_language(setup.id, "en", material, draft.id, 60)).status == "done"
 
 
-def test_the_code_writes_the_approval_before_it_starts_any_language():
+def test_the_code_writes_the_approval_before_it_starts_the_english_chain():
     source = (ROOT / "app/language_pipeline/orchestrator.py").read_text()
-    run_case = source[source.index("async def run_case("):source.index("async def run_languages(")]
+    run_case = source[source.index("async def run_case("):source.index("def _set_aside(")]
     assert run_case.index("ensure_audit") < run_case.index("ensure_draft_approved") < run_case.index("run_language(")
-    assert run_case.index("run_language(") < run_case.index("run_languages(")       # English first, then the others
 
 
 # ----------------------------------------------------------------------------- the draft's identity
@@ -175,7 +164,7 @@ def test_no_agent_role_or_code_path_checks_facts_after_the_draft_except_the_audi
 def test_the_english_chain_checks_the_delivered_text_with_the_inspector_and_the_evidence_audit(setup):
     gen = FakeGen()
     out = run(gen, setup)
-    assert out["languages"][0]["status"] == "done"
+    assert out["outcome"]["status"] == "done"
     roles = [c["role"] for c in gen.calls]
     # the draft audit and the audit of the delivered final; no finding, so no audit fix call
     assert roles.count("language_draft_writer") == 2 and roles.count("english_evidence_auditor") == 2

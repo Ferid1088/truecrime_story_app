@@ -11,7 +11,7 @@ WRITERS = [ROOT / "draft_writer.md", *sorted(ROOT.glob("*/final_writer.md")), *s
 
 
 def test_the_writer_prompts_are_all_found():
-    assert len(WRITERS) == 19            # the draft writer and the final and rewrite writers of the eight languages (Persian is off), and the three of the Christie style
+    assert len(WRITERS) == 6            # the draft writer, the English final and rewrite writers, and the three of the Christie style
 
 
 @pytest.mark.parametrize("path", WRITERS, ids=lambda p: str(p.relative_to(ROOT)))

@@ -20,7 +20,6 @@ LANGS = ["en", "de", "ar"]
 @pytest.fixture(autouse=True)
 def adapted_path(monkeypatch):
     rules = ai_config.audiodrama_settings().film_adaptation
-    monkeypatch.setattr(rules, "enabled", True)
     monkeypatch.setattr(rules, "languages", ["de", "ar", "es", "it", "fr", "pt", "tr"])
 
 
@@ -40,15 +39,14 @@ def spoken_of(db, case, final, language, bp, with_turns=True):
 def test_no_other_language_writes_a_story_of_its_own_and_the_texts_phase_needs_the_english_final_only(db_session, run):
     ports = FakePorts(approve=["en"])
     passes(db_session, run, ports, n=2)
-    assert R.story_languages(LANGS) == ["en"], "an adapted language is never given to the language pipeline"
-    assert S.step_status(run, "texts") == "done" and R.approved_final(db_session, run.case_id, "de") is None
+    assert S.step_status(run, "texts") == "done" and ports.calls.count("texts") == 1, "one story is written, the English one"
 
 
 def test_an_adapted_language_waits_for_the_english_spoken_text_with_its_turns(db_session, run, case):  # noqa: F811
     ports = FakePorts(approve=["en"])
     passes(db_session, run, ports, n=3)
     assert set(S.film_job_ids(run)) == {"en"}, "the English film starts at once; German and Arabic do not"
-    final = R.approved_final(db_session, case.id, "en")
+    final = R.approved_story(db_session, case.id)
     bp = make_blueprint(db_session, case, story_version=final)
     spoken_of(db_session, case, final, "en", bp, with_turns=False)
     passes(db_session, run, ports)
@@ -66,7 +64,7 @@ def test_an_adapted_language_waits_for_the_english_spoken_text_with_its_turns(db
 def test_a_failed_adaptation_blocks_only_its_own_language(db_session, run, case):  # noqa: F811
     ports = FakePorts(approve=["en"])
     passes(db_session, run, ports, n=3)
-    final = R.approved_final(db_session, case.id, "en")
+    final = R.approved_story(db_session, case.id)
     bp = make_blueprint(db_session, case, story_version=final)
     spoken_of(db_session, case, final, "en", bp)
     passes(db_session, run, ports)
@@ -85,14 +83,9 @@ def test_the_step_says_what_the_adapted_languages_wait_for(db_session, run):
     assert "de, ar wait for the en spoken text they are adapted from" in (S.step_detail(run, "films") or "")
 
 
-def test_a_job_of_an_adapted_language_is_made_from_the_english_final_and_a_language_that_is_not_adapted_may_not_borrow_it(db_session, case, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(ai_config.audiodrama_settings().film_adaptation, "languages", ["de"])
+def test_a_job_is_made_from_the_english_final_and_never_from_another_language_final(db_session, case):  # noqa: F811
     final = make_story_version(db_session, case, kind="final", language="en", approved_at=utc_now(), approved_by="automatic")
     assert J.create_job(db_session, case, final, ["de"], "full", None, "publish").master_version_id == final.id
-    with pytest.raises(ValueError, match="in the job's language"):
-        J.create_job(db_session, case, final, ["fr"], "full", None, "publish")
-
-
-def test_the_explicit_switch_gives_back_the_own_story_of_every_language(monkeypatch):
-    monkeypatch.setattr(ai_config.audiodrama_settings().film_adaptation, "enabled", False)
-    assert R.story_languages(["en", "de"])[:2] == ["en", "de"] and not R.is_adapted("de")
+    german = make_story_version(db_session, case, kind="final", language="de", approved_at=utc_now(), approved_by="automatic")
+    with pytest.raises(ValueError, match="English final story"):
+        J.create_job(db_session, case, german, ["de"], "full", None, "publish")

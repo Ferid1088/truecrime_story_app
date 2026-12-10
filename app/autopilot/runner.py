@@ -1,5 +1,5 @@
-"""The autopilot's orchestrator. One run walks the existing stages in order: research, the texts of
-every language, one film job per language, the title suggestions, the Shorts, and the dry-run
+"""The autopilot's orchestrator. One run walks the existing stages in order: research, the English story, one film
+job per language (the other languages adapt the English spoken text), the title suggestions, the Shorts, and the dry-run
 publish queue. It adds no new way of producing anything and bypasses no gate: whatever only the
 owner may decide, or whatever stopped, goes on the run's "needs you" list with a plain reason.
 
@@ -81,7 +81,7 @@ class Ports:
 
         await research_case(db, case, check_cancel)
 
-    async def write_texts(self, db: Session, case: Case, languages: list[str]) -> dict:
+    async def write_story(self, db: Session, case: Case) -> dict:
         from app.language_pipeline.orchestrator import LanguagePipeline
         from app.naming.agent import default_embedder
         from app.services.readiness import build_readiness
@@ -92,8 +92,7 @@ class Ports:
         if status in ("incomplete_evidence", "failed", "insufficient_research"):
             raise Blocked("evidence", f"The evidence is not enough to write the film "
                                       f"({report['master_readiness']['reason']}).")
-        return await LanguagePipeline(embedder=default_embedder()).run_case(
-            case.id, story_languages(languages), minutes, parallel_languages=True)
+        return await LanguagePipeline(embedder=default_embedder()).run_case(case.id, minutes)
 
     async def write_titles(self, db: Session, case: Case, languages: list[str], selected: list[str]) -> None:
         from app.covers import text_gate as texts
@@ -110,24 +109,17 @@ class Ports:
                 raise RuntimeError(f"The {lang} texts that still fail the code checks after every rewrite: {', '.join(outcome['failed'])}")
 
 
-def story_languages(selected: list[str]) -> list[str]:
-    """The languages that write a story of their own once the English final is approved. An adapted language (config audiodrama.film_adaptation) writes none: its spoken text is adapted from the
-    English spoken text inside its film job. The others (all of them when `film_adaptation.enabled` is false, the explicit switch back) are written in parallel; which films are made stays the owner's saved choice."""
-    from app.autopilot import service as SV
-
-    return [lang for lang in dict.fromkeys([*selected, *SV.default_languages()]) if not is_adapted(lang)]
-
-
-def approved_final(db: Session, case_id: int, language: str) -> StoryVersion | None:
+def approved_story(db: Session, case_id: int) -> StoryVersion | None:
+    """The case's one story: the approved English final."""
     return (db.query(StoryVersion)
             .filter(StoryVersion.case_id == case_id, StoryVersion.kind == "final",
-                    StoryVersion.language == language, StoryVersion.approved_at.isnot(None),
+                    StoryVersion.language == ai_config.language_pipeline.draft_language, StoryVersion.approved_at.isnot(None),
                     StoryVersion.status != "retired")
             .order_by(StoryVersion.id.desc()).first())
 
 
 def is_adapted(language: str) -> bool:
-    """A language whose spoken text is adapted from the source language's spoken text (config audiodrama.film_adaptation): it writes no story of its own."""
+    """A language whose spoken text is adapted from the source language's spoken text (config audiodrama.film_adaptation): every language but the source language."""
     from app.audiodrama.film_adapt import uses_adaptation
 
     return uses_adaptation(language)
@@ -142,7 +134,7 @@ def source_spoken_ready(db: Session, case_id: int) -> StoryVersion | None:
     from app.documentary.blueprint import latest_blueprint
     from app.documentary.jobs import latest_spoken
 
-    final = approved_final(db, case_id, adaptation_source_language())
+    final = approved_story(db, case_id)
     blueprint = latest_blueprint(db, final.id) if final is not None else None
     if blueprint is None:
         return None
@@ -153,12 +145,12 @@ def source_spoken_ready(db: Session, case_id: int) -> StoryVersion | None:
 
 
 def own_text_ready(db: Session, case_id: int, language: str) -> bool:
-    """A language's own text is there: its approved final story, or for an adapted language its adapted spoken version of the source language's final (written by its film job)."""
-    if not is_adapted(language):
-        return approved_final(db, case_id, language) is not None
-    final = approved_final(db, case_id, adaptation_source_language())
+    """A language's text is there: the approved English story for English, or for an adapted language its adapted spoken version of the English spoken text (written by its film job)."""
+    final = approved_story(db, case_id)
     if final is None:
         return False
+    if not is_adapted(language):
+        return True
     row = (db.query(StoryVersion)
            .filter(StoryVersion.case_id == case_id, StoryVersion.kind == "spoken", StoryVersion.language == language,
                    StoryVersion.master_version_id == final.id, StoryVersion.status != "archived")
@@ -173,14 +165,14 @@ def live_titles(db: Session, case_id: int, language: str) -> list[CaseTitleCandi
             .order_by(CaseTitleCandidate.id).all())
 
 
-PHASE_LABEL = {"research": "Research", "texts": "Writing the texts", "titles": "Title suggestions"}
+PHASE_LABEL = {"research": "Research", "texts": "Writing the story", "titles": "Title suggestions"}
 
 
-def explain_unapproved(db: Session, case_id: int, language: str) -> str | None:
-    """Why the newest final text of a language is not approved, in the words of its own checks."""
+def explain_unapproved(db: Session, case_id: int) -> str | None:
+    """Why the newest English final story is not approved, in the words of its own checks."""
     final = (db.query(StoryVersion)
              .filter(StoryVersion.case_id == case_id, StoryVersion.kind == "final",
-                     StoryVersion.language == language, StoryVersion.status != "retired")
+                     StoryVersion.language == ai_config.language_pipeline.draft_language, StoryVersion.status != "retired")
              .order_by(StoryVersion.id.desc()).first())
     if final is None:
         return None
@@ -258,8 +250,6 @@ class AutopilotRunner:
         S.drop_blocking_needs(run)
         run.status, run.error, run.updated_at = "running", None, utc_now()
         db.commit()
-        if S.step_status(run, "texts") == "done":
-            await self._other_stories(db, run, case, languages)           # a run whose texts were finished before the other languages joined still gets their stories
         for phase in S.PHASES:
             if S.step_status(run, phase) == "done":
                 continue
@@ -390,70 +380,21 @@ class AutopilotRunner:
                         settled_on_return=False)
         return bool(db.query(Fact).filter(Fact.case_id == case.id).count())
 
-    async def _write_texts(self, case_id: int, languages: list[str]) -> dict:
-        """One pass's background work: the shared draft, the English final, then the other
-        languages in parallel. Runs on its own session, off the pass path — the run keeps
-        advancing so a finished language's film starts while the rest are still written."""
+    async def _write_story(self, case_id: int) -> dict:
+        """One pass's background work: the shared draft and the English final story. Runs on its own session, off the pass path, so the run keeps advancing."""
         db = self.session_factory()
         try:
             case = db.get(Case, case_id)
             assert case is not None
-            return await self.ports.write_texts(db, case, languages)
+            return await self.ports.write_story(db, case)
         finally:
             db.rollback()  # release the connection; close() would detach shared fixtures
 
-    async def _other_stories(self, db: Session, run: AutopilotRun, case: Case, languages) -> None:
-        """The selected languages' stories are approved: the stories of every other autopilot language are written now, once per run, in parallel from the approved English final, off the pass
-        path (their films are not made unless the owner saved them)."""
-        others = [lang for lang in story_languages(list(languages)) if lang not in languages and approved_final(db, case.id, lang) is None]
-        if approved_final(db, case.id, ai_config.language_pipeline.draft_language) is None:
-            return
-        if not others or S.recall(run, "texts", "other_stories_started", False) or self._texts_tasks.get(run.id) is not None:
-            return
-        self._budget(db, case)
-        S.remember(run, "texts", "other_stories_started", True)
-        db.commit()
-        self._texts_tasks[run.id] = asyncio.create_task(self._write_texts(case.id, list(languages)))
-
     async def _texts(self, db: Session, run: AutopilotRun, case: Case, languages) -> bool:
-        languages = [lang for lang in languages if not is_adapted(lang)]          # an adapted language writes no story: its spoken text comes after the English spoken text, inside its film job
-        if all(approved_final(db, case.id, lang) is not None for lang in languages):
-            await self._other_stories(db, run, case, languages)
+        """The one story of the case: the English final. Every other language adapts the English spoken text inside its film job."""
+        if approved_story(db, case.id) is not None:
             return True
         self._budget(db, case)
-        approved = sum(approved_final(db, case.id, lang) is not None for lang in languages)
-        outcomes = S.recall(run, "texts", "outcomes", {})
-        # A previous pass may have reached the attempt limit because English was still open.
-        # English can become approved later (for example when its documentary job finishes),
-        # so that old base-block is recoverable automatically.  Treat it as a new text fan-out,
-        # without asking the owner to click anything and without retrying already approved text.
-        english = ai_config.language_pipeline.draft_language
-        base_recovered = (
-            approved < len(languages)
-            and approved_final(db, case.id, english) is not None
-            and any("no approved" in str(outcomes.get(lang) or "").lower()
-                    for lang in languages if lang != english)
-        )
-        provider_review_recovered = (
-            approved < len(languages)
-            and not S.recall(run, "texts", "provider_fallback_retry_used", False)
-            and any(
-                any(marker in str(outcomes.get(lang) or "").lower()
-                    for marker in ("permission/quota", "content-risk", "risk rule"))
-                for lang in languages if lang != english
-            )
-        )
-        if base_recovered or provider_review_recovered:
-            S.set_attempts(run, "texts", 0)
-            S.remember(run, "texts", "failure", None)
-            S.remember(run, "texts", "outcomes", {})
-            if provider_review_recovered:
-                S.remember(run, "texts", "provider_fallback_retry_used", True)
-            outcomes = {}
-        if approved > S.recall(run, "texts", "approved", 0):
-            # more texts are approved than at the last attempt (the owner got one through):
-            # the languages that wait on it may be tried again
-            S.set_attempts(run, "texts", 0)
         limit = self.cfg.max_attempts_per_phase
         task = self._texts_tasks.get(run.id)
         if task is None and S.attempts(run, "texts") < limit:
@@ -464,7 +405,7 @@ class AutopilotRunner:
                 raise Blocked("provider", str(detail.get("message") or detail)) from exc
             S.set_attempts(run, "texts", S.attempts(run, "texts") + 1)
             db.commit()
-            task = asyncio.create_task(self._write_texts(case.id, languages))
+            task = asyncio.create_task(self._write_story(case.id))
             self._texts_tasks[run.id] = task
             await asyncio.sleep(0)  # one slice: a cheap fake or a cached draft settles inline
         if task is not None:
@@ -489,9 +430,8 @@ class AutopilotRunner:
                 db.commit()
                 raise Blocked("texts_failed", message) from err
             result = task.result() or {}
-            S.remember(run, "texts", "outcomes", {
-                o["language"]: o.get("error") or o.get("status")
-                for o in result.get("languages", [])})
+            outcome = result.get("outcome") or {}
+            S.remember(run, "texts", "outcomes", {outcome.get("language", "en"): outcome.get("error") or outcome.get("status")})
             S.remember(run, "texts", "failure", None)
             # a finished write is settled: a text that stayed unapproved is not paid for again
             S.set_attempts(run, "texts", limit)
@@ -501,15 +441,13 @@ class AutopilotRunner:
             if failure:
                 raise Blocked(failure["kind"], failure["message"])
         db.expire_all()
-        S.remember(run, "texts", "approved",
-                   sum(approved_final(db, case.id, lang) is not None for lang in languages))
-        outcomes = S.recall(run, "texts", "outcomes", {})
-        still = [lang for lang in languages if approved_final(db, case.id, lang) is None]
-        for lang in still:
-            why = explain_unapproved(db, case.id, lang) or outcomes.get(lang) or "its gates are open"
-            S.add_need(run, f"texts:{lang}:not_approved", "text_not_approved",
-                       f"The {lang} final text is not approved: {why}.", language=lang)
-        return not still
+        if approved_story(db, case.id) is not None:
+            return True
+        english = ai_config.language_pipeline.draft_language
+        why = explain_unapproved(db, case.id) or S.recall(run, "texts", "outcomes", {}).get(english) or "its gates are open"
+        S.add_need(run, f"texts:{english}:not_approved", "text_not_approved",
+                   f"The English final story is not approved: {why}.", language=english)
+        return False
 
     async def _films(self, db: Session, run: AutopilotRun, case: Case, languages) -> bool:
         ids = S.film_job_ids(run)
@@ -519,13 +457,10 @@ class AutopilotRunner:
         for lang in sorted(languages, key=lambda lg: lg != english):
             if lang in ids:
                 continue
-            if is_adapted(lang):
-                # the English final is the master of an adapted language's film; its job begins with the adaptation, which needs the English spoken text (the job refuses to start without it)
-                final = approved_final(db, case.id, adaptation_source_language()) if source_spoken_ready(db, case.id) is not None else None
-            else:
-                final = approved_final(db, case.id, lang)
+            # the English final story is the master of every film; an adapted language's job begins with the adaptation, which needs the English spoken text (the job refuses to start without it)
+            final = approved_story(db, case.id) if not is_adapted(lang) or source_spoken_ready(db, case.id) is not None else None
             if final is None:
-                continue          # a language's film starts the moment its own text is there: its final story, or for an adapted language the English spoken text it is adapted from
+                continue          # a film starts the moment its text is there: the English story for English, the English spoken text it is adapted from for the others
             self._budget(db, case)
             await self.ports.authorize()
             job = J.create_job(db, case, final, [lang], "full", None, self.cfg.render_profile)

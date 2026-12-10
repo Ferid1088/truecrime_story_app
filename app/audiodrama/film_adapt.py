@@ -60,9 +60,8 @@ def names_of(text: str) -> dict[str, str]:
 
 
 def uses_adaptation(language: str, cfg=None) -> bool:
-    """Whether a language's spoken text of a film is adapted from the source language's (config `film_adaptation`), not written anew from the final story."""
-    rules = (cfg or ai_config.audiodrama_settings()).film_adaptation
-    return rules.enabled and language in rules.languages
+    """Whether a language's spoken text of a film is adapted from the source language's spoken text (config `film_adaptation.languages`): every language but the source language is."""
+    return language in (cfg or ai_config.audiodrama_settings()).film_adaptation.languages
 
 
 async def adaptation_source(languages: list[str], spoken: dict, source_done: asyncio.Event, newest, cfg=None):

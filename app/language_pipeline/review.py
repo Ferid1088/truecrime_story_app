@@ -33,7 +33,7 @@ def blocking_items(review_items: list[dict], check_items: list[dict]) -> list[di
 
 def critique_from(review_items: list[dict], check_items: list[dict]) -> dict:
     """The critique the final writer receives for the revision round: one list, in the shape of the
-    inspector's critique. A fidelity or audit item becomes an instruction to return to the English
+    inspector's critique. An audit item becomes an instruction to return to the English
     text (or to the evidence); it never invites a new claim."""
     items = []
     for number, item in enumerate(revision_items(review_items, check_items), 1):

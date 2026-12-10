@@ -15,7 +15,7 @@ from app.language_pipeline.store import FINAL, REWRITE
 _STAGES = {"language_draft_review": "draft_review", "language_draft": "draft", "language_rewrite": "rewrite", "language_inspect": "inspect",
            "language_final": "final", "language_gates": "gates", "language_glossary": "glossary",
            "english_audit_fix": "audit_fix", "english_audit": "audit", "language_review": "review",
-           "language_fidelity": "fidelity", "length_correction": "length_correction"}
+           "length_correction": "length_correction"}
 
 
 def _stage(ledger_stage: str) -> str | None:

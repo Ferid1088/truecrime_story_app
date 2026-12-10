@@ -8035,7 +8035,6 @@
       "last_resort_turns": true
     },
     "film_adaptation": {
-      "enabled": true,
       "source_language": "en",
       "languages": [
         "de",

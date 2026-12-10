@@ -357,7 +357,7 @@ class DocumentaryPipeline(StageRunner):
         if job.from_zero:
             await self._stage("research",
                               lambda: research_case(db, case, self._check_cancel, job))
-            d = await self._stage("language_pipeline", lambda: write_final(db, case, job, langs))
+            d = await self._stage("language_pipeline", lambda: write_final(db, case, job))
             if d and d.get("final_version_id"):
                 job.master_version_id = d["final_version_id"]
                 db.commit()
@@ -368,9 +368,8 @@ class DocumentaryPipeline(StageRunner):
             # nothing goes into production before the owner approved this language's
             # final version; other languages are not affected
             final = db.get(StoryVersion, job.master_version_id)
-            if final is None or final.kind != "final" or (
-                    final.language not in langs and not any(_adapted_from(final, l) for l in langs)):
-                raise RuntimeError("The job must start from the final version of its language.")
+            if final is None or final.kind != "final" or not is_story_language(final.language):
+                raise RuntimeError("The job must start from the English final story.")
             if final.approved_at is None:
                 raise AwaitingApproval(
                     f"The {final.language} final version (v{final.version}) is not approved yet.")
@@ -845,9 +844,9 @@ async def _video_research(db: Session, case: Case) -> dict:
         return {"error": f"{type(e).__name__}: {e}"[:300]}
 
 
-async def write_final(db: Session, case: Case, job: DocumentaryJob, languages: list[str]) -> dict:
-    """From zero, step 2: the language's final text. A final that exists for the evidence as it is
-    now is reused; otherwise the language pipeline runs (it resumes whatever stages it has)."""
+async def write_final(db: Session, case: Case, job: DocumentaryJob) -> dict:
+    """From zero, step 2: the English final story, the case's only story. A final that exists for the evidence as it is
+    now is reused; otherwise the story pipeline runs (it resumes whatever stages it has)."""
     from app.agents.story import current_evidence_fingerprint, stored_evidence_fingerprint
     from app.language_pipeline.orchestrator import LanguagePipeline
     from app.naming.agent import default_embedder
@@ -855,7 +854,7 @@ async def write_final(db: Session, case: Case, job: DocumentaryJob, languages: l
     current = current_evidence_fingerprint(db, case.id)
     existing = (db.query(StoryVersion)
                 .filter(StoryVersion.case_id == case.id, StoryVersion.kind == "final",
-                        StoryVersion.language == languages[0])
+                        StoryVersion.language == ai_config.language_pipeline.draft_language)
                 .order_by(StoryVersion.id.desc()).first())
     if existing is not None and stored_evidence_fingerprint(existing) == current:
         return {"final_version_id": existing.id, "reused": True}
@@ -868,10 +867,10 @@ async def write_final(db: Session, case: Case, job: DocumentaryJob, languages: l
         candidate = db.get(FollowUpCandidate, job.follow_up_id)
         follow_up = follow_up_context(db, candidate) if candidate else None
     result = await LanguagePipeline(embedder=default_embedder()).run_case(
-        case.id, languages, job.target_minutes, follow_up=follow_up)
-    outcome = next(l for l in result["languages"] if l["language"] == languages[0])
+        case.id, job.target_minutes, follow_up=follow_up)
+    outcome = result["outcome"]
     if outcome["status"] != "done":
-        raise RuntimeError(f"The {languages[0]} final text failed: {outcome['error']}")
+        raise RuntimeError(f"The English final story failed: {outcome['error']}")
     return {"final_version_id": outcome["final_version_id"],
             "draft_version_id": result["draft_version_id"]}
 
@@ -888,11 +887,9 @@ def _load_manifest(case_id: int, version: StoryVersion) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def _adapted_from(master: StoryVersion, language: str) -> bool:
-    """A language whose spoken text is adapted (config audiodrama.film_adaptation) is made from the source language's final story: that final is the master of its film."""
-    from app.audiodrama.film_adapt import uses_adaptation
-
-    return uses_adaptation(language) and master.language == ai_config.audiodrama_settings().film_adaptation.source_language
+def is_story_language(language: str) -> bool:
+    """The language of the case's one story, the master of every film (config audiodrama.film_adaptation.source_language)."""
+    return language == ai_config.audiodrama_settings().film_adaptation.source_language
 
 
 def _check_given_spoken(db: Session, master: StoryVersion | None, language: str, version_id: int) -> None:
@@ -921,8 +918,8 @@ def create_job(db: Session, case: Case, master: StoryVersion | None, languages: 
         raise ValueError("A job needs the final version of its language unless it starts from zero.")
     if len(languages) != 1:
         raise ValueError("A documentary job belongs to one language.")
-    if master is not None and master.language != languages[0] and not _adapted_from(master, languages[0]):
-        raise ValueError("The final version must be in the job's language.")
+    if master is not None and not is_story_language(master.language):
+        raise ValueError("A film starts from the English final story.")
     if spoken_version_id is not None:
         _check_given_spoken(db, master, languages[0], spoken_version_id)
     effective_target_minutes = (float(pilot_seconds) / 60.0

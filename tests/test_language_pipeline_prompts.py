@@ -4,7 +4,7 @@ import pytest
 
 from app.core.prompts import prompt
 
-GUIDE_LANGUAGES = ("en", "de", "ar")
+GUIDE_LANGUAGES = ("en",)
 
 FORMAT_ARGS = {
     "language_pipeline/draft_writer": dict(

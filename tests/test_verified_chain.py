@@ -11,33 +11,26 @@ import pytest
 from test_language_pipeline_flow import ACTS, FakeGen, _marked, _pipeline, setup  # noqa: F401
 
 from app.core.ai_config import ai_config
-from app.db.models import Case, Fact, StoryPlan, StoryVersion
+from app.db.models import Fact, StoryPlan, StoryVersion
 from app.language_pipeline import review
 from app.language_pipeline.audit_fix import AuditFix, FixAnswer, FixDecision, FixEdit, carries
 from app.language_pipeline.stages import StageFailed
 from app.language_pipeline.state import case_state
 from app.language_pipeline.store import (
-    FIDELITY,
     FINAL,
     REVIEW,
     StageStore,
     pipeline_of,
 )
-from app.utils import utc_now
 
 
-def run(gen, case, languages=("en",)):
-    return asyncio.run(_pipeline(gen).run_case(case.id, list(languages), 60))
+def run(gen, case):
+    return asyncio.run(_pipeline(gen).run_case(case.id, 60))
 
 
 def rows(db_session, case, **filters):
     db_session.expire_all()
     return db_session.query(StoryVersion).filter_by(case_id=case.id, **filters).order_by(StoryVersion.id).all()
-
-
-def fid(severity="high", kind="changed_fact"):
-    return {"id": 1, "severity": severity, "kind": kind, "act": "act1", "quote": "q", "english": "e",
-            "problem": "the meaning differs", "correction": "return to the English"}
 
 
 def finding(severity="high", quote="enact1final0 enact1final1", act="act1", kind="wrong_detail"):
@@ -54,7 +47,7 @@ def test_the_inspector_reads_the_delivered_final_and_a_review_row_records_it(set
     assert json.loads(review_row.narrative_structure)["pipeline"]["checks_version_id"] == final.id
     inspected = [c["user"]["story"] for c in gen.calls if c["role"] == "language_inspector"]
     assert inspected[-1] == final.story_text and inspected[0] != final.story_text or len(inspected) == 2
-    assert out["languages"][0]["status"] == "done" and final.approved_by == "automatic"
+    assert out["outcome"]["status"] == "done" and final.approved_by == "automatic"
     assert json.loads(final.critic_notes)["checks"] == {
         "review_counts": {"medium": 1}, "check_counts": {}, "open_issues": [], "revision": False}
 
@@ -74,7 +67,7 @@ def test_a_high_item_in_the_review_starts_one_revision_and_a_clean_second_review
 
     gen = HighOnce()
     out = run(gen, setup)
-    assert out["languages"][0]["status"] == "done"
+    assert out["outcome"]["status"] == "done"
     finals = rows(db_session, setup, kind=FINAL)
     assert [json.loads(f.narrative_structure)["pipeline"].get("stage") for f in finals] == ["final", "revision"]
     assert finals[0].approved_at is None and finals[1].approved_by == "automatic"
@@ -133,7 +126,7 @@ def test_a_blocking_item_that_remains_after_the_one_revision_leaves_the_text_ope
     gen = FakeGen()
     gen.review_severity = "high"
     out = run(gen, setup)
-    english = out["languages"][0]
+    english = out["outcome"]
     assert english["status"] == "open" and english["open_issues"] == 1
     finals = rows(db_session, setup, kind=FINAL)
     assert len(finals) == 2 and gen.count("language_final_writer") == 2             # one revision, never a second
@@ -148,121 +141,24 @@ def test_running_the_chain_again_on_a_text_with_open_items_is_no_gate_failure(se
     """A final whose status is open_issues passed its gates; the autopilot's retry used to length-correct it and stop with "the blocking gates failed ()"."""
     gen = FakeGen()
     gen.review_severity = "high"
-    first = run(gen, setup)["languages"][0]
+    first = run(gen, setup)["outcome"]
     assert first["status"] == "open"
-    again = run(gen, setup)["languages"][0]
+    again = run(gen, setup)["outcome"]
     assert again["status"] == "open" and "blocking gates failed" not in json.dumps(again)
     assert all(f.approved_at is None for f in rows(db_session, setup, kind=FINAL))
 
 
 
-def test_a_language_with_no_approved_english_base_says_why_instead_of_looking_blank(setup, db_session):
-    """de/fa/ar are re-told from the approved English final; while English is stuck open they have no
-    stages at all (`case_state` returns `"stages": {}` for them) — indistinguishable in the UI from
-    "not started" or "stuck" without a reason. `waiting_reason` names the English version, the revision
-    round and the open-item count."""
-    gen = FakeGen()
-    gen.review_severity = "high"
-    out = run(gen, setup, ("en", "tr"))
-    assert out["languages"][0]["status"] == "open"
-    assert out["languages"][1]["status"] == "failed"               # fa never started: no base to re-tell from
-
-    state = case_state(db_session, setup.id)
-    fa = next(b for b in state["languages"] if b["language"] == "tr")
-    assert fa["stages"] == {}
-    english_final = rows(db_session, setup, kind=FINAL, language="en")[-1]
-    assert fa["waiting_reason"] == (
-        f"Waiting for the English story to be approved — version {english_final.id}, round 2, "
-        "1 open item(s) of blocking severity.")
-
-    en = next(b for b in state["languages"] if b["language"] == "en")
-    assert en["waiting_reason"] is None                             # en has its own stages; no reason needed
-
-
 def test_markers_and_length_alone_no_longer_approve_a_text(setup, db_session, monkeypatch):
     monkeypatch.setattr(ai_config.language_pipeline.review, "blocking_severities", ["medium"])
     out = run(FakeGen(), setup)                  # the fake inspector always has a medium item
-    assert out["languages"][0]["status"] == "open"
+    assert out["outcome"]["status"] == "open"
     (final,) = [f for f in rows(db_session, setup, kind=FINAL)][-1:]
     assert final.status == "open_issues" and final.approved_at is None
     assert json.loads(final.critic_notes)["quality_gates"]["pass"] is True        # the gates passed; that is not enough
 
 
 # ------------------------------------------------------------------------------ every other language
-def test_a_language_is_re_told_from_the_approved_english_final_and_checked_against_it(setup, db_session):
-    gen = FakeGen()
-    out = run(gen, setup, ("en", "tr"))
-    assert [lg["status"] for lg in out["languages"]] == ["done", "done"]
-    english = next(f for f in rows(db_session, setup, kind=FINAL) if f.language == "en")
-    rewrite_call = next(c for c in gen.calls if c["role"] == "language_rewrite_writer" and c["user"]["language"] == "tr")
-    assert rewrite_call["user"]["english_master"] == english.story_text
-    check = next(c for c in gen.calls if c["role"] == "english_evidence_auditor" and "story" in c["user"])
-    assert list(check["user"]) == ["language", "english_master", "story"]         # two texts; no evidence
-    assert check["user"]["english_master"] == english.story_text
-    assert "evidence" not in json.dumps(check["user"])
-    (fa_final,) = [f for f in rows(db_session, setup, kind=FINAL) if f.language == "tr"]
-    derived = json.loads(fa_final.narrative_structure)["pipeline"]["derived_from"]
-    assert (derived["id"], derived["kind"], derived["text_hash"]) == (english.id, "final", english.text_hash)
-    assert fa_final.draft_version_id == english.id
-
-
-def test_a_language_does_not_start_when_english_is_open(setup, db_session):
-    gen = FakeGen()
-    gen.review_severity = "high"
-    out = run(gen, setup, ("tr", "en"))
-    assert [(lg["language"], lg["status"]) for lg in out["languages"]] == [("tr", "failed"), ("en", "open")]
-    assert "no approved en final" in out["languages"][0]["error"]
-    assert gen.count("language_rewrite_writer") == 1 and not rows(db_session, setup, language="tr")
-
-
-def test_a_high_difference_in_meaning_starts_one_revision_and_the_result_is_checked_again(setup, db_session):
-    gen = FakeGen()
-    gen.fidelity_items = [[fid("high")], []]
-    out = run(gen, setup, ("en", "de"))
-    assert [lg["status"] for lg in out["languages"]] == ["done", "done"]
-    finals = [f for f in rows(db_session, setup, kind=FINAL) if f.language == "de"]
-    assert [json.loads(f.narrative_structure)["pipeline"].get("stage") for f in finals] == ["final", "revision"]
-    assert len([r for r in rows(db_session, setup, kind=FIDELITY)]) == 2
-    critique = [c for c in gen.calls if c["role"] == "language_final_writer" and c["user"]["language"] == "de"][1]["user"]["critique"]
-    assert critique["items"][0]["instruction"] == "return to the English" and critique["items"][0]["kind"] == "changed_fact"
-
-
-def test_a_difference_in_meaning_that_survives_the_revision_keeps_the_language_open(setup, db_session):
-    gen = FakeGen()
-    gen.fidelity_items = [[fid("high")], [fid("high")]]
-    out = run(gen, setup, ("en", "ar"))
-    arabic = out["languages"][1]
-    assert arabic["status"] == "open" and arabic["open_issues"] == 1 and out["languages"][0]["status"] == "done"
-    final = [f for f in rows(db_session, setup, kind=FINAL) if f.language == "ar"][-1]
-    assert final.approved_at is None and final.status == "open_issues"
-    assert gen.count("language_final_writer") == 1 + 2                              # English once; Arabic twice, never three
-
-
-def test_a_medium_difference_goes_into_the_revision_only_when_a_blocking_item_starts_it(setup, db_session):
-    gen = FakeGen()
-    gen.fidelity_items = [[fid("medium")]]
-    out = run(gen, setup, ("en", "tr"))
-    assert out["languages"][1]["status"] == "done"
-    assert len([f for f in rows(db_session, setup, kind=FINAL) if f.language == "tr"]) == 1     # no revision for a medium item
-    notes = json.loads([f for f in rows(db_session, setup, kind=FINAL) if f.language == "tr"][0].critic_notes)
-    assert notes["checks"]["check_counts"] == {"medium": 1}
-
-
-def test_an_invalid_fidelity_answer_is_asked_once_more_and_then_fails_the_check(setup, db_session):
-    class Invalid(FakeGen):
-        async def generate_structured(self, role, system, user, images=None, **k):
-            task = json.loads(user)
-            if role == "english_evidence_auditor" and "story" in task and "english_master" in task:
-                self.calls.append({"role": role, "system": system, "user": task, **k})
-                return {"verdict": "maybe"}, self._result("{}", role)
-            return await super().generate_structured(role, system, user, images, **k)
-
-    gen = Invalid()
-    out = run(gen, setup, ("en", "tr"))
-    assert out["languages"][1]["status"] == "failed" and "fidelity answer is not valid" in out["languages"][1]["error"]
-    assert len([c for c in gen.calls if c["role"] == "english_evidence_auditor" and "story" in c["user"]]) == 2
-
-
 # ------------------------------------------------------------------------------ out of date when the English changes
 def test_the_case_state_shows_a_note_once_evidence_changed_after_the_plan_was_made(setup, db_session):
     run(FakeGen(), setup)
@@ -276,43 +172,6 @@ def test_the_case_state_shows_a_note_once_evidence_changed_after_the_plan_was_ma
     assert note == "New facts available since this plan was made; the plan was kept as is."
     # the plan itself (and the draft it belongs to) is unchanged — not silently replaced
     assert rows(db_session, setup, kind="draft")[0].id == draft.id
-
-
-def test_a_new_english_final_makes_the_dependent_language_versions_out_of_date(setup, db_session):
-    run(FakeGen(), setup, ("en", "tr"))
-    state = case_state(db_session, setup.id)
-    fa = next(b for b in state["languages"] if b["language"] == "tr")
-    assert fa["stale"] is False and fa["approved"] is True and fa["derived_from"]["kind"] == "final"
-    assert any(f.language == "en" for f in rows(db_session, setup, kind=FINAL))
-    newer = StoryVersion(case_id=setup.id, version=999, kind=FINAL, language="en", narrative_angle="{}",
-                         story_text="[[ACT:act1]]\n\nA new English text.", status="ready", approved_by="automatic",
-                         approved_at=utc_now(),
-                         narrative_structure=json.dumps({"pipeline": {"derived_from": {"id": 1, "kind": "draft"}}}),
-                         critic_notes="{}", text_hash="new")
-    db_session.add(newer)
-    db_session.commit()
-    fa = next(b for b in case_state(db_session, setup.id)["languages"] if b["language"] == "tr")
-    assert fa["stale"] is True and fa["approved"] is False and str(newer.id) in fa["stale_reason"]
-
-
-def test_an_edited_english_text_under_the_same_id_is_stale_by_its_hash(setup, db_session):
-    run(FakeGen(), setup, ("en", "de"))
-    english = next(f for f in rows(db_session, setup, kind=FINAL) if f.language == "en")
-    english.text_hash = "edited"
-    db_session.commit()
-    de = next(b for b in case_state(db_session, setup.id)["languages"] if b["language"] == "de")
-    assert de["stale"] is True and "has changed" in de["stale_reason"]
-
-
-def test_a_changed_english_base_means_new_stage_rows_for_the_language_not_a_reuse(setup, db_session):
-    run(FakeGen(), setup, ("en", "tr"))
-    store = StageStore(db_session)
-    material = asyncio.run(_pipeline(FakeGen())._material(db_session, db_session.get(Case, setup.id)))
-    english = store.approved_english_final(material)
-    assert english is not None
-    english.approved_at = None                                       # no longer an approved base
-    db_session.commit()
-    assert store.approved_english_final(material) is None
 
 
 # ------------------------------------------------------------------------------ the correction of confirmed findings
@@ -348,7 +207,7 @@ def edit_enxword(task):
 def test_a_confirmed_finding_is_corrected_by_the_smallest_edit_and_the_text_is_reviewed_again(setup, db_session):
     gen = Confirms([finding("high")], edit_enxword)
     out = run(gen, setup)
-    assert out["languages"][0]["status"] == "done"
+    assert out["outcome"]["status"] == "done"
     finals = rows(db_session, setup, kind=FINAL)
     assert [json.loads(f.narrative_structure)["pipeline"].get("stage") for f in finals] == ["final", "audit_fix"]
     original, fixed = finals
@@ -380,7 +239,7 @@ def test_a_false_alarm_and_an_unclear_finding_change_nothing_and_block_nothing(s
 
     findings = [finding("high"), {**finding("medium"), "id": 2}]
     out = run(Confirms(findings, decide), setup)
-    assert out["languages"][0]["status"] == "done"
+    assert out["outcome"]["status"] == "done"
     (final,) = rows(db_session, setup, kind=FINAL)
     assert json.loads(final.critic_notes)["audit_fix"]["counts"] == {"unclear": 1, "false_alarm": 1}
     assert final.approved_by == "automatic"
@@ -412,7 +271,7 @@ def test_after_the_repair_rounds_the_text_is_accepted_with_what_was_still_open_o
     gen = Confirms([finding("high")], lambda task: [])
     monkeypatch.setattr(LanguagePipeline, "_fix_rounds_so_far", staticmethod(lambda db, case_id, language: ai_config.language_pipeline.audit_fix.max_fix_rounds))
     out = run(gen, setup)
-    english = out["languages"][0]
+    english = out["outcome"]
     assert english["status"] == "done" and english["open_issues"] == 0
     final = rows(db_session, setup, kind=FINAL)[-1]
     notes = json.loads(final.critic_notes)
@@ -426,7 +285,7 @@ def test_before_the_repair_rounds_are_used_up_an_open_blocking_finding_still_lea
     gen = Confirms([finding("high")], lambda task: [{"finding_id": 1, "decision": "confirmed", "reason": "r", "evidence_ids": [],
                                                       "edits": [{"act": "act1", "old": "not in the text", "new": ""}]}])
     out = run(gen, setup)
-    assert out["languages"][0]["status"] == "open"
+    assert out["outcome"]["status"] == "open"
     assert rows(db_session, setup, kind=FINAL)[-1].approved_at is None
 
 
@@ -436,7 +295,7 @@ def test_a_confirmed_finding_whose_edit_cannot_be_applied_keeps_the_text_open(se
                  "edits": [{"act": "act1", "old": "wording that is not in the text", "new": ""}]}]
 
     out = run(Confirms([finding("high")], decide), setup)
-    assert out["languages"][0]["status"] == "open"
+    assert out["outcome"]["status"] == "open"
     (final,) = rows(db_session, setup, kind=FINAL)
     fix = json.loads(final.critic_notes)["audit_fix"]
     assert fix["applied"] == 0 and fix["skipped"] == 1 and final.approved_at is None
@@ -448,7 +307,7 @@ def test_a_confirmed_medium_finding_is_edited_but_does_not_block_when_it_cannot_
                  "edits": [{"act": "act1", "old": "not in the text", "new": ""}]}]
 
     out = run(Confirms([finding("medium")], decide), setup)
-    assert out["languages"][0]["status"] == "done"
+    assert out["outcome"]["status"] == "done"
 
 
 def test_an_edit_applies_only_where_its_wording_occurs_exactly_once():
@@ -561,11 +420,11 @@ def test_a_new_attempt_sets_a_failed_chain_aside_and_writes_a_new_one_never_an_a
     gen = FakeGen()
     gen.review_severity = "high"
     first = run(gen, setup)
-    assert first["languages"][0]["status"] == "open"
+    assert first["outcome"]["status"] == "open"
     old_ids = {r.id for r in rows(db_session, setup) if r.kind in ("rewrite", "inspection", "final", "review")}
     again = FakeGen()
-    out = asyncio.run(_pipeline(again).run_case(setup.id, ["en"], 60, new_attempt=True))
-    assert out["languages"][0]["status"] == "done"                 # the second chain is written afresh and passes
+    out = asyncio.run(_pipeline(again).run_case(setup.id, 60, new_attempt=True))
+    assert out["outcome"]["status"] == "done"                 # the second chain is written afresh and passes
     retired = [r for r in rows(db_session, setup) if r.id in old_ids]
     assert retired and all(r.status == "retired" for r in retired)
     assert json.loads(retired[0].critic_notes)["retired"]["reason"] == "a new attempt was requested"
@@ -578,24 +437,12 @@ def test_a_new_attempt_sets_a_failed_chain_aside_and_writes_a_new_one_never_an_a
     assert next(b for b in case_state(db_session, setup.id)["languages"] if b["language"] == "en")["approved"] is True
 
 
-def test_a_new_attempt_of_another_language_goes_to_the_approved_english_final_and_never_rewrites_english(setup, db_session):
-    first = run(FakeGen(), setup, ("en", "de"))
-    english = first["languages"][0]["final_version_id"]
-    again = FakeGen()
-    with pytest.raises(ValueError, match="approved chain"):                                  # de is approved: it is not set aside
-        asyncio.run(_pipeline(again).run_case(setup.id, ["de"], 60, new_attempt=True))
-    assert again.count("language_rewrite_writer") == 0
-    english_rows = [r for r in rows(db_session, setup, language="en") if r.kind in ("rewrite", "inspection", "final")]
-    assert english in {r.id for r in english_rows if r.status != "retired"}                  # the approved English text stays
-    assert len([r for r in english_rows if r.kind == "final"]) == 1                          # and no new English final is written
-
-
 # ------------------------------------------------------------------------------ the explicit revision round
 def test_the_revision_round_asked_for_works_on_the_review_items_once_and_checks_the_result(setup, db_session):
     gen = FakeGen()
     out = run(gen, setup)
-    assert out["languages"][0]["status"] == "done"
-    delivered = out["languages"][0]["final_version_id"]
+    assert out["outcome"]["status"] == "done"
+    delivered = out["outcome"]["final_version_id"]
     revised = asyncio.run(_pipeline(gen).revise_final(setup.id, "en", 60))
     assert revised.status == "ready" and revised.approved_by == "automatic" and revised.id != delivered
     assert json.loads(revised.narrative_structure)["pipeline"]["stage"] == "revision"
@@ -642,7 +489,7 @@ def test_the_chains_one_length_correction_is_not_used_a_second_time_after_a_revi
 
     gen = AlwaysShort()
     out = run(gen, setup)
-    assert out["languages"][0]["status"] == "failed"
+    assert out["outcome"]["status"] == "failed"
     assert len([c for c in gen.calls if "acts_to_expand" in c["user"]]) == 1
 
 
@@ -672,4 +519,4 @@ def test_an_audit_fix_that_leaves_the_text_under_the_minimum_gets_one_correction
     assert [json.loads(f.narrative_structure)["pipeline"].get("stage") for f in finals][-2:] == ["audit_fix", "length_correction"]
     restored = finals[-1]
     assert restored.status == "ready" and "audit_fix" in json.loads(restored.critic_notes)
-    assert out["languages"][0]["status"] == "done"
+    assert out["outcome"]["status"] == "done"

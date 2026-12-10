@@ -26,7 +26,6 @@ def _checks(block: dict, final: StoryVersion) -> dict:
     notes = json.loads(final.critic_notes or "{}")
     gates = notes.get("quality_gates") or {}
     review = block.get("review") or {}
-    fidelity = block.get("fidelity")
     audit = notes.get("evidence_audit")
     fix = notes.get("audit_fix")
     return {
@@ -34,9 +33,6 @@ def _checks(block: dict, final: StoryVersion) -> dict:
                            "gates": ai_config.language_pipeline.blocking_gates_for(final.language)},
         "review_of_the_delivered_text": {"verdict": review.get("verdict"), "items": len(review.get("items") or []),
                                          "by_severity": _counts(review.get("items") or [])},
-        "meaning_check_against_the_english": (
-            None if fidelity is None else {"verdict": fidelity.get("verdict"), "items": len(fidelity.get("items") or []),
-                                           "by_severity": _counts(fidelity.get("items") or [])}),
         "evidence_audit_of_the_delivered_text": (
             None if audit is None else {"status": audit.get("status"), "items": len(audit.get("items") or []),
                                         "by_severity": _counts(audit.get("items") or [])}),

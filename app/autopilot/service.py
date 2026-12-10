@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.autopilot import state as S
 from app.autopilot.runner import (
     adaptation_source_language,
-    approved_final,
+    approved_story,
     explain_unapproved,
     is_adapted,
 )
@@ -153,11 +153,11 @@ def _live_texts_detail(db: Session, case_id: int, languages: list[str]) -> str:
     parts = []
     for lang in languages:
         if is_adapted(lang):
-            parts.append(f"{lang}: adapted from the {adaptation_source_language()} spoken text (no story of its own)")
-        elif approved_final(db, case_id, lang) is not None:
+            parts.append(f"{lang}: adapted from the {adaptation_source_language()} spoken text")
+        elif approved_story(db, case_id) is not None:
             parts.append(f"{lang}: approved")
         else:
-            parts.append(f"{lang}: {explain_unapproved(db, case_id, lang) or 'not yet approved'}")
+            parts.append(f"{lang}: {explain_unapproved(db, case_id) or 'not yet approved'}")
     return "; ".join(parts)
 
 

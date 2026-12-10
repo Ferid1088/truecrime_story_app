@@ -1,12 +1,10 @@
-"""Runs the pipeline of a case: the shared English draft once (written by Sonnet from the plan and
+"""Runs the story pipeline of a case: the shared English draft once (written by Sonnet from the plan and
 all the evidence), the one-pass evidence audit of it (a report), the draft's automatic approval
-record, then stages 2-4 per language from the approved draft, in parallel and independently. Each
-language makes exactly three model calls (rewrite, inspection, final); a stage that already has its
-row is not run again; a failed language leaves the others alone."""
+record, then stages 2-4 (rewrite, inspection, final) of the English story. A stage that already has its
+row is not run again. No other language writes a story: they adapt the English spoken text."""
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 from collections.abc import Callable
@@ -21,7 +19,7 @@ from app.core.prompts import prompt_sha256
 from app.language_pipeline.narrative_style import styled
 from app.db.base import SessionLocal
 from app.db.models import Case, StoryVersion
-from app.language_pipeline import draft_checks, fact_report, ledger, script_hygiene
+from app.language_pipeline import draft_checks, fact_report, ledger
 from app.language_pipeline.assign import extra_evidence_by_act, related_to_contradictions
 from app.language_pipeline.audit_fix import AuditFix
 from app.language_pipeline.evidence_audit import EvidenceAudit
@@ -52,7 +50,6 @@ from app.language_pipeline.review import counts as review_counts
 from app.language_pipeline.stages import (
     AUDIT_FIX_STAGE,
     DRAFT_REVIEW_STAGE,
-    FIDELITY_STAGE,
     REVIEW_STAGE,
     REWRITE_STAGE,
     LanguageStages,
@@ -64,7 +61,6 @@ from app.language_pipeline.stages import (
 from app.language_pipeline.store import (
     AUDIT_FIX,
     DRAFT,
-    FIDELITY,
     FINAL,
     INSPECTION,
     LENGTH_CORRECTION,
@@ -340,12 +336,8 @@ class LanguagePipeline:
 
     # ------------------------------------------------------------ one language
     async def run_language(self, case_id: int, language: str, material: SharedMaterial,
-                           base_id: int, requested_minutes: float,
-                           on_rewrite_done: Callable[[], None] | None = None) -> LanguageOutcome:
-        """Independent session, independent failure. `base_id` is the approved text the language is
-        re-told from: the English draft for English, the approved English final for every other
-        language. `on_rewrite_done` is called when stage 2 has its row (or the language stopped before
-        it), once."""
+                           base_id: int, requested_minutes: float) -> LanguageOutcome:
+        """The English chain on its own session. `base_id` is the approved English draft it is re-told from."""
         outcome = LanguageOutcome(language)
         with SessionLocal() as db:
             case = db.get(Case, case_id)
@@ -353,22 +345,18 @@ class LanguagePipeline:
             base = db.get(StoryVersion, base_id)
             assert base is not None
             try:
-                await self._chain(db, case, language, material, base, requested_minutes, outcome,
-                                  on_rewrite_done)
+                await self._chain(db, case, language, material, base, requested_minutes, outcome)
             except BudgetStopped as stop:
                 outcome.status, outcome.error = "budget_stopped", stop.reason
             except Exception as exc:  # noqa: BLE001 - one language's failure must not stop the rest
                 log.exception("language %s failed at %s", language, outcome.stage)
                 outcome.status = "failed"
                 outcome.error = f"{type(exc).__name__}: {exc}"[:600]
-            if on_rewrite_done is not None:
-                on_rewrite_done()
             self._emit(event="language_finished", **outcome.as_dict())
         return outcome
 
     async def _chain(self, db: Session, case: Case, language: str, material: SharedMaterial,
-                     base: StoryVersion, requested: float, outcome: LanguageOutcome,
-                     on_rewrite_done: Callable[[], None] | None = None) -> None:
+                     base: StoryVersion, requested: float, outcome: LanguageOutcome) -> None:
         """Stages 2-4 from the approved base, the bounded length correction when the final is too short,
         then the checks of the delivered text and the decision on its approval."""
         if base.approved_at is None:
@@ -383,8 +371,6 @@ class LanguagePipeline:
             rewrite = await self._rewrite(db, case, store, material, base, language, span, requested)
         else:
             outcome.reused.append(REWRITE)
-        if on_rewrite_done is not None:
-            on_rewrite_done()
 
         outcome.stage = INSPECTION
         inspection = store.stage_for(material, INSPECTION, language, base, requested, parent=rewrite)
@@ -639,25 +625,12 @@ class LanguagePipeline:
     # -- the checks of the delivered text
     async def _verify(self, db, case, store, material, base, rewrite, inspection, final, language, span,
                       requested) -> tuple[StoryVersion, list[dict], list[dict]]:
-        """The delivered text is checked, not the one before it: the inspector reads it; English then
-        goes through the evidence audit and the correction of confirmed findings, every other language
-        through the meaning check against the approved English text. One revision round at most, with
+        """The delivered text is checked, not the one before it: the inspector reads it; it then
+        goes through the evidence audit and the correction of confirmed findings. One revision round at most, with
         the check repeated on its result. Returns the final that stands, the review's items and the
         check's unresolved items."""
-        stage = ai_config.language_pipeline.stage_config_for(language)
         review = await self._review(db, case, store, material, final, language, span, requested)
         review_items = review["items"]
-        if stage.check == "fidelity":
-            fidelity = await self._fidelity(db, case, store, material, base, final, language)
-            check_items = fidelity["items"]
-            if blocking_items(review_items, check_items) and pipeline_of(final).get("stage") != "revision":
-                final = await self._revise(db, case, store, material, base, rewrite, inspection, final,
-                                           language, span, requested, review_items, check_items)
-                if final.status == "ready":
-                    review_items = (await self._review(db, case, store, material, final, language, span,
-                                                       requested))["items"]
-                    check_items = (await self._fidelity(db, case, store, material, base, final, language))["items"]
-            return final, review_items, check_items
         if blocking_items(review_items, []) and pipeline_of(final).get("stage") != "revision":
             final = await self._revise(db, case, store, material, base, rewrite, inspection, final,
                                        language, span, requested, review_items, [])
@@ -704,27 +677,6 @@ class LanguagePipeline:
                                               "items": len(critique["items"])})
             self._emit(event="stage_done", stage=REVIEW, language=language, version_id=row.id,
                        items=len(critique["items"]), counts=review_counts(critique["items"]), cost_eur=row.cost_eur)
-        return json.loads(row.critic_notes)
-
-    async def _fidelity(self, db, case, store, material, base, final, language) -> dict:
-        """The meaning check of a translated text against the approved English text it came from."""
-        row = store.check_for(FIDELITY, final)
-        if row is None:
-            started = utc_now()
-            self._emit(event="stage_started", stage=FIDELITY, language=language, version_id=final.id)
-            report, res = await self.stages.fidelity(db, case, material, language, base.story_text, final.story_text)
-            data = {"verdict": report.verdict, "summary": report.summary,
-                    "items": [i.model_dump() for i in report.items]}
-            output = StageOutput(stage=FIDELITY_STAGE, language=language, text=report.summary or "no difference",
-                                 sections=[], markers_ok=True, result=res,
-                                 prompt_name=ai_config.prompt_of("language.fidelity"),
-                                 prompt_sha256=prompt_sha256(ai_config.prompt_of("language.fidelity")))
-            row = store.save(
-                case_id=case.id, kind=FIDELITY, language=language, output=output, material=material,
-                started=started, requested_minutes=0, base=base, text=output.text, critic_notes=data,
-                extra={"checks_version_id": final.id, "items": len(report.items)})
-            self._emit(event="stage_done", stage=FIDELITY, language=language, version_id=row.id,
-                       items=len(report.items), counts=review_counts(data["items"]), cost_eur=row.cost_eur)
         return json.loads(row.critic_notes)
 
     async def _revise(self, db, case, store, material, base, rewrite, inspection, final, language, span,
@@ -903,10 +855,7 @@ class LanguagePipeline:
         if not cfg.post_master_fact_report.enabled or cfg.blocking_gates_for(language) is None:
             return None
         stage = cfg.language_stages[language]
-        report = fact_report.compare(_plain(base), text, material, stage.report_names)
-        if stage.report_script_hygiene:
-            report["script_hygiene"] = script_hygiene.check(text)
-        return report
+        return fact_report.compare(_plain(base), text, material, stage.report_names)
 
     async def revise_final(self, case_id: int, language: str,
                            requested_minutes: float | None = None) -> StoryVersion:
@@ -932,13 +881,12 @@ class LanguagePipeline:
             inspection = db.get(StoryVersion, p["parent_id"])
             material = await self._material(db, case)
             span = final_range(language, requested)
-            review_row, fidelity_row = store.check_for(REVIEW, current), store.check_for(FIDELITY, current)
+            review_row = store.check_for(REVIEW, current)
             review_items = json.loads(review_row.critic_notes or "{}")["items"] if review_row else []
-            check_items = json.loads(fidelity_row.critic_notes or "{}")["items"] if fidelity_row else []
-            if not revision_items(review_items, check_items):
+            if not revision_items(review_items, []):
                 raise StageFailed("revise", f"the {language} version has no review item worth a revision")
             final = await self._revise(db, case, store, material, base, rewrite, inspection, current, language,
-                                       span, requested, review_items, check_items)
+                                       span, requested, review_items, [])
             if final.status != "ready":
                 return final
             outcome = LanguageOutcome(language)
@@ -981,16 +929,12 @@ class LanguagePipeline:
             return final
 
     # --------------------------------------------------------------------- the whole case
-    async def run_case(self, case_id: int, languages: list[str] | None = None,
-                       requested_minutes: float | None = None, tone: str = "documentary",
-                       follow_up: dict | None = None, new_attempt: bool = False,
-                       parallel_languages: bool = False) -> dict:
-        """The draft, its audit and approval; then English (the base of every other language) from the
-        approved draft; then the other languages, in parallel, each from the approved English final. A
-        language whose base is not approved does not start. With `new_attempt` the chain of each requested
-        language that did not end approved is set aside first and written again."""
+    async def run_case(self, case_id: int, requested_minutes: float | None = None, tone: str = "documentary",
+                       follow_up: dict | None = None, new_attempt: bool = False) -> dict:
+        """The one story of a case: the draft, its audit and approval, then the English final from the approved draft. Every other language
+        is made later from the English spoken text (`app/audiodrama/film_adapt.py`) and writes no story. With `new_attempt` an English chain
+        that did not end approved is set aside first and written again."""
         cfg = ai_config.language_pipeline
-        languages = languages or ai_config.multilingual.production_languages
         requested = float(requested_minutes or cfg.requested_minutes_default)
         check_requested_minutes(requested)
         with SessionLocal() as db:
@@ -1003,84 +947,16 @@ class LanguagePipeline:
             self.ensure_draft_approved(db, draft)
             draft_id = draft.id
         english = cfg.draft_language
-        others = [lg for lg in languages if lg != english]
-        outcomes: list[LanguageOutcome] = []
-        base_id = None
-
-        # A later recovery run must fan out from the approved English final that already
-        # exists.  Re-running the newest English attempt here could select a newer open-issues
-        # version and would incorrectly block all other languages again.  This also makes a
-        # restart after automatic English approval idempotent.
-        if others and (not new_attempt or english not in languages):
-            with SessionLocal() as db:
-                approved = (db.query(StoryVersion)
-                            .filter(StoryVersion.case_id == case_id,
-                                    StoryVersion.kind == FINAL,
-                                    StoryVersion.language == english,
-                                    StoryVersion.approved_at.isnot(None),
-                                    StoryVersion.status != "retired")
-                            .order_by(StoryVersion.approved_at.desc(), StoryVersion.id.desc())
-                            .first())
-                if approved is not None:
-                    base_id = approved.id
-        if english in languages or others:
-            if new_attempt and english in languages:
-                self._set_aside(case_id, english, draft_id)
-            if base_id is None:
-                outcome = await self.run_language(case_id, english, material, draft_id, requested)
-                if english in languages:
-                    outcomes.append(outcome)
-                if outcome.status == "done":
-                    base_id = outcome.final_id
-            elif english in languages:
-                outcomes.append(LanguageOutcome(english, status="done", final_id=base_id))
-        if others:
-            if base_id is None:
-                reason = (f"no approved {english} final text to re-tell from "
-                          f"({english}: {outcome.status}{', ' + outcome.error if outcome.error else ''})")
-                for lg in others:
-                    failed = LanguageOutcome(lg, status="failed", stage="base", error=reason)
-                    self._emit(event="language_finished", **failed.as_dict())
-                    outcomes.append(failed)
-            else:
-                if new_attempt:
-                    for lg in others:
-                        self._set_aside(case_id, lg, base_id)
-                outcomes += await self.run_languages(
-                    case_id, others, material, base_id, requested,
-                    cache_primer=False if parallel_languages else None)
-        outcomes.sort(key=lambda o: languages.index(o.language))
-        return {"draft_version_id": draft_id, "draft_reused": reused,
-                "languages": [o.as_dict() for o in outcomes]}
+        if new_attempt:
+            self._set_aside(case_id, english, draft_id)
+        outcome = await self.run_language(case_id, english, material, draft_id, requested)
+        return {"draft_version_id": draft_id, "draft_reused": reused, "outcome": outcome.as_dict()}
 
     @staticmethod
     def _set_aside(case_id: int, language: str, base_id: int) -> None:
         with SessionLocal() as db:
             rows = StageStore(db).retire_attempt(case_id, language, base_id, "a new attempt was requested")
             log.info("language %s: %d rows of the earlier attempt set aside", language, len(rows))
-
-    async def run_languages(self, case_id: int, languages: list[str], material: SharedMaterial,
-                            base_id: int, requested: float,
-                            cache_primer: bool | None = None) -> list[LanguageOutcome]:
-        """All languages in parallel from the same approved English final. With the cache primer on,
-        the first language writes its stage 2 text alone; the others start their stage 2 once it
-        exists, so their calls read the shared prefix (plan, English text) from the provider's cache.
-        The first language goes on to the later stages meanwhile."""
-        primed = asyncio.Event()
-        use_primer = (ai_config.language_pipeline.stage2_cache_primer
-                      if cache_primer is None else cache_primer)
-        primer = languages[0] if use_primer else None
-        if primer is None:
-            primed.set()
-
-        async def one(language: str) -> LanguageOutcome:
-            if language == primer:
-                return await self.run_language(case_id, language, material, base_id, requested,
-                                               on_rewrite_done=primed.set)
-            await primed.wait()
-            return await self.run_language(case_id, language, material, base_id, requested)
-
-        return list(await asyncio.gather(*(one(lg) for lg in languages)))
 
     async def _material(self, db: Session, case: Case,
                         follow_up: dict | None = None) -> SharedMaterial:

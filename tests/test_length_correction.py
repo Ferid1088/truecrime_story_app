@@ -60,8 +60,8 @@ class CorrectionGen(FakeGen):
         return [c for c in self.calls if "acts_to_expand" in c["user"]]
 
 
-def run(gen, case, language="en"):
-    return asyncio.run(_pipeline(gen).run_case(case.id, [language], 60))
+def run(gen, case):
+    return asyncio.run(_pipeline(gen).run_case(case.id, 60))
 
 
 def finals(db_session, case, language="en"):
@@ -82,12 +82,12 @@ def notes(row):
 def test_a_final_below_the_minimum_is_corrected_once_and_the_corrected_text_is_approved(setup, db_session):
     gen = CorrectionGen()
     out = run(gen, setup)
-    assert out["languages"][0]["status"] == "done"
+    assert out["outcome"]["status"] == "done"
     assert len(gen.corrections()) == 1
     first, corrected = finals(db_session, setup)
     assert first.status == "needs_revision" and first.approved_at is None
     assert corrected.status == "ready" and corrected.approved_by == "automatic"
-    assert corrected.is_best and out["languages"][0]["final_version_id"] == corrected.id
+    assert corrected.is_best and out["outcome"]["final_version_id"] == corrected.id
     pipeline = pipeline_of(corrected)
     assert pipeline["stage"] == "length_correction" and pipeline["corrects_version_id"] == first.id
     assert pipeline["acts_changed"] == ACTS
@@ -109,22 +109,22 @@ def test_the_chain_stays_at_three_calls_plus_the_one_correction(setup):
 def test_a_final_within_the_range_is_not_corrected(setup):
     gen = CorrectionGen(final={"act1": 310, "act2": 310})
     out = run(gen, setup)
-    assert out["languages"][0]["status"] == "done" and gen.corrections() == []
+    assert out["outcome"]["status"] == "done" and gen.corrections() == []
 
 
 def test_a_final_above_the_maximum_is_never_corrected(setup):
     gen = CorrectionGen(final={"act1": 400, "act2": 400})
     out = run(gen, setup)
-    assert out["languages"][0]["status"] == "failed" and gen.corrections() == []
+    assert out["outcome"]["status"] == "failed" and gen.corrections() == []
 
 
 def test_the_correction_runs_never_twice_even_on_resume(setup, db_session):
     gen = CorrectionGen(corrected={"act1": 210, "act2": 210})              # still too short after it
     out = run(gen, setup)
-    assert out["languages"][0]["status"] == "failed" and len(gen.corrections()) == 1
+    assert out["outcome"]["status"] == "failed" and len(gen.corrections()) == 1
     again = CorrectionGen()
     out = run(again, setup)
-    assert out["languages"][0]["status"] == "failed"
+    assert out["outcome"]["status"] == "failed"
     assert again.corrections() == [] and not [c for c in again.calls if c["role"] != "language_draft_writer"]
     assert len(finals(db_session, setup)) == 2
 
@@ -142,8 +142,8 @@ def test_it_is_skipped_when_no_act_has_the_material_and_the_chain_fails_on_lengt
     monkeypatch.setattr(ai_config.language_pipeline.length_correction, "min_material_ratio", 5.0)
     gen = CorrectionGen()
     out = run(gen, setup)
-    assert gen.corrections() == [] and out["languages"][0]["status"] == "failed"
-    assert "length" in out["languages"][0]["error"] and "skipped" in out["languages"][0]["error"]
+    assert gen.corrections() == [] and out["outcome"]["status"] == "failed"
+    assert "length" in out["outcome"]["error"] and "skipped" in out["outcome"]["error"]
     (final,) = finals(db_session, setup)
     flag = notes(final)["length_correction"]
     assert flag["status"] == "skipped" and "material" in flag["reason"]
@@ -154,7 +154,7 @@ def test_it_can_be_switched_off_in_config(setup, monkeypatch):
     monkeypatch.setattr(ai_config.language_pipeline.length_correction, "enabled", False)
     gen = CorrectionGen()
     out = run(gen, setup)
-    assert gen.corrections() == [] and out["languages"][0]["status"] == "failed"
+    assert gen.corrections() == [] and out["outcome"]["status"] == "failed"
 
 
 # ------------------------------------------------------------------------------- what is sent and kept
@@ -194,7 +194,7 @@ def test_a_foreign_or_missing_marker_rejects_the_whole_correction(setup, db_sess
         db_session.commit()
         gen = CorrectionGen(answer_ids=ids)
         out = run(gen, setup)
-        assert out["languages"][0]["status"] == "failed" and len(gen.corrections()) == 1, ids
+        assert out["outcome"]["status"] == "failed" and len(gen.corrections()) == 1, ids
         (final,) = finals(db_session, setup) if finals(db_session, setup) else (None,)
         assert final is not None and notes(final)["length_correction"]["status"] == "rejected"
 
@@ -202,7 +202,7 @@ def test_a_foreign_or_missing_marker_rejects_the_whole_correction(setup, db_sess
 def test_an_act_over_the_overshoot_cap_rejects_the_correction_and_nothing_is_asked_again(setup, db_session):
     gen = CorrectionGen(corrected={"act1": 400, "act2": 325})              # 400 > 1.15 * 325
     out = run(gen, setup)
-    assert out["languages"][0]["status"] == "failed" and len(gen.corrections()) == 1
+    assert out["outcome"]["status"] == "failed" and len(gen.corrections()) == 1
     (final,) = finals(db_session, setup)
     flag = notes(final)["length_correction"]
     assert flag["status"] == "rejected" and "act1" in flag["reason"]
@@ -218,7 +218,7 @@ def test_the_overshoot_cap_is_the_configured_factor():
 def test_a_corrected_text_that_still_fails_the_gates_keeps_both_versions_and_has_no_approval(setup, db_session):
     gen = CorrectionGen(corrected={"act1": 210, "act2": 210})
     out = run(gen, setup)
-    assert out["languages"][0]["status"] == "failed"
+    assert out["outcome"]["status"] == "failed"
     first, corrected = finals(db_session, setup)
     assert first.status == corrected.status == "needs_revision"
     assert first.approved_at is None and corrected.approved_at is None
@@ -232,7 +232,7 @@ def test_a_corrected_text_within_the_accepted_shortfall_is_approved_but_the_firs
     correction is tried first; it is not skipped because the text is already inside 20 %."""
     gen = CorrectionGen(final={"act1": 250, "act2": 250}, corrected={"act1": 260, "act2": 260})
     out = run(gen, setup)
-    assert out["languages"][0]["status"] == "done" and len(gen.corrections()) == 1
+    assert out["outcome"]["status"] == "done" and len(gen.corrections()) == 1
     first, corrected = finals(db_session, setup)
     span = final_range("en", 60)
     assert span.after_correction().gate_words_min <= len(first.story_text.split()) < span.gate_words_min
@@ -261,7 +261,7 @@ def test_the_revision_round_after_the_correction_is_judged_with_the_accepted_sho
 
     gen = HighOnce(final={"act1": 250, "act2": 250}, corrected={"act1": 260, "act2": 260})
     out = run(gen, setup)
-    assert out["languages"][0]["status"] == "done" and len(gen.corrections()) == 1
+    assert out["outcome"]["status"] == "done" and len(gen.corrections()) == 1
     rows = finals(db_session, setup)
     revision = next(r for r in rows if pipeline_of(r).get("stage") == "revision")
     assert len(revision.story_text.split()) < final_range("en", 60).gate_words_min            # under the strict minimum
@@ -271,7 +271,7 @@ def test_the_revision_round_after_the_correction_is_judged_with_the_accepted_sho
 def test_below_the_accepted_shortfall_the_corrected_text_still_fails(setup, db_session):
     gen = CorrectionGen(final={"act1": 200, "act2": 200}, corrected={"act1": 235, "act2": 235})   # 470 words < 480
     out = run(gen, setup)
-    assert out["languages"][0]["status"] == "failed"
+    assert out["outcome"]["status"] == "failed"
     corrected = finals(db_session, setup)[-1]
     assert corrected.status == "needs_revision" and notes(corrected)["quality_gates"]["failures"] == ["length"]
 
@@ -321,7 +321,7 @@ def test_the_flag_is_stored_with_the_corrected_acts_and_the_text_is_still_approv
     _, corrected = finals(db_session, setup)
     repetition = notes(corrected)["length_correction"]["repetition"]
     assert all(r["likely_padded"] for r in repetition.values()) and set(repetition) == set(ACTS)
-    assert out["languages"][0]["status"] in ("done", "failed")
+    assert out["outcome"]["status"] in ("done", "failed")
 
 
 # ------------------------------------------------------------------------------- the pure decisions
@@ -432,13 +432,9 @@ def test_it_is_due_only_below_the_gate_minimum():
 
 # ------------------------------------------------------------------------------- agent, prompt, config
 def test_the_agent_and_its_role_and_prompt_are_exactly_as_specified():
-    for name, role in (("language.length_correction", "language_final_writer"),
-                       ("language.length_correction.fa_ar", "language_final_writer_fa_ar")):
-        agent = ai_config.agents[name]
-        assert (agent.role, agent.prompt, agent.output) == (role, "language_pipeline/length_correction", "text")
-    for language, name in (("en", "language.length_correction"), ("de", "language.length_correction"),
-                           ("ar", "language.length_correction.fa_ar")):
-        assert ai_config.language_pipeline.agents_for(language).length_correction == name
+    agent = ai_config.agents["language.length_correction"]
+    assert (agent.role, agent.prompt, agent.output) == ("language_final_writer", "language_pipeline/length_correction", "text")
+    assert ai_config.language_pipeline.agents_for("en").length_correction == "language.length_correction"
     cfg = ai_config.language_pipeline.length_correction
     assert (cfg.enabled, cfg.min_material_ratio, cfg.max_act_overshoot, cfg.repetition_flag_factor) == (
         True, 1.0, 1.15, 1.2)

@@ -22,7 +22,6 @@ from app.language_pipeline.materials import SharedMaterial
 from app.language_pipeline.stages import (
     AUDIT_FIX_STAGE,
     DRAFT_STAGE,
-    FIDELITY_STAGE,
     FINAL_STAGE,
     INSPECT_STAGE,
     LENGTH_CORRECTION_STAGE,
@@ -34,14 +33,14 @@ from app.language_pipeline.stages import (
 from app.utils import text_hash, utc_now
 
 DRAFT, REWRITE, INSPECTION, FINAL = "draft", "rewrite", "inspection", "final"
-# The checks of a delivered final text: the inspector's review and the meaning check against the English.
-REVIEW, FIDELITY = "review", "fidelity"
-STAGE_KINDS = (DRAFT, REWRITE, INSPECTION, FINAL, REVIEW, FIDELITY)
+# The check of a delivered final text: the inspector's review.
+REVIEW = "review"
+STAGE_KINDS = (DRAFT, REWRITE, INSPECTION, FINAL, REVIEW)
 LENGTH_CORRECTION = "length_correction"
 AUDIT_FIX = "audit_fix"
 LEDGER_STAGE = {DRAFT: DRAFT_STAGE, REWRITE: REWRITE_STAGE, INSPECTION: INSPECT_STAGE,
                 FINAL: FINAL_STAGE, LENGTH_CORRECTION: LENGTH_CORRECTION_STAGE, REVIEW: REVIEW_STAGE,
-                FIDELITY: FIDELITY_STAGE, AUDIT_FIX: AUDIT_FIX_STAGE}
+                AUDIT_FIX: AUDIT_FIX_STAGE}
 STAGE_STATUS = "stage_output"
 # The retired fact-check loop (docs/english_pipeline_checklist.md): its rows stay as history.
 RETIRED = "retired"
@@ -246,7 +245,7 @@ class StageStore:
         finals = [r for r in rows if r.kind == FINAL and pipeline_of(r).get("rewrite_id") == rewrite.id]
         final_ids = {r.id for r in finals}
         chain = [rewrite] + [r for r in rows if r.kind == INSPECTION and pipeline_of(r).get("parent_id") == rewrite.id] \
-            + finals + [r for r in rows if r.kind in (REVIEW, FIDELITY)
+            + finals + [r for r in rows if r.kind == REVIEW
                         and pipeline_of(r).get("checks_version_id") in final_ids]
         if any(r.approved_at is not None for r in chain):
             raise ValueError("an approved chain is not set aside; the base must change first")
@@ -274,7 +273,7 @@ class StageStore:
         return q.order_by(StoryVersion.id.desc()).all()
 
     def check_for(self, kind: str, subject: StoryVersion) -> StoryVersion | None:
-        """The newest check row (review or fidelity) made on exactly this text version."""
+        """The newest check row (the review) made on exactly this text version."""
         for row in self._latest(subject.case_id, kind, subject.language):
             if pipeline_of(row).get("checks_version_id") == subject.id:
                 return row

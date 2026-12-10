@@ -536,8 +536,8 @@ export const api = {
     request<PipelineEstimate>(
       `/api/cases/${caseId}/language-pipeline/estimate?requested_minutes=${requestedMinutes}`,
     ),
-  runLanguagePipeline: (caseId: number, payload: { languages?: string[]; requested_minutes?: number; tone?: string }) =>
-    post<{ job_id: number; status: string; languages: string[]; requested_minutes: number }>(
+  runLanguagePipeline: (caseId: number, payload: { requested_minutes?: number; tone?: string }) =>
+    post<{ job_id: number; status: string; requested_minutes: number }>(
       `/api/cases/${caseId}/language-pipeline/run`,
       payload,
     ),

@@ -273,158 +273,11 @@
       "description": "One-pass audit of the English draft against the supplied facts and source excerpts only; a report, it changes nothing.",
       "used_by": "app/language_pipeline/evidence_audit.py"
     },
-    "language.rewrite.de": {
-      "role": "language_rewrite_writer",
-      "prompt": "language_pipeline/de/rewrite_writer",
-      "output": "text",
-      "description": "German film version (60-70 minutes) re-told natively from the English master.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.inspect.de": {
-      "role": "language_inspector",
-      "prompt": "language_pipeline/de/inspector",
-      "output": "json",
-      "description": "Listening-quality review of the German film version.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.final.de": {
-      "role": "language_final_writer",
-      "prompt": "language_pipeline/de/final_writer",
-      "output": "text",
-      "description": "Final German film text from the last version and the critique.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.rewrite.ar": {
-      "role": "language_rewrite_writer_fa_ar",
-      "prompt": "language_pipeline/ar/rewrite_writer",
-      "output": "text",
-      "description": "Arabic film version (60-70 minutes) re-told natively from the English master.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.inspect.ar": {
-      "role": "language_inspector",
-      "prompt": "language_pipeline/ar/inspector",
-      "output": "json",
-      "description": "Listening-quality review of the Arabic film version.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.final.ar": {
-      "role": "language_final_writer_fa_ar",
-      "prompt": "language_pipeline/ar/final_writer",
-      "output": "text",
-      "description": "Final Arabic film text from the last version and the critique.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
     "language.rewrite.en": {
       "role": "language_rewrite_writer",
       "prompt": "language_pipeline/en/rewrite_writer",
       "output": "text",
       "description": "English film version (60-70 minutes) re-told from the approved master.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.rewrite.es": {
-      "role": "language_rewrite_writer",
-      "prompt": "language_pipeline/es/rewrite_writer",
-      "output": "text",
-      "description": "Mexican Spanish film version (60-70 minutes) re-told natively from the English master.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.inspect.es": {
-      "role": "language_inspector",
-      "prompt": "language_pipeline/es/inspector",
-      "output": "json",
-      "description": "Listening-quality review of the Mexican Spanish film version.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.final.es": {
-      "role": "language_final_writer",
-      "prompt": "language_pipeline/es/final_writer",
-      "output": "text",
-      "description": "Final Mexican Spanish film text from the last version and the critique.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.rewrite.it": {
-      "role": "language_rewrite_writer",
-      "prompt": "language_pipeline/it/rewrite_writer",
-      "output": "text",
-      "description": "Italian film version (60-70 minutes) re-told natively from the English master.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.inspect.it": {
-      "role": "language_inspector",
-      "prompt": "language_pipeline/it/inspector",
-      "output": "json",
-      "description": "Listening-quality review of the Italian film version.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.final.it": {
-      "role": "language_final_writer",
-      "prompt": "language_pipeline/it/final_writer",
-      "output": "text",
-      "description": "Final Italian film text from the last version and the critique.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.rewrite.fr": {
-      "role": "language_rewrite_writer",
-      "prompt": "language_pipeline/fr/rewrite_writer",
-      "output": "text",
-      "description": "French film version (60-70 minutes) re-told natively from the English master.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.inspect.fr": {
-      "role": "language_inspector",
-      "prompt": "language_pipeline/fr/inspector",
-      "output": "json",
-      "description": "Listening-quality review of the French film version.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.final.fr": {
-      "role": "language_final_writer",
-      "prompt": "language_pipeline/fr/final_writer",
-      "output": "text",
-      "description": "Final French film text from the last version and the critique.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.rewrite.pt": {
-      "role": "language_rewrite_writer",
-      "prompt": "language_pipeline/pt/rewrite_writer",
-      "output": "text",
-      "description": "Brazilian Portuguese film version (60-70 minutes) re-told natively from the English master.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.inspect.pt": {
-      "role": "language_inspector",
-      "prompt": "language_pipeline/pt/inspector",
-      "output": "json",
-      "description": "Listening-quality review of the Brazilian Portuguese film version.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.final.pt": {
-      "role": "language_final_writer",
-      "prompt": "language_pipeline/pt/final_writer",
-      "output": "text",
-      "description": "Final Brazilian Portuguese film text from the last version and the critique.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.rewrite.tr": {
-      "role": "language_rewrite_writer",
-      "prompt": "language_pipeline/tr/rewrite_writer",
-      "output": "text",
-      "description": "Turkish film version (60-70 minutes) re-told natively from the English master.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.inspect.tr": {
-      "role": "language_inspector",
-      "prompt": "language_pipeline/tr/inspector",
-      "output": "json",
-      "description": "Listening-quality review of the Turkish film version.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.final.tr": {
-      "role": "language_final_writer",
-      "prompt": "language_pipeline/tr/final_writer",
-      "output": "text",
-      "description": "Final Turkish film text from the last version and the critique.",
       "used_by": "app/language_pipeline/stages.py"
     },
     "language.inspect.en": {
@@ -453,20 +306,6 @@
       "prompt": "language_pipeline/length_correction",
       "output": "text",
       "description": "One-time bounded length correction: expands only the acts that are too short, from the English master's material for the same act.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.length_correction.fa_ar": {
-      "role": "language_final_writer_fa_ar",
-      "prompt": "language_pipeline/length_correction",
-      "output": "text",
-      "description": "The same bounded length correction for the Persian and Arabic texts, written by their own final-writer role.",
-      "used_by": "app/language_pipeline/stages.py"
-    },
-    "language.fidelity": {
-      "role": "english_evidence_auditor",
-      "prompt": "language_pipeline/fidelity",
-      "output": "json",
-      "description": "Checks that a translated film text keeps the meaning of the approved English text: events, relationships, values, attributions and certainty.",
       "used_by": "app/language_pipeline/stages.py"
     },
     "english.audit_fix": {

@@ -15,7 +15,7 @@ from app.core.prompts import prompt
 from app.language_pipeline.evidence_audit import AuditItem
 from app.language_pipeline.film_schema import FilmItem
 
-LANGUAGES = ("en", "de", "ar")
+LANGUAGES = ("en",)
 
 
 def literal_values(model, field):

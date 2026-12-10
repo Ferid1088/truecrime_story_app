@@ -11,9 +11,7 @@ import json
 
 import pytest
 from conftest import _delete_case_tree
-from factories import make_story_version
 from test_autopilot_runner import FakePorts, case, runner  # noqa: F401  (the `case` fixture)
-from test_language_pipeline_flow import FakeGen, OrderedGen, _pipeline, setup  # noqa: F401  (the `setup` fixture)
 from test_mvp_reference import _candidate, _film
 
 from app.autopilot import state as S
@@ -26,18 +24,17 @@ from app.documentary.mvp import visual_gate as VG
 from app.documentary.pipeline.errors import AwaitingVoiceReview
 from app.orchestration.governor import Governor
 from app.orchestration.host import HostSample
-from app.utils import utc_now
 
 THREE = ["en", "de", "tr"]
 
 
 @pytest.fixture(autouse=True)
-def own_story_path(monkeypatch):
-    """These tests are about the path where every language writes its own story from the English final (config audiodrama.film_adaptation.enabled false, the explicit switch). The adapted path has its own
-    tests in test_autopilot_adapted.py."""
-    from app.core.ai_config import ai_config
+def english_spoken_text_exists(monkeypatch):
+    """The other languages' films start once the English spoken text with its turns exists (tested in test_autopilot_adapted.py)."""
+    from app.autopilot import runner as R
 
-    monkeypatch.setattr(ai_config.audiodrama_settings().film_adaptation, "enabled", False)
+    monkeypatch.setattr(R, "source_spoken_ready", lambda db, case_id: object())
+    monkeypatch.setattr(R, "own_text_ready", lambda db, case_id, language: R.approved_story(db, case_id) is not None)
 
 
 @pytest.fixture(autouse=True)
@@ -63,25 +60,6 @@ def make_run(db, case, languages) -> AutopilotRun:
     return row
 
 
-class Staged(FakePorts):
-    """The texts of the languages become approved one batch at a time; the next batch waits until the test lets it go."""
-
-    def __init__(self, batches):
-        super().__init__(approve=[])
-        self.batches, self.go, self.asked = batches, asyncio.Event(), []
-
-    async def write_texts(self, db, case, languages):
-        self.calls.append("texts")
-        self.asked.append(list(languages))
-        for index, batch in enumerate(self.batches):
-            for lang in batch:
-                make_story_version(db, case, kind="final", language=lang, approved_at=utc_now(), approved_by="automatic")
-            if index < len(self.batches) - 1:
-                await self.go.wait()
-                self.go.clear()
-        return {"languages": [{"language": lang, "status": "done"} for batch in self.batches for lang in batch]}
-
-
 async def settle(r, db, run, passes=2):
     for _ in range(passes):
         await r.advance(db, run)
@@ -91,56 +69,12 @@ async def settle(r, db, run, passes=2):
 
 # --- the English final story gates the other languages' texts ----------------------------------------------------------------------------
 
-def test_no_other_language_is_written_before_the_english_final_and_then_they_are_written_together(setup):  # noqa: F811
-    gen = OrderedGen()
-    out = asyncio.run(_pipeline(gen).run_case(setup.id, THREE, 60, parallel_languages=True))
-    assert [lg["status"] for lg in out["languages"]] == ["done"] * 3
-    english_last = max(i for i, e in enumerate(gen.events) if e[2] == "en")
-    others_first = min(i for i, e in enumerate(gen.events) if e[2] in ("de", "tr"))
-    assert english_last < others_first, "no German or Persian call is made before every English call (draft to final) has finished"
-    rewrite = "language_rewrite_writer"
-    assert max(gen.events.index(("start", rewrite, lg)) for lg in ("de", "tr")) < min(gen.events.index(("end", rewrite, lg)) for lg in ("de", "tr")), "after the gate the languages run together"
-
-
-def test_a_failed_english_final_starts_no_other_language(setup):  # noqa: F811
-    gen = FakeGen(fail_language="en")
-    out = asyncio.run(_pipeline(gen).run_case(setup.id, THREE, 60, parallel_languages=True))
-    assert out["languages"][0]["status"] != "done"
-    assert all(lg["status"] == "failed" and lg["stage"] == "base" for lg in out["languages"][1:]), out
-    assert gen.count("language_rewrite_writer", "de") == 0 and gen.count("language_rewrite_writer", "tr") == 0
-
-
 # --- every language's film (and its voice) starts the moment its own text is approved --------------------------------------------------
-
-def test_english_starts_while_german_is_written_and_german_while_persian_is_written(db_session, case, monkeypatch):  # noqa: F811
-    launched: list[int] = []
-    monkeypatch.setattr(J, "launch", launched.append)
-    ports = Staged([["en"], ["de"], ["tr"]])
-    run = make_run(db_session, case, THREE)
-
-    async def drive():
-        r = runner(db_session, ports)
-        await settle(r, db_session, run)
-        first = dict(S.film_job_ids(run))
-        ports.go.set()
-        await settle(r, db_session, run)
-        second = dict(S.film_job_ids(run))
-        ports.go.set()
-        await settle(r, db_session, run)
-        return first, second, dict(S.film_job_ids(run))
-
-    first, second, third = asyncio.run(drive())
-    assert set(first) == {"en"}, "English voice work starts while German is still being written"
-    assert set(second) == {"en", "de"}, "German starts while Persian is still being written"
-    assert set(third) == set(THREE)
-    assert launched == [third["en"], third["de"], third["tr"]] and second["en"] == first["en"] == third["en"], "each film was launched once, in the order its text became final"
-    assert ports.asked == [THREE], "one text task for all the languages; none of them waited for another film"
-
 
 def test_a_restarted_runner_makes_no_second_job_and_launches_nothing_twice(db_session, case, monkeypatch):  # noqa: F811
     launched: list[int] = []
     monkeypatch.setattr(J, "launch", launched.append)
-    ports = FakePorts(approve=THREE)
+    ports = FakePorts()
     run = make_run(db_session, case, THREE)
 
     async def drive():
@@ -164,32 +98,6 @@ def test_a_resumed_job_keeps_its_finished_stages_so_nothing_paid_is_made_again()
     assert stages == {"voice:fa": "done", "render:fa": "pending", "opening:fa": "pending"} and job.status == "queued"
 
 
-def test_skipped_languages_never_start(db_session, case, monkeypatch):  # noqa: F811
-    launched: list[int] = []
-    monkeypatch.setattr(J, "launch", launched.append)
-    ports = Staged([["en", "tr"]])                                         # the run was started for English and Persian only
-    run = make_run(db_session, case, ["en", "tr"])
-
-    async def drive():
-        await settle(runner(db_session, ports), db_session, run, passes=3)
-
-    asyncio.run(drive())
-    assert ports.asked and all(asked == ["en", "tr"] for asked in ports.asked), "the texts are asked for the chosen languages only (the other languages' stories are written from the English one, but no film is made for them)"
-    assert set(S.film_job_ids(run)) == {"en", "tr"} and len(launched) == 2
-
-
-def test_a_language_whose_text_never_became_final_starts_no_film(db_session, case, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(J, "launch", lambda job_id: None)
-    ports = Staged([["en"]])                                               # German and Persian are chosen but their texts are never approved
-    run = make_run(db_session, case, THREE)
-
-    async def drive():
-        await settle(runner(db_session, ports), db_session, run, passes=3)
-
-    asyncio.run(drive())
-    assert set(S.film_job_ids(run)) == {"en"}
-
-
 # --- the Persian voice review holds back Persian only ------------------------------------------------------------------------------------
 
 def test_no_language_has_an_owner_voice_review_in_the_configuration_and_a_configured_one_is_held_until_its_audio_is_approved(monkeypatch):
@@ -208,7 +116,7 @@ def test_a_language_waiting_for_its_voice_review_holds_back_no_other_language(db
     monkeypatch.setattr(ai_config.voice, "review_languages", ["tr"])
     launched: list[int] = []
     monkeypatch.setattr(J, "launch", launched.append)
-    ports = FakePorts(approve=THREE)
+    ports = FakePorts()
     run = make_run(db_session, case, THREE)
 
     async def drive():
@@ -235,7 +143,6 @@ def test_a_language_waiting_for_its_voice_review_holds_back_no_other_language(db
 # --- the shared picture approval ---------------------------------------------------------------------------------------------------------
 
 def test_updated_or_rejected_pictures_close_the_gate_and_films_waiting_at_it_are_not_resumed(db_session, case, monkeypatch):  # noqa: F811
-    from app.db.models import MvpCandidate
 
     launched: list[int] = []
     monkeypatch.setattr(J, "launch", launched.append)
@@ -360,7 +267,7 @@ def _clean_cases(db_session):
 
 def test_titles_are_made_while_no_film_is_finished(db_session, case, monkeypatch):  # noqa: F811
     monkeypatch.setattr(J, "launch", lambda job_id: None)
-    ports = FakePorts(approve=THREE)
+    ports = FakePorts()
     run = make_run(db_session, case, THREE)
 
     async def drive():
@@ -371,23 +278,6 @@ def test_titles_are_made_while_no_film_is_finished(db_session, case, monkeypatch
     assert len(jobs) == 3 and all(j.status == "queued" for j in jobs), "no film is finished"
     assert [c for c in ports.calls if c.startswith("titles:")] == ["titles:en,de,tr"], "the titles of every language were asked for in one call, from the final texts"
     assert S.step_status(run, "titles") == "done" and S.step_status(run, "films") != "done"
-
-
-def test_titles_follow_each_language_as_its_text_becomes_final(db_session, case, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(J, "launch", lambda job_id: None)
-    ports = Staged([["en"], ["de"], ["tr"]])
-    run = make_run(db_session, case, THREE)
-
-    async def drive():
-        r = runner(db_session, ports)
-        await settle(r, db_session, run)
-        ports.go.set()
-        await settle(r, db_session, run)
-        ports.go.set()
-        await settle(r, db_session, run)
-
-    asyncio.run(drive())
-    assert [c for c in ports.calls if c.startswith("titles:")] == ["titles:en", "titles:de", "titles:tr"], "each language's titles start when its own text is final (the attempt limit counts failures in a row)"
 
 
 def test_one_languages_shorts_and_dry_run_queue_do_not_wait_for_another_languages_film(db_session, case, monkeypatch):  # noqa: F811
@@ -428,7 +318,7 @@ def test_the_autopilot_never_publishes_anything(db_session, case, monkeypatch): 
     from app.db.models import Publication
 
     monkeypatch.setattr(J, "launch", lambda job_id: None)
-    ports = FakePorts(approve=THREE)
+    ports = FakePorts()
     run = make_run(db_session, case, THREE)
 
     async def drive():

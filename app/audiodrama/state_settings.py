@@ -418,10 +418,8 @@ class LengthFitSettings(BaseModel):
 class FilmAdaptationSettings(BaseModel):
     """The native adaptation of a film's spoken text (owner order 2026-12-09): a language of `languages` gets its spoken version made FROM the `source_language` spoken version (same beat ids, same paragraphs, the
     same people on the same paragraphs), adapted into the language so it reads as written for it, not translated, in `chunk_beats` beats per model call and at most `max_rounds` repair rounds; a paragraph is
-    `min_length_ratio`..`max_length_ratio` of its source's words. `enabled` false is the explicit switch back to the language writing its own text from the final story (no case falls back by itself: a
-    language that is adapted and has no source stops the stage with the reason)."""
+    `min_length_ratio`..`max_length_ratio` of its source's words. This is the only way another language gets a spoken text: a language that is adapted and has no source stops the stage with the reason."""
 
-    enabled: bool
     source_language: str
     languages: list[str]
     chunk_beats: int = Field(ge=1)

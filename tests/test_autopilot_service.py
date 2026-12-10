@@ -8,11 +8,6 @@ from app.autopilot import state as S
 from app.core.ai_config import ai_config
 from app.db.models import AutopilotRun, Case, DocumentaryJob, StoryVersion
 
-@pytest.fixture(autouse=True)
-def own_story_path(monkeypatch):
-    """The old path where every language writes its own story (config audiodrama.film_adaptation.enabled false, the explicit switch); the adapted path is tested in test_autopilot_adapted.py."""
-    monkeypatch.setattr(ai_config.audiodrama_settings().film_adaptation, "enabled", False)
-
 
 LANGS = ["en", "de", "tr", "ar"]
 
@@ -104,4 +99,4 @@ def test_the_texts_step_detail_is_recomputed_live_not_frozen_at_the_last_autopil
     assert "stale detail" not in texts_step["detail"]
     assert "invented detail" in texts_step["detail"]
     for lang in ("de", "tr", "ar"):
-        assert f"{lang}: not yet approved" in texts_step["detail"]
+        assert f"{lang}: adapted from the en spoken text" in texts_step["detail"]

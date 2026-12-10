@@ -52,8 +52,8 @@ def review_on(setup, monkeypatch):
     return setup
 
 
-def _run(gen, case, languages=("en", "tr")):
-    return asyncio.run(_pipeline(gen).run_case(case.id, list(languages), 60))
+def _run(gen, case):
+    return asyncio.run(_pipeline(gen).run_case(case.id, 60))
 
 
 def _draft(db_session, out):
@@ -73,10 +73,9 @@ def _rewrite(gen, language):
 def test_the_draft_is_reviewed_once_before_the_english_rewrite_which_alone_gets_its_items(review_on, db_session):
     gen = ReviewGen()
     out = _run(gen, review_on)
-    assert [lg["status"] for lg in out["languages"]] == ["done", "done"]
+    assert out["outcome"]["status"] == "done"
     reviews = _reviews(gen)
     en_at, en_call = _rewrite(gen, "en")
-    _, fa_call = _rewrite(gen, "tr")
     assert len(reviews) == 1 and reviews[0] < en_at
     review = gen.calls[reviews[0]]
     assert review["user"]["language"] == "en" and review["system"].startswith("You are an English documentary editor")
@@ -84,25 +83,24 @@ def test_the_draft_is_reviewed_once_before_the_english_rewrite_which_alone_gets_
     # the length finding is left out: the draft is written long on purpose
     assert en_call["user"]["draft_review"] == [DRAFT_ITEMS[0]]
     assert list(en_call["user"])[-1] == "draft_review"            # after the shared, cached keys
-    assert "draft_review" not in fa_call["user"]                   # told from the English final, not the draft
     stored = json.loads(_draft(db_session, out).critic_notes)["draft_review"]
     assert stored["status"] == "ok" and stored["report_only"] is True and stored["items"] == [DRAFT_ITEMS[0]]
 
 
 def test_the_review_changes_no_text_and_a_rerun_does_not_review_the_draft_again(review_on, db_session):
     gen = ReviewGen()
-    out = _run(gen, review_on, ["en"])
+    out = _run(gen, review_on)
     text = _draft(db_session, out).story_text
     again = ReviewGen()
-    out2 = _run(again, review_on, ["en"])
+    out2 = _run(again, review_on)
     assert out2["draft_version_id"] == out["draft_version_id"] and _draft(db_session, out2).story_text == text
     assert len(_reviews(gen)) == 1 and _reviews(again) == []
 
 
 def test_a_failed_review_is_recorded_and_the_run_goes_on_without_it(review_on, db_session):
     gen = ReviewGen(fail_review=True)
-    out = _run(gen, review_on, ["en"])
-    assert out["languages"][0]["status"] == "done"
+    out = _run(gen, review_on)
+    assert out["outcome"]["status"] == "done"
     stored = json.loads(_draft(db_session, out).critic_notes)["draft_review"]
     assert stored["status"] == "failed" and "provider down" in stored["error"]
     assert "draft_review" not in _rewrite(gen, "en")[1]["user"]
@@ -110,7 +108,7 @@ def test_a_failed_review_is_recorded_and_the_run_goes_on_without_it(review_on, d
 
 def test_with_the_review_off_there_is_no_call_and_no_input(setup):
     gen = ReviewGen()
-    _run(gen, setup, ["en"])
+    _run(gen, setup)
     assert _reviews(gen) == [] and "draft_review" not in _rewrite(gen, "en")[1]["user"]
 
 
@@ -131,25 +129,20 @@ FICTIONAL = "Martin Hale"
 def test_the_writers_that_tell_the_story_carry_the_style_examples_under_their_hard_limits():
     draft = prompt("language_pipeline/draft_writer")
     assert FICTIONAL in draft and draft.index("STYLE EXAMPLES") < draft.index("FACTUAL DISCIPLINE")
-    for name in ("en", "tr", "de", "ar"):
+    for name in ("en",):
         text = prompt(f"language_pipeline/{name}/rewrite_writer")
         assert FICTIONAL in text and "WRITING RULE" in text
         assert text.index("STYLE EXAMPLES") < text.index("{style_guide}") and "HARD LIMITS (they outrank style" in text, name
-    for name, language in (("tr", "Turkish"), ("de", "German"), ("ar", "Arabic")):
-        assert f"Write in natural {language}; never translate or reuse their sentences" in prompt(
-            f"language_pipeline/{name}/rewrite_writer")
 
 
 def test_the_english_rewrite_takes_the_draft_review_as_advice_never_as_content():
     text = prompt("language_pipeline/en/rewrite_writer")
     assert "draft_review (when supplied" in text and "THE DRAFT'S EDITORIAL REVIEW" in text
     assert "never a source of content" in text
-    for name in ("tr", "de", "ar"):
-        assert "draft_review" not in prompt(f"language_pipeline/{name}/rewrite_writer")
 
 
 def test_every_inspector_checks_how_the_story_is_told_and_the_audit_checks_invented_atmosphere():
-    for name in ("en", "tr", "de", "ar"):
+    for name in ("en",):
         text = prompt(f"language_pipeline/{name}/inspector")
         assert "paragraph endings that all follow one pattern" in text, name
         assert "routinely close on what remains unknown or unproven" in text, name
@@ -157,7 +150,7 @@ def test_every_inspector_checks_how_the_story_is_told_and_the_audit_checks_inven
 
 
 def test_the_rewriters_are_not_taught_to_be_short_by_the_examples():
-    for name in ("en", "tr", "de", "ar"):
+    for name in ("en",):
         text = prompt(f"language_pipeline/{name}/rewrite_writer")
         assert "they are not a model of length" in text and "EXAMPLE 6" in text, name
         assert "never drop supported material only to be shorter" in text, name
@@ -167,7 +160,7 @@ def test_the_rewriters_are_not_taught_to_be_short_by_the_examples():
 
 def test_the_review_is_held_to_the_drafts_own_range_never_the_final_texts(review_on):
     gen = ReviewGen()
-    _run(gen, review_on, ["en"])
+    _run(gen, review_on)
     review = gen.calls[_reviews(gen)[0]]["user"]
     span = draft_range(60)
     assert review["allowed_word_range"] == {"min": span.words_min, "max": span.words_max}
@@ -175,20 +168,20 @@ def test_the_review_is_held_to_the_drafts_own_range_never_the_final_texts(review
 
 
 def test_a_review_made_with_another_inspector_prompt_or_range_is_made_again(review_on, db_session):
-    out = _run(ReviewGen(), review_on, ["en"])
+    out = _run(ReviewGen(), review_on)
     draft = _draft(db_session, out)
     notes = json.loads(draft.critic_notes)
     notes["draft_review"]["prompt_sha256"] = "an earlier inspector prompt"
     draft.critic_notes = json.dumps(notes)
     db_session.commit()
     again = ReviewGen()
-    _run(again, review_on, ["en"])
+    _run(again, review_on)
     assert len(_reviews(again)) == 1
     stored = json.loads(_draft(db_session, out).critic_notes)["draft_review"]
     assert stored["prompt_sha256"] != "an earlier inspector prompt" and stored["status"] == "ok"
 
 
 def test_no_inspector_cuts_a_passage_only_to_reach_a_word_count():
-    for name in ("en", "tr", "de", "ar"):
+    for name in ("en",):
         assert "Never recommend removing or compressing a passage to reach a word count" in prompt(
             f"language_pipeline/{name}/inspector"), name
