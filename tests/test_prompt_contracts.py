@@ -138,15 +138,18 @@ def test_every_writer_keeps_an_act_inside_its_own_purpose():
         assert "EACH ACT STAYS INSIDE ITS OWN PURPOSE" in prompt(name) and "LATER act" in prompt(name), name
 
 
-def test_every_title_cover_and_short_prompt_names_rape_sexual_assault_and_abuse_when_the_story_documents_them():
-    for name in ("covers/theme_writer", "covers/theme_judge", "publishing/title_standard"):
-        assert "rape" in prompt(name) and "sexual assault" in prompt(name) and "abuse" in prompt(name), name
-
-
-def test_every_title_cover_and_short_prompt_names_lust_betrayal_and_the_beauty_of_the_woman_without_sexualising_her():
+def test_every_title_cover_and_short_prompt_bans_rape_and_sex_words_and_says_assaulted_abused_instead():
+    """Owner order 2026-12-10: YouTube hardly distributes titles with rape or sex words; the prompts name the sexual crime only with safe words."""
     for name in ("covers/theme_writer", "covers/theme_judge", "publishing/title_standard"):
         text = prompt(name)
-        assert "lust" in text and "betrayal" in text and "beauty of the woman" in text and "never sexualised" in text, name
+        assert "rape" in text and "assault" in text and "abused" in text, name
+        assert "named plainly" not in text and "naming it counts" not in text, name
+
+
+def test_every_title_cover_and_short_prompt_puts_betrayal_hidden_relationships_and_superlatives_forward_without_sexualising_her():
+    for name in ("covers/theme_writer", "covers/theme_judge", "publishing/title_standard"):
+        text = prompt(name)
+        assert "betrayal" in text and ("secret relationship" in text or "hidden or secret relationship" in text) and "never sexualised" in text and "superlative" in text.lower(), name
 
 
 def test_the_theme_judge_and_writer_hold_a_text_to_the_spoiler_and_the_theme_only_and_leave_the_wording_free_of_the_story():
@@ -156,9 +159,11 @@ def test_the_theme_judge_and_writer_hold_a_text_to_the_spoiler_and_the_theme_onl
     assert "NO SPOILER" in writer and "not a limit" in writer and "supports" not in writer
 
 
-def test_the_cover_text_writers_know_the_owners_favourite_question_hook_and_never_use_a_name():
-    """Owner decision 2026-12-01: a text names the victim by beauty and age («آیا شدت تجاوز به قتل دختر زیبای ... ساله منجر شده بود؟»), never by name."""
+def test_the_cover_text_writers_know_the_favourite_question_hook_with_the_victims_name_and_the_name_rule():
+    """Owner order 2026-12-10: the favourite question hook names the victim (or a known serial killer instead) and says abused, never rape."""
     for name in ("covers/theme_writer", "agents/creative_pack"):
         text = prompt(name)
-        assert "FAVOURITE HOOK" in text and "آیا شدت تجاوز به قتل دختر زیبای ... ساله منجر شده بود؟" in text, name
-    assert "NO NAMES" in prompt("covers/theme_writer") and "no name of a person or of a place" in prompt("covers/theme_judge")
+        assert "name_rule" in text or "title_name_rule" in text, name
+        assert "VICTIM'S" in text and "Did the severity of the rape" not in text, name
+    assert "Did the abuse lead to the death of beautiful 17-year-old Anna" in prompt("agents/creative_pack")
+    assert "NAMES (the input's" in prompt("covers/theme_judge") and "killer_name_instead" in prompt("covers/theme_judge")

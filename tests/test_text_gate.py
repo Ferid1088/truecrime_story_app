@@ -8,6 +8,7 @@ import pytest
 from test_host import _plan_story
 
 from app.core.ai_config import ai_config
+from app.covers import description_draft as DD
 from app.covers import text_gate as TG
 from app.covers import theme_gate as TH
 from app.covers import variants as V
@@ -29,6 +30,7 @@ def review(db_session, monkeypatch):
         if key != "long":
             db_session.add(ShortClip(case_id=case.id, language="en", clip_key=key, kind="native", story_version_id=master.id, version=1, status="valid",
                                      script_json=json.dumps({"package": {"title": f"عنوان کوتاه {key}"}})))
+    DD.put(db_session, case.id, "en", "A secret double life.\n\nNobody knew what happened next.")
     db_session.commit()
     return case
 
@@ -54,7 +56,7 @@ def judge_says_ok(monkeypatch):
 
 def test_every_text_the_owner_reviews_is_listed_in_the_order_of_the_film(db_session, review):
     listed = TG.items(db_session, review, "en")
-    assert [(t["kind"], t["key"]) for t in listed] == [("film_title", "film"), ("cover_text", "long"), *[(kind, key) for key in KEYS[1:] for kind in ("short_title", "cover_text")]]
+    assert [(t["kind"], t["key"]) for t in listed] == [("film_title", "film"), ("cover_text", "long"), *[(kind, key) for key in KEYS[1:] for kind in ("short_title", "cover_text")], ("description", "film")]
     assert listed[0]["text"] == "عنوان فیلم برای آزمایش بازبینی متن" and listed[2]["text"] == "عنوان کوتاه C1" and listed[3]["text"].startswith("متن روی جلد C1")
 
 

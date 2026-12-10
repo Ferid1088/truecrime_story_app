@@ -78,7 +78,7 @@ def test_the_prompts_are_only_the_seven_themes_and_a_technical_contract_with_no_
         assert text.count("\n") < 40 and "هوس، شهوت و قتل" in text and "Rätsel, Hinweise und Enthüllungen" in text and "Never mention a court" in text
         assert "exceptional True Crime storyteller" not in text and "Narration:" not in text
     assert "situation_count" in gpt6 and "speculation_count" in gpt6 and "pick_count" in luna and "suspicious reviewer" in luna
-    assert len(gpt6) < 6000 and len(luna) < 6000                                            # compact: no examples, no 630-title or 144-script library
+    assert len(gpt6) < 8000 and len(luna) < 8000                                            # compact: no examples, no 630-title or 144-script library
     import app.naming as naming_package
     assert not hasattr(naming_package, "standard")
 
@@ -419,3 +419,12 @@ def test_every_request_is_booked_to_the_case_ledger_in_its_own_stamped_run(db_se
     runs = db_session.query(AgentRun).filter(AgentRun.case_id == case.id).order_by(AgentRun.id).all()[before:]
     assert [r.agent_name for r in runs] == ["Creative pack: GPT-6", "Creative pack: Luna"] and [r.model for r in runs] == ["fake/creative_pack", "fake/creative_polisher"]
     assert all(r.input_tokens == 1000 and r.output_tokens == 500 and r.status == "completed" for r in runs)
+
+
+def test_the_title_name_rule_goes_to_gpt6_and_luna_and_a_victims_name_in_a_title_is_no_problem(story_of):
+    case, master, story = story_of
+    rule = {"victim_name_in_title": True, "killer_name_instead": False, "known_labels": [], "fame_sources": []}
+    gen = PackGen()
+    out = asyncio.run(PK.generate(gen, story, None, case_key=uuid.uuid4().hex, name_rule=rule))
+    assert PK.dossier(story, None, None, rule)["title_name_rule"] == rule and "title_name_rule" not in PK.dossier(story)
+    assert gen.called("creative_pack")[0]["title_name_rule"] == rule and gen.called("creative_polisher")[0]["title_name_rule"] == rule and out["fallback"] is None

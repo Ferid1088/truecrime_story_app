@@ -109,6 +109,13 @@ def gate_not_copy_of(title: str, language: str, others: dict[str, list[str]]) ->
     return None
 
 
+def gate_discouraged(title: str, language: str) -> str | None:
+    """A title with a word that suppresses reach or ads (config creative_pack.title_rules.discouraged_words) is rejected, naming the safe words."""
+    from app.covers import title_rules
+
+    return title_rules.refusal(title, language)
+
+
 def gate_epistemic(title: str, language: str, ctx: dict) -> str | None:
     if ctx.get("claim_limits", {}).get("may_state_guilt"):
         return None
@@ -129,7 +136,7 @@ def run_gates(title: str, language: str, ctx: dict,
               others: dict[str, list[str]] | None = None) -> str | None:
     """First failing gate's reason, else None."""
     for reason in (gate_length(title, language), gate_style(title, language),
-                   gate_script(title, language), gate_generic(title, language), gate_hint(title, language),
+                   gate_script(title, language), gate_discouraged(title, language), gate_generic(title, language), gate_hint(title, language),
                    gate_not_just_the_name(title, ctx),
                    gate_epistemic(title, language, ctx),
                    gate_not_copy_of(title, language, others or {})):

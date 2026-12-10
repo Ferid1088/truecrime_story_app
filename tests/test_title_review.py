@@ -91,7 +91,8 @@ def test_every_other_language_gets_a_version_of_the_approved_english_texts(db_se
     result = asyncio.run(ST.propagate(db_session, review, object(), ["de"]))
     assert "en" not in result["languages"] and result["languages"] == ["de"] and result["written"]["de"] >= 1
     asked = next(sent for name, sent in writer.asked if name == "texts_source_writer")
-    assert asked["source_language"] == "English" and asked["target_language"] == "German" and {t["kind"] for t in asked["texts"]} == {"film_title", "cover_text", "short_title"}
+    assert asked["source_language"] == "English" and asked["target_language"] == "German" and {t["kind"] for t in asked["texts"]} == {"film_title", "cover_text", "short_title", "description"}
+    assert asked["name_rule"]["victim_name_in_title"] is True and asked["discouraged_words"]
     from app.covers import proposals as P
 
     assert P.current(db_session, review.id, "de")["C1"].title.startswith("German: ")                  # the German cover text of Short 1 is a version of the English one

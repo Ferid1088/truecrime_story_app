@@ -671,6 +671,336 @@
       "parole"
     ],
     "theme_count": 7,
-    "max_stray_closers": 12
+    "max_stray_closers": 12,
+    "title_rules": {
+      "victim_name_in_title": true,
+      "serial_killer_name_instead": true,
+      "fame_source_domains": [
+        "wikipedia.org"
+      ],
+      "discouraged_words": {
+        "en": [
+          {
+            "pattern": "rap(?:e|es|ed|ing|ist|ists)\\b",
+            "use": [
+              "assault",
+              "abused",
+              "attacked"
+            ]
+          },
+          {
+            "pattern": "sex(?:|es|y|ier|iest|ed|ual\\w*)\\b",
+            "use": [
+              "secret relationship",
+              "affair",
+              "double life"
+            ]
+          },
+          {
+            "pattern": "molest\\w*",
+            "use": [
+              "abused",
+              "assault"
+            ]
+          },
+          {
+            "pattern": "porn\\w*",
+            "use": []
+          },
+          {
+            "pattern": "erotic\\w*",
+            "use": [
+              "forbidden desire",
+              "affair"
+            ]
+          },
+          {
+            "pattern": "nude\\b|naked\\b",
+            "use": []
+          },
+          {
+            "pattern": "incest\\w*",
+            "use": [
+              "abuse"
+            ]
+          },
+          {
+            "pattern": "p(?:a)?edophil\\w*",
+            "use": [
+              "abuser"
+            ]
+          },
+          {
+            "pattern": "dismember\\w*|mutilat\\w*|decapitat\\w*|behead\\w*",
+            "use": [
+              "brutal attack"
+            ]
+          },
+          {
+            "pattern": "gore\\b|gory\\b",
+            "use": [
+              "brutal"
+            ]
+          }
+        ],
+        "de": [
+          {
+            "pattern": "vergewalt\\w*",
+            "use": [
+              "Übergriff",
+              "missbraucht",
+              "überfallen"
+            ]
+          },
+          {
+            "pattern": "sex\\w*",
+            "use": [
+              "heimliche Beziehung",
+              "Affäre",
+              "Doppelleben"
+            ]
+          },
+          {
+            "pattern": "pornogr\\w*",
+            "use": []
+          },
+          {
+            "pattern": "nackt\\w*",
+            "use": []
+          },
+          {
+            "pattern": "inzest\\w*",
+            "use": [
+              "Missbrauch"
+            ]
+          },
+          {
+            "pattern": "zerstückel\\w*|enthaupt\\w*",
+            "use": [
+              "brutaler Angriff"
+            ]
+          }
+        ],
+        "es": [
+          {
+            "pattern": "violaci\\w+|violad\\w*|violar\\w*|viol[oó]\\b",
+            "use": [
+              "agresión",
+              "abuso",
+              "atacada"
+            ]
+          },
+          {
+            "pattern": "sex(?!to\\b|ta\\b|tos\\b|tas\\b)\\w*",
+            "use": [
+              "relación secreta",
+              "amante",
+              "doble vida"
+            ]
+          },
+          {
+            "pattern": "porn\\w*",
+            "use": []
+          },
+          {
+            "pattern": "desnud\\w*",
+            "use": []
+          },
+          {
+            "pattern": "incest\\w*",
+            "use": [
+              "abuso"
+            ]
+          },
+          {
+            "pattern": "desmembr\\w*|mutil\\w*|decapit\\w*",
+            "use": [
+              "ataque brutal"
+            ]
+          }
+        ],
+        "it": [
+          {
+            "pattern": "stupr\\w*|violentat\\w*|violenza sessuale",
+            "use": [
+              "aggressione",
+              "abusata",
+              "aggredita"
+            ]
+          },
+          {
+            "pattern": "sess(?:o|uale|uali|ualmente)\\b|sex\\w*",
+            "use": [
+              "relazione segreta",
+              "amante",
+              "doppia vita"
+            ]
+          },
+          {
+            "pattern": "porn\\w*",
+            "use": []
+          },
+          {
+            "pattern": "nud[oa]\\b",
+            "use": []
+          },
+          {
+            "pattern": "incest\\w*",
+            "use": [
+              "abuso"
+            ]
+          },
+          {
+            "pattern": "smembr\\w*|mutil\\w*|decapit\\w*",
+            "use": [
+              "aggressione brutale"
+            ]
+          }
+        ],
+        "fr": [
+          {
+            "pattern": "viol(?:s|e|es|er|ée|ées|é|és|eur|eurs|ait|ent)?\\b",
+            "use": [
+              "agression",
+              "abusée",
+              "agressée"
+            ]
+          },
+          {
+            "pattern": "sex\\w*",
+            "use": [
+              "relation secrète",
+              "liaison",
+              "double vie"
+            ]
+          },
+          {
+            "pattern": "porn\\w*",
+            "use": []
+          },
+          {
+            "pattern": "inceste\\w*",
+            "use": [
+              "abus"
+            ]
+          },
+          {
+            "pattern": "démembr\\w*|mutil\\w*|décapit\\w*",
+            "use": [
+              "agression brutale"
+            ]
+          }
+        ],
+        "pt": [
+          {
+            "pattern": "estupr\\w*|viola(?:ç|c|d|r)\\w*|violou\\b",
+            "use": [
+              "agressão",
+              "abuso",
+              "atacada"
+            ]
+          },
+          {
+            "pattern": "sex(?:o|ual|uais|y|ualmente)\\b",
+            "use": [
+              "relação secreta",
+              "caso extraconjugal",
+              "vida dupla"
+            ]
+          },
+          {
+            "pattern": "porn\\w*",
+            "use": []
+          },
+          {
+            "pattern": "incest\\w*",
+            "use": [
+              "abuso"
+            ]
+          },
+          {
+            "pattern": "desmembr\\w*|mutil\\w*|decapit\\w*",
+            "use": [
+              "ataque brutal"
+            ]
+          }
+        ],
+        "tr": [
+          {
+            "pattern": "tecavüz\\w*|ırz\\w*",
+            "use": [
+              "saldırı",
+              "istismar",
+              "taciz"
+            ]
+          },
+          {
+            "pattern": "seks\\w*|cinsel\\w*",
+            "use": [
+              "gizli ilişki",
+              "aşk ilişkisi",
+              "çifte hayat"
+            ]
+          },
+          {
+            "pattern": "porno\\w*",
+            "use": []
+          },
+          {
+            "pattern": "ensest\\w*",
+            "use": [
+              "istismar"
+            ]
+          },
+          {
+            "pattern": "çıplak\\w*",
+            "use": []
+          },
+          {
+            "pattern": "erotik\\w*",
+            "use": []
+          }
+        ],
+        "ar": [
+          {
+            "pattern": "\\w{0,3}اغتصاب\\w*|\\w{0,3}اغتصب\\w*",
+            "use": [
+              "اعتداء",
+              "استغلال",
+              "علاقة سرية"
+            ]
+          },
+          {
+            "pattern": "(?:\\w{0,2}ال)?جنس\\b|جنسي\\b",
+            "use": [
+              "علاقة سرية",
+              "خيانة",
+              "حياة مزدوجة"
+            ]
+          },
+          {
+            "pattern": "إباحي\\w*",
+            "use": []
+          },
+          {
+            "pattern": "سفاح القربى",
+            "use": [
+              "استغلال"
+            ]
+          }
+        ]
+      },
+      "serial_killer_alias_markers": [
+        "killer",
+        "strangler",
+        "ripper",
+        "slayer",
+        "stalker"
+      ],
+      "serial_killer_summary_phrases": [
+        "serial killer",
+        "serial murderer"
+      ]
+    }
   }
 }

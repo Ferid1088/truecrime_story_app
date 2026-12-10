@@ -14,14 +14,14 @@ class CaseNamingAgent(Agent):
     name = "case_naming_agent"
 
     async def run(self, *, language: str, count: int, case: dict, family_concept: str | None,
-                  avoid: list[str], other_language_titles: dict) -> dict:
+                  avoid: list[str], other_language_titles: dict, name_rule: dict | None = None, discouraged_words: list[dict] | None = None) -> dict:
         from app.identity.titles import title_budget
 
         cfg = ai_config.case_naming
         data = await self.ask({
             "language": LANG_NAMES.get(language, language), "count": count, "case": case,
             "family_concept": family_concept, "avoid": avoid,
-            "other_language_titles": other_language_titles,
+            "other_language_titles": other_language_titles, "name_rule": name_rule, "discouraged_words": discouraged_words or [],
             "limits": {"words": [cfg.min_words, cfg.max_words], "characters": min(cfg.max_chars, title_budget(language))}})
         return {"editorial_concept": str(data.get("editorial_concept") or "").strip()[:300] or None,
                 "candidates": [c for c in data.get("candidates", [])
