@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
+from app.covers import title_rules as TR
 from app.covers import triptych as T
 from app.covers.compose import CoverError
 
@@ -57,8 +58,16 @@ def test_the_key_word_stands_on_a_red_brush_stroke_and_the_other_words_do_not(as
     assert 0.01 < red < 0.35                                                                      # a stroke behind part of the words, not the whole block
 
 
-def test_the_banner_shows_a_dark_tag_never_the_name_of_the_person_and_stays_inside_the_picture(assets):
-    """Owner decision 2026-12-01: no person's name on a cover; the banner reads "real case:" and a short dark, lustful tag of the language."""
+def test_the_banner_tags_are_neutral_crime_wording_without_an_erotic_angle():
+    erotic = ("lust", "desire", "passion", "verlangen", "begierde", "deseo", "pasión", "desiderio", "passione", "désir", "passion", "desejo", "paixão", "arzu", "tutku", "شهوة", "رغبة")
+    for language, tags in T.settings()["banner"]["tags"].items():
+        if language == "fa":
+            continue
+        assert tags and not [t for t in tags if any(w in t.lower() for w in erotic) or TR.refusal(t, language)], language
+
+
+def test_the_banner_shows_a_neutral_tag_never_the_name_of_the_person_and_stays_inside_the_picture(assets):
+    """Owner decision 2026-12-01: no person's name on a cover; the banner reads "real case:" and a short neutral crime tag of the language (owner rule 2026-12-10)."""
     seen = set()
     for language in T.settings()["banner"]["labels"]:
         assert T.settings()["banner"]["tags"][language] and all(len(tag.split()) <= 4 for tag in T.settings()["banner"]["tags"][language])

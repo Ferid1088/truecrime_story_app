@@ -297,7 +297,7 @@ def _photo(path: Path, width: int, seed: str) -> Image.Image:
 
 
 def banner_tag(language: str, seed: str) -> str:
-    """The short, dark, lustful tag the banner shows after "real case:" (owner decision 2026-12-01: no person's name on a cover); one of the language's tags, chosen by the cover's seed."""
+    """The short, neutral crime tag the banner shows after "real case:" (owner decision 2026-12-01: no person's name on a cover); one of the language's tags, chosen by the cover's seed."""
     tags = settings()["banner"]["tags"][language]
     return tags[zlib.crc32(seed.encode("utf-8")) % len(tags)]
 
@@ -315,7 +315,7 @@ def _mirrored(lay: dict) -> dict:
 def compose_set(language: str, title: str, plate: Path, logo: Path, *, highlight: str | None = None, subject: str | None = None, photo: Path | None = None, seed: str = "cover",
                 shapes: tuple[str, ...] = SHORT_SHAPES) -> dict[str, dict]:
     """The three covers of one Short: {format: {"image": RGB image, "elements": {name: [x, y, w, h]}, "problems": [...]}}. `highlight` is the word(s) of the title on the brush stroke
-    (the last word when not given); `subject` is given when the cover is about a person: the banner then shows a dark tag, never the person's name; `photo` is that person's photo, given only when the owner has cleared it."""
+    (the last word when not given); `subject` is given when the cover is about a person: the banner then shows a neutral crime tag, never the person's name; `photo` is that person's photo, given only when the owner has cleared it."""
     cfg = settings()
     words = ai_config.covers_settings().title
     if not (words["min_words"] <= len(title.split()) <= words["max_words"]):
