@@ -7221,6 +7221,14 @@
         "still",
         "never"
       ],
+      "english_words_valid_in": {
+        "de": [
+          "her"
+        ],
+        "tr": [
+          "her"
+        ]
+      },
       "class_forbidden_words": {
         "pt": {
           "officer": [

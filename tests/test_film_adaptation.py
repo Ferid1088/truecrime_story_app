@@ -128,7 +128,7 @@ def test_a_name_may_be_written_in_the_languages_own_script_when_the_answer_lists
     problems = fa._problems_of("B02", ["مرحبا أرلو", "مارش لايت"], ["Hello Arlo", "at Marsh Light"], {"paragraphs": {}, "roles": {}}, "ar", {"Arlo": "أرلو", "Marsh": "مارش", "Light": "لايت"})
     assert not [p for p in problems if "lost" in p], problems
     assert [p for p in fa._problems_of("B02", ["مرحبا", "مارش لايت"], ["Hello Arlo", "at Marsh Light"], {"paragraphs": {}, "roles": {}}, "ar", {}) if "Arlo" in p]
-    assert rows and names_of("He met Arlo at Marsh Light.") == {"arlo": "Arlo", "marsh": "Marsh", "light": "Light"}
+    assert rows and names_of("He met Arlo at Marsh Light.") == {"arlo": "Arlo", "marsh light": "Marsh Light"}
 
 
 def test_every_adapted_language_has_a_voice_pool_native_rules_and_the_turn_rules():
@@ -250,3 +250,50 @@ def stored_paragraphs(source, beat):
     from app.agents.story import _paragraphs
 
     return _paragraphs(next(s["text"] for s in stored_sections(source) if s["id"] == beat))
+
+
+_NOBODY = {"paragraphs": {}, "roles": {}}
+
+
+def _lost(fa, rows, source, language, written):
+    return [p for p in fa._problems_of("B02", rows, source, _NOBODY, language, written) if "lost" in p]
+
+
+def test_a_name_of_several_words_listed_under_its_whole_spelling_is_kept_in_another_script(db_session):
+    fa = FilmAdaptation(None, None, object())
+    source = ["It was found in New Addington.", "The body lay in Rowdown Fields."]
+    assert names_of(" ".join(source)) == {"new addington": "New Addington", "rowdown fields": "Rowdown Fields"}
+    rows = ["وُجد في نيو أدينغتون.", "كانت الجثة في روداون فيلدز."]
+    assert not _lost(fa, rows, source, "ar", {"New Addington": "نيو أدينغتون", "Rowdown Fields": "روداون فيلدز"})
+    lost = _lost(fa, rows, source, "ar", {"Rowdown Fields": "روداون فيلدز"})
+    assert any("New Addington is lost" in p and "whole English spelling" in p for p in lost), lost
+
+
+def test_a_translated_name_of_several_words_is_kept_when_the_answer_lists_it(db_session):
+    fa = FilmAdaptation(None, None, object())
+    source = ["Sansom went before Bromley Magistrates’ Court on the day before Christmas."]
+    rows = ["Sansom si presentò al tribunale di Bromley alla vigilia di Natale."]
+    assert _lost(fa, rows, source, "it", {})
+    assert not _lost(fa, rows, source, "it", {"Bromley Magistrates’ Court": "tribunale di Bromley", "Christmas": "Natale"})
+
+
+def test_a_word_that_is_english_and_a_real_word_of_the_language_is_not_an_unadapted_word(db_session):
+    fa = FilmAdaptation(None, None, object())
+    english = lambda language: fa._english("Her gün erken kalkardı, her zaman", language)
+    assert english("tr") == [] and english("de") == []
+    assert english("fr") == ["her"]
+
+
+def test_a_repeated_word_is_named_with_its_paragraph_in_the_refusal(db_session):
+    fa = FilmAdaptation(None, None, object())
+    meta = {"paragraphs": {"B02": {"1": "r"}}, "roles": {"r": {"filler_class": "witness", "hesitation": 0.0}}}
+    why = fa._problems_of("B02", ["Elle riait. Elle avait peur. Elle avait froid. Elle avait faim. Elle avait mal."], ["She laughed. She was afraid. She was cold. She was hungry. She hurt."], meta, "fr", {})
+    assert any(p.startswith("paragraph 1: r says 'elle'") for p in why), why
+
+
+def test_the_model_is_told_the_repetition_limits_it_is_checked_against(db_session):
+    case, master, source = english_with_turn(db_session)
+    gen = ByBeat(german(source))
+    asyncio.run(FilmAdaptation(db_session, case.id, gen).adapt(db_session, case, master, source, "de"))
+    craft = CFG.dialogue.craft
+    assert gen.calls[0]["repeat_limits_per_paragraph"] == {"same_word_at_most": craft.max_word_in_scene, "same_two_words_at_most": craft.max_phrase_in_scene, "words_of_at_least_letters": craft.repeat_min_letters}

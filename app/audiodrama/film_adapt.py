@@ -40,13 +40,17 @@ class AdaptationError(RuntimeError):
 
 
 def names_of(text: str) -> dict[str, str]:
-    """The names of a text (capitalized words that do not open a sentence): folded -> as written."""
+    """The names of a text: runs of capitalized words that do not open a sentence ("New Addington", "Bromley Magistrates' Court" are one name each), folded -> as written."""
     found: dict[str, str] = {}
     for sentence in re.split(r"(?<=[.!?…])\s+|\n+", text or ""):
-        for i, word in enumerate(_WORD.findall(sentence)):
+        run: list[str] = []
+        for i, word in enumerate([*_WORD.findall(sentence), ""]):
             base = re.split(r"['’]", word)[0]
             if i and len(base) >= 3 and base[0].isupper():
-                found.setdefault(_fold(base), base)
+                run.append(base)
+            elif run:
+                found.setdefault(" ".join(_fold(w) for w in run), " ".join(run))
+                run = []
     return found
 
 
@@ -120,6 +124,7 @@ class FilmAdaptation(FilmPerspective):
     # -- one chunk of beats, with its repair rounds ---------------------------------------------------------------------------
     async def _chunk(self, chunk: list[str], paras: dict[str, list[str]], meta: dict, language: str) -> tuple[dict[str, list[str]], list[str]]:
         rules = self.cfg.film_adaptation
+        craft = self.cfg.dialogue.craft
         filler_table = [f.text for f in self.cfg.performance.fillers.get(language, [])]
         payload = {"language": language, "narrator": self.cfg.narrator_names[0], "fillers_of_the_language": filler_table,
                    "beats": [{"id": b, "paragraphs": {str(i): p for i, p in enumerate(paras[b], 1)},
@@ -128,6 +133,7 @@ class FilmAdaptation(FilmPerspective):
                               "words_allowed": {str(i): self._budget(p) for i, p in enumerate(paras[b], 1)},
                               "hesitation_sound_required_in_turns_of_at_least_words": self._hesitation_roles(b, meta),
                               "withheld_until": self._withheld_in(b)} for b in chunk],
+                   "repeat_limits_per_paragraph": {"same_word_at_most": craft.max_word_in_scene, "same_two_words_at_most": craft.max_phrase_in_scene, "words_of_at_least_letters": craft.repeat_min_letters},
                    "role_titles_so_far": {r: t["title"] for r, t in self.titles.items()}}
         accepted: dict[str, list[str]] = {}
         refused: list[str] = []
@@ -191,7 +197,7 @@ class FilmAdaptation(FilmPerspective):
         """What is left of the source language in an adapted text: Latin letters in an Arabic-script language, else words of `english_only_words`."""
         if language in self.cfg.punctuation.arabic_script_languages:
             return sorted(set(re.findall(r"[A-Za-z]+", text)))
-        banned = set(self.cfg.film_adaptation.english_only_words)
+        banned = set(self.cfg.film_adaptation.english_only_words) - set(self.cfg.film_adaptation.english_words_valid_in.get(language, []))
         return sorted({w for w in _WORD.findall(text.lower()) if w in banned})
 
     @staticmethod
@@ -232,12 +238,12 @@ class FilmAdaptation(FilmPerspective):
             if found:
                 why.append(f"{kind}: the spoken forms {', '.join(found)} are not used by this kind of speaker (clean, plain speech)")
         have = {_fold(w) for w in _WORD.findall(text)}
+        given = [({_fold(w) for w in _WORD.findall(key)}, [_fold(w) for w in _WORD.findall(str(value))]) for key, value in written.items()]
         for folded, name in names_of(" ".join(source)).items():
-            if folded in rules.not_names:
-                continue
-            shown = str(written.get(name) or "")
-            if folded not in have and not (shown and all(_fold(w) in have for w in _WORD.findall(shown))):
-                why.append(f"the name {name} is lost (write it in your text and list it in names)")
+            parts = [w for w in folded.split() if w not in rules.not_names]
+            listed_parts = set().union(*(own for own, shown in given if shown and all(w in have for w in shown)))
+            if any(w not in have and w not in listed_parts for w in parts):
+                why.append(f"the name {name} is lost (write it in your text and list it in names, a name of several words under its whole English spelling)")
         act = self.beat_acts.get(beat, 0)
         said = {_fold(w) for w in _WORD.findall(text)}
         early = [name for name, reveal in self.culprits.items() if name in said and act < reveal]
@@ -248,7 +254,7 @@ class FilmAdaptation(FilmPerspective):
             n = int(number)
             new, spec = rows[n - 1], meta["roles"][role]
             line = Line(id=f"{beat}:{n}", speaker=role, text=new)
-            why += [m.split(": ", 1)[-1] for m in craft.months([line]) + craft.sources([line]) + craft.calques([line]) + craft.self_repeats([line]) + craft.grief_loops([line])]
+            why += [f"paragraph {n}: " + m.removeprefix(f"{line.id}: ") for m in craft.months([line]) + craft.sources([line]) + craft.calques([line]) + craft.self_repeats([line]) + craft.grief_loops([line])]
             if any(re.search(p, new, re.IGNORECASE) for p in fp.blocked_statements.get(language, [])):
                 why.append(f"paragraph {n}: says what no voice may say (a grief label such as 'I am broken', a confession in a killer's voice, sexual violence)")
             if "?" in new or "؟" in new:
