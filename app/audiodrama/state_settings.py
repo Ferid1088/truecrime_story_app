@@ -358,6 +358,24 @@ class FilmPerspectiveSettings(BaseModel):
     avg_sentence_words: dict[str, float]                   # filler class -> the longest average sentence of its turns (grief and fear speak in short, broken sentences)
 
 
+class GenderForm(BaseModel):
+    """One word of a language in its masculine and feminine form (an adjective or participle a person says about themselves: "seul/seule"); `anywhere` true: the form is wrong in every sentence of the speaker, not only after a first-person marker ("obrigado/obrigada")."""
+
+    male: str
+    female: str
+    anywhere: bool = False
+
+
+class GenderAgreement(BaseModel):
+    """What a language needs for gender agreement of the adapted text (owner order 2026-12-10): `note` is told to the model, `markers` are the first-person words after which a speaker's adjective, participle or role noun
+    follows ("je suis", "estoy", "ich war"), `forms` the word table the deterministic check uses (the role nouns of `speaker_labels.languages[...].gendered_titles` are checked too). A language without grammatical gender has an empty table."""
+
+    note: str
+    markers: list[str]
+    forms: list[GenderForm]
+    generic_words: list[str]          # man / woman, lower case: a word that names a sex everywhere in a text (the victim is a woman, a witness a man) is no role noun of the speaker and is never checked against the speaker's gender
+
+
 class FilmAdaptationSettings(BaseModel):
     """The native adaptation of a film's spoken text (owner order 2026-12-09): a language of `languages` gets its spoken version made FROM the `source_language` spoken version (same beat ids, same paragraphs, the
     same people on the same paragraphs), adapted into the language so it reads as written for it, not translated, in `chunk_beats` beats per model call and at most `max_rounds` repair rounds; a paragraph is
@@ -376,4 +394,11 @@ class FilmAdaptationSettings(BaseModel):
     class_forbidden_words: dict[str, dict[str, list[str]]]      # language -> filler class (or "narrator") -> spoken forms that kind of speaker never uses (an officer's clean speech, the narrator's plain style)
     attached_prefixes: dict[str, list[str]] = {}   # language -> one-letter words and articles written in one piece with the next word (Arabic و "and", ب "in", ال "the"): a name behind one still counts as written
     attached_suffixes: dict[str, list[str]] = {}   # language -> endings written in one piece with a name (German possessive: Sarahs): a name inside one still counts as written
+    gender_agreement: dict[str, GenderAgreement]       # language -> the gender rules of its text (see GenderAgreement): every adapted language has an entry
+    gender_window_words: int = Field(ge=1)            # a form counts as the speaker's own when it stands within this many words after a first-person marker
+    gender_review_agent: str                          # the agent of the one review call per chunk that lists the words of an adapted text that contradict a person's gender
+    gender_repair_agent: str                          # the agent of the targeted repair of a finished text (`gender_repair.py`)
+    gender_repair_max_rounds: int = Field(ge=0)       # repair rounds per flagged paragraph or title set after the first answer
+    gender_repair_max_changed_share: float = Field(gt=0, le=1)   # of the words of a repaired paragraph: more changed words than this (or the minimum below) is a rewrite and refused
+    gender_repair_min_changed_words: int = Field(ge=1)           # a short paragraph may change at least this many words (a noun with its article and pronoun)
     not_names: list[str]                    # capitalized words of the source that are no names (months, weekdays), folded: they are written in the language's own way and not checked as names

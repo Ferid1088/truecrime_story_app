@@ -59,16 +59,20 @@ def _chunks(source):
 class ByBeat(ScriptedGen):
     """Answers every call with the beats it was asked for (from a full answer)."""
 
-    def __init__(self, full):
+    def __init__(self, full, review=None):
         super().__init__([full])
-        self.full = full
+        self.full, self.review = full, review or []
 
     async def generate_structured(self, role, system, user, **extra):
+        from app.providers.generation.base import GenerationResult
+
+        if json.loads(user).get("gender_review"):
+            self.calls.append(json.loads(user))
+            data = {"issues": self.review.pop(0) if self.review else []}
+            return data, GenerationResult(text=json.dumps(data), model="fake", provider="fake")
         asked = {b["id"] for b in json.loads(user)["beats"]}
         data = {"beats": [b for b in self.full["beats"] if b["id"] in asked], "roles": self.full.get("roles", {})}
         self.calls.append(json.loads(user))
-        from app.providers.generation.base import GenerationResult
-
         return data, GenerationResult(text=json.dumps(data), model="fake", provider="fake")
 
 
@@ -334,3 +338,97 @@ def test_a_name_with_a_german_possessive_ending_is_found(db_session):
     source = ["They left parts of Sarah in the bags."]
     assert not _lost(fa, ["Sie ließen Teile von Sarahs Körper in den Taschen."], source, "de", {"Sarah": "Sarah"})
     assert _lost(fa, ["Sie ließen Teile von Annas Körper in den Taschen."], source, "de", {"Sarah": "Sarah"})
+
+def female_keeper(db, source):
+    struct = json.loads(source.narrative_structure)
+    struct["perspective"]["roles"]["the keeper"]["gender"] = "female"
+    source.narrative_structure = json.dumps(struct)
+    db.commit()
+
+
+def female_german(source, *, turn=None, intro=None, title="die Wärterin"):
+    full = german(source, turn=turn)
+    full["roles"] = {"the keeper": {"title": title, "who": "Die Frau, die das Licht betreute und es erlöschen sah."}}
+    if intro:
+        next(b for b in full["beats"] if b["id"] == "B03")["paragraphs"][0] = intro
+    return full
+
+
+class Repairs(ByBeat):
+    """A first answer that is wrong, then the repaired one; the gender review answers from a list."""
+
+    def __init__(self, wrong, right, review=None):
+        super().__init__(wrong, review)
+        self.wrong, self.right = wrong, right
+
+    async def generate_structured(self, role, system, user, **extra):
+        if not json.loads(user).get("gender_review"):
+            self.full = self.right if any(c.get("your_last_answer_was_refused_fix_this") for c in self.calls) else self.wrong
+        return await super().generate_structured(role, system, user, **extra)
+
+
+def refusals_of(gen):
+    return " ".join(w for c in gen.calls for w in c.get("your_last_answer_was_refused_fix_this", []))
+
+
+KEEPER_TURN = "Ähm... ich war {noun}, Arlo nennen sie mich, und die Lampe von Marsh Light ging einfach über dem Wasser aus. Ich stand lange da, ja, und sah hinaus auf die ruhige Nacht und die Boote."
+
+
+def test_a_woman_who_says_ich_war_zeuge_is_refused_with_the_word_named_then_repaired(db_session):
+    case, master, source = english_with_turn(db_session)
+    female_keeper(db_session, source)
+    gen = Repairs(female_german(source, turn=KEEPER_TURN.format(noun="Zeuge")), female_german(source, turn=KEEPER_TURN.format(noun="Zeugin")))
+    new = asyncio.run(FilmAdaptation(db_session, case.id, gen).adapt(db_session, case, master, source, "de"))
+    assert "«zeuge» (write «Zeugin»)" in refusals_of(gen) and "paragraph 2" in refusals_of(gen)
+    assert "Zeugin" in new.story_text and "Zeuge," not in new.story_text
+
+
+def test_a_man_who_says_a_feminine_form_is_refused(db_session):
+    case, master, source = english_with_turn(db_session)
+    gen = Repairs(german(source, turn=KEEPER_TURN.format(noun="Zeugin")), german(source))
+    asyncio.run(FilmAdaptation(db_session, case.id, gen).adapt(db_session, case, master, source, "de"))
+    assert "«zeugin» (write «Zeuge»)" in refusals_of(gen)
+
+
+def test_the_narrator_who_introduces_a_woman_with_the_masculine_noun_is_refused(db_session):
+    case, master, source = english_with_turn(db_session)
+    female_keeper(db_session, source)
+    wrong = female_german(source, title="die Polizistin", intro="Erster Absatz: die Nacht war ruhig und die Boote waren draußen. Der Polizist erinnert sich so an die Nacht.")
+    right = female_german(source, title="die Polizistin", intro="Erster Absatz: die Nacht war ruhig und die Boote waren draußen. Die Polizistin erinnert sich so an die Nacht.")
+    gen = Repairs(wrong, right)
+    asyncio.run(FilmAdaptation(db_session, case.id, gen).adapt(db_session, case, master, source, "de"))
+    assert "the narrator introduces «die Polizistin» (female) with «polizist» (write «Polizistin»)" in refusals_of(gen) and "paragraph 1" in refusals_of(gen)
+
+
+def test_the_gender_review_names_a_word_and_its_answer_goes_back_to_the_model(db_session):
+    case, master, source = english_with_turn(db_session)
+    female_keeper(db_session, source)
+    full = female_german(source)
+    gen = Repairs(full, full, review=[[{"beat": "B03", "paragraph": 1, "word": "sein", "should_be": "ihr", "why": "keeper, female"}]])
+    asyncio.run(FilmAdaptation(db_session, case.id, gen).adapt(db_session, case, master, source, "de"))
+    assert "B03: paragraph 1: gender disagreement «sein», write «ihr»" in refusals_of(gen)
+    reviews = [c for c in gen.calls if c.get("gender_review")]
+    first = next(b for b in reviews[0]["beats"] if b["id"] == "B03")["paragraphs"]
+    assert len(reviews) >= 2 and first["2"]["speaker_gender"] == "female" and first["1"]["speaker"] == "narrator"
+
+
+def test_a_gender_review_that_gives_no_list_stops_the_stage(db_session):
+    case, master, source = english_with_turn(db_session)
+
+    class NoList(ByBeat):
+        async def generate_structured(self, role, system, user, **extra):
+            if json.loads(user).get("gender_review"):
+                from app.providers.generation.base import GenerationResult
+
+                return {"oops": 1}, GenerationResult(text="{}", model="fake", provider="fake")
+            return await super().generate_structured(role, system, user, **extra)
+
+    with pytest.raises(AdaptationError, match="did not answer with a list of issues"):
+        asyncio.run(FilmAdaptation(db_session, case.id, NoList(german(source))).adapt(db_session, case, master, source, "de"))
+
+
+def test_the_model_is_told_the_gender_rules_of_the_language(db_session):
+    case, master, source = english_with_turn(db_session)
+    gen = ByBeat(german(source))
+    asyncio.run(FilmAdaptation(db_session, case.id, gen).adapt(db_session, case, master, source, "de"))
+    assert gen.calls[0]["gender_agreement"] == CFG.film_adaptation.gender_agreement["de"].note

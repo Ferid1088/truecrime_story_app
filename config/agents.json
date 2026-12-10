@@ -791,6 +791,20 @@
       "description": "The Director of an audio drama: the cast plan and the scene cards (place, time, people, feelings, anchors, sound) from the story plan and the English final.",
       "used_by": "app/audiodrama/director.py"
     },
+    "audiodrama_gender_review": {
+      "role": "consistency_checker",
+      "prompt": "audiodrama/film_gender_review",
+      "output": "json",
+      "description": "Lists the words of an adapted film text (a speaker's own first-person adjectives, participles and role nouns, the narrator's words about a person) that contradict the person's gender.",
+      "used_by": "app/audiodrama/film_adapt.py"
+    },
+    "audiodrama_gender_repair": {
+      "role": "consistency_checker",
+      "prompt": "audiodrama/film_gender_repair",
+      "output": "json",
+      "description": "Corrects only the gendered forms (noun, article, pronoun, adjective, participle) of one paragraph or of role titles of a finished spoken film text and changes nothing else.",
+      "used_by": "app/audiodrama/gender_repair.py"
+    },
     "audiodrama_plan_reviewer": {
       "role": "interaction_director",
       "prompt": "audiodrama/plan_review",

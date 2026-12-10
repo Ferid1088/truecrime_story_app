@@ -13,7 +13,7 @@ import json
 import math
 import re
 
-from app.agents.runner import run_agent
+from app.agents.runner import agent_def, run_agent
 from app.agents.story import (
     _paragraphs,
     save_story_version,
@@ -25,6 +25,7 @@ from app.audiodrama.dialogue_craft import CraftChecker
 from app.audiodrama.film_perspective import KEPT, FilmPerspective, Turn
 from app.audiodrama.models import Line
 from app.audiodrama.performance import count_fillers
+from app.audiodrama.text_gender import TextGender
 from app.audiodrama.title_gender import TitleGender
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt
@@ -77,6 +78,7 @@ class FilmAdaptation(FilmPerspective):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.titles: dict[str, dict[str, str]] = {}            # an English role key -> its title and one line of who it is, in the language
+        self.genders: dict[str, TextGender] = {}              # a language -> its gender word tables
         self.written_names: dict[str, str] = {}              # a name as the source spells it -> as the language writes it (the speaker labels and the name checks use it)
 
     async def adapt(self, db, case: Case, master: StoryVersion, source: StoryVersion, language: str) -> StoryVersion:
@@ -135,6 +137,7 @@ class FilmAdaptation(FilmPerspective):
                               "hesitation_sound_required_in_turns_of_at_least_words": self._hesitation_roles(b, meta),
                               "withheld_until": self._withheld_in(b)} for b in chunk],
                    "repeat_limits_per_paragraph": {"same_word_at_most": craft.max_word_in_scene, "same_two_words_at_most": craft.max_phrase_in_scene, "words_of_at_least_letters": craft.repeat_min_letters},
+                   "gender_agreement": self.cfg.film_adaptation.gender_agreement[language].note,
                    "role_titles_so_far": {r: t["title"] for r, t in self.titles.items()}}
         accepted: dict[str, list[str]] = {}
         refused: list[str] = []
@@ -147,6 +150,7 @@ class FilmAdaptation(FilmPerspective):
                 "audiodrama_director", self.gen, user, system=prompt("audiodrama/film_adaptation"), prefix=DialogueWriter._prefix(language),
                 cache_key=f"film{self.case_id or ''}:adaptation:{language}"), "drama_writer")
             refused = []
+            passed: dict[str, list[str]] = {}
             for row in (data.get("beats") if isinstance(data, dict) else None) or []:
                 beat = str(row.get("id")) if isinstance(row, dict) else ""
                 if beat not in todo:
@@ -157,14 +161,63 @@ class FilmAdaptation(FilmPerspective):
                 if not why:
                     self.written_names.update({str(k): str(v) for k, v in (row.get("names") or {}).items() if v})
                 why += self._titles_of(beat, data, meta, language)
+                if not why:
+                    why = self._gender_problems(beat, rows, meta, language)
                 if why:
                     refused += [f"{beat}: {w}" for w in why]
                 else:
-                    accepted[beat] = rows
+                    passed[beat] = rows
+            for beat, why in (await self._gender_review(passed, paras, meta, language)).items():
+                refused += [f"{beat}: {w}" for w in why]
+                passed.pop(beat)
+            accepted.update(passed)
             refused += [f"{b}: missing in your answer" for b in todo if b not in accepted and not any(r.startswith(f"{b}:") for r in refused)]
             if all(b in accepted for b in chunk):
                 return accepted, []
         raise AdaptationError(f"the adaptation of {chunk[0]}-{chunk[-1]} into {language} was refused after {rules.max_rounds + 1} rounds: " + "; ".join(refused[:8]))
+
+    def _text_gender(self, language: str) -> TextGender:
+        if language not in self.genders:
+            self.genders[language] = TextGender(language, self.cfg)
+        return self.genders[language]
+
+    def _gender_problems(self, beat: str, rows: list[str], meta: dict, language: str) -> list[str]:
+        """The deterministic gender check: a speaker's own words (first-person adjective, participle, role noun) and the narrator's sentence that introduces the speaker agree with the gender of the cast data; the word and the paragraph are named."""
+        checker, turns, why = self._text_gender(language), meta["paragraphs"].get(beat) or {}, []
+        for number, role in turns.items():
+            n, gender = int(number), str(meta["roles"][role].get("gender") or "")
+            if wrong := checker.first_person(rows[n - 1], gender):
+                why.append(f"paragraph {n}: the speaker is {gender} and says about themselves {', '.join(map(str, wrong))}: first-person adjectives, participles and role nouns take the {gender} form")
+            if n > 1 and str(n - 1) not in turns and (wrong := checker.about_person(rows[n - 2], self.titles[role]["title"], gender)):
+                why.append(f"paragraph {n - 1}: the narrator introduces «{self.titles[role]['title']}» ({gender}) with {', '.join(map(str, wrong))}: role nouns, articles and pronouns about the person take the {gender} form")
+        return why
+
+    async def _gender_review(self, passed: dict[str, list[str]], paras: dict[str, list[str]], meta: dict, language: str) -> dict[str, list[str]]:
+        """One cheap model call for the beats that passed the other checks: it lists every word of the text (a speaker's own words, the narrator's and other speakers' words about a person: noun, article, pronoun,
+        adjective, participle) that contradicts the person's gender. Gender comes from the cast data of a speaker, else from the English pronouns of the source paragraph. An answer that is no list is a failed
+        stage, never a pass; the words it names are given back to the model with their beat and paragraph."""
+        if not passed:
+            return {}
+        beats = []
+        for beat, rows in passed.items():
+            turns, paragraphs = meta["paragraphs"].get(beat) or {}, {}
+            for n, text in enumerate(rows, 1):
+                role = turns.get(str(n))
+                paragraphs[str(n)] = {"text": text, "english": paras[beat][n - 1], "speaker": self.titles[role]["title"] if role else "narrator", "speaker_gender": meta["roles"][role].get("gender") if role else None}
+            beats.append({"id": beat, "paragraphs": paragraphs})
+        user = json.dumps({"language": language, "gender_agreement": self.cfg.film_adaptation.gender_agreement[language].note, "beats": beats, "gender_review": True}, ensure_ascii=False)
+        agent = self.cfg.film_adaptation.gender_review_agent
+        data, _ = await self._run(f"Film gender review {next(iter(passed))}-{next(reversed(passed))} {language}", lambda: run_agent(agent, self.gen, user, system=prompt("audiodrama/film_gender_review")), agent_def(agent).role)
+        issues = data.get("issues") if isinstance(data, dict) else None
+        if not isinstance(issues, list):
+            raise AdaptationError(f"the gender review of {next(iter(passed))}-{next(reversed(passed))} ({language}) did not answer with a list of issues: the check failed and the text is not accepted")
+        found: dict[str, list[str]] = {}
+        for issue in issues:
+            beat, number = str(issue.get("beat")) if isinstance(issue, dict) else "", str(issue.get("paragraph")) if isinstance(issue, dict) else ""
+            if beat not in passed or not number.isdigit() or not 1 <= int(number) <= len(passed[beat]):
+                raise AdaptationError(f"the gender review of {language} names an issue that points at no paragraph of the checked beats: {issue}")
+            found.setdefault(beat, []).append(f"paragraph {number}: gender disagreement «{issue.get('word')}», write «{issue.get('should_be')}» ({issue.get('why')})")
+        return found
 
     def _budget(self, source: str) -> list[int]:
         """The fewest and the most words an adapted paragraph may have (the length ratio of config `film_adaptation` applied to the English paragraph), told to the model so that it does not have to guess."""

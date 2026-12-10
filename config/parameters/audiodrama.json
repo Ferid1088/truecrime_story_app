@@ -6202,6 +6202,30 @@
               {
                 "male": "Mann",
                 "female": "Frau"
+              },
+              {
+                "male": "Passant",
+                "female": "Passantin"
+              },
+              {
+                "male": "Angeklagter",
+                "female": "Angeklagte"
+              },
+              {
+                "male": "Kollege",
+                "female": "Kollegin"
+              },
+              {
+                "male": "Spaziergänger",
+                "female": "Spaziergängerin"
+              },
+              {
+                "male": "Hundebesitzer",
+                "female": "Hundebesitzerin"
+              },
+              {
+                "male": "Gerichtsmediziner",
+                "female": "Gerichtsmedizinerin"
               }
             ],
             "leading_articles": {
@@ -7772,7 +7796,554 @@
             "ná"
           ]
         }
-      }
+      },
+      "gender_agreement": {
+        "de": {
+          "note": "Everything the text says about a person agrees with that person's gender in German: the speaker's own first-person nouns of role and profession (\"ich war Zeugin\", \"als Polizistin\", \"ich bin die Nachbarin\"), and the narrator's and every other speaker's words about a person (profession or role noun, article, pronoun, adjective, participle). A woman: feminine forms; a man: masculine forms. Gender of a person: the \"gender\" of the turn's speaker, else the English pronouns (he / she) of the source paragraph. Pronouns and articles about her: sie, ihr, die, eine, keine; about him: er, sein, der, ein.",
+          "markers": [
+            "ich war",
+            "ich bin",
+            "ich wurde",
+            "ich blieb",
+            "ich arbeitete als",
+            "als",
+            "war ich",
+            "bin ich"
+          ],
+          "forms": [],
+          "generic_words": [
+            "mann",
+            "frau"
+          ]
+        },
+        "fr": {
+          "note": "Everything the text says about a person agrees with that person's gender in French: the speaker's own first-person adjectives and participles (\"je suis restée\", \"je suis allée\", \"j'étais sûre\", \"j'étais seule\", \"je me suis sentie fatiguée\"), and the narrator's and every other speaker's words about a person (profession or role noun, article, pronoun, adjective, participle). A woman: feminine forms; a man: masculine forms. Gender of a person: the \"gender\" of the turn's speaker, else the English pronouns (he / she) of the source paragraph. Professions: la policière / la juge / l'inspectrice / la médecin légiste; the past participle after être agrees (allée, venue, arrivée).",
+          "markers": [
+            "je suis",
+            "j'étais",
+            "je serai",
+            "je me suis",
+            "je m'étais",
+            "je me sentais",
+            "j'ai été",
+            "je restais",
+            "en tant que"
+          ],
+          "forms": [
+            {
+              "male": "seul",
+              "female": "seule"
+            },
+            {
+              "male": "sûr",
+              "female": "sûre"
+            },
+            {
+              "male": "certain",
+              "female": "certaine"
+            },
+            {
+              "male": "allé",
+              "female": "allée"
+            },
+            {
+              "male": "resté",
+              "female": "restée"
+            },
+            {
+              "male": "venu",
+              "female": "venue"
+            },
+            {
+              "male": "fatigué",
+              "female": "fatiguée"
+            },
+            {
+              "male": "convaincu",
+              "female": "convaincue"
+            },
+            {
+              "male": "content",
+              "female": "contente"
+            },
+            {
+              "male": "surpris",
+              "female": "surprise"
+            },
+            {
+              "male": "arrivé",
+              "female": "arrivée"
+            },
+            {
+              "male": "parti",
+              "female": "partie"
+            },
+            {
+              "male": "rentré",
+              "female": "rentrée"
+            },
+            {
+              "male": "tombé",
+              "female": "tombée"
+            },
+            {
+              "male": "retourné",
+              "female": "retournée"
+            },
+            {
+              "male": "sorti",
+              "female": "sortie"
+            },
+            {
+              "male": "né",
+              "female": "née"
+            },
+            {
+              "male": "bouleversé",
+              "female": "bouleversée"
+            },
+            {
+              "male": "épuisé",
+              "female": "épuisée"
+            },
+            {
+              "male": "persuadé",
+              "female": "persuadée"
+            },
+            {
+              "male": "obligé",
+              "female": "obligée"
+            },
+            {
+              "male": "choqué",
+              "female": "choquée"
+            },
+            {
+              "male": "inquiet",
+              "female": "inquiète"
+            },
+            {
+              "male": "prêt",
+              "female": "prête"
+            },
+            {
+              "male": "heureux",
+              "female": "heureuse"
+            },
+            {
+              "male": "désolé",
+              "female": "désolée"
+            },
+            {
+              "male": "ému",
+              "female": "émue"
+            },
+            {
+              "male": "sidéré",
+              "female": "sidérée"
+            },
+            {
+              "male": "figé",
+              "female": "figée"
+            },
+            {
+              "male": "soulagé",
+              "female": "soulagée"
+            },
+            {
+              "male": "stupéfait",
+              "female": "stupéfaite"
+            },
+            {
+              "male": "paralysé",
+              "female": "paralysée"
+            },
+            {
+              "male": "perdu",
+              "female": "perdue"
+            }
+          ],
+          "generic_words": [
+            "homme",
+            "femme"
+          ]
+        },
+        "es": {
+          "note": "Everything the text says about a person agrees with that person's gender in Spanish: the speaker's own first-person adjectives and participles (\"estoy cansada\", \"estaba segura\", \"me quedé sola\", \"fui sola\"), and the narrator's and every other speaker's words about a person (profession or role noun, article, pronoun, adjective, participle). A woman: feminine forms; a man: masculine forms. Gender of a person: the \"gender\" of the turn's speaker, else the English pronouns (he / she) of the source paragraph. Professions and articles: la jueza, la patóloga, la agente, la inspectora.",
+          "markers": [
+            "estoy",
+            "estaba",
+            "soy",
+            "era",
+            "fui",
+            "estuve",
+            "me sentía",
+            "me sentí",
+            "me siento",
+            "me quedé",
+            "quedé",
+            "me puse",
+            "como"
+          ],
+          "forms": [
+            {
+              "male": "cansado",
+              "female": "cansada"
+            },
+            {
+              "male": "seguro",
+              "female": "segura"
+            },
+            {
+              "male": "sorprendido",
+              "female": "sorprendida"
+            },
+            {
+              "male": "convencido",
+              "female": "convencida"
+            },
+            {
+              "male": "callado",
+              "female": "callada"
+            },
+            {
+              "male": "nervioso",
+              "female": "nerviosa"
+            },
+            {
+              "male": "tranquilo",
+              "female": "tranquila"
+            },
+            {
+              "male": "asustado",
+              "female": "asustada"
+            },
+            {
+              "male": "preocupado",
+              "female": "preocupada"
+            },
+            {
+              "male": "agotado",
+              "female": "agotada"
+            },
+            {
+              "male": "obligado",
+              "female": "obligada"
+            },
+            {
+              "male": "listo",
+              "female": "lista"
+            },
+            {
+              "male": "helado",
+              "female": "helada"
+            },
+            {
+              "male": "paralizado",
+              "female": "paralizada"
+            },
+            {
+              "male": "dispuesto",
+              "female": "dispuesta"
+            },
+            {
+              "male": "sentado",
+              "female": "sentada"
+            },
+            {
+              "male": "parado",
+              "female": "parada"
+            },
+            {
+              "male": "quieto",
+              "female": "quieta"
+            },
+            {
+              "male": "contento",
+              "female": "contenta"
+            },
+            {
+              "male": "agradecido",
+              "female": "agradecida"
+            }
+          ],
+          "generic_words": [
+            "hombre",
+            "mujer"
+          ]
+        },
+        "it": {
+          "note": "Everything the text says about a person agrees with that person's gender in Italian: the speaker's own first-person adjectives and participles (\"sono stata\", \"sono andata\", \"ero sicura\", \"sono rimasta\"), and the narrator's and every other speaker's words about a person (profession or role noun, article, pronoun, adjective, participle). A woman: feminine forms; a man: masculine forms. Gender of a person: the \"gender\" of the turn's speaker, else the English pronouns (he / she) of the source paragraph. The past participle after essere agrees (stata, andata, arrivata). Professions: la poliziotta, la giudice, l'ispettrice, la patologa.",
+          "markers": [
+            "sono",
+            "ero",
+            "mi sentivo",
+            "mi sono",
+            "sarò",
+            "come"
+          ],
+          "forms": [
+            {
+              "male": "stato",
+              "female": "stata"
+            },
+            {
+              "male": "andato",
+              "female": "andata"
+            },
+            {
+              "male": "rimasto",
+              "female": "rimasta"
+            },
+            {
+              "male": "sicuro",
+              "female": "sicura"
+            },
+            {
+              "male": "stanco",
+              "female": "stanca"
+            },
+            {
+              "male": "convinto",
+              "female": "convinta"
+            },
+            {
+              "male": "pronto",
+              "female": "pronta"
+            },
+            {
+              "male": "tornato",
+              "female": "tornata"
+            },
+            {
+              "male": "arrivato",
+              "female": "arrivata"
+            },
+            {
+              "male": "venuto",
+              "female": "venuta"
+            },
+            {
+              "male": "sorpreso",
+              "female": "sorpresa"
+            },
+            {
+              "male": "spaventato",
+              "female": "spaventata"
+            },
+            {
+              "male": "preoccupato",
+              "female": "preoccupata"
+            },
+            {
+              "male": "sconvolto",
+              "female": "sconvolta"
+            },
+            {
+              "male": "uscito",
+              "female": "uscita"
+            },
+            {
+              "male": "entrato",
+              "female": "entrata"
+            },
+            {
+              "male": "salito",
+              "female": "salita"
+            },
+            {
+              "male": "sceso",
+              "female": "scesa"
+            },
+            {
+              "male": "nato",
+              "female": "nata"
+            }
+          ],
+          "generic_words": [
+            "uomo",
+            "donna"
+          ]
+        },
+        "pt": {
+          "note": "Everything the text says about a person agrees with that person's gender in Portuguese: the speaker's own first-person adjectives and participles (\"estou cansada\", \"fiquei sozinha\", \"fui sozinha\", \"obrigada\"), and the narrator's and every other speaker's words about a person (profession or role noun, article, pronoun, adjective, participle). A woman: feminine forms; a man: masculine forms. Gender of a person: the \"gender\" of the turn's speaker, else the English pronouns (he / she) of the source paragraph. A woman says obrigada, a man obrigado. Professions: a médica legista, a juíza, a agente, a detetive.",
+          "markers": [
+            "estou",
+            "estava",
+            "fui",
+            "sou",
+            "era",
+            "fiquei",
+            "estive",
+            "senti-me",
+            "me senti",
+            "como"
+          ],
+          "forms": [
+            {
+              "male": "cansado",
+              "female": "cansada"
+            },
+            {
+              "male": "obrigado",
+              "female": "obrigada",
+              "anywhere": true
+            },
+            {
+              "male": "sozinho",
+              "female": "sozinha"
+            },
+            {
+              "male": "seguro",
+              "female": "segura"
+            },
+            {
+              "male": "convencido",
+              "female": "convencida"
+            },
+            {
+              "male": "sentado",
+              "female": "sentada"
+            },
+            {
+              "male": "parado",
+              "female": "parada"
+            },
+            {
+              "male": "preocupado",
+              "female": "preocupada"
+            },
+            {
+              "male": "surpreso",
+              "female": "surpresa"
+            },
+            {
+              "male": "assustado",
+              "female": "assustada"
+            },
+            {
+              "male": "nervoso",
+              "female": "nervosa"
+            },
+            {
+              "male": "calado",
+              "female": "calada"
+            },
+            {
+              "male": "pronto",
+              "female": "pronta"
+            },
+            {
+              "male": "tranquilo",
+              "female": "tranquila"
+            },
+            {
+              "male": "chocado",
+              "female": "chocada"
+            },
+            {
+              "male": "atordoado",
+              "female": "atordoada"
+            },
+            {
+              "male": "paralisado",
+              "female": "paralisada"
+            },
+            {
+              "male": "grato",
+              "female": "grata"
+            }
+          ],
+          "generic_words": [
+            "homem",
+            "mulher"
+          ]
+        },
+        "ar": {
+          "note": "Everything the text says about a person agrees with that person's gender in Arabic: the speaker's own first-person adjectives, participles and attached pronouns (\"أنا متعبة\", \"كنت وحيدة\", \"أنا متأكدة\"), and the narrator's and every other speaker's words about a person (profession or role noun, article, pronoun, adjective, participle). A woman: feminine forms; a man: masculine forms. Gender of a person: the \"gender\" of the turn's speaker, else the English pronouns (he / she) of the source paragraph. First-person verbs have one form; the adjectives and participles, the second-person addresses and the pronoun suffixes about a person agree (feminine: ة, ـت, ـها, هي; masculine: هو, ـه).",
+          "markers": [
+            "أنا",
+            "كنت",
+            "صرت",
+            "بقيت",
+            "أصبحت"
+          ],
+          "forms": [
+            {
+              "male": "متعب",
+              "female": "متعبة"
+            },
+            {
+              "male": "وحيد",
+              "female": "وحيدة"
+            },
+            {
+              "male": "متأكد",
+              "female": "متأكدة"
+            },
+            {
+              "male": "خائف",
+              "female": "خائفة"
+            },
+            {
+              "male": "مرتبك",
+              "female": "مرتبكة"
+            },
+            {
+              "male": "مصدوم",
+              "female": "مصدومة"
+            },
+            {
+              "male": "حزين",
+              "female": "حزينة"
+            },
+            {
+              "male": "قلق",
+              "female": "قلقة"
+            },
+            {
+              "male": "واثق",
+              "female": "واثقة"
+            },
+            {
+              "male": "مرهق",
+              "female": "مرهقة"
+            },
+            {
+              "male": "ممتن",
+              "female": "ممتنة"
+            },
+            {
+              "male": "مندهش",
+              "female": "مندهشة"
+            },
+            {
+              "male": "جالس",
+              "female": "جالسة"
+            },
+            {
+              "male": "واقف",
+              "female": "واقفة"
+            }
+          ],
+          "generic_words": [
+            "رجل",
+            "امرأة"
+          ]
+        },
+        "tr": {
+          "note": "Turkish has no grammatical gender: nothing to agree; only the words of role and profession in the person's own title are used for the person (no gendered English pronoun is carried over).",
+          "markers": [],
+          "forms": [],
+          "generic_words": []
+        }
+      },
+      "gender_window_words": 3,
+      "gender_review_agent": "audiodrama_gender_review",
+      "gender_repair_agent": "audiodrama_gender_repair",
+      "gender_repair_max_rounds": 2,
+      "gender_repair_max_changed_share": 0.25,
+      "gender_repair_min_changed_words": 4
     }
   }
 }
