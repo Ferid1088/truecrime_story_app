@@ -5738,6 +5738,7 @@
         "merge_gap_s": 1.5,
         "max_descriptor_words": 5,
         "max_descriptor_words_when_shared": 9,
+        "restate_min_prefix": 5,
         "bottom_fraction": 0.25,
         "languages": {
           "en": {
@@ -5745,6 +5746,8 @@
             "possessive": "{owner}'s {relation}",
             "separator": " ",
             "descriptor_join": ", ",
+            "relative_pronouns": ["who", "that"],
+            "elisions": [],
             "culprit_word": "the suspect",
             "victim_word": "the victim",
             "relations": {
@@ -5993,6 +5996,8 @@
             "possessive_unknown": "{relation} des Opfers",
             "separator": " ",
             "descriptor_join": ", ",
+            "relative_pronouns": ["der", "die", "das", "welcher", "welche", "welches"],
+            "elisions": [],
             "culprit_word": "der Verdächtige",
             "victim_word": "das Opfer",
             "relations": {
@@ -6357,6 +6362,8 @@
             "possessive_unknown": "{relation} de la víctima",
             "separator": " ",
             "descriptor_join": ", ",
+            "relative_pronouns": ["que", "quien"],
+            "elisions": [],
             "culprit_word": "el sospechoso",
             "victim_word": "la víctima",
             "relations": {
@@ -6496,6 +6503,7 @@
               "que",
               "quien",
               "un",
+              "uno",
               "una"
             ],
             "clause_starts": [
@@ -6633,6 +6641,8 @@
             "possessive_unknown": "{relation} della vittima",
             "separator": " ",
             "descriptor_join": ", ",
+            "relative_pronouns": ["che"],
+            "elisions": ["l", "un", "dell", "all", "nell", "sull", "dall", "quell", "d"],
             "culprit_word": "il sospettato",
             "victim_word": "la vittima",
             "relations": {
@@ -6847,6 +6857,10 @@
               "suo",
               "sua",
               "suoi",
+              "ultimi",
+              "ultime",
+              "ultimo",
+              "ultima",
               "sue"
             ],
             "plain": {
@@ -6939,6 +6953,8 @@
             "possessive_unknown": "{relation} de la victime",
             "separator": " ",
             "descriptor_join": ", ",
+            "relative_pronouns": ["qui", "que"],
+            "elisions": ["l", "d", "qu", "n", "s", "j", "jusqu", "lorsqu"],
             "culprit_word": "le suspect",
             "victim_word": "la victime",
             "relations": {
@@ -7212,6 +7228,8 @@
             "possessive_unknown": "{relation} da vítima",
             "separator": " ",
             "descriptor_join": ", ",
+            "relative_pronouns": ["que"],
+            "elisions": [],
             "culprit_word": "o suspeito",
             "victim_word": "a vítima",
             "relations": {
@@ -7516,6 +7534,8 @@
             "possessive_unknown": "Kurbanın {relation}",
             "separator": " ",
             "descriptor_join": ", ",
+            "relative_pronouns": [],
+            "elisions": [],
             "culprit_word": "şüpheli",
             "victim_word": "kurban",
             "relations": {
@@ -7693,6 +7713,8 @@
             "possessive_unknown": "{relation} الضحية",
             "separator": " ",
             "descriptor_join": ", ",
+            "relative_pronouns": ["الذي", "التي", "الذين", "اللذين", "اللواتي", "اللاتي"],
+            "elisions": [],
             "culprit_word": "المشتبه به",
             "victim_word": "الضحية",
             "relations": {

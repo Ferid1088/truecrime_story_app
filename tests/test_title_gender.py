@@ -94,4 +94,4 @@ def test_the_descriptor_of_a_shared_title_agrees_with_the_gender_too():
     people = {"l’inspecteur qui a lu les messages": {"filler_class": "officer", "standing": "investigator", "gender": "female"},
               "l’inspecteur qui a étudié les enregistrements": {"filler_class": "officer", "standing": "investigator", "gender": "female"}}
     out = Labeller("fr", [], people).titles(list(people), 9)
-    assert out["l’inspecteur qui a lu les messages"].startswith("Enquêtrice, l’inspectrice") and out["l’inspecteur qui a étudié les enregistrements"].startswith("Enquêtrice, l’inspectrice")
+    assert out["l’inspecteur qui a lu les messages"]== "Enquêtrice, qui a lu les messages" and out["l’inspecteur qui a étudié les enregistrements"].startswith("Enquêtrice, qui a étudié")          # the title is feminine and the descriptor no longer repeats it

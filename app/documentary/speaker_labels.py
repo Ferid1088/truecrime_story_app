@@ -87,29 +87,56 @@ class Labeller:
                 return kind.label, hit
         return self.words.plain.get(person.kind, self.words.plain.get("witness", "")), ""
 
+    def _tokens(self, role: str) -> list[str]:
+        """The words of a role title; an elided article or preposition (Italian "l'ispettore", French "l'inspecteur") is a word of its own, so the title word and the name that follows it are found."""
+        if self.words.elisions:
+            role = re.sub(rf"\b({'|'.join(map(re.escape, self.words.elisions))})(['’])(?=\w)", r"\1\2 ", role, flags=re.IGNORECASE)
+        return role.split()
+
+    @staticmethod
+    def _join(tokens: list[str]) -> str:
+        return re.sub(r"(['’]) (?=\w)", r"\1", " ".join(tokens)) if any(t.endswith(("'", "’")) for t in tokens) else " ".join(tokens)
+
+    def _is_title(self, token: str, title_words: set[str], matched: str) -> bool:
+        word = token.lower().strip(",.")
+        return word in title_words or (self.words.affixed and bool(matched) and matched.lower() in word)
+
+    def _restates(self, token: str, title: str, matched: str) -> bool:
+        """A descriptor word that begins like a word of the title ("Investigatore" / "investigatrice", "Agente de policía" / "agentes") only says the title again."""
+        size = self.cfg.restate_min_prefix
+        word = _fold(token.strip(",.").lstrip("'’"))
+        return len(word) >= size and any(len(w) >= size and w[:size] == word[:size] for w in (_fold(x) for x in f"{title} {matched}".split()))
+
     def _name(self, person: Person, matched: str) -> str:
         """The person's own name when the role title holds one right after the title words ("Detective Inspector Martin Thorpe"): the capitalized words that follow the title."""
-        tokens = person.role.split()
-        lowered = [t.lower().strip(",.") for t in tokens]
+        tokens = self._tokens(person.role)
         title_words = set(matched.lower().split()) if matched else set()
-        last = max((i for i, t in enumerate(lowered) if t in title_words), default=-1)
+        last = max((i for i, t in enumerate(tokens) if self._is_title(t, title_words, matched)), default=-1)
         name: list[str] = []
         for token in tokens[last + 1:]:
-            if token[:1].isupper():
-                name.append(token.strip(",."))
-            elif name:
+            if not token[:1].isupper():
                 break
-            else:
-                break
+            name.append(token.strip(",."))
         return " ".join(name) if last >= 0 else ""
 
-    def _descriptor(self, person: Person, matched: str, name: str, limit: int, cut_clause: bool = True) -> str:
-        """The words of the role title that tell a person apart, at most `limit` of them and always a complete phrase: a longer role is shortened before its first relative pronoun or comma (`cut_clause`), and the
+    def _descriptor(self, person: Person, title: str, matched: str, name: str, limit: int, cut_clause: bool = True) -> str:
+        """The words of the role title that tell a person apart, at most `limit` of them and always a complete phrase. A relative clause keeps its relative pronoun ("die Nachrichten las", "che ha letto i messaggi", "qui a lu
+        les messages", "who read the messages"); the words that only say the title again are dropped (nothing left: no descriptor); a longer role is shortened before its first relative pronoun or comma (`cut_clause`), and the
         words a phrase cannot end on (articles, prepositions, conjunctions, auxiliaries, elided articles) are dropped from its end; nothing complete left is an empty descriptor."""
         title_words = {*matched.lower().split(), *name.lower().split()}
-        tokens = [t for t in person.role.split() if t.lower().strip(",.") not in title_words]
-        while tokens and tokens[0].lower() in self.words.skip_words:          # the article and the relative pronoun that start what is left of the title
-            tokens.pop(0)
+        tokens = self._tokens(person.role)
+        last = max((i for i, t in enumerate(tokens) if self._is_title(t, title_words, matched)), default=-1)
+        tail = tokens[last + 1:]
+        relative = {w.lower() for w in self.words.relative_pronouns}
+        if last >= 0 and tail and tail[0].lower().strip(",.") in relative:          # the clause that follows the title: its pronoun stays
+            rest = [t for t in tail[1:] if not self._is_title(t, title_words, matched)]
+            tokens = [tail[0].strip(","), *(rest[1:] if rest and rest[0].lower() == tail[0].lower().strip(",.") else rest)]          # German "die die Nachrichten las": the pronoun is the article, once
+            if len(tokens) == 1:
+                return ""
+        else:
+            tokens = [t for t in tokens if not self._is_title(t, title_words, matched) and not self._restates(t, title, matched)]
+            while tokens and (tokens[0].lower() in self.words.skip_words or tokens[0].endswith(("'", "’"))):          # the article and the elided article that start what is left of the title
+                tokens.pop(0)
         if len(tokens) > limit:
             tokens = tokens[:limit]
             if cut_clause:
@@ -119,7 +146,7 @@ class Labeller:
         dangling = {w.lower() for w in self.words.dangling_words}
         while tokens and (tokens[-1].lower().strip(",.") in dangling or tokens[-1][-1] in "'’" or tokens[-1].lower() in self.words.clause_starts):
             tokens.pop()
-        return " ".join(tokens).rstrip(",.")
+        return self._join(tokens).rstrip(",.")
 
     # -- the label -------------------------------------------------------------------------------------------------------
     def _mask(self, text: str, act: int) -> str:
@@ -169,7 +196,7 @@ class Labeller:
             name = ""          # the story does not name this person yet
         text = f"{title}{self.words.separator + name if name else ''}"
         if shared and not name:
-            descriptor = self.gender.agree(self._mask(self._descriptor(person, matched, name, self.cfg.max_descriptor_words_when_shared if longer else self.cfg.max_descriptor_words, cut_clause=not longer), act), person.gender)          # the words of the role title that the descriptor keeps agree with the gender, too
+            descriptor = self.gender.agree(self._mask(self._descriptor(person, title, matched, name, self.cfg.max_descriptor_words_when_shared if longer else self.cfg.max_descriptor_words, cut_clause=not longer), act), person.gender)          # the words of the role title that the descriptor keeps agree with the gender, too
             if descriptor:
                 text += f"{self.words.descriptor_join}{descriptor}"
         return self._checked(text, act)

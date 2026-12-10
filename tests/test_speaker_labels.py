@@ -45,11 +45,11 @@ def test_the_title_comes_first_then_the_name_without_a_colon_and_a_judge_or_pros
 def test_people_who_share_a_title_are_told_apart_by_at_most_five_words_of_their_own_data_and_a_withheld_name_never_shows_in_them():
     before, after = labels(1), labels(6)
     assert before["the detective tracing her last movements"] == "Detective, tracing her last movements"
-    assert before["the detective who read the messages"] == "Detective, read the messages"
+    assert before["the detective who read the messages"] == "Detective, who read the messages"
     assert all(len(t.split(", ", 1)[1].split()) <= 5 for t in before.values() if ", " in t)
-    assert before["the officer who examined Sarah's flat"] == "Police officer, examined the victim's flat"          # the victim is not named yet
-    assert before["the officer who arrested Sansom"] == "Police officer, arrested the suspect"
-    assert after["the officer who examined Sarah's flat"] == "Police officer, examined Sarah's flat" and after["the officer who arrested Sansom"] == "Police officer, arrested Sansom"
+    assert before["the officer who examined Sarah's flat"] == "Police officer, who examined the victim's flat"          # the victim is not named yet
+    assert before["the officer who arrested Sansom"] == "Police officer, who arrested the suspect"
+    assert after["the officer who examined Sarah's flat"] == "Police officer, who examined Sarah's flat" and after["the officer who arrested Sansom"] == "Police officer, who arrested Sansom"
 
 
 def test_the_gate_fails_a_label_that_says_a_withheld_name_and_every_person_has_a_label():
@@ -130,7 +130,8 @@ def _shared(language: str, roles: list[str], gender: str = "male") -> dict[str, 
 
 def test_the_real_spanish_descriptor_is_not_cut_at_the_relative_pronoun():
     out = _shared("es", ["uno de los agentes que registraron el campo donde apareció el cuerpo", "el agente que revisó las grabaciones"])
-    assert out["uno de los agentes que registraron el campo donde apareció el cuerpo"] == "Agente de policía, uno de los agentes"
+    assert out["el agente que revisó las grabaciones"] == "Agente de policía, que revisó las grabaciones"
+    assert out["uno de los agentes que registraron el campo donde apareció el cuerpo"] == "Agente de policía"          # "uno de los agentes" only says the title again
     assert not any(t.endswith((" que", " de", " los")) for t in out.values())
 
 
@@ -164,7 +165,7 @@ def test_a_long_role_gives_a_complete_descriptor_in_every_language_that_never_en
 
 
 def test_the_english_descriptor_ends_before_where():
-    assert _shared("en", ["the officer who searched the flat where the body lay", "the officer who read the messages"])["the officer who searched the flat where the body lay"] == "Police officer, searched the flat"
+    assert _shared("en", ["the officer who searched the flat where the body lay", "the officer who read the messages"])["the officer who searched the flat where the body lay"] == "Police officer, who searched the flat"
 
 
 def test_nothing_complete_left_is_a_title_only_label_and_two_people_with_one_label_are_refused_loudly():
@@ -199,3 +200,39 @@ def test_the_turkish_genitive_follows_vowel_harmony():
 @pytest.mark.parametrize("language,expected", [("es", "Madre de Sarah"), ("it", "Madre di Sarah"), ("fr", "Mère de Sarah"), ("pt", "Mãe de Sarah"), ("ar", "والدة سارة")])
 def test_the_other_languages_keep_their_possessive(language, expected):
     assert _relative(language, "Sarah", {"Sarah": VICTIM_NAME[language]}) == expected
+
+
+LIVE_CLAUSES = [
+    ("de", ["die Kommissarin, die die Nachrichten las", "die Kommissarin, die ihre letzten Wege nachvollzog"], ["Kommissarin, die Nachrichten las", "Kommissarin, die ihre letzten Wege nachvollzog"], "female"),
+    ("it", ["la poliziotta che ha cercato nell'appartamento", "un agente che ha cercato nel campo"], ["Agente di polizia, che ha cercato nell'appartamento", "Agente di polizia, che ha cercato nel campo"], "female"),
+    ("it", ["l'ispettrice che ricostruiva i suoi ultimi spostamenti", "l'investigatrice che ha letto i messaggi"], ["Investigatrice, che ricostruiva", "Investigatrice, che ha letto i messaggi"], "female"),
+    ("fr", ["l'inspectrice qui a lu les messages", "l'inspectrice qui cherche à retracer ses derniers déplacements"], ["Enquêtrice, qui a lu les messages", "Enquêtrice, qui cherche à retracer"], "female"),
+    ("pt", ["a detetive que leu as mensagens", "a detetive que investigava os últimos passos dela"], ["Detetive, que leu as mensagens", "Detetive, que investigava os últimos passos"], "female"),
+    ("ar", ["المحققة التي قرأت الرسائل", "المحققة التي تتبعت آخر تحركات المرأة"], ["محققة, التي قرأت الرسائل", "محققة, التي تتبعت آخر تحركات المرأة"], "female"),
+]
+
+
+@pytest.mark.parametrize("language,roles,expected,gender", LIVE_CLAUSES)
+def test_a_descriptor_that_is_a_relative_clause_keeps_its_relative_pronoun_in_every_language(language, roles, expected, gender):
+    out = _shared(language, roles, gender)
+    assert [out[r] for r in roles] == expected
+
+
+def test_an_italian_name_after_an_elided_article_is_the_persons_name_and_the_label_is_title_and_name_only():
+    out = _shared("it", ["l'ispettore Martin Thorpe", "l'investigatore che ha esaminato le riprese", "l'investigatore"])
+    assert out["l'ispettore Martin Thorpe"] == "Investigatore Martin Thorpe"
+    assert all(" l'" not in label and not label.startswith("Investigatore, l") for label in out.values())
+
+
+def test_a_descriptor_that_only_restates_the_title_is_dropped_when_two_people_are_told_apart_by_something_else():
+    out = _shared("it", ["l'ispettrice", "l'investigatrice che ha letto i messaggi"], "female")
+    assert out["l'ispettrice"] == "Investigatrice"          # the bug: "Investigatrice, l'ispettrice"
+    assert out["l'investigatrice che ha letto i messaggi"] == "Investigatrice, che ha letto i messaggi"
+    with pytest.raises(LabelMissing, match="share one speaker label"):
+        _shared("it", ["l'investigatrice", "l'ispettrice"], "female")          # two people the data cannot tell apart are still refused
+
+
+def test_every_language_that_has_relative_pronouns_lists_them_and_the_elisions_are_italian_and_french_only():
+    languages = ai_config.audiodrama_settings().film_perspective.speaker_labels.languages
+    assert {l for l, w in languages.items() if w.elisions} == {"it", "fr"}
+    assert all(languages[l].relative_pronouns for l in ("en", "de", "es", "it", "fr", "pt", "ar"))

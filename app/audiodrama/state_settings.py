@@ -297,6 +297,8 @@ class LabelWords(BaseModel):
     judge_titles: dict[str, str] = {}   # gender -> the form of address of a judge the source names ("Mrs Justice"): shown title first, then the name
     kinds: list[LabelKind]
     skip_words: list[str] = []         # the words that start what is left of a role title and are not part of the descriptor (the, who, that)
+    relative_pronouns: list[str] = []  # the relative pronouns that start a descriptor of a role title ("who read the messages", "che ha letto", "qui a lu"): the descriptor keeps one so it stays a complete relative clause
+    elisions: list[str] = []           # the elided articles and prepositions of the language (Italian l', dell'; French l', d', qu'): split from the next word when the role title is read, joined again when the label is written
     clause_starts: list[str] = []      # the relative pronouns (who, que, qui, الذي): a descriptor that has to be shortened ends before the first one, so a clause is never cut in the middle
     dangling_words: list[str] = []     # the articles, prepositions, conjunctions, possessives and auxiliaries a descriptor never ends on
     plain: dict[str, str]              # a filler class -> its title when no kind matches
@@ -315,6 +317,7 @@ class SpeakerLabelSettings(BaseModel):
     merge_gap_s: float = Field(ge=0)
     max_descriptor_words: int = Field(ge=1)
     max_descriptor_words_when_shared: int = Field(ge=1)
+    restate_min_prefix: int = Field(ge=3)          # a descriptor word that starts with the same this-many letters as a word of the title only restates the title and is dropped
     bottom_fraction: float = Field(gt=0, lt=1)
     languages: dict[str, LabelWords]
 
