@@ -85,7 +85,7 @@ class GenderRepair(Staged):
         if not new or "\n" in new:
             return ["answer with the one paragraph in \"text\", no line break"]
         gendered = [w for f in flags for w in (f.word, f.should_be)]          # a German role noun is capitalized like a name: the flagged words are left out of the name comparison
-        pattern = re.compile(rf"(?<![\w'’])(?:{'|'.join(map(re.escape, gendered))})(?![\w'’])", re.IGNORECASE)
+        pattern = re.compile(rf"(?<![\w'’])(?:{'|'.join(map(re.escape, gendered))})\w{{0,3}}(?![\w'’])", re.IGNORECASE)          # also its plural or inflected form (Arbeiter -> Arbeiterinnen)
         if names_of(pattern.sub(" ", old)) != names_of(pattern.sub(" ", new)):
             why.append("a name changed: names stay exactly as they are")
         if re.findall(r"\d+", old) != re.findall(r"\d+", new):

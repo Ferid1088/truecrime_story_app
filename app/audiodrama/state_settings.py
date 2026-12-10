@@ -374,6 +374,7 @@ class GenderAgreement(BaseModel):
     note: str
     markers: list[str]
     forms: list[GenderForm]
+    plural_markers: list[str] = []          # lower case words that, directly before a role noun, make it a plural group («die Arbeiter»: the German plural has the masculine form) and no person of the other gender
     generic_words: list[str]          # man / woman, lower case: a word that names a sex everywhere in a text (the victim is a woman, a witness a man) is no role noun of the speaker and is never checked against the speaker's gender
 
 

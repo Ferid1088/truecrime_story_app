@@ -7812,6 +7812,20 @@
             "bin ich"
           ],
           "forms": [],
+          "plural_markers": [
+            "die",
+            "viele",
+            "mehrere",
+            "alle",
+            "andere",
+            "einige",
+            "diese",
+            "zwei",
+            "drei",
+            "vier",
+            "fünf",
+            "sechs"
+          ],
           "generic_words": [
             "mann",
             "frau"

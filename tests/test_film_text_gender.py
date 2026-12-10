@@ -75,3 +75,10 @@ def test_the_german_role_nouns_the_owner_named_are_in_the_table():
     de = TextGender("de", CFG)
     for male in ("Polizist", "Beamter", "Kommissar", "Zeuge", "Nachbar", "Arbeiter", "Richter", "Rechtsmediziner", "Ermittler", "Passant", "Angeklagter", "Freund"):
         assert male.lower() in de.forms["female"], male
+
+
+def test_a_german_plural_group_noun_is_no_person_of_the_other_gender_but_a_single_one_is():
+    de = TextGender("de", CFG)
+    title = "die Arbeiterin, die ihren Rumpf fand"
+    assert de.about_person("Die Arbeiter fanden den Rumpf, viele Arbeiter blieben stehen.", title, "female") == []
+    assert [str(w) for w in de.about_person("Dann sprach der Arbeiter, er war erschüttert.", title, "female")] == ["«arbeiter» (write «Arbeiterin»)"]

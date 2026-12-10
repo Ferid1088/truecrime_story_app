@@ -70,11 +70,19 @@ class TextGender:
         """The words of `text` that name the person's own profession or role (a word of the person's `title`, whichever form the title has) in the form of the other gender: the narrator introducing a woman as «der Polizist»."""
         if gender not in GENDERS:
             return []
-        low_title, found = title.replace("’", "'").lower(), []
+        low_title, low_text, found = title.replace("’", "'").lower(), text.replace("’", "'").lower(), []
         for word, right in self.forms[gender].items():
-            if (re.search(rf"(?<![\w']){re.escape(right.lower())}(?![\w'])", low_title) or re.search(rf"(?<![\w']){re.escape(word)}(?![\w'])", low_title)) and re.search(rf"(?<![\w']){re.escape(word)}(?![\w'])", text.replace("’", "'").lower()):
+            if (re.search(rf"(?<![\w']){re.escape(right.lower())}(?![\w'])", low_title) or re.search(rf"(?<![\w']){re.escape(word)}(?![\w'])", low_title)) and re.search(rf"(?<![\w']){re.escape(word)}(?![\w'])", low_text) and (gender != "female" or self._singular_use(low_text, word)):
                 found.append(Wrong(word, right))
         return found
+
+    def _singular_use(self, low_text: str, word: str) -> bool:
+        """Whether the masculine `word` stands in the text as the name of one person: not after a word that makes it a plural group («die Arbeiter», «viele Arbeiter»), where the masculine form is the plural of both genders."""
+        for m in re.finditer(rf"(?<![\w']){re.escape(word)}(?![\w'])", low_text):
+            before = _WORD.findall(low_text[:m.start()])[-1:]
+            if not before or before[0] not in self.rules.plural_markers:
+                return True
+        return False
 
     def nouns_of(self, title: str) -> set[str]:
         """The role nouns of a title, each by its masculine form (an audit uses it to tell a noun that only one gender holds in a film from one that men and women both hold)."""

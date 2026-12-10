@@ -11,7 +11,7 @@ from test_film_perspective import ScriptedGen, speakers_of
 
 from app.agents.story import stored_sections
 from app.audiodrama.film_adapt import FilmAdaptation
-from app.audiodrama.gender_audit import GenderAudit
+from app.audiodrama.gender_audit import Flag, GenderAudit
 from app.audiodrama.gender_repair import GenderRepair, GenderRepairError, changed_words
 from app.core.ai_config import ai_config
 from app.db.models import StoryVersion
@@ -101,3 +101,12 @@ def test_a_rewrite_a_changed_name_or_an_unchanged_word_is_refused_and_nothing_is
 
 def test_changed_words_counts_only_what_differs():
     assert changed_words("der Polizist sagte es", "die Polizistin sagte es") == 2 and changed_words("a b c", "a b c") == 0
+
+
+def test_the_repair_accepts_the_plural_form_of_the_corrected_noun_as_no_changed_name():
+    old = "Einer der Arbeiter sprach, er war erschüttert und sagte lange nichts mehr über den Fund am Fluss."
+    new = "Eine der Arbeiterinnen sprach, sie war erschüttert und sagte lange nichts mehr über den Fund am Fluss."
+    flag = Flag("B14", 2, "die Arbeiterin", "female", "arbeiter", "Arbeiterin", "role_noun")
+    repair = GenderRepair.__new__(GenderRepair)
+    repair.cfg = CFG
+    assert repair._refusals(old, new, [flag]) == []
