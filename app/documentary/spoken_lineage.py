@@ -18,7 +18,7 @@ def parent_id(version: StoryVersion) -> int | None:
     for key in PARENT_KEYS:
         if struct.get(key):
             return int(struct[key])
-    repair = struct.get("gender_repair") or struct.get("length_fit") or {}
+    repair = struct.get("gender_repair") or struct.get("length_fit") or struct.get("name_repair") or {}
     return int(repair["from"]) if repair.get("from") else None
 
 
