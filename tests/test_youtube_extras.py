@@ -13,6 +13,8 @@ from app.utils import utc_now
 from app.youtube_publishing import end_screens, extras, related_video
 from app.youtube_publishing.config import youtube_config
 
+pytestmark = pytest.mark.usefixtures("persian_schedule")
+
 
 @pytest.fixture
 def case(db_session):

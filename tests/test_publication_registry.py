@@ -40,7 +40,7 @@ from app.publishing.config import publishing_config
 from app.publishing.registry import PublicationRegistry, PublishingRefused
 from app.utils import utc_now
 
-pytestmark = pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg is needed to make the test videos")
+pytestmark = [pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg is needed to make the test videos"), pytest.mark.usefixtures("persian_schedule")]
 ROOT = Path(__file__).resolve().parents[1]
 START = date(2030, 1, 7)
 
@@ -934,3 +934,58 @@ def test_a_new_cover_of_an_already_published_short_gets_its_own_publication_only
     assert revisions() == [1, 2]
     planned(world, revise=frozenset({"C1"}))
     assert revisions() == [1, 2], "the new draft carries the new cover: it is not revised again"
+
+
+def test_a_language_that_is_switched_off_has_its_unapproved_plan_voided_and_hidden_but_never_an_approved_or_published_publication(world, monkeypatch):
+    planned(world)
+    approved, published = pub(world, "youtube", "short", "C1"), pub(world, "tiktok", "short", "C2")
+    approved.status, published.status = "publication_approved", "published"
+    world.db.commit()
+    monkeypatch.setitem(world.registry.cfg.languages, "fa", type(world.registry.cfg.languages["fa"])(enabled=False))
+    voided = world.registry.retire_switched_off_languages()
+    world.db.expire_all()
+    rows = world.db.query(Publication).filter_by(case_id=world.case.id).all()
+    assert {p.id for p in rows if p.status == "voided"} == set(voided) and len(voided) == len(rows) - 2
+    assert {p.status for p in rows if p.id in (approved.id, published.id)} == {"publication_approved", "published"}
+    assert {p.error for p in rows if p.status == "voided"} == {"Language switched off: its publishing is off, so this plan is void."}
+    assert {(r["platform"], r["asset_key"]) for r in world.registry.overview(world.case.id)} == {("youtube", "C1"), ("tiktok", "C2")}
+    assert {p["id"] for a in world.registry.snapshot(world.case.id, "fa")["assets"] for p in a["publications"]} == {approved.id, published.id}
+    with pytest.raises(PublishingRefused, match="no publishing schedule"):
+        planned(world)
+    assert world.registry.retire_switched_off_languages() == []
+
+
+def test_an_approved_publication_of_a_language_that_is_off_is_never_due(world, monkeypatch):
+    from app.publishing import automatic
+
+    planned(world)
+    row = pub(world, "youtube", "short", "C1")
+    row.status, row.scheduled_at = "publication_approved", utc_now() - timedelta(minutes=5)
+    world.db.commit()
+    monkeypatch.setattr(world.registry.cfg.automatic_publishing, "publish_overdue", True)
+    assert [p.id for p in automatic.due(world.db, world.registry)] == [row.id]
+    monkeypatch.setitem(world.registry.cfg.languages, "fa", type(world.registry.cfg.languages["fa"])(enabled=False))
+    assert automatic.due(world.db, world.registry) == []
+
+
+def test_shorts_the_owner_leaves_out_are_voided_hidden_and_not_brought_back_by_the_next_plan(world):
+    planned(world)
+    kept = pub(world, "youtube", "short", "C2")
+    published = pub(world, "tiktok", "short", "C3")
+    published.status = "published"
+    world.db.commit()
+    voided = world.registry.leave_out(world.case.id, "fa", ["C3", "C4", "C5"])
+    assert len(voided) == 3 * 4 - 1 and published.id not in voided
+    again = planned(world)
+    world.db.expire_all()
+    assert [(p.platform, p.asset_key) for p in again if p.kind == "short" and p.asset_key not in ("C1", "C2")] == [("tiktok", "C3")]
+    shown = {(r["platform"], r["asset_key"]) for r in world.registry.overview(world.case.id) if r["kind"] == "short"}
+    assert {key for _, key in shown} == {"C1", "C2", "C3"} and ("tiktok", "C3") in shown and ("youtube", "C3") not in shown
+    assert world.db.get(Publication, kept.id).status == "draft"
+    assert {p.status for p in world.db.query(Publication).filter(Publication.id.in_(voided))} == {"voided"}
+
+
+def test_the_leave_out_route_voids_the_named_shorts(world, client):
+    planned(world)
+    answer = client.post(f"/api/cases/{world.case.id}/publishing/fa/leave-out", json={"asset_keys": ["C5"]})
+    assert answer.status_code == 200 and len(answer.json()["voided"]) == 4

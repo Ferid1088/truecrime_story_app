@@ -15,6 +15,8 @@ from app.publishing import platform_specs as PS
 from app.shortform import clip_video as CV
 from app.shortform import delivery as D
 
+pytestmark = pytest.mark.usefixtures("persian_schedule")
+
 needs_ffmpeg = pytest.mark.skipif(ffmpeg_bin() is None, reason="ffmpeg is not available")
 
 

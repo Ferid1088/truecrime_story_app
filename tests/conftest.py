@@ -503,3 +503,11 @@ def _clean_opening_music(request):
     wipe()
     yield
     wipe()
+
+
+@pytest.fixture
+def persian_schedule(monkeypatch):
+    """Persian publishing is off in config/publishing.json (since 2026-12-08); tests that use "fa" as an arbitrary language of a publication plan give it the schedule it once had."""
+    from app.publishing.config import LanguageConfig, publishing_config
+
+    monkeypatch.setitem(publishing_config().languages, "fa", LanguageConfig(enabled=True, timezone="Asia/Tehran", publish_time_local="18:00"))

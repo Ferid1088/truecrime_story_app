@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const PORTALS = ["YouTube", "Instagram", "Facebook", "TikTok"] as const;
 export type Portal = (typeof PORTALS)[number];
-export const LANGUAGES = ["fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"];
+export const LANGUAGES = ["en", "de", "ar", "es", "it", "fr", "pt", "tr"];
 const DISABLED = "disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground disabled:border disabled:border-dashed disabled:border-border disabled:cursor-not-allowed";
 const PORTAL_OF: Record<string, Portal> = { youtube: "YouTube", instagram: "Instagram", facebook: "Facebook" };
 const NOT_BUILT = "The connection for this portal is not built yet.";
@@ -191,6 +191,7 @@ const STATE_STYLE: Record<LampState, { dot: string; label: string }> = {
 /** The publishing plan against what really happened, per portal and language, one lamp per film and Short: green published, pink published but its end screen or related video is missing, blue waiting for its time, red failed. */
 export function PublishingStatus({ publications, onOpen, portals = PORTALS }: { publications: PublicationLamp[]; onOpen: (portal: Portal, publication: PublicationLamp) => void; portals?: readonly Portal[] }) {
   const count = (s: LampState) => publications.filter((p) => p.state === s).length;
+  const languages = [...LANGUAGES, ...Array.from(new Set(publications.map((p) => p.language))).filter((l) => !LANGUAGES.includes(l))];          // a language that is off shows only while it still has a publication of its own
   return (
     <div className="space-y-2" data-testid="publishing-status">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -200,12 +201,12 @@ export function PublishingStatus({ publications, onOpen, portals = PORTALS }: { 
       </div>
       <div className="overflow-x-auto">
         <table className="text-xs">
-          <thead><tr><th className="pr-4 text-left font-medium text-muted-foreground">Portal</th>{LANGUAGES.map((l) => <th key={l} className="px-2 text-center font-medium text-muted-foreground">{l.toUpperCase()}</th>)}</tr></thead>
+          <thead><tr><th className="pr-4 text-left font-medium text-muted-foreground">Portal</th>{languages.map((l) => <th key={l} className="px-2 text-center font-medium text-muted-foreground">{l.toUpperCase()}</th>)}</tr></thead>
           <tbody>
             {portals.map((portal) => (
               <tr key={portal}>
                 <td className="py-1 pr-4 font-medium">{portal}</td>
-                {LANGUAGES.map((language) => {
+                {languages.map((language) => {
                   const cell = publications.filter((p) => p.platform === portal.toLowerCase() && p.language === language).sort((a, b) => (a.kind === b.kind ? a.asset_key.localeCompare(b.asset_key) : a.kind === "film" ? -1 : 1));
                   return (
                     <td key={language} className="px-2 py-1" data-testid={`status-cell-${portal.toLowerCase()}-${language}`}>

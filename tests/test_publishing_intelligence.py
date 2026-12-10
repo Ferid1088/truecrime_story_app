@@ -21,6 +21,8 @@ from app.publishing.intelligence import service as S
 from app.publishing.intelligence import validate as V
 from app.publishing.registry import PublishingRefused
 
+pytestmark = pytest.mark.usefixtures("persian_schedule")
+
 CFG = publishing_config()
 
 

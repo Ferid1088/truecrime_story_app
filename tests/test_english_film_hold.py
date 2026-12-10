@@ -9,6 +9,8 @@ from app.db.models import Case, DocumentaryJob
 from app.services import english_hold as H
 from app.worker import claim_next_job
 
+pytestmark = pytest.mark.usefixtures("persian_schedule")
+
 
 @pytest.fixture(autouse=True)
 def clean_hold(db_session):

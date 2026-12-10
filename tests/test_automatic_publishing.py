@@ -11,6 +11,8 @@ from app.publishing import automatic
 from app.publishing.config import publishing_config
 from app.utils import utc_now
 
+pytestmark = pytest.mark.usefixtures("persian_schedule")
+
 
 @pytest.fixture(autouse=True)
 def _remove_what_the_test_planned(db_session):

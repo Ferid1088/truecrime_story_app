@@ -9,6 +9,8 @@ from app.db.models import Case, PolicyEvent, Publication
 from app.publishing import automatic, manual
 from app.publishing.registry import PublicationRegistry, PublishingRefused
 
+pytestmark = pytest.mark.usefixtures("persian_schedule")
+
 
 @pytest.fixture
 def case(db_session):

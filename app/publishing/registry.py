@@ -42,6 +42,11 @@ log = logging.getLogger(__name__)
 
 PLAN_STATUSES = ("draft", "content_approved", "publication_approved", "scheduled", "voided", "expired")
 LIVE_STATUSES = ("uploading", "processing", "ready", "publishing")
+SUPERSEDED_REASON = "Superseded by a newer render."
+SWITCHED_OFF_REASON = "Language switched off: its publishing is off, so this plan is void."
+LEFT_OUT_REASON = "Left out of the plan by the owner: the film has two Shorts per language."
+HIDDEN_REASONS = (SUPERSEDED_REASON, SWITCHED_OFF_REASON, LEFT_OUT_REASON)        # a voided row with one of these is no part of the plan any more: no view lists it
+UNAPPROVED_STATUSES = ("draft", "content_approved", "expired")
 FINAL_STATUSES = ("published", "failed", "publish_uncertain")
 EDITABLE = (*PLAN_STATUSES, "failed")
 TEXT_EDITABLE = (*EDITABLE, "ready")          # an upload that is not public yet (a draft on the platform): its text can still be corrected here; time and visibility cannot
@@ -214,13 +219,15 @@ class PublicationRegistry:
         current = {(a.kind.value, a.key) for a in assets}
         for old in self.db.query(Publication).filter(Publication.case_id == case_id, Publication.language == language).all():
             if (old.kind, old.asset_key) not in current and old.status in PLAN_STATUSES and old.status != "voided":
-                old.status, old.error = "voided", "Superseded by a newer render."
+                old.status, old.error = "voided", SUPERSEDED_REASON
                 self.event(old, "voided", "superseded by a newer render")
         made: list[Publication] = []
         for asset in assets:
             for dest in self._destinations(asset.kind):
                 pub = (self.db.query(Publication).filter_by(case_id=case_id, language=language, platform=dest.platform.value, kind=dest.kind.value, asset_key=asset.key)
                        .order_by(Publication.revision.desc()).first())
+                if pub is not None and pub.status == "voided" and pub.error == LEFT_OUT_REASON and (asset.clip is None or pub.short_clip_id == asset.clip.id):
+                    continue                                                                # the owner left this Short out; a NEW clip of the key is a new decision
                 revision = 1 if pub is None else pub.revision
                 if (pub is not None and asset.kind is Kind.SHORT and asset.clip is not None
                         and ((pub.status == "published" and asset.key in revise and self._renewed(pub, asset)) or (pub.status == "voided" and pub.short_clip_id != asset.clip.id))):
@@ -258,6 +265,34 @@ class PublicationRegistry:
             return True
         cover_hash = self._cover(pub.case_id, pub.language, asset.key)[1]
         return bool(pub.cover_hash and cover_hash and cover_hash != pub.cover_hash)
+
+    @staticmethod
+    def _hidden(pub: Publication) -> bool:
+        return pub.status == "voided" and pub.error in HIDDEN_REASONS
+
+    def retire_switched_off_languages(self) -> list[int]:
+        """Void every publication of a language that has no publishing schedule (config/publishing.json) and is not yet approved or live: a plan of a language that is off is no plan. Nothing is
+        deleted; an approved, live or published publication is never touched. Returns the ids."""
+        off = [code for code in self.cfg.languages if not self.cfg.language_enabled(code)]
+        if not off:
+            return []
+        rows = self.db.query(Publication).filter(Publication.language.in_(off), Publication.status.in_(UNAPPROVED_STATUSES)).all()
+        for pub in rows:
+            pub.status, pub.error = "voided", SWITCHED_OFF_REASON
+            self.event(pub, "voided", "language switched off")
+        self.db.commit()
+        return [p.id for p in rows]
+
+    def leave_out(self, case_id: int, language: str, asset_keys: list[str], actor: str = "owner") -> list[int]:
+        """The owner leaves Shorts out of a language's plan: every publication of those Shorts that is not approved or live is voided and stays out of the plan (the next plan does not bring it back).
+        Published and approved ones are never touched. Returns the ids."""
+        rows = self.db.query(Publication).filter(Publication.case_id == case_id, Publication.language == language, Publication.kind == Kind.SHORT.value,
+                                                 Publication.asset_key.in_(asset_keys), Publication.status.in_(UNAPPROVED_STATUSES)).all()
+        for pub in rows:
+            pub.status, pub.error = "voided", LEFT_OUT_REASON
+            self.event(pub, "voided", "left out of the plan", actor=actor)
+        self.db.commit()
+        return [p.id for p in rows]
 
     def retire_old_drafts(self, case_id: int, language: str) -> list[dict]:
         """Void every Short publication that is not live and is bound to an older clip than the Short's newest one (its title, caption and cover belong to that old clip). Nothing is deleted: the row
@@ -794,7 +829,7 @@ class PublicationRegistry:
     def _plan_publications(self, case_id: int, language: str) -> list[Publication]:
         rank = {p: i for i, p in enumerate(Platform)}
         pubs = self.db.query(Publication).filter_by(case_id=case_id, language=language).all()
-        return sorted((p for p in pubs if p.status != "voided" or p.error != "Superseded by a newer render."),
+        return sorted((p for p in pubs if not self._hidden(p)),
                       key=lambda p: (rank[Platform(p.platform)], p.kind != Kind.FILM.value, p.sequence or 99, p.asset_key))
 
     def _why_not_approved(self, pub: Publication) -> list[str]:
@@ -830,7 +865,7 @@ class PublicationRegistry:
         return [{"id": p.id, "language": p.language, "platform": p.platform, "kind": p.kind, "asset_key": p.asset_key, "revision": p.revision, "status": p.status, "state": self.lamp_state(p, p.id in missing),
                  "missing": missing.get(p.id), "unchecked": p.id in unchecked,
                  "scheduled_at": p.scheduled_at.isoformat() if p.scheduled_at else None, "error": p.error, "manual": self._manual_state(p, events.get(p.id))}
-                for p in rows if p.status != "voided" or p.error != "Superseded by a newer render."]
+                for p in rows if not self._hidden(p)]
 
     @staticmethod
     def _manual_state(pub: Publication, last: tuple[str, str] | None) -> dict | None:
@@ -1117,7 +1152,7 @@ class PublicationRegistry:
         scheduled = self.cfg.language_enabled(language)
         accounts = self.ensure_accounts(language) if scheduled else {}
         assets = self.assets(case_id, language)
-        pubs = (self.db.query(Publication).filter(Publication.case_id == case_id, Publication.language == language).order_by(Publication.id).all())
+        pubs = [p for p in self.db.query(Publication).filter(Publication.case_id == case_id, Publication.language == language).order_by(Publication.id).all() if not self._hidden(p)]
         for pub in pubs:
             self.refresh(pub)
         self.db.commit()

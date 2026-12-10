@@ -18,6 +18,8 @@ from app.db.models import CoverProposal, EpisodeIdentity
 from app.publishing.config import publishing_config
 from app.publishing.registry import PublishingRefused, ReadinessChanged
 
+pytestmark = pytest.mark.usefixtures("persian_schedule")
+
 
 def film_pub(w, platform: str):
     return pub(w, platform, "film", f"V{w.film.id}")

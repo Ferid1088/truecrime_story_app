@@ -15,6 +15,8 @@ from app.covers import title_rules as TR
 from app.covers import triptych as T
 from app.covers.compose import CoverError
 
+pytestmark = pytest.mark.usefixtures("persian_schedule")
+
 
 @pytest.fixture(autouse=True)
 def _renders_stay_proposals(monkeypatch):

@@ -66,6 +66,12 @@ def studio(case_id: int, language: str, db: Session = Depends(get_db)):
     return PublicationRegistry(db).snapshot(case_id, language)
 
 
+@router.post("/api/cases/{case_id}/publishing/{language}/leave-out")
+def leave_out(case_id: int, language: str, body: LeaveOutBody, db: Session = Depends(get_db)):
+    _case(db, case_id)
+    return {"voided": PublicationRegistry(db).leave_out(case_id, language, body.asset_keys)}
+
+
 @router.get("/api/cases/{case_id}/publishing-overview")
 def overview(case_id: int, db: Session = Depends(get_db)):
     _case(db, case_id)
@@ -94,6 +100,10 @@ def make_plan(case_id: int, language: str, body: PlanBody, db: Session = Depends
     except PublishingRefused as exc:
         raise _refuse(exc) from exc
     return registry.snapshot(case_id, language)
+
+
+class LeaveOutBody(BaseModel):
+    asset_keys: list[str]
 
 
 class HookTitlesBody(BaseModel):

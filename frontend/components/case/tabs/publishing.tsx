@@ -22,7 +22,7 @@ import { EmptyState, ErrorState } from "@/components/state";
 const REFRESH_MS = 10_000;
 /** Disabled actions must not look like available ones: flat, muted, dashed (the colour of the variant is overridden, not just dimmed). */
 const DISABLED = "disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground disabled:border disabled:border-dashed disabled:border-border disabled:cursor-not-allowed";
-const LANGUAGES = ["fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"];
+const LANGUAGES = ["en", "de", "ar", "es", "it", "fr", "pt", "tr"];
 const PLATFORM_LABEL: Record<string, string> = { youtube: "YouTube", facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok" };
 const SECTIONS = [...PORTALS, "Publishing plan"] as const;
 const STUDIO_VIEWS = ["Overview", "Connect all", "Test all"] as const;
@@ -375,7 +375,7 @@ function AssetBlock({ caseId, asset, language, advice, onChanged, youtube, faceb
 
 /** The Publishing Studio of one case: the film and the ShortClips of a language, their destinations, approvals and routing links. */
 export function PublishingTab({ caseId }: { caseId: number }) {
-  const [language, setLanguage] = useState(() => (typeof window === "undefined" ? "fa" : new URLSearchParams(window.location.search).get("language") ?? "fa"));
+  const [language, setLanguage] = useState(() => (typeof window === "undefined" ? "en" : new URLSearchParams(window.location.search).get("language") ?? "en"));
   const { data, error, loading, refetch } = useApi(() => publishingApi.studio(caseId, language), [caseId, language], { keepPrevious: true });
   const status = useApi(() => publishingApi.overview(caseId), [caseId], { keepPrevious: true });
   const ai = useApi(() => publishingAiApi.state(caseId, language), [caseId, language], { keepPrevious: true });

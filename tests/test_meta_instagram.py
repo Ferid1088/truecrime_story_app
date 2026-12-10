@@ -34,7 +34,7 @@ from app.meta_publishing.token import TokenError, TokenStore
 from app.publishing.registry import PublicationRegistry
 from app.youtube_publishing.uploader import compose_description
 
-pytestmark = pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg is needed to make the test video")
+pytestmark = [pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg is needed to make the test video"), pytest.mark.usefixtures("persian_schedule")]
 TOKEN = "FAKE_TEST_TOKEN_aaaaaaaaaaaaaaaaaaaaaaaa"
 TOKEN_ENV = meta_config().instagram.token_env
 IG_ID = meta_config().instagram.account.ig_account_id

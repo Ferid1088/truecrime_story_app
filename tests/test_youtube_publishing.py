@@ -26,6 +26,8 @@ from app.youtube_publishing.credentials import ClientFile
 from app.youtube_publishing.oauth import OAuthError, YouTubeOAuth
 from app.youtube_publishing.uploader import Refused, YouTubeUploader, confirmation_text
 
+pytestmark = pytest.mark.usefixtures("persian_schedule")
+
 CHANNEL = "UC3bIVrg7dD6B9_JlSHduPLw"
 SECRET_TOKENS = ("ya29.ACCESS-SECRET", "1//REFRESH-SECRET", "CLIENT-SECRET-VALUE")
 

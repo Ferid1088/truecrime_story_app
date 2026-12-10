@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -34,16 +34,16 @@ def test_automatic_publishing_defaults_are_the_owners_decisions():
     assert cfg.approval.max_age_days == 7
 
 
-def test_farsi_english_and_german_have_a_schedule_at_six_in_the_evening_of_their_own_time():
+def test_english_and_german_have_a_schedule_at_six_in_the_evening_of_their_own_time_and_farsi_has_none():
     cfg = publishing_config()
     assert {code: (cfg.languages[code].enabled, cfg.languages[code].timezone, cfg.languages[code].publish_time_local) for code in ("fa", "en", "de")} == {
-        "fa": (True, "Asia/Tehran", "18:00"), "en": (True, "America/New_York", "18:00"), "de": (True, "Europe/Berlin", "18:00")}
+        "fa": (False, None, None), "en": (True, "America/New_York", "18:00"), "de": (True, "Europe/Berlin", "18:00")}          # Persian is off since 2026-12-08
     others = {code: lang for code, lang in cfg.languages.items() if code not in ("fa", "en", "de")}
     assert {code: (lang.timezone, lang.publish_time_local) for code, lang in others.items()} == {
         "es": ("Europe/Madrid", "18:00"), "tr": ("Europe/Istanbul", "18:00"), "fr": ("Europe/Paris", "18:00"),
         "it": ("Europe/Rome", "18:00"), "pt": ("America/Sao_Paulo", "18:00"), "ar": ("Asia/Riyadh", "18:00")}          # owner, 2026-11-29: every language has its schedule
     assert all(lang.enabled for lang in others.values())
-    assert [code for code in cfg.languages if cfg.language_enabled(code)] == ["fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"]
+    assert [code for code in cfg.languages if cfg.language_enabled(code)] == ["en", "de", "ar", "es", "it", "fr", "pt", "tr"]
 
 
 def test_the_languages_are_the_applications_languages():
@@ -51,11 +51,13 @@ def test_the_languages_are_the_applications_languages():
     assert set(publishing_config().languages) == set(channels)
 
 
-def test_the_farsi_slot_is_the_same_utc_moment_all_year_unlike_berlin_time():
+def test_a_language_that_is_switched_off_has_no_slot():
+    with pytest.raises(ValueError, match="no publishing schedule"):
+        publishing_config().slot_utc("fa", date(2026, 12, 1))
+
+
+def test_the_berlin_slot_moves_with_the_clocks():
     cfg = publishing_config()
-    winter, summer = cfg.slot_utc("fa", date(2026, 12, 1)), cfg.slot_utc("fa", date(2026, 7, 1))
-    assert (winter.hour, winter.minute, summer.hour, summer.minute) == (14, 30, 14, 30)           # Tehran has no daylight saving time
-    assert winter.utcoffset().total_seconds() == 0
     de_winter, de_summer = cfg.slot_utc("de", date(2026, 12, 1)), cfg.slot_utc("de", date(2026, 7, 1))
     assert (de_winter.hour, de_summer.hour) == (17, 16)                                                # Berlin moves with the clocks
 
@@ -121,11 +123,11 @@ def test_the_shipped_file_validates_and_is_cached():
 @pytest.mark.parametrize("change, message", [
     (lambda d: d["languages"]["tr"].update(enabled=False, publish_time_local=None), "disabled language has no schedule"),
     (lambda d: d["languages"]["tr"].update(enabled=False, timezone=None), "disabled language has no schedule"),
-    (lambda d: d["languages"]["fa"].pop("timezone"), "needs timezone and publish_time_local"),
-    (lambda d: d["languages"]["fa"].pop("publish_time_local"), "needs timezone and publish_time_local"),
-    (lambda d: d["languages"]["fa"].update(timezone="Mars/Olympus"), "unknown time zone"),
-    (lambda d: d["languages"]["fa"].update(publish_time_local="25:00"), "HH:MM"),
-    (lambda d: d["languages"]["fa"].update(publish_time_local="8:30"), "HH:MM"),
+    (lambda d: d["languages"]["en"].pop("timezone"), "needs timezone and publish_time_local"),
+    (lambda d: d["languages"]["en"].pop("publish_time_local"), "needs timezone and publish_time_local"),
+    (lambda d: d["languages"]["en"].update(timezone="Mars/Olympus"), "unknown time zone"),
+    (lambda d: d["languages"]["en"].update(publish_time_local="25:00"), "HH:MM"),
+    (lambda d: d["languages"]["en"].update(publish_time_local="8:30"), "HH:MM"),
     (lambda d: d["destinations"].append(dict(d["destinations"][0])), "listed twice"),
     (lambda d: d["destinations"][0].update(reason=""), "reason"),
     (lambda d: d["vocabulary"]["platforms"].remove("tiktok"), "every platform exactly once"),

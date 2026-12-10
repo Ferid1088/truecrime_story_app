@@ -32,6 +32,8 @@ from app.publishing import automatic
 from app.publishing.config import publishing_config
 from app.publishing.monitoring import facebook_connection_issues, publishing_issues
 
+pytestmark = pytest.mark.usefixtures("persian_schedule")
+
 SYSTEM, PAGE_TOKEN = "SYSTEM_USER_TOKEN_aaaaaaaaaaaaaaaaaaaa", "PAGE_ACCESS_TOKEN_bbbbbbbbbbbbbbbbbbbbbbb"
 PAGE = meta_config().facebook.page.page_id
 IG = meta_config().facebook.page.linked_instagram_id

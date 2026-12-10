@@ -252,9 +252,7 @@
   ],
   "languages": {
     "fa": {
-      "enabled": true,
-      "timezone": "Asia/Tehran",
-      "publish_time_local": "18:00"
+      "enabled": false
     },
     "en": {
       "enabled": true,

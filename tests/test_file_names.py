@@ -3,8 +3,12 @@ a long name is cut in the right order, and the named copy is a link that never t
 
 import os
 
+import pytest
+
 from app.publishing import filenames as F
 from app.publishing.config import publishing_config
+
+pytestmark = pytest.mark.usefixtures("persian_schedule")
 
 FILM_FA = "همسرش در تخت مرد و گوشی‌اش رازهای تاریک را پنهان کرد"
 

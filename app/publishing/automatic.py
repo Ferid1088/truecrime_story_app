@@ -34,7 +34,7 @@ def due(db: Session, registry: PublicationRegistry | None = None) -> list[Public
         query = query.filter(Publication.window_ends_at.isnot(None), Publication.window_ends_at >= now)
     found = query.order_by(Publication.scheduled_at, Publication.id).all()
     registry = registry or PublicationRegistry(db)
-    return [p for p in found if (d := registry.cfg.destination(p.platform, p.kind)) is not None and d.automation_allowed]
+    return [p for p in found if registry.cfg.language_enabled(p.language) and (d := registry.cfg.destination(p.platform, p.kind)) is not None and d.automation_allowed]
 
 
 def _facebook(db: Session, pub: Publication, factory):
@@ -93,6 +93,7 @@ async def publish_due(db: Session, *, publisher_factories: dict | None = None) -
     registry = PublicationRegistry(db)
     if registry._stopped():
         return []
+    registry.retire_switched_off_languages()
     for case_id in {c for (c,) in db.query(Publication.case_id).filter(Publication.status.in_(("draft",) + WAITING)).distinct()}:
         registry._approve_covers_by_rule(case_id)          # no cover waits for the owner: the app approves a clean one by its own rule as soon as it exists
     factories = publisher_factories or {}
