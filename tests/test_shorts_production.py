@@ -602,6 +602,14 @@ def test_the_pair_is_chosen_on_the_english_film_of_another_job_of_the_case(db_se
     assert len(pipeline._choose_pair(db_session, german_job)) == 2
 
 
+def test_the_pair_is_still_chosen_on_an_english_film_that_is_already_published(db_session, tmp_path):
+    job = _job(db_session, tmp_path)
+    db_session.query(Video).filter_by(job_id=job.id, language="en").update({"state": "published"})
+    db_session.commit()
+
+    assert pipeline._english_film(db_session, job) is not None and len(pipeline._choose_pair(db_session, job)) == 2
+
+
 def test_no_english_film_in_the_case_stops_with_the_reason(db_session, tmp_path):
     job = _job(db_session, tmp_path)
     db_session.query(Video).filter_by(job_id=job.id, language="en").delete()

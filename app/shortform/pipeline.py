@@ -507,9 +507,11 @@ def _already_made_before_the_rule(db: Session, job: DocumentaryJob) -> bool:
 
 
 def _english_film(db: Session, job: DocumentaryJob) -> Video | None:
-    """The rendered English film the Shorts are chosen on: the job's own, else the case's latest one (every language is its own film job, so the English film lives in the English job)."""
-    own = db.query(Video).filter_by(job_id=job.id, language="en", state="rendered").order_by(Video.id.desc()).first()
-    return own or db.query(Video).filter_by(case_id=job.case_id, language="en", state="rendered").order_by(Video.id.desc()).first()
+    """The rendered English film the Shorts are chosen on: the job's own, else the case's latest one (every language is its own film job, so the English film lives in the English job).
+    A film already published is still that film: a language added later (Swedish) chooses its Shorts on it."""
+    made = Video.state.in_(("rendered", "published"))
+    own = db.query(Video).filter(Video.job_id == job.id, Video.language == "en", made).order_by(Video.id.desc()).first()
+    return own or db.query(Video).filter(Video.case_id == job.case_id, Video.language == "en", made).order_by(Video.id.desc()).first()
 
 
 def _choose_pair(db: Session, job: DocumentaryJob) -> list[TU.Pick]:
