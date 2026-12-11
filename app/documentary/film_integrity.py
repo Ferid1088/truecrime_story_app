@@ -69,12 +69,6 @@ def disclosure_issues(version: StoryVersion, language: str) -> list[str]:
     return []
 
 
-def _is_disclosure_like(paragraph: str, master: StoryVersion) -> bool:
-    """The paragraph is the spoken form of the owner's own disclosure (it holds every marker of config owner_story.disclosure_markers)."""
-    folded = _fold_text(paragraph)
-    return all(_fold_text(m) in folded for m in ai_config.owner_story.disclosure_markers)
-
-
 def ensure_disclosure(db, case: Case, master: StoryVersion, version: StoryVersion, language: str) -> StoryVersion:
     """`version` itself when it already begins with the disclosure, else a new spoken version saved from it with the disclosure as its own first paragraph."""
     if not ai_config.spoken.disclosure_required or not disclosure_issues(version, language):
@@ -82,8 +76,8 @@ def ensure_disclosure(db, case: Case, master: StoryVersion, version: StoryVersio
     struct = json.loads(version.narrative_structure or "{}")
     sections = stored_sections(version)
     rows = _paragraphs(sections[0]["text"])
-    if disclosure(language, master) != disclosure(language) and rows and _is_disclosure_like(rows[0], master):
-        rows[0] = disclosure(language, master)          # the owner's story opens with his own disclosure: the writer's version of that paragraph is put back in his words, nothing is added
+    if disclosure(language, master) != disclosure(language) and rows:
+        rows[0] = disclosure(language, master)          # the owner's story opens with his own disclosure as its first paragraph: the writer's spoken form of that paragraph is put back in his words, nothing is added
     else:
         rows.insert(0, disclosure(language, master))          # a paragraph of its own: the narrator's, the first thing that is said (a person may tell the paragraph after it)
     new = [{"id": sections[0]["id"], "text": "\n\n".join(rows)}, *[{"id": s["id"], "text": s["text"]} for s in sections[1:]]]

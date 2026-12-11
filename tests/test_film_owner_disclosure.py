@@ -35,6 +35,9 @@ def test_the_owners_own_disclosure_is_kept_and_never_doubled(db_session):
     reworded = spoken_of(db_session, case, master, "This documentary is based on a real criminal case, and some scenes and dialogues have been reconstructed.")
     fixed = integrity.ensure_disclosure(db_session, case, master, reworded, "en")
     assert fixed.story_text.startswith(OWN + "\n\nThe second paragraph") and fixed.story_text.count("reconstructed") == 1
+    other = spoken_of(db_session, case, master, "This film tells of a real case. Some scenes were recreated with AI voices.")
+    kept = integrity.ensure_disclosure(db_session, case, master, other, "en")
+    assert kept.story_text == OWN + "\n\nThe second paragraph is here."
     assert integrity.disclosure("de", master) == ai_config.spoken.disclosure["de"]
 
 
