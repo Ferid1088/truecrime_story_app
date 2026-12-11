@@ -71,7 +71,7 @@ class OwnerStory:
         paragraphs = [p for p in text.split("\n\n") if p.strip()]
         opening = " ".join(paragraphs[0].split()).lower()
         own_disclosure = " ".join(paragraphs[0].split()) if all(m.lower() in opening for m in self.cfg.disclosure_markers) else None
-        return {"disclosure": own_disclosure, "words": words, "paragraphs": len(paragraphs), "minutes_speech_only": minutes_of(text, language),
+        return {"opening_disclosure": own_disclosure, "words": words, "paragraphs": len(paragraphs), "minutes_speech_only": minutes_of(text, language),
                 "discouraged_words": sorted({hit["word"].lower() for hit in title_rules.discouraged(text, language)})}
 
     # -- the fact sheet: one model call, from the story only ------------------------------------------------------------------

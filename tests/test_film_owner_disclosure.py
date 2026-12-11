@@ -25,20 +25,18 @@ def spoken_of(db, case, master, first_paragraph):
     return row
 
 
-def test_the_owners_own_disclosure_is_kept_and_never_doubled(db_session):
+def test_an_owner_story_that_opens_with_a_disclosure_of_its_own_wording_gets_the_apps_standard_one_in_its_place_never_two(db_session):
     case = a_case(db_session)
-    done = asyncio.run(OwnerStory(db_session, Facts([fact(1)])).submit(case, "A title", OWN + "\n\n" + TEXT))
-    master = done.version
-    assert json.loads(master.critic_notes)["owner_story"]["disclosure"] == OWN
-    spoken = spoken_of(db_session, case, master, OWN)
-    assert integrity.disclosure_issues(spoken, "en") == [] and integrity.ensure_disclosure(db_session, case, master, spoken, "en").id == spoken.id
-    reworded = spoken_of(db_session, case, master, "This documentary is based on a real criminal case, and some scenes and dialogues have been reconstructed.")
-    fixed = integrity.ensure_disclosure(db_session, case, master, reworded, "en")
-    assert fixed.story_text.startswith(OWN + "\n\nThe second paragraph") and fixed.story_text.count("reconstructed") == 1
-    other = spoken_of(db_session, case, master, "This film tells of a real case. Some scenes were recreated with AI voices.")
-    kept = integrity.ensure_disclosure(db_session, case, master, other, "en")
-    assert kept.story_text == OWN + "\n\nThe second paragraph is here."
-    assert integrity.disclosure("de", master) == ai_config.spoken.disclosure["de"]
+    master = asyncio.run(OwnerStory(db_session, Facts([fact(1)])).submit(case, "A title", OWN + "\n\n" + TEXT)).version
+    assert json.loads(master.critic_notes)["owner_story"]["opening_disclosure"] == OWN
+    standard = ai_config.spoken.disclosure["en"]
+    for first in (OWN, "This documentary is based on a real criminal case, and some scenes and dialogues have been reconstructed.", "This film tells of a real case. Some scenes were recreated with AI voices."):
+        spoken = spoken_of(db_session, case, master, first)
+        fixed = integrity.ensure_disclosure(db_session, case, master, spoken, "en")
+        assert fixed.story_text == standard + "\n\nThe second paragraph is here." and integrity.disclosure_issues(fixed, "en") == []
+    ready = spoken_of(db_session, case, master, standard)
+    assert integrity.ensure_disclosure(db_session, case, master, ready, "en").id == ready.id
+    assert integrity.disclosure("de") == ai_config.spoken.disclosure["de"]
 
 
 def test_a_story_without_its_own_disclosure_gets_the_apps_one(db_session):
