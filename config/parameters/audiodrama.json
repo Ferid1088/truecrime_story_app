@@ -5417,7 +5417,7 @@
       "skip_first_beats": 0,
       "skip_last_beats": 1,
       "max_roles": 14,
-      "max_rounds": 1,
+      "max_rounds": 3,
       "handover_pause_ms": 350,
       "max_fillers_per_turn": 3,
       "min_filler_role_words": 40,
@@ -5672,6 +5672,7 @@
       ],
       "listener_checks_enabled": false,
       "target_share": 0.5,
+      "owner_story_min_share": 0.39,
       "min_share": 0.4,
       "exchange_min_words": 8,
       "plural_first_person": {

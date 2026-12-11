@@ -46,3 +46,20 @@ def test_a_story_without_its_own_disclosure_gets_the_apps_one(db_session):
     assert fixed.story_text.startswith(ai_config.spoken.disclosure["en"] + "\n\nA man called.")
 
 
+
+
+def test_the_gate_of_the_share_of_the_people_is_the_owner_stories_own_value_only_for_an_owner_story(db_session):
+    from app.audiodrama.film_perspective import FilmPerspective
+
+    cfg = ai_config.audiodrama_settings().film_perspective
+    assert cfg.owner_story_min_share == 0.39 and cfg.min_share == 0.4 and cfg.target_share == 0.5
+    case = a_case(db_session)
+    owner = asyncio.run(OwnerStory(db_session, Facts([fact(1)])).submit(case, "A title", TEXT)).version
+    plain = StoryVersion(case_id=case.id, version=99, kind="final", language="en", narrative_angle="{}", story_text="x", text_hash="x", status="ready")
+    db_session.add(plain)
+    db_session.commit()
+    gate = FilmPerspective(db_session, case.id)
+    asyncio.run(gate.apply(db_session, case, owner, plain, "xx"))
+    assert gate.min_share == cfg.owner_story_min_share
+    asyncio.run(gate.apply(db_session, case, plain, plain, "xx"))
+    assert gate.min_share == cfg.min_share

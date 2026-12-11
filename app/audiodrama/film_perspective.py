@@ -31,6 +31,7 @@ from app.core.prompts import prompt
 from app.db.models import Case, StoryVersion
 from app.documentary.spoken import _fold, lost_names, named_anchors
 from app.providers.generation.base import GenerationError
+from app.services.owner_story import is_owner_story
 
 _DIGIT = re.compile(r"\d")
 _WORDS = re.compile(r"[\w']+")
@@ -83,12 +84,14 @@ class CastRefused(RuntimeError):
 
 
 class FilmPerspective(Staged):
+    min_share = 0.0                        # the gate of this film: config film_perspective.min_share, or owner_story_min_share for an owner-written story (set by `apply`)
     culprits: dict[str, int] = {}          # the withheld names of the story (folded) -> the number of the act that reveals them
     beat_acts: dict[str, int] = {}         # a beat id -> the number of its act
 
     async def apply(self, db, case: Case, master: StoryVersion, version: StoryVersion, language: str) -> StoryVersion:
         """The spoken version with its first-person turns: `version` itself when it has them already or the language is not in the config, else a new spoken version saved from it."""
         rules = self.cfg.film_perspective
+        self.min_share = rules.owner_story_min_share if is_owner_story(master) else rules.min_share
         struct = json.loads(version.narrative_structure or "{}")
         sections = stored_sections(version)
         if language in rules.languages and struct.get("perspective"):
@@ -104,8 +107,8 @@ class FilmPerspective(Staged):
         if dropped:
             open_findings.append(f"no voice of the {language} pool fits {', '.join(dropped)}: their turns were dropped (more voices of their gender and tone are needed)")
         report = share_report(turns, paras)
-        if report["share"] < rules.min_share:
-            raise ShareTooLow(f"after the people without a voice were dropped ({', '.join(dropped) or 'none'}) the people tell {report['share']:.0%} of the story, at least {rules.min_share:.0%} are required: the {language} pool has too few voices of the needed genders and tones")
+        if report["share"] < self.min_share:
+            raise ShareTooLow(f"after the people without a voice were dropped ({', '.join(dropped) or 'none'}) the people tell {report['share']:.0%} of the story, at least {self.min_share:.0%} are required: the {language} pool has too few voices of the needed genders and tones")
         new = self._rewrite(sections, paras, turns)
         meta = {"roles": {r: {**roles[r], **voices[r]} for r in sorted({t.role for t in turns})},
                 "paragraphs": {sid: {str(n): t.role for t in turns if t.beat == sid for n in range(t.paragraph, t.last + 1)} for sid in paras if any(t.beat == sid for t in turns)},
@@ -174,8 +177,8 @@ class FilmPerspective(Staged):
             open_findings += left
         turns = self._lead_ins(turns, paras, ids)
         achieved = share_of(turns, paras)
-        if achieved < rules.min_share:
-            raise ShareTooLow(f"the people tell {achieved:.0%} of the story, at least {rules.min_share:.0%} are required (config film_perspective.min_share): {len(turns)} turns by {len({t.role for t in turns})} people; first pass {self.first_pass}")
+        if achieved < self.min_share:
+            raise ShareTooLow(f"the people tell {achieved:.0%} of the story, at least {self.min_share:.0%} are required (config film_perspective.min_share, owner_story_min_share for an owner story): {len(turns)} turns by {len({t.role for t in turns})} people; first pass {self.first_pass}")
         return roles, turns, open_findings
 
     async def _cast(self, paras: dict[str, list[str]], ids: list[str], language: str) -> tuple[dict[str, dict], list[Assignment]]:
@@ -213,8 +216,8 @@ class FilmPerspective(Staged):
             self.cast_notes += soft or []
         plan = self._split(plan, paras)
         planned = sum(len(p.split()) for a in plan for p in paras[a.beat][a.first - 1:a.last]) / max(1, sum(len(p.split()) for rows in paras.values() for p in rows))
-        if planned < rules.min_share:
-            raise ShareTooLow(f"the cast plans {planned:.0%} of the story for the people, at least {rules.min_share:.0%} are required (config film_perspective.min_share): the story has too few people who lived it to carry it")
+        if planned < self.min_share:
+            raise ShareTooLow(f"the cast plans {planned:.0%} of the story for the people, at least {self.min_share:.0%} are required (config film_perspective.min_share, owner_story_min_share for an owner story): the story has too few people who lived it to carry it")
         return roles, plan
 
     async def _ask(self, label: str, system: str, user: str, cache_key: str, language: str):
@@ -433,6 +436,7 @@ class FilmPerspective(Staged):
             payload = {"language": language, "narrator": "the narrator", "cast": {r: {"gender": v["gender"], "age": v["age"], "kind": v["filler_class"], "hesitation": v["hesitation"], "who": v["who"], "lived": v.get("lived", "")} for r, v in roles.items()},
                        "beats": [{"id": b, "paragraphs": {str(i): p for i, p in enumerate(paras[b], 1)}} for b in chunk],
                        "write": [{"beat": a.beat, "paragraphs": list(range(a.first, a.last + 1)), "role": a.role, "target_words": self._target(a, paras), "lead_in": "none: this person has spoken before or follows another person's turn" if (a.role in spoke or any(t.beat == a.beat and t.last + 1 == a.first for t in [*before, *accepted.values()])) else "one or two plain sentences of the narrator that say who the person is and hand over"} for a in left],
+                       "share": self._share_note(plan, left, paras),
                        "your_last_answer_was_refused_fix_this": refused}
             user = json.dumps(payload, ensure_ascii=False)
             data = await self._ask(f"Film turns {chunk[0]}-{chunk[-1]}", "audiodrama/film_perspective", user, f"film{self.case_id or ''}:perspective:{language}", language)
@@ -460,6 +464,13 @@ class FilmPerspective(Staged):
         dropped = [a for a in plan if a.key not in accepted]
         self.first_pass["dropped"] += len(dropped)
         return list(accepted.values()), [f"open {a.key} ({a.role}): the turn stayed with the narrator after the repair round: {'; '.join(refused)[:200]}" for a in dropped][:1] if dropped else []
+
+    def _share_note(self, plan: list[Assignment], left: list[Assignment], paras: dict[str, list[str]]) -> dict:
+        """What the film asks of these runs: a run that is refused stays with the narrator and lowers the share of the film that the people tell, which must reach the target (config film_perspective.target_share, never below min_share)."""
+        words = lambda runs: sum(len(p.split()) for a in runs for p in paras[a.beat][a.first - 1:a.last])           # noqa: E731
+        rules = self.cfg.film_perspective
+        return {"film_share_the_people_must_tell": rules.target_share, "film_share_that_must_never_be_missed": self.min_share, "words_of_these_runs": words(plan), "words_still_to_be_written": words(left),
+                "note": "every run still to be written must come back accepted: write it so that the checks pass (first person, only the paragraph's facts, no name the narrator just said), a refused run is lost to the narrator"}
 
     @staticmethod
     def _fit(text: str, paras: dict[str, list[str]], a: Assignment) -> tuple[str, ...]:

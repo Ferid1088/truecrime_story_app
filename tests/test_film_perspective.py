@@ -101,7 +101,7 @@ def test_a_turn_with_a_lost_fact_digits_a_question_a_date_or_a_repeat_gets_one_r
     fp = lenient(FilmPerspective(db_session, case.id, gen), target_share=0.05, min_share=0.05)
     with pytest.raises(ShareTooLow, match="first pass"):
         asyncio.run(fp.apply(db_session, case, master, spoken, "en"))
-    assert len(gen.calls) == 3          # the cast, the turns, one repair round: no loop of rounds
+    assert len(gen.calls) == 2 + CFG.film_perspective.max_rounds          # the cast, the turns, then the configured repair rounds: no loop beyond them
     refusal = " ".join(gen.calls[2]["your_last_answer_was_refused_fix_this"])
     assert "digits" in refusal and "questions" in refusal and "calendar date" in refusal and "missing" in refusal
     assert fp.first_pass["dropped"] == 1 and fp.first_pass["ok_first"] == 0
@@ -152,7 +152,7 @@ def test_the_share_of_the_people_is_counted_by_words_and_a_story_below_the_gate_
     turns = [Turn("B01", 1, "x", "", "", ("a b c d e f g h i j", "a b c d e f g h i j")), Turn("B02", 2, "y", "", "", ("a b c d e f g h i j",))]
     report = share_report(turns, paras)
     assert report["share"] == 0.75 and report["turns"] == 2 and report["people"] == 2 and report["words_per_person"] == {"x": 20, "y": 10}
-    assert CFG.film_perspective.target_share == 0.5 and 0.4 <= CFG.film_perspective.min_share < CFG.film_perspective.target_share and CFG.film_perspective.max_turn_words >= 160 and CFG.film_perspective.min_turn_words >= 30 and CFG.film_perspective.max_rounds == 1
+    assert CFG.film_perspective.target_share == 0.5 and 0.4 <= CFG.film_perspective.min_share < CFG.film_perspective.target_share and CFG.film_perspective.max_turn_words >= 160 and CFG.film_perspective.min_turn_words >= 30 and CFG.film_perspective.max_rounds == 3
 
 
 def test_every_role_with_a_turn_gets_its_own_voice_of_the_pool_that_is_never_the_narrators():
@@ -599,3 +599,13 @@ def test_a_person_the_source_names_by_honorific_is_labelled_with_it_title_first_
 
     people = {"the judge": {"filler_class": "judge", "standing": "judge", "honorific": "Mrs. Justice Cutts"}, "the prosecutor": {"filler_class": "judge", "standing": "prosecutor"}}
     assert Labeller("en", [], people).titles(sorted(people), 3) == {"the judge": "Mrs Justice Cutts", "the prosecutor": "Prosecutor"}
+
+
+def test_every_turn_request_tells_the_writer_the_share_the_film_needs_and_how_much_is_still_to_write(db_session):
+    case, master, spoken = master_and_spoken(db_session)
+    gen = ScriptedGen([cast_answer(), good_answer()])
+    fp = lenient(FilmPerspective(db_session, case.id, gen), target_share=0.05, min_share=0.05)
+    asyncio.run(fp.apply(db_session, case, master, spoken, "en"))
+    note = gen.calls[1]["share"]
+    assert note["film_share_the_people_must_tell"] == fp.cfg.film_perspective.target_share and note["film_share_that_must_never_be_missed"] == fp.cfg.film_perspective.min_share
+    assert note["words_still_to_be_written"] == note["words_of_these_runs"] > 0

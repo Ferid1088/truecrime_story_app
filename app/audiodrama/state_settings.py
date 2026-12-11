@@ -345,6 +345,7 @@ class FilmPerspectiveSettings(BaseModel):
     min_turn_words: int = Field(ge=1)
     max_turn_words: int = Field(ge=10)
     target_share: float = Field(gt=0, le=1)                 # the share of the film's words that the people tell in their own voices (the owner wants half): each chunk is asked for it
+    owner_story_min_share: float = Field(gt=0, le=1)        # the gate for a film made from an owner-written story (owner decision 2026-12-11, case 452: "39% is ok"); every other film is held to `min_share`
     min_share: float = Field(gt=0, le=1)                    # the gate: a film whose people tell less than this share of its words after `share_rounds` extra rounds is refused (the stage stops with the share and the reason)
     exchange_min_words: int = Field(ge=1)                   # a turn inside a documented exchange (turns of different people in a row inside one beat) may be this short
     skip_first_beats: int = Field(ge=0)
