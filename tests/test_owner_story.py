@@ -122,3 +122,29 @@ def test_the_condense_tool_budget_follows_the_cases_own_ceiling(db_session):
     case.film_max_minutes = ai_config.documentary.max_film_minutes + 70
     db_session.commit()
     assert tool.default_target() == default + 70
+
+
+def test_the_cast_prompt_tells_the_model_to_keep_the_other_genders_pronouns_out_of_who_and_lived():
+    from app.core.prompts import prompt
+
+    assert "never use a pronoun" in prompt("audiodrama/film_cast")
+
+
+def spoken_of(db, case, master, first_paragraph):
+    text = f"{first_paragraph}\n\nThe second paragraph is here."
+    struct = {"sections": [{"id": "B01", "words": len(text.split()), "text": text}]}
+    row = StoryVersion(case_id=case.id, version=9, kind="spoken", language="en", master_version_id=master.id, narrative_angle="{}", narrative_structure=json.dumps(struct),
+                       story_text=text, text_hash="x", status="ready")
+    db.add(row)
+    db.commit()
+    return row
+
+
+
+
+def test_what_was_made_from_a_retired_owner_story_is_archived_not_deleted(db_session):
+    case = a_case(db_session)
+    first = asyncio.run(OwnerStory(db_session, Facts([fact(1)])).submit(case, "A title", TEXT)).version
+    spoken = spoken_of(db_session, case, first, "A man called.")
+    asyncio.run(OwnerStory(db_session, Facts([fact(2)])).submit(case, "A title", TEXT))
+    assert db_session.get(StoryVersion, spoken.id).status == "archived" and db_session.get(StoryVersion, first.id).status == "retired"

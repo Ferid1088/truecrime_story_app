@@ -100,7 +100,7 @@ class LengthFit(Staged):
         before_words, before_minutes = len(version.story_text.split()), estimate_film_minutes(version, audio_plan)
         budget = word_budget(language, sum(len(r) for r in original.values()), target, self.rules.plan_pause_minutes)
         first = next(iter(original))
-        frozen = {(first, 1)} if original[first] and original[first][0] == film_integrity.disclosure(language) else set()
+        frozen = {(first, 1)} if original[first] and original[first][0] == film_integrity.disclosure(language, master) else set()
         run = _Run(self, language, meta, original, current, frozen)
         for number in range(self.rules.max_passes):
             excess = sum(len(p.split()) for rows in current.values() for p in rows) - budget

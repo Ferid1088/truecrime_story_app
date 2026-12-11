@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 import re
 
+from sqlalchemy.orm import object_session
+
 from app.agents.story import (
     _paragraphs,
     save_story_version,
@@ -33,15 +35,24 @@ class PoirotViolation(RuntimeError):
     """A withheld name is said before the act that reveals it."""
 
 
-def disclosure(language: str) -> str:
+def disclosure(language: str, master: StoryVersion | None = None) -> str:
+    """The language's disclosure sentence (config spoken.disclosure); for the language of an owner-written story that opens with its own disclosure, the owner's words (`app/services/owner_story.py`): the app never adds a second one."""
+    own = (json.loads(master.critic_notes or "{}").get("owner_story") or {}).get("disclosure") if master is not None and master.language == language else None
+    if own:
+        return own
     text = ai_config.spoken.disclosure.get(language)
     if not text:
         raise DisclosureMissing(f"no disclosure text is configured for {language!r} (config spoken.disclosure): no film in this language is made without one")
     return text
 
 
-def _start(text: str, language: str) -> bool:
-    return _fold_text(text).startswith(_fold_text(disclosure(language)))
+def _start(text: str, language: str, master: StoryVersion | None = None) -> bool:
+    return _fold_text(text).startswith(_fold_text(disclosure(language, master)))
+
+
+def master_of(version: StoryVersion) -> StoryVersion | None:
+    session = object_session(version)
+    return session.get(StoryVersion, version.master_version_id) if session is not None and version.master_version_id else None
 
 
 def _fold_text(text: str) -> str:
@@ -52,9 +63,16 @@ def disclosure_issues(version: StoryVersion, language: str) -> list[str]:
     """What is wrong with the first words of a spoken text: they are not the language's disclosure."""
     sections = stored_sections(version)
     first = _paragraphs(sections[0]["text"])[0] if sections and sections[0]["text"].strip() else ""
-    if not _start(first, language):
-        return [f"the spoken text must begin with the disclosure «{disclosure(language)}» (it begins «{first[:80]}»)"]
+    master = master_of(version)
+    if not _start(first, language, master):
+        return [f"the spoken text must begin with the disclosure «{disclosure(language, master)}» (it begins «{first[:80]}»)"]
     return []
+
+
+def _is_disclosure_like(paragraph: str, master: StoryVersion) -> bool:
+    """The paragraph is the spoken form of the owner's own disclosure (it holds every marker of config owner_story.disclosure_markers)."""
+    folded = _fold_text(paragraph)
+    return all(_fold_text(m) in folded for m in ai_config.owner_story.disclosure_markers)
 
 
 def ensure_disclosure(db, case: Case, master: StoryVersion, version: StoryVersion, language: str) -> StoryVersion:
@@ -64,7 +82,10 @@ def ensure_disclosure(db, case: Case, master: StoryVersion, version: StoryVersio
     struct = json.loads(version.narrative_structure or "{}")
     sections = stored_sections(version)
     rows = _paragraphs(sections[0]["text"])
-    rows.insert(0, disclosure(language))          # a paragraph of its own: the narrator's, the first thing that is said (a person may tell the paragraph after it)
+    if disclosure(language, master) != disclosure(language) and rows and _is_disclosure_like(rows[0], master):
+        rows[0] = disclosure(language, master)          # the owner's story opens with his own disclosure: the writer's version of that paragraph is put back in his words, nothing is added
+    else:
+        rows.insert(0, disclosure(language, master))          # a paragraph of its own: the narrator's, the first thing that is said (a person may tell the paragraph after it)
     new = [{"id": sections[0]["id"], "text": "\n\n".join(rows)}, *[{"id": s["id"], "text": s["text"]} for s in sections[1:]]]
     plan = structure_without_text(json.loads(master.narrative_structure or "{}"))
     extra = {**{k: struct[k] for k in KEPT if k in struct}, **{k: struct[k] for k in ("perspective", "perspective_source_version_id", "adapted_from_version_id") if k in struct}}

@@ -17,7 +17,12 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from app.agents.runner import run_agent
-from app.agents.story import _paragraphs, save_story_version, stored_sections, structure_without_text
+from app.agents.story import (
+    _paragraphs,
+    save_story_version,
+    stored_sections,
+    structure_without_text,
+)
 from app.audiodrama.agents import Staged
 from app.audiodrama.dialogue import DialogueWriter
 from app.audiodrama.film_perspective import KEPT
@@ -114,7 +119,7 @@ class GrammarReviewer(Staged):
         turns = {b: {n: str(r) for n, r in rows.items()} for b, rows in (meta.get("paragraphs") or {}).items()}
         names = sorted({w for value in (meta.get("names") or {}).values() for w in _WORD.findall(str(value))})
         first = sections[0]["id"]
-        frozen = frozenset({f"{first}:1"}) if beats[first] and beats[first][0] == film_integrity.disclosure(version.language) else frozenset()
+        frozen = frozenset({f"{first}:1"}) if beats[first] and beats[first][0] == film_integrity.disclosure(version.language, film_integrity.master_of(version)) else frozenset()
         return await self.review(beats, version.language, names=names, turns=turns, frozen=frozen, label=f"Grammar review v{version.id}")
 
     async def _chunk(self, chunk: list[str], beats: dict[str, list[str]], language: str, names: list[str], turns: dict[str, dict[str, str]], frozen: frozenset[str], label: str) -> Report:

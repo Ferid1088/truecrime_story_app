@@ -590,6 +590,7 @@ class OwnerStoryConfig(BaseModel):
     source_label: str = Field(min_length=1)
     fact_confidence: float = Field(ge=0.0, le=1.0)
     stray_artifacts: list[str]
+    disclosure_markers: list[str] = Field(min_length=1)          # a first paragraph that holds all of these is the owner's own disclosure
 
 
 # Brave's web-search `search_lang` enum, read verbatim off a live HTTP 422

@@ -445,6 +445,10 @@
     "fact_confidence": 0.9,
     "stray_artifacts": [
       "under story/"
+    ],
+    "disclosure_markers": [
+      "based on a",
+      "reconstructed"
     ]
   }
 }

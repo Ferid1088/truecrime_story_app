@@ -69,7 +69,9 @@ class OwnerStory:
         if stray:
             raise OwnerStoryError("the text holds pasted artifacts that are not part of a story: " + ", ".join(repr(s) for s in stray))
         paragraphs = [p for p in text.split("\n\n") if p.strip()]
-        return {"words": words, "paragraphs": len(paragraphs), "minutes_speech_only": minutes_of(text, language),
+        opening = " ".join(paragraphs[0].split()).lower()
+        own_disclosure = " ".join(paragraphs[0].split()) if all(m.lower() in opening for m in self.cfg.disclosure_markers) else None
+        return {"disclosure": own_disclosure, "words": words, "paragraphs": len(paragraphs), "minutes_speech_only": minutes_of(text, language),
                 "discouraged_words": sorted({hit["word"].lower() for hit in title_rules.discouraged(text, language)})}
 
     # -- the fact sheet: one model call, from the story only ------------------------------------------------------------------
@@ -122,6 +124,8 @@ class OwnerStory:
         for row in self.db.query(StoryVersion).filter(StoryVersion.case_id == case.id, StoryVersion.kind == "final", StoryVersion.language == language,
                                                       StoryVersion.status != "retired"):
             row.status, row.is_best = "retired", False             # an earlier text of the case: the owner's story is its one story now
+            for made in self.db.query(StoryVersion).filter(StoryVersion.master_version_id == row.id, StoryVersion.status != "archived"):
+                made.status = "archived"                            # what was made from it (spoken versions) is superseded, kept as history
         now = utc_now()
         number = (self.db.query(StoryVersion).filter(StoryVersion.case_id == case.id).count()) + 1
         row = StoryVersion(
