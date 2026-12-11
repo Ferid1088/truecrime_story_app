@@ -107,9 +107,9 @@ def write_pool(result: dict, how: str = "library metadata and the measured previ
     data = json.loads(config.read_text(encoding="utf-8"))
     pools = data["audiodrama"]["voices_by_language"]
     for language, voices in result.items():
-        fallback = [v for v in pools[language] if v["label_source"].startswith("ElevenLabs premade")]
+        fallback = [v for v in pools.get(language, []) if v["label_source"].startswith("ElevenLabs premade")]
         if append:
-            fallback = pools[language]
+            fallback = pools.get(language, [])
         native, names = [], {v["name"] for v in fallback}
         for v in voices:
             name = v["name"].split(" - ")[0].split(" – ")[0].strip()

@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 from app.agents.shorts import CreativePack, CreativePolisher, extract_json
 from app.core.ai_config import ai_config
 from app.core.prompts import prompt
+from app.covers import case_languages as CL
 from app.covers import title_rules as TR
 from app.db.models import Case, CaseTitleCandidate, ShortClip, StoryVersion
 from app.documentary.blueprint import latest_blueprint
@@ -45,7 +46,7 @@ from app.shortform import clips as C
 
 log = logging.getLogger(__name__)
 
-LANGUAGE_NAMES = {"fa": "Persian (Farsi)", "en": "English", "de": "German", "es": "Spanish", "tr": "Turkish", "fr": "French", "it": "Italian", "pt": "Brazilian Portuguese", "ar": "Arabic"}
+LANGUAGE_NAMES = {"fa": "Persian (Farsi)", "en": "English", "de": "German", "es": "Spanish", "tr": "Turkish", "fr": "French", "it": "Italian", "pt": "Brazilian Portuguese", "ar": "Arabic", "sv": "Swedish"}
 ROOT = Path(__file__).resolve().parents[2]
 MIN_NARRATION_WORDS = len(C.TEXT_PARTS)          # the compatibility adapter cuts a narration into five parts
 _DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
@@ -532,7 +533,7 @@ async def ensure(db: Session, case: Case, gen, languages: list[str] | None = Non
     if version is None:
         return None
     source = source_language()
-    chosen = list(languages or ai_config.creative_pack.languages)
+    chosen = list(languages or CL.languages_of(db, case))
     wanted = [c for c in chosen if not has_pack(db, case.id, c)]
     handed = None
     if source not in chosen:

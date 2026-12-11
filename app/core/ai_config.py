@@ -2825,6 +2825,7 @@ class Autopilot2Config(BaseModel):
     video_category: str
     source_categories: dict[str, str] = Field(min_length=1)
     phases: list[dict[str, str]] = Field(min_length=1)
+    extra_languages: list[str] = []                             # optional production languages a run made here adds to the main Autopilot's languages (owner order 2026-12-11: Swedish only here)
 
 
 class DetectiveReadingConfig(BaseModel):

@@ -6,7 +6,7 @@ from app.documentary.graphics import theme as T
 from app.documentary.graphics.page import Page
 
 QUOTE_MARKS = {"en": ("“", "”"), "de": ("„", "“"), "fa": ("«", "»"), "ar": ("«", "»"), "es": ("“", "”"),
-               "it": ("«", "»"), "fr": ("«\u00a0", "\u00a0»"), "pt": ("“", "”"), "tr": ("“", "”")}
+               "it": ("«", "»"), "fr": ("«\u00a0", "\u00a0»"), "pt": ("“", "”"), "tr": ("“", "”"), "sv": ("”", "”")}
 
 
 def quoted(text: str, language: str) -> str:

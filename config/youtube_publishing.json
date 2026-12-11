@@ -36,6 +36,10 @@
     "tr": {
       "label": "Turkish",
       "name": "Gizli İzler"
+    },
+    "sv": {
+      "label": "Swedish",
+      "name": "ClueVera Sverige"
     }
   },
   "oauth": {
@@ -82,7 +86,8 @@
       "it",
       "fr",
       "pt",
-      "tr"
+      "tr",
+      "sv"
     ],
     "evidence": "Endpoints, scopes, quotas and limits were read on developers.google.com/youtube/v3 (videos.insert, resumable upload protocol, thumbnails.set, captions.insert, videos resource) on 2026-11-16; channels.list and videos.list scopes are not named on their pages and are confirmed by the live connection test."
   },

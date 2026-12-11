@@ -46,6 +46,10 @@
       "tr": {
         "narration": "Bu belgesel, yapay zekâ destekli anlatım kullanır.",
         "presenter": "Sunucu, yapay zekâ ile oluşturulmuş bir avatardır."
+      },
+      "sv": {
+        "narration": "Denna dokumentär använder AI-stödd berättarröst.",
+        "presenter": "Programledaren är en AI-genererad avatar."
       }
     },
     "genre_hashtags": {
@@ -57,7 +61,8 @@
       "it": "#CronacaNera",
       "fr": "#TrueCrime",
       "pt": "#CrimesReais",
-      "tr": "#GerçekSuç"
+      "tr": "#GerçekSuç",
+      "sv": "#TrueCrime"
     },
     "note": "The narrative is written by the chapter writer in its own call from the opening beats only (`safe_purposes`: the first beats that only set the scene, at most `safe_beat_share` of the film); the chapters, the disclosure, the hashtags and the channel are added by code. `hint_stems` are the words of doubt, staging and contradiction (a description, a chapter title and a film title never cast doubt on an account or hint at what the evidence shows). A description holds no references: no sources, no links, no picture credits. A hashtag has no space; `#` and `<`/`>` are never in the narrative. Owner order 2026-12-10: a film description is short (`target_characters`, 600 to 900 characters of narrative before the chapters and hashtags) and soft: `dark_words` (per language: sexual violence, dismemberment, gore, graphic wording; regular expressions matched from the start of a word, with the safe words to use instead) are refused by code in every description, which is then written again. The chapter titles of a film are held to the same `dark_words` (the chapter writer writes a refused title again).",
     "safe_purposes": [
@@ -243,6 +248,26 @@
         "iddia",
         "güya",
         "söyledi"
+      ],
+      "sv": [
+        "iscensatt",
+        "stämmer inte",
+        "går inte ihop",
+        "håller inte",
+        "motsägelse",
+        "oklar",
+        "alibi",
+        "för slätt",
+        "inte det som",
+        "hans version",
+        "två versioner",
+        "verkligen inbrott",
+        "påstådd",
+        "påstods",
+        "uppgav",
+        "så kallad",
+        "enligt honom",
+        "enligt henne"
       ]
     },
     "target_characters": [
@@ -833,6 +858,80 @@
           "pattern": "otopsi\\w*",
           "use": [
             "inceleme"
+          ]
+        }
+      ],
+      "sv": [
+        {
+          "pattern": "styckmord\\w*",
+          "use": [
+            "hittades"
+          ]
+        },
+        {
+          "pattern": "styck\\w*",
+          "use": [
+            "hittades"
+          ]
+        },
+        {
+          "pattern": "lik(?:et|en|delar\\w*)?\\b",
+          "use": [
+            "offret"
+          ]
+        },
+        {
+          "pattern": "stoft\\w*",
+          "use": [
+            "kvarlevor"
+          ]
+        },
+        {
+          "pattern": "kvarlev\\w*",
+          "use": [
+            "hittades"
+          ]
+        },
+        {
+          "pattern": "stympa\\w*|stympning\\w*",
+          "use": [
+            "skadad"
+          ]
+        },
+        {
+          "pattern": "halshugg\\w*",
+          "use": [
+            "skadad"
+          ]
+        },
+        {
+          "pattern": "blod\\w*",
+          "use": [
+            "spår"
+          ]
+        },
+        {
+          "pattern": "knivhugg\\w*|knivhögg\\w*",
+          "use": [
+            "angrepp"
+          ]
+        },
+        {
+          "pattern": "strypt\\w*|strypning\\w*",
+          "use": [
+            "angrepp"
+          ]
+        },
+        {
+          "pattern": "obduktion\\w*",
+          "use": [
+            "undersökning"
+          ]
+        },
+        {
+          "pattern": "avskuren\\w*|avskurna\\w*",
+          "use": [
+            "hittades"
           ]
         }
       ],

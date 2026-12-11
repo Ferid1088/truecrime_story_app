@@ -68,6 +68,13 @@
         "headline": "{brand} kanalına abone olun",
         "subline": "Abone olmak ücretsizdir",
         "back_translation": "We prepare these films carefully, without rushing. If you would like to watch more, subscribe to the Gizli İzler channel. Subscribing is free and supports us more than you think."
+      },
+      "sv": {
+        "status": "approved",
+        "text": "Vi tar oss tid med de här filmerna och arbetar med omsorg. Vill du se mer, prenumerera på ClueVera Sverige. Det kostar ingenting och hjälper oss mer än du kanske tror.",
+        "headline": "Prenumerera på {brand}",
+        "subline": "Det kostar ingenting",
+        "back_translation": "We take our time with these films and work with care. If you want to see more, subscribe to ClueVera Sverige. It costs nothing and helps us more than you may think."
       }
     },
     "min_distance_from_end_seconds": 240.0,

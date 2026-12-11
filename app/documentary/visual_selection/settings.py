@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 CONFIG_PATH = Path(__file__).resolve().parents[3] / "config" / "visual_selection.json"
-LANGUAGES = ("en", "de", "fa", "ar", "es", "it", "fr", "pt", "tr")
+LANGUAGES = ("en", "de", "fa", "ar", "es", "it", "fr", "pt", "tr", "sv")
 
 
 @lru_cache(maxsize=1)

@@ -1,0 +1,129 @@
+{
+ "native_speech_sv": {
+  "provenance_note": "Written by the app's developer from their own knowledge of the spoken language; no source pages were opened and nothing here was checked by a native speaker (every row verified:false). A starting set that the lessons register and the critic extend.",
+  "sources": [],
+  "register_matrix": "Spoken standard Swedish (Stockholm), du for everyone including officers and strangers (the polite 'ni' is rare and sounds stiff). Officers and examiners: short, calm, clean. Witnesses and relatives: short loose sentences, 'alltså', 'liksom', 'ja men', breaks; spoken forms (inte, dom, nåt, sån, e) only in speech, never in the narrator.",
+  "dubbing_guidelines": [
+   "Use du, not ni, even to an officer or a stranger; titles are used for the role only ('kommissarien', 'doktorn'), not as a form of address with Mr/Mrs.",
+   "Use spoken connectors (alltså, liksom, ja men, typ) in speech instead of English-style chains; avoid long chains of subordinate clauses.",
+   "Condolence: 'Jag beklagar sorgen' is the usual formula; 'Det var verkligen tråkigt' is also said.",
+   "Numbers and dates in words; the year as full number words (tvåtusen tjugofyra, nittonhundranittionio).",
+   "A witness tells what he or she saw in the preterite (såg, hörde); 'har sett' is for what is still true now.",
+   "Do not carry English gender over: Swedish nouns for roles and professions are the same for women and men ('polis', 'vittne', 'läkare').",
+   "Fillers: alltså, liksom, ja men, öh, hm."
+  ],
+  "address_forms": [
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a uniformed officer",
+    "forms": [
+     "du",
+     "ursäkta, polis",
+     "ursäkta mig"
+    ],
+    "avoid": [
+     "herr konstapel (as address)"
+    ],
+    "note": "",
+    "verified": false
+   },
+   {
+    "speaker": "civilian",
+    "addressee": "police",
+    "situation": "a detective",
+    "forms": [
+     "kommissarien",
+     "du"
+    ],
+    "avoid": [
+     "herr kommissarie (as address)"
+    ],
+    "note": "",
+    "verified": false
+   },
+   {
+    "speaker": "police",
+    "addressee": "civilian",
+    "situation": "a witness",
+    "forms": [
+     "du",
+     "förnamn"
+    ],
+    "avoid": [
+     "ni (as address)"
+    ],
+    "note": "",
+    "verified": false
+   }
+  ],
+  "phrase_patterns": [
+   {
+    "situation": "finder_tells",
+    "register": "plain",
+    "patterns": [
+     {
+      "text": "Jag gick med hunden, och han började gräva. Då såg jag… ett ben. Ett människoben.",
+      "gloss": "dog dug, human bone",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "relative_tells",
+    "register": "quiet",
+    "patterns": [
+     {
+      "text": "Min dotter skrattade alltid. Hon… jag vet inte hur jag ska förklara.",
+      "gloss": "my daughter always laughed",
+      "use": "",
+      "verified": false
+     }
+    ]
+   },
+   {
+    "situation": "officer_tells",
+    "register": "calm",
+    "patterns": [
+     {
+      "text": "Vi var på plats före nio. Vi spärrade av området och började söka.",
+      "gloss": "arrived, cordoned, searched",
+      "use": "",
+      "verified": false
+     }
+    ]
+   }
+  ],
+  "calques": [
+   {
+    "id": "s01",
+    "bad": "det gör mening",
+    "pattern": "gör mening",
+    "good": "det är logiskt / det stämmer",
+    "why": "English 'makes sense'"
+   },
+   {
+    "id": "s02",
+    "bad": "i slutet av dagen",
+    "pattern": "i slutet av dagen",
+    "good": "när allt kommer omkring / till sist",
+    "why": "English 'at the end of the day'"
+   },
+   {
+    "id": "s03",
+    "bad": "göra en arrestering",
+    "pattern": "göra en arrest|gjorde en arrest",
+    "good": "gripa / anhålla",
+    "why": "English 'make an arrest'"
+   },
+   {
+    "id": "s04",
+    "bad": "det tog plats på natten",
+    "pattern": "tog plats",
+    "good": "det hände / det ägde rum",
+    "why": "English 'took place'"
+   }
+  ]
+ }
+}

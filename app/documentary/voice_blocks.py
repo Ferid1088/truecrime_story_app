@@ -56,11 +56,13 @@ _DEFAULT_QUOTE_PAIRS = [("«", "»"), ("“", "”")]
 # tokens followed by "." are always treated as abbreviations/initials.
 _ABBREVIATIONS: dict[str, set[str]] = {
     "ar": {"هـ"},  # Hijri year marker (ha + tatweel)
-    # Portuguese and Turkish have no pysbd rules: the English ones run and cut after these titles and street words.
+    # Portuguese, Turkish and Swedish have no pysbd rules: the English ones run and cut after these titles and street words.
     "pt": {"Sr", "Sra", "Srta", "Dr", "Dra", "Prof", "Profa", "Av", "Cel", "Gen", "Cap", "Sgt", "Ten", "Dep",
            "Min", "Pres", "Exmo", "Exma", "Ltda", "art", "pág", "tel"},
     "tr": {"Dr", "Prof", "Doç", "Uzm", "Yrd", "Av", "Alb", "Gen", "Sn", "Cad", "Sok", "Mah", "Apt", "No",
            "Tel", "vb", "vs", "yy"},
+    # Swedish has no pysbd rules: the English ones run and cut after these titles, street words and the common short forms.
+    "sv": {"Dr", "Prof", "Hr", "Fru", "Gen", "Kapt", "Sgt", "Ing", "St", "bl.a", "t.ex", "dvs", "m.fl", "m.m", "osv", "ca", "kl", "nr", "tel"},
 }
 # A written ordinal ends in a period ("7. Ağır Ceza Mahkemesi"): a number before a period never ends a sentence.
 _ORDINAL_PERIOD_LANGUAGES = {"tr"}

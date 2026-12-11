@@ -808,7 +808,7 @@ def test_every_language_has_its_bio_line_and_only_instagram_reels_carry_it_befor
     from app.youtube_publishing.uploader import compose_description
 
     config = world.registry.cfg.routing
-    assert set(config.bio_link_note) == {"fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"} and all(config.bio_link_note.values())
+    assert set(config.bio_link_note) == {"fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr", "sv"} and all(config.bio_link_note.values())
     planned(world)
     note = config.bio_link_note["fa"]
     instagram = pub(world, "instagram", "short", "C1").caption

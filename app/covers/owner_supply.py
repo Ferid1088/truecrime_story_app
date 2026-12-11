@@ -13,6 +13,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy.orm import Session
 
 from app.core.ai_config import OwnerCoverShape, ai_config
+from app.covers import case_languages as CL
 from app.covers import service as SV
 from app.covers import variants as V
 from app.db.models import Case, CoverVariant
@@ -74,7 +75,7 @@ def _jpeg(image: Image.Image, key: str) -> bytes:
 
 def supply(db: Session, case: Case, language: str, key: str, data: bytes, filename: str = "") -> CoverVariant:
     """Check, store and approve the owner's cover for (language, key): a new version, the older approved one superseded."""
-    if language not in ai_config.creative_pack.languages:
+    if language not in CL.languages_of(db, case):
         raise SupplyError("unknown_language", f"{language} is not a language of the films.")
     if key not in keys():
         raise SupplyError("unknown_key", f"{key} is not a cover key; the keys are {', '.join(keys())}.")
@@ -110,7 +111,7 @@ def view(row: CoverVariant) -> dict:
 def overview(db: Session, case: Case) -> dict:
     """For every language and key: the approved cover (None when there is none) and the number of versions kept."""
     languages = []
-    for language in ai_config.creative_pack.languages:
+    for language in CL.languages_of(db, case):
         covers = []
         for key in keys():
             approved = V.approved_cover(db, case.id, language, key)

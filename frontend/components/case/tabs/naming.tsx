@@ -23,6 +23,7 @@ const LANGS: { code: NamingLanguage; name: string; rtl: boolean }[] = [
   { code: "fr", name: "French", rtl: false },
   { code: "pt", name: "Portuguese (Brazil)", rtl: false },
   { code: "tr", name: "Turkish", rtl: false },
+  { code: "sv", name: "Swedish", rtl: false },
 ];
 
 const score = (v: number | null) => (v == null ? "—" : v.toFixed(2));

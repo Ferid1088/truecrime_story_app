@@ -1,7 +1,7 @@
 {
   "character_shorts": {
     "count": 2,
-    "languages": ["en", "de", "es", "tr", "fr", "it", "pt", "ar"],
+    "languages": ["en", "de", "es", "tr", "sv", "fr", "it", "pt", "ar"],
     "seconds": {"min": 20.0, "max": 45.0, "lead": 0.35, "tail": 0.6, "fade": 0.12, "cta_gap": 0.35},
     "min_character_words": 8,
     "score": {
@@ -43,7 +43,7 @@
     },
     "labels": {
       "performed": {
-        "en": "Performed reading", "de": "Gesprochene Wiedergabe", "es": "Lectura interpretada", "tr": "Seslendirilmiş okuma",
+        "en": "Performed reading", "de": "Gesprochene Wiedergabe", "es": "Lectura interpretada", "tr": "Seslendirilmiş okuma", "sv": "Uppläsning med röster",
         "fr": "Lecture interprétée", "it": "Lettura interpretata", "pt": "Leitura interpretada", "ar": "قراءة مؤداة", "fa": "بازخوانی اجراشده"
       },
       "disclosure": {
@@ -51,6 +51,7 @@
         "de": "Nach einem realen Fall. Die Stimmen sind rekonstruiert und gesprochen.",
         "es": "Basado en un caso real. Las voces son reconstruidas e interpretadas.",
         "tr": "Gerçek bir vakaya dayanır. Sesler yeniden kurgulanmış ve seslendirilmiştir.",
+        "sv": "Efter ett verkligt fall. Rösterna är rekonstruerade och inspelade.",
         "fr": "D'après une affaire réelle. Les voix sont reconstituées et interprétées.",
         "it": "Basato su un caso reale. Le voci sono ricostruite e interpretate.",
         "pt": "Baseado em um caso real. As vozes são reconstruídas e interpretadas.",
@@ -58,7 +59,7 @@
         "fa": "بر اساس یک پرونده واقعی. صداها بازسازی و اجرا شده‌اند."
       },
       "narrator": {
-        "en": "Narrator", "de": "Erzähler", "es": "Narrador", "tr": "Anlatıcı", "fr": "Narrateur", "it": "Narratore", "pt": "Narrador", "ar": "الراوي", "fa": "راوی"
+        "en": "Narrator", "de": "Erzähler", "es": "Narrador", "tr": "Anlatıcı", "sv": "Berättare", "fr": "Narrateur", "it": "Narratore", "pt": "Narrador", "ar": "الراوي", "fa": "راوی"
       }
     },
     "cta": {
@@ -66,6 +67,7 @@
       "de": "Entdecke die ganze Geschichte in unserer Dokumentation.",
       "es": "Descubre la historia completa en nuestro documental.",
       "tr": "Tüm hikâyeyi belgeselimizde keşfedin.",
+      "sv": "Upptäck hela historien i vår dokumentär.",
       "fr": "Découvrez toute l'histoire dans notre documentaire.",
       "it": "Scopri la storia completa nel nostro documentario.",
       "pt": "Descubra a história completa no nosso documentário.",

@@ -280,6 +280,9 @@
       },
       "tr": {
         "follow_up": "{name} Dosyası – İlk Videomuzdan Sonra Ne Oldu"
+      },
+      "sv": {
+        "follow_up": "Fallet {name} – vad som hände efter vår första video"
       }
     },
     "status_labels": {
@@ -318,6 +321,10 @@
       "tr": {
         "UNSOLVED": "ÇÖZÜLMEMİŞ DOSYA",
         "follow_up": "DOSYA ÇÖZÜLDÜ"
+      },
+      "sv": {
+        "UNSOLVED": "OLÖST FALL",
+        "follow_up": "FALLET ÄR NU LÖST"
       }
     },
     "status_card_seconds": [

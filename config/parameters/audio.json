@@ -66,6 +66,11 @@
         "model_id": "eleven_v4",
         "language_code": "tr"
       },
+      "sv": {
+        "voice_id": "pqHfZKP75CvOlQylNhV4",
+        "model_id": "eleven_v4",
+        "language_code": "sv"
+      },
       "pt": {
         "voice_id": "pqHfZKP75CvOlQylNhV4",
         "model_id": "eleven_v4",
@@ -173,7 +178,8 @@
       "it": 0.9,
       "fr": 1.0,
       "pt": 1.0,
-      "tr": 0.945
+      "tr": 0.945,
+      "sv": 1.0
     },
     "post_speed_gaps": ["ar", "de", "es"],
     "number_max": 999999999999999,
@@ -181,6 +187,7 @@
       "es": {"emergency_numbers": "digits_in_context", "dollar_sign_currency": "peso", "euro_cents": "centimos", "feminine_one_before_thousand": false, "feminine_hundreds_before_thousand": true, "first_of_month_ordinal": true, "marked_ordinals_up_to": 30, "ordinal_centuries_up_to_ten": true, "half_million_as_y_medio": true, "phone_digits_in_pairs": false, "decimal_word": "punto", "time_with_daypart": true},
       "pt": {"emergency_numbers": "digits_in_context", "feminine_mil": true, "half_hour_as_meia": true, "decimal_cardinal_max_digits": 2, "ordinal_max": 99, "phone_ddd_as_number": true, "six_as_meia": false, "fraction_tens_as_ordinal": true, "bare_dollar_sign": "dollar"},
       "tr": {"emergency_numbers": "digits_in_context", "phone_numbers": "groups", "decades": "full", "euro_name": "avro", "half_as_bucuk": true, "time_half_as_bucuk": true, "money_with_ve": false, "range_word": "ila", "code_digits_from": 11},
+      "sv": {"emergency_numbers": "digits_in_context", "years_2000s": "cardinal", "round_the_clock": "dygnet runt"},
       "fr": {"year_style": "hundreds_before_1700", "emergency_numbers": "number_always", "time_style": "digits", "three_decimals": "number", "dollar_singular": "dollar", "dollar_plural": "dollars", "mass_word": "kilo", "say_celsius": false, "second_in_fixed_phrases": true, "age_in_parentheses": false, "postal_codes": true},
       "it": {"emergency_numbers": "digits_in_context", "emergency_context_chars": 40, "symbol_currencies": {"€": "euro", "$": "dollaro", "£": "sterlina", "L.": "lira", "Lit.": "lira"}, "kilogram_word": "chili", "elide_tens_before_anni": false, "space_thousands": true, "decimals_as_number_up_to": 2, "half_as_mezzo": true, "quarter_and_half": true},
       "ar": {"emergency_numbers": "digits_in_context", "month_names": "gulf_egypt", "percent_word": "بالمئة", "pound_symbol": "sterling", "case_from_context": true, "day_parts": true, "ordinal_dates": true, "currency_subunits": true},
@@ -532,6 +539,9 @@
       "tr": {
         "mode": "warn"
       },
+      "sv": {
+        "mode": "warn"
+      },
       "fr": {
         "mode": "warn"
       },
@@ -764,7 +774,7 @@
   "voice_performance": {
     "enabled": true,
     "audio_tags": false,
-    "punctuation_languages": ["en", "de", "es", "it", "fr", "pt", "tr", "fa", "ar"],
+    "punctuation_languages": ["en", "de", "es", "it", "fr", "pt", "tr", "sv", "fa", "ar"],
     "punctuation_reference": {"ar": "fa"},
     "reference_max_chars": 3000,
     "punctuation_notes": {
@@ -775,6 +785,7 @@
       "fr": "French: no comma before \"et\" in a plain pair; a comma around insertions and before \"mais\".",
       "pt": "Portuguese: no comma between subject and verb; a comma around insertions, after a fronted adverbial and before \"mas\".",
       "tr": "Turkish: a comma after a fronted adverbial or subordinate verb form (\"-ince,\" \"-ip,\"); no comma between subject and predicate.",
+      "sv": "Swedish: a comma before a subordinate clause is optional (och, men, att, som); keep the commas the sentence needs to be read in the right breaths: after a fronted adverbial and between main clauses joined by 'men'.",
       "ar": "Arabic: use the Arabic marks (، ؛ ؟). A mark belongs at a clause boundary, around an insertion, after a vocative and before a new thought introduced by «لكن», «بل» or «إذ»; never between a noun and its adjective or the second term of a possessive construction (الإضافة), and never between a verb and its subject.",
       "fa": "Persian: use the Persian marks (، ؛ ؟). The ezafe (کسرهٔ اضافه) joins a noun to what describes it (noun + adjective, noun + noun, possessive): a comma, colon or dash between those two words cuts that construction and is FORBIDDEN there. Never put a mark inside an ezafe chain, and take out one that is there. Marks belong at clause boundaries, around insertions, after vocatives and introductory words, before «اما» and «ولی»; before «که» only where a speaker really pauses."
     },
@@ -918,6 +929,7 @@
       },
       "es": {},
       "tr": {},
+      "sv": {},
       "fr": {},
       "it": {},
       "pt": {}

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.agents.runner import run_agent
 from app.core.ai_config import ai_config
+from app.covers import case_languages as CL
 from app.covers import text_gate as TG
 from app.covers import title_rules as TR
 from app.db.models import AppSetting, Case
@@ -45,7 +46,7 @@ async def propagate(db: Session, case: Case, gen, languages: list[str] | None = 
     if PK.settled_source(db, case) is None:
         raise SourceTextsError(f"The {PK.source_language()} texts are not approved yet (every text must pass the code checks and be released).")
     source = PK.source_language()
-    targets = [code for code in (languages or ai_config.creative_pack.languages) if code != source]
+    targets = [code for code in (languages or CL.languages_of(db, case)) if code != source]
     items = [item for item in TG.items(db, case, source) if item["text"].strip()]
     result: dict = {"state": "running", "started_at": utc_now().isoformat(), "languages": targets, "done": [], "written": {}, "locked": [], "refused": [], "failed": [], "error": None}
     _save(db, case.id, result)

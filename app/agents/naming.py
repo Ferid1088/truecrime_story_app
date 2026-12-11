@@ -7,7 +7,7 @@ from app.agents.base import Agent
 from app.core.ai_config import ai_config
 
 LANG_NAMES = {"en": "English", "de": "German", "fa": "Persian (Farsi)", "ar": "Arabic", "es": "Mexican Spanish",
-              "it": "Italian", "fr": "French", "pt": "Brazilian Portuguese", "tr": "Turkish"}
+              "it": "Italian", "fr": "French", "pt": "Brazilian Portuguese", "tr": "Turkish", "sv": "Swedish"}
 
 
 class CaseNamingAgent(Agent):

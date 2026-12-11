@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const PORTALS = ["YouTube", "Instagram", "Facebook", "TikTok"] as const;
 export type Portal = (typeof PORTALS)[number];
-export const LANGUAGES = ["en", "de", "ar", "es", "it", "fr", "pt", "tr"];
+export const LANGUAGES = ["en", "de", "ar", "es", "it", "fr", "pt", "tr", "sv"];
 const DISABLED = "disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground disabled:border disabled:border-dashed disabled:border-border disabled:cursor-not-allowed";
 const PORTAL_OF: Record<string, Portal> = { youtube: "YouTube", instagram: "Instagram", facebook: "Facebook" };
 const NOT_BUILT = "The connection for this portal is not built yet.";

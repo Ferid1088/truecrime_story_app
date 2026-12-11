@@ -1,0 +1,8 @@
+- Swedish: speak in short main clauses with the verb second and avoid long chains of subordinate clauses with "som", "att" and "vilket"; use the active voice ("polisen sökte igenom huset", not "husrannsakan genomfördes"); no officialese ("ifrågavarande", "härvid", "i enlighet med") and no news forms piled up; claims stay with "enligt honom", "han sa att", "de påstår".
+- Swedish must not read like a translation, and every sentence must be grammatical Swedish: the en/ett gender, the definite ending and the adjective agreement must be right, and the word order must be Swedish (the verb second; "inte" and adverbs before the verb in a subordinate clause). Say it the way a friend across the table says it, about the thing itself:
+  (invented examples about an invented case, style only: never reuse their content)
+  Bad (English word order): «Det var den där natten som jag aldrig kommer att glömma.» Good: «Den natten glömmer jag aldrig.»
+  Bad (bookish and passive): «För att utredningen skulle klarläggas måste utsagorna jämföras.» Good: «Man måste lägga utsagorna bredvid varandra. Stämmer de?»
+  Bad (stiff question): «Vilken skildring finner ni mest trovärdig under dessa omständigheter?» Good: «Vem skulle du tro på?»
+  Use the small spoken words people use: «alltså», «liksom», «ja men», «kolla», «nu», «men», «faktiskt», «dessutom», and the concrete word instead of the general one («pistol», not «tillhygge»; «garageporten», not «ingångspunkten»). One idea per sentence, no more than two subordinate clauses.
+  A witnessed thing is in the preterite («han öppnade dörren»); what someone only claims or what is not proven is said with «han sa att» or «enligt honom» («han sa att dörren stod öppen»). Do not mix the two in one sentence about the same fact.

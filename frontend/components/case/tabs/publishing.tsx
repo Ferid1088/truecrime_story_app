@@ -23,7 +23,7 @@ import { EmptyState, ErrorState } from "@/components/state";
 const REFRESH_MS = 10_000;
 /** Disabled actions must not look like available ones: flat, muted, dashed (the colour of the variant is overridden, not just dimmed). */
 const DISABLED = "disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground disabled:border disabled:border-dashed disabled:border-border disabled:cursor-not-allowed";
-const LANGUAGES = ["en", "de", "ar", "es", "it", "fr", "pt", "tr"];
+const LANGUAGES = ["en", "de", "ar", "es", "it", "fr", "pt", "tr", "sv"];
 const PLATFORM_LABEL: Record<string, string> = { youtube: "YouTube", facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok" };
 const SECTIONS = [...PORTALS, "Publishing plan"] as const;
 const STUDIO_VIEWS = ["Overview", "Connect all", "Test all"] as const;

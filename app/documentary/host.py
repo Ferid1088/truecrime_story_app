@@ -50,7 +50,7 @@ from app.documentary.spoken import digits_left, numbers_rule
 
 ROOT = Path(__file__).resolve().parents[2]
 
-LANG_NAMES = {"en": "English", "de": "German", "fa": "Persian (Farsi)", "ar": "Arabic", "es": "Mexican Spanish", "it": "Italian", "fr": "French", "pt": "Brazilian Portuguese", "tr": "Turkish"}
+LANG_NAMES = {"en": "English", "de": "German", "fa": "Persian (Farsi)", "ar": "Arabic", "es": "Mexican Spanish", "it": "Italian", "fr": "French", "pt": "Brazilian Portuguese", "tr": "Turkish", "sv": "Swedish"}
 MEMORY_KINDS = ("opinion", "reaction", "correction", "open_question", "theme")
 DIMENSIONS = (
     "intellectual_humility", "empathy", "curiosity", "patience",

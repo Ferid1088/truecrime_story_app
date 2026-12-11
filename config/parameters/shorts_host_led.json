@@ -20,6 +20,7 @@
       "ar": "هل تريد أن تسمع قصص جرائم حقيقية مبنية على الوقائع؟ زر قناتنا وتابعنا.",
       "es": "¿Quieres escuchar historias reales de crímenes basadas en hechos? Visita nuestro canal y síguenos.",
       "tr": "Gerçek olaylara dayanan gerçek suç hikâyelerini dinlemek ister misin? Kanalımızı ziyaret et ve bizi takip et.",
+      "sv": "Vill du höra sanna kriminalfall som bygger på verkliga händelser? Besök vår kanal och följ oss.",
       "fr": "Envie d'écouter de vraies affaires criminelles, fondées sur des faits ? Passe sur notre chaîne et abonne-toi.",
       "it": "Vuoi ascoltare storie vere di crimini, basate sui fatti? Passa dal nostro canale e seguici.",
       "pt": "Quer ouvir histórias reais de crimes, baseadas em fatos? Visite o nosso canal e siga a gente."
@@ -31,6 +32,7 @@
       "ar": "أثر خفي",
       "es": "Tras la Pista",
       "tr": "Gizli İzler",
+      "sv": "ClueVera Sverige",
       "fr": "Pistes Cachées",
       "it": "Tracce Nascoste",
       "pt": "Pistas Ocultas"
@@ -42,6 +44,7 @@
       "ar": "data/logos/Logo_Arabic.png",
       "es": "data/logos/Logo_Spanish.png",
       "tr": "data/logos/Logo_Turkish.png",
+      "sv": "data/logos/Logo_Swedish.png",
       "fr": "data/logos/Logo_French.png",
       "it": "data/logos/Logo_Italian.png",
       "pt": "data/logos/Logo_Portuguese.png"
@@ -65,7 +68,8 @@
         "it": "keyhole: a single thread of light through a keyhole into a dark corridor; hushed, watchful, patient",
         "fr": "archive arch: footsteps under a stone arch, a drawer of old files sliding shut; echoing, measured, restrained",
         "pt": "trail and stamp: footsteps on a damp path, a stamp pressed on an old file; steady, procedural, low",
-        "tr": "fog: a low mist drifting over still water at dusk; muted, slow, distant"
+        "tr": "fog: a low mist drifting over still water at dusk; muted, slow, distant",
+        "sv": "flashlight: a narrow beam moving through a dark room; measured, procedural"
       },
       "moods": [
         "searching",
@@ -100,7 +104,8 @@
       "it": "Musica creata in collaborazione con ElevenLabs",
       "fr": "Musique créée en collaboration avec ElevenLabs",
       "pt": "Música criada em colaboração com a ElevenLabs",
-      "tr": "Müzik, ElevenLabs iş birliğiyle oluşturuldu"
+      "tr": "Müzik, ElevenLabs iş birliğiyle oluşturuldu",
+      "sv": "Musik skapad i samarbete med ElevenLabs"
     },
     "publish_cta": {
       "en": "Full documentary on YouTube - {channel}",
@@ -111,7 +116,8 @@
       "it": "Il documentario completo su YouTube - {channel}",
       "fr": "Le documentaire complet sur YouTube - {channel}",
       "pt": "O documentário completo no YouTube - {channel}",
-      "tr": "Belgeselin tamamı YouTube'da - {channel}"
+      "tr": "Belgeselin tamamı YouTube'da - {channel}",
+      "sv": "Hela dokumentären på YouTube - {channel}"
     },
     "music_duck_db_under_speech": -14.0,
     "music_level_db_visual_only": -8.0,
@@ -133,6 +139,7 @@
       "ar": "أنا فريدون، وهنا أروي لك قصص الجرائم الحقيقية.",
       "es": "Soy Fereidoun, y aquí te cuento historias reales de crímenes.",
       "tr": "Ben Fereidoun, ve burada sana gerçek suç hikâyelerini anlatıyorum.",
+      "sv": "Jag är Fereidoun, och här berättar jag sanna kriminalfall för dig.",
       "fr": "Moi, c'est Fereidoun, et ici je te raconte de vraies affaires criminelles.",
       "it": "Sono Fereidoun, e qui ti racconto storie vere di crimini.",
       "pt": "Eu sou o Fereidoun, e aqui eu te conto histórias reais de crimes."
@@ -152,6 +159,7 @@
       "ar": 140,
       "es": 137,
       "tr": 130,
+      "sv": 150,
       "fr": 150,
       "it": 155,
       "pt": 150

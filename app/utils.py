@@ -78,9 +78,13 @@ _TR_STOP = {
     "etti", "dedi", "bütün",
 }
 # Letters that mark a language among the Latin-script ones (each is worth `weight` stopword hits).
+_SV_STOP = {
+    "och", "att", "det", "som", "är", "på", "av", "för", "med", "till", "den", "har", "inte", "om", "ett", "men", "var", "jag", "han", "sig",
+    "hon", "vi", "att", "från", "efter", "när", "kan", "vid", "också", "mycket", "hade", "sin", "sina", "blev", "bara", "då", "där",
+}
 _LATIN_MARKS = {"de": (re.compile(r"[äöüß]"), 2), "es": (re.compile(r"[ñ¿¡]"), 2), "pt": (re.compile(r"[ãõ]"), 2),
-                "tr": (re.compile(r"[ğışİ]"), 2), "fr": (re.compile(r"œ"), 2)}
-_LATIN_STOPS = {"en": _EN_STOP, "de": _DE_STOP, "es": _ES_STOP, "it": _IT_STOP, "fr": _FR_STOP, "pt": _PT_STOP, "tr": _TR_STOP}
+                "tr": (re.compile(r"[ğışİ]"), 2), "fr": (re.compile(r"œ"), 2), "sv": (re.compile(r"å"), 2)}
+_LATIN_STOPS = {"en": _EN_STOP, "de": _DE_STOP, "es": _ES_STOP, "it": _IT_STOP, "fr": _FR_STOP, "pt": _PT_STOP, "tr": _TR_STOP, "sv": _SV_STOP}
 
 _LATIN_LETTERS = "A-Za-zÀ-ÖØ-öø-ÿĀ-ſ"       # Latin-1 and Latin Extended-A: Turkish ğ ı ş İ must not split a word
 _WORD = re.compile(rf"[{_LATIN_LETTERS}]+|[؀-ۿݐ-ࣿ]+")
@@ -96,7 +100,7 @@ def primary_language(code: str | None) -> str | None:
 
 
 def detect_language(text: str, min_chars: int = 80) -> tuple[str | None, float]:
-    """Detect en/de/es/it/fr/pt/tr (stopwords and marker letters) and fa/ar (script) from text.
+    """Detect en/de/es/it/fr/pt/tr/sv (stopwords and marker letters) and fa/ar (script) from text.
 
     Returns (language_code | None, confidence 0..1). Returns (None, 0.0)
     when there is too little signal. Script is decisive for fa/ar;

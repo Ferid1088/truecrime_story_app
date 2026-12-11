@@ -53,7 +53,7 @@ from app.db.models import (
     StoryVersion,
 )
 
-LANG_NAMES = {"en": "English", "de": "German", "fa": "Persian (Farsi)", "ar": "Arabic", "es": "Mexican Spanish", "it": "Italian", "fr": "French", "pt": "Brazilian Portuguese", "tr": "Turkish"}
+LANG_NAMES = {"en": "English", "de": "German", "fa": "Persian (Farsi)", "ar": "Arabic", "es": "Mexican Spanish", "it": "Italian", "fr": "French", "pt": "Brazilian Portuguese", "tr": "Turkish", "sv": "Swedish"}
 
 # House style per language, written for (and partly in) that language.
 STYLE_GUIDES = {
@@ -66,6 +66,7 @@ STYLE_GUIDES = {
     "fr": prompt("documentary/spoken/style_guides_fr"),
     "pt": prompt("documentary/spoken/style_guides_pt"),
     "tr": prompt("documentary/spoken/style_guides_tr"),
+    "sv": prompt("documentary/spoken/style_guides_sv"),
 }
 
 
@@ -173,6 +174,14 @@ STYLE_EXAMPLES = {
         ("Daha sonra, söz konusu şahsın ilgili akşam istasyon civarında görüldüğü bildirilmiştir.",
          "Sonra bir ihbar geldi. Biri, adamı istasyonun yakınında gördüğünü söyledi. Aynı akşam."),
     ],
+    "sv": [
+        ("Under den omfattande utredningen fastställde myndigheterna att fordonet hade lämnats kvar under de tidiga morgontimmarna, medan förarens identitet förblev oklar.",
+         "Polisen utredde länge. Och till sist var en sak säker: någon hade ställt bilen där tidigt på morgonen. Men vem satt bakom ratten? Det kunde ingen säga."),
+        ("Hon utövade ett betydande inflytande över hushållets ekonomiska angelägenheter.",
+         "När det gällde pengar i det huset hade hon sista ordet."),
+        ("Det uppgavs senare att mannen hade siktats i närheten av stationen den aktuella kvällen.",
+         "Senare kom ett tips. Någon sa sig ha sett mannen nära stationen. Just den kvällen."),
+    ],
 }
 
 # Read-aloud markers a native editor would cut (hints for the repair
@@ -197,6 +206,7 @@ STIFF_PATTERNS = {
     "fr": [r"\bsuite à\b", r"\bau niveau de\b", r"\bà l'issue de\b", r"\bl'intéressée?\b", r"\bce dernier\b", r"\bladite?\b|\bledit\b", r"\bpar le biais de\b", r"\bprocéd(?:a|èrent|er) à\b", r"\bdans le cadre de\b", r"\bà l'encontre de\b", r"\bles faits en question\b", r"\bsusmentionné"],
     "pt": [r"\bsupra(?:citad|mencionad)[oa]s?\b", r"\bem quest[ãa]o\b", r"\bpor parte d[aeo]s?\b", r"\bno [âa]mbito d[aeo]s?\b", r"\bem face d[aeo]s?\b", r"\bsubsequentemente\b", r"\b(?:foi|foram) realizad[oa]s?\b", r"\bacerca d[aeo]s?\b", r"\bdilig[êe]ncias\b", r"\b(?:o|a|os|as) referid[oa]s?\b", r"\bindiv[íi]duo\b", r"\btranscurso\b"],
     "tr": [r"\bgerçekleştir\w*", r"\bbulunmakta\w*", r"\bsöz konusu\b", r"\bmevcut\b", r"\bilgili şahıs\b", r"\bşahıs\w*", r"\btarafından\b", r"\bmüteak[ıi]\w*", r"\bakabinde\b", r"\w+(?:mekte|makta)(?:dır|dir|dur|dür)\b", r"\bbahse konu\b", r"\bzikredilen\b", r"\bnezdinde\b"],
+    "sv": [r"\bifrågavarande\b", r"\bhärvid\b", r"\bi enlighet med\b", r"\bgenomfördes\b", r"\bvidtogs\b", r"\bgärningsmannen\b", r"\bnämnda?\b", r"\bså kallad\b", r"\bdenne\b", r"\bavlägsna sig\b", r"\bpersonen i fråga\b"],
 }
 
 
@@ -210,6 +220,7 @@ CONNECTORS = {
     "fr": "« Alors », « Mais », « Et puis », « Maintenant », « Et c'est là que ça devient étrange »",
     "pt": '"Então", "Mas", "E então", "Agora", "E é justamente aqui que fica estranho"',
     "tr": '"Yani", "Ama", "Sonra", "Şimdi", "Asıl tuhaf olan da burada"',
+    "sv": '"Alltså", "Men", "Och sen", "Nu", "Och det är precis här det blir konstigt"',
 }
 
 

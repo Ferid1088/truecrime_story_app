@@ -293,6 +293,11 @@
       "enabled": true,
       "timezone": "Europe/Istanbul",
       "publish_time_local": "18:00"
+    },
+    "sv": {
+      "enabled": true,
+      "timezone": "Europe/Stockholm",
+      "publish_time_local": "18:00"
     }
   },
   "automatic_publishing": {
@@ -357,7 +362,8 @@
       "it": "Il film completo: link nella nostra bio.",
       "fr": "Le film complet : lien dans notre bio.",
       "pt": "O filme completo: link na nossa bio.",
-      "tr": "Tam film: bağlantı profilimizin biyografisinde."
+      "tr": "Tam film: bağlantı profilimizin biyografisinde.",
+      "sv": "Hela filmen: länk i vår bio."
     },
     "film_address_in_text": {
       "youtube/film": [
@@ -695,6 +701,7 @@
       "de",
       "es",
       "tr",
+      "sv",
       "fr",
       "it",
       "pt"
@@ -706,6 +713,7 @@
         "de": "vollständige dokumentation",
         "es": "documental completo",
         "tr": "tam belgesel",
+        "sv": "fullständig dokumentär",
         "fr": "documentaire complet",
         "it": "documentario completo",
         "pt": "documentário completo",
@@ -717,6 +725,7 @@
         "de": "short",
         "es": "short",
         "tr": "short",
+        "sv": "short",
         "fr": "short",
         "it": "short",
         "pt": "short",

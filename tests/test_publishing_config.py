@@ -41,9 +41,10 @@ def test_english_and_german_have_a_schedule_at_six_in_the_evening_of_their_own_t
     others = {code: lang for code, lang in cfg.languages.items() if code not in ("fa", "en", "de")}
     assert {code: (lang.timezone, lang.publish_time_local) for code, lang in others.items()} == {
         "es": ("Europe/Madrid", "18:00"), "tr": ("Europe/Istanbul", "18:00"), "fr": ("Europe/Paris", "18:00"),
-        "it": ("Europe/Rome", "18:00"), "pt": ("America/Sao_Paulo", "18:00"), "ar": ("Asia/Riyadh", "18:00")}          # owner, 2026-11-29: every language has its schedule
+        "it": ("Europe/Rome", "18:00"), "pt": ("America/Sao_Paulo", "18:00"), "ar": ("Asia/Riyadh", "18:00"),
+        "sv": ("Europe/Stockholm", "18:00")}          # owner, 2026-11-29: every language has its schedule
     assert all(lang.enabled for lang in others.values())
-    assert [code for code in cfg.languages if cfg.language_enabled(code)] == ["en", "de", "ar", "es", "it", "fr", "pt", "tr"]
+    assert [code for code in cfg.languages if cfg.language_enabled(code)] == ["en", "de", "ar", "es", "it", "fr", "pt", "tr", "sv"]
 
 
 def test_the_languages_are_the_applications_languages():
@@ -147,10 +148,10 @@ def test_a_broken_configuration_is_refused(change, message):
 
 # --- Phase 1 contracts: capabilities, modes, approvals, routing, scheduling, monitoring --------------------------------------------------------------------------
 
-def test_all_nine_languages_are_supported_and_every_one_is_schedulable():
+def test_every_language_is_supported_and_every_one_but_persian_is_schedulable():
     cfg = publishing_config()
-    assert sorted(cfg.supported_languages) == sorted(["fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"])
-    assert all(cfg.language_enabled(c) for c in cfg.supported_languages)
+    assert sorted(cfg.supported_languages) == sorted(["fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr", "sv"])
+    assert all(cfg.language_enabled(c) for c in cfg.supported_languages if c != "fa") and not cfg.language_enabled("fa")          # Persian is off since 2026-12-08
     assert not cfg.language_enabled("xx")
 
 
@@ -270,7 +271,7 @@ def test_the_social_distribution_file_and_the_release_plan_are_unchanged_in_beha
     assert social["campaign"]["publish_time_local"] == "18:00" and social["campaign"]["timezone"] == "Europe/Berlin" and social["campaign"]["days"] == 10
     assert set(social["platforms"]) == {"youtube_short", "instagram_reel", "facebook_reel", "tiktok_video"}
     assert len(social["schedule_template"]) == 10
-    assert all(len(langs) == 9 for langs in social["accounts"].values())
+    assert all(len(langs) == 10 for langs in social["accounts"].values())
     assert social["accounts"]["youtube_short"]["fa"]["account_id"] == "UC3bIVrg7dD6B9_JlSHduPLw"
 
 

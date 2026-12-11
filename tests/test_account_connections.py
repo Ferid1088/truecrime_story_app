@@ -66,9 +66,10 @@ def test_a_token_that_reaches_another_languages_account_is_refused(tmp_path, mon
 
 def test_the_connection_table_has_every_language_and_platform_with_its_account_ids(db_session):
     rows = {(r["language"], r["platform"]): r for r in connection_table(db_session)}
-    assert len(rows) == 27 and {lang for lang, _ in rows} == {"fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"}
+    assert len(rows) == 30 and {lang for lang, _ in rows} == {"fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr", "sv"}
     assert rows[("pt", "youtube")]["state"] in ("known_not_authenticated", "verified") and rows[("pt", "youtube")]["account_id"] == "UCEonbicYEwp49fsDanl78IA"          # the channel exists since 2026-11-28
     assert rows[("es", "youtube")]["state"] in ("known_not_authenticated", "verified") and rows[("es", "youtube")]["account_id"] == "UCmQ5loYn0cKvl99u62zJvUw"          # the owner gave the channel on 2026-11-27; connected the same day
+    assert rows[("sv", "youtube")]["account_id"] == "UCX0f5quDo-uFTvMUoNyvhnA" and rows[("sv", "instagram")]["state"] == "not_created" and rows[("sv", "facebook")]["state"] == "not_created"          # the channel ClueVera Sverige, given by the owner on 2026-12-11
     for language, (ig_id, _, page_id) in EXPECTED.items():
         assert rows[(language, "instagram")]["account_id"] == ig_id and rows[(language, "facebook")]["account_id"] == page_id
         assert rows[(language, "instagram")]["state"] != "verified" or rows[(language, "instagram")]["last_verified"]

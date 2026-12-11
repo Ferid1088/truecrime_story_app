@@ -131,6 +131,17 @@
         "i̇sti̇smar",
         "cenaze",
         "yas tut"
+      ],
+      "sv": [
+        "offer",
+        "mord",
+        "mördad",
+        "lik",
+        "barn",
+        "övergrepp",
+        "sorg",
+        "begravning",
+        "dog"
       ]
     },
     "outfit_allow_list": {},
@@ -185,6 +196,9 @@
         "G09_POINT_AT_VIEWER"
       ],
       "tr": [
+        "G09_POINT_AT_VIEWER"
+      ],
+      "sv": [
         "G09_POINT_AT_VIEWER"
       ],
       "fa": [

@@ -38,6 +38,11 @@
       "logo": "data/logos/Logo_Turkish.png",
       "intro_concept": "sis"
     },
+    "sv": {
+      "name": "ClueVera Sverige",
+      "logo": "data/logos/Logo_Swedish.png",
+      "intro_concept": "flashlight"
+    },
     "fr": {
       "name": "Pistes Cachées",
       "studio_dir": "data/studio/fr",
@@ -97,6 +102,10 @@
       "tr": {
         "solved": "Çözüldü",
         "unsolved": "Çözülmedi"
+      },
+      "sv": {
+        "solved": "Löst",
+        "unsolved": "Olöst"
       }
     },
     "title_format": "{title} ({status}){channel_suffix}",
@@ -288,6 +297,19 @@
         "kayip",
         "sirlar perdesi",
         "olumcul sir"
+      ],
+      "sv": [
+        "den mörka hemligheten",
+        "den sista natten",
+        "sanningen",
+        "den dolda sanningen",
+        "spårlöst försvunnen",
+        "gåtan",
+        "den sista dagen",
+        "mörka hemligheter",
+        "olöst fall",
+        "fallet",
+        "försvinnandet"
       ]
     },
     "accusation_terms": {
@@ -445,6 +467,17 @@
         "bogdu",
         "psikopat",
         "hunhar"
+      ],
+      "sv": [
+        "mördare",
+        "mord",
+        "dödade",
+        "mördad",
+        "gärningsman",
+        "skyldig",
+        "monster",
+        "bödel",
+        "slaktare"
       ]
     },
     "generate_in_pipeline": true,
@@ -526,7 +559,8 @@
       "fr",
       "it",
       "pt",
-      "tr"
+      "tr",
+      "sv"
     ],
     "clip_keys": [
       "C1",
@@ -553,6 +587,7 @@
       "de": "Möchtest du die ganze Geschichte hören? Klick auf den Link.",
       "es": "¿Quieres escuchar la historia completa? Haz clic en el enlace.",
       "tr": "Hikâyenin tamamını dinlemek ister misin? Bağlantıya tıkla.",
+      "sv": "Vill du höra hela historien? Klicka på länken.",
       "fr": "Tu veux entendre l'histoire complète ? Clique sur le lien.",
       "it": "Vuoi ascoltare la storia completa? Clicca sul link.",
       "pt": "Quer ouvir a história completa? Clique no link.",
@@ -869,6 +904,44 @@
           {
             "pattern": "erotik\\w*",
             "use": []
+          }
+        ],
+        "sv": [
+          {
+            "pattern": "våldt\\w*|våldtog\\w*",
+            "use": [
+              "övergrepp",
+              "utsatt",
+              "överfallen"
+            ]
+          },
+          {
+            "pattern": "sexuell\\w*|sexövergrepp\\w*|sexbrott\\w*|sexliv\\w*|sexscen\\w*",
+            "use": [
+              "hemligt förhållande",
+              "affär",
+              "dubbelliv"
+            ]
+          },
+          {
+            "pattern": "porr\\w*|pornograf\\w*",
+            "use": []
+          },
+          {
+            "pattern": "naken\\w*|nakna\\w*|nakent\\w*",
+            "use": []
+          },
+          {
+            "pattern": "incest\\w*",
+            "use": [
+              "övergrepp"
+            ]
+          },
+          {
+            "pattern": "styckmord\\w*|halshugg\\w*",
+            "use": [
+              "brutalt angrepp"
+            ]
           }
         ],
         "ar": [

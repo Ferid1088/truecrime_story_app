@@ -1,4 +1,4 @@
-"""detect_language tells all nine film languages apart (it guards the Shorts writer: a script in another language than the requested one is refused)."""
+"""detect_language tells all ten film languages apart (it guards the Shorts writer: a script in another language than the requested one is refused)."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ SAMPLES = {
     "fr": "Quand la police est arrivée à la maison à trois heures du matin le voisin qui avait appelé n'était plus sur le pas de la porte mais la lumière était encore allumée",
     "pt": "Quando a polícia chegou à casa às três da manhã o vizinho que tinha ligado já não estava na porta mas a luz da varanda continuava acesa",
     "tr": "Polis sabaha karşı saat üçte eve geldiğinde arayan komşu artık kapıda değildi ama verandanın ışığı hâlâ yanıyordu ve kimse konuşmak istemiyordu",
+    "sv": "När polisen kom till huset klockan tre på natten stod grannen som hade ringt inte kvar vid dörren men ljuset var fortfarande tänt och ingen ville prata",
     "fa": "وقتی پلیس ساعت سه صبح به خانه رسید همسایه ای که زنگ زده بود دیگر در آستانه در نبود اما چراغ هنوز روشن بود و کسی نمی خواست حرف بزند",
     "ar": "عندما وصلت الشرطة إلى المنزل في الساعة الثالثة صباحا لم يكن الجار الذي اتصل عند الباب لكن الضوء كان لا يزال مضاء ولم يرد أحد أن يتكلم",
 }

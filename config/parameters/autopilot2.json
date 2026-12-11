@@ -6,6 +6,7 @@
       "UNSOLVED"
     ],
     "max_source_lines": 60,
+    "extra_languages": ["sv"],
     "owner_source_reliability": 0.95,
     "retrieval_method": "owner_supplied",
     "default_category": "article",

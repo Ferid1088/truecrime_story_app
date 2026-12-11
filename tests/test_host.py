@@ -987,7 +987,7 @@ def test_each_language_is_written_by_its_own_writer_agent_and_checked_by_an_inde
     cfg = ai_config.host
     assert cfg.writer_agents == {"en": "host_writer", "de": "host_writer",
                                  "fa": "host_writer_fa_ar", "ar": "host_writer_fa_ar",
-                                 **{language: "host_writer" for language in ("es", "it", "fr", "pt", "tr")}}
+                                 **{language: "host_writer" for language in ("es", "it", "fr", "pt", "tr", "sv")}}
     routing = ai_config.generation_providers["apimaster"].routing
     aliases = ai_config.generation_providers["apimaster"].models
     model_of = {role: aliases[routing[role]] for role in
@@ -1132,7 +1132,7 @@ def test_every_language_has_its_channel_and_studio():
     names = {l: c.name for l, c in ai_config.channels.items()}
     assert names == {"en": "ClueVera", "de": "Fallspur", "fa": "رد خاموش", "ar": "أثر خفي",
                      "es": "Tras la Pista", "tr": "Gizli İzler", "fr": "Pistes Cachées",
-                     "it": "Tracce Nascoste", "pt": "Pistas Ocultas"}
+                     "it": "Tracce Nascoste", "pt": "Pistas Ocultas", "sv": "ClueVera Sverige"}
     assert set(ai_config.documentary.languages) <= set(names)
     from app.documentary.studio import load_registry
 
@@ -1140,7 +1140,7 @@ def test_every_language_has_its_channel_and_studio():
     reg = load_registry()
     for lang, c in ai_config.channels.items():
         if c.studio_dir is None:  # these have a logo and an intro, no studio yet
-            assert lang in ("es", "tr", "fr", "it", "pt")
+            assert lang in ("es", "tr", "fr", "it", "pt", "sv")
             continue
         assert c.studio_dir == f"data/studio/{lang}"  # one spelling, lowercase
         shots = sorted(p.name for p in (root / c.studio_dir).glob("*.png"))

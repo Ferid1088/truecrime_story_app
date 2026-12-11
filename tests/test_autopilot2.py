@@ -13,6 +13,7 @@ from app.autopilot import runner as R
 from app.autopilot import service as SV
 from app.autopilot2 import sources as SRC
 from app.autopilot2.service import Autopilot2, Autopilot2Error, Submission
+from app.core.ai_config import ai_config
 from app.db.models import AutopilotRun, Case, DocumentaryJob, Fact, Source, VideoSource
 from app.providers.generation.base import GenerationError, GenerationResult
 from app.services.owner_story import owner_story_of
@@ -89,11 +90,11 @@ def test_submit_makes_an_autopilot2_case_with_the_owner_story_and_sources_and_no
     assert phases["story"] == "done" and phases["sources"] == "done" and phases["picture_review"] == "pending" and phases["films"] == "pending"
 
 
-def test_a_started_case_opens_one_run_for_the_autopilot_languages_and_a_second_start_is_refused(db_session, launched, made):
+def test_a_started_case_opens_one_run_for_the_autopilot_languages_plus_swedish_and_a_second_start_is_refused(db_session, launched, made):
     out = asyncio.run(Autopilot2(db_session, Facts()).submit(sub(resolution_status="UNSOLVED")))
     made.append(out["case_id"])
     run = db_session.get(AutopilotRun, out["run_id"])
-    assert json.loads(run.languages_json) == SV.default_languages() and launched == [run.id] and out["case"]["resolution_status"] == "UNSOLVED"
+    assert json.loads(run.languages_json) == [*SV.default_languages(), "sv"] and launched == [run.id] and out["case"]["resolution_status"] == "UNSOLVED"
     with pytest.raises(Autopilot2Error, match="already going"):
         Autopilot2(db_session).start(db_session.get(Case, out["case_id"]))
 
@@ -170,6 +171,12 @@ def one_pass(db_session, case, monkeypatch):
     db_session.commit()
     asyncio.run(R.AutopilotRunner(ports=ports).advance(db_session, run))
     return ports.calls
+
+
+def test_swedish_is_a_language_of_autopilot2_only_and_never_of_the_main_autopilot():
+    assert Autopilot2.languages() == [*SV.default_languages(), "sv"]
+    assert "sv" not in SV.default_languages() and "sv" not in ai_config.autopilot_settings().languages
+    assert "sv" in ai_config.multilingual.producible_languages and "sv" not in ai_config.multilingual.production_languages
 
 
 def test_the_run_of_an_autopilot2_case_does_no_research_and_writes_no_story_but_opens_the_english_film(db_session, launched, made, monkeypatch):

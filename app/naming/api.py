@@ -19,7 +19,7 @@ from app.naming import selection as SEL
 from app.naming.corpus import get_corpus
 
 router = APIRouter(tags=["naming"])
-Lang = Literal["en", "de", "fa", "ar", "es", "it", "fr", "pt", "tr"]
+Lang = Literal["en", "de", "fa", "ar", "es", "it", "fr", "pt", "tr", "sv"]
 
 
 def _gen():

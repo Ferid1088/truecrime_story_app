@@ -36,7 +36,8 @@
       "it": {"account_id": "", "channel_url": "", "credential_ref": ""},
       "fr": {"account_id": "", "channel_url": "", "credential_ref": ""},
       "pt": {"account_id": "UCEonbicYEwp49fsDanl78IA", "channel_url": "https://www.youtube.com/channel/UCEonbicYEwp49fsDanl78IA", "credential_ref": ""},
-      "tr": {"account_id": "", "channel_url": "", "credential_ref": ""}
+      "tr": {"account_id": "", "channel_url": "", "credential_ref": ""},
+      "sv": {"account_id": "UCX0f5quDo-uFTvMUoNyvhnA", "channel_url": "https://www.youtube.com/channel/UCX0f5quDo-uFTvMUoNyvhnA", "credential_ref": ""}
     },
     "instagram_reel": {
       "en": {"account_id": "", "channel_url": "", "credential_ref": ""},
@@ -47,7 +48,8 @@
       "it": {"account_id": "", "channel_url": "", "credential_ref": ""},
       "fr": {"account_id": "", "channel_url": "", "credential_ref": ""},
       "pt": {"account_id": "", "channel_url": "", "credential_ref": ""},
-      "tr": {"account_id": "", "channel_url": "", "credential_ref": ""}
+      "tr": {"account_id": "", "channel_url": "", "credential_ref": ""},
+      "sv": {"account_id": "", "channel_url": "", "credential_ref": ""}
     },
     "facebook_reel": {
       "en": {"account_id": "", "channel_url": "", "credential_ref": ""},
@@ -58,7 +60,8 @@
       "it": {"account_id": "", "channel_url": "", "credential_ref": ""},
       "fr": {"account_id": "", "channel_url": "", "credential_ref": ""},
       "pt": {"account_id": "", "channel_url": "", "credential_ref": ""},
-      "tr": {"account_id": "", "channel_url": "", "credential_ref": ""}
+      "tr": {"account_id": "", "channel_url": "", "credential_ref": ""},
+      "sv": {"account_id": "", "channel_url": "", "credential_ref": ""}
     },
     "tiktok_video": {
       "en": {"account_id": "", "channel_url": "", "credential_ref": ""},
@@ -69,7 +72,8 @@
       "it": {"account_id": "", "channel_url": "", "credential_ref": ""},
       "fr": {"account_id": "", "channel_url": "", "credential_ref": ""},
       "pt": {"account_id": "", "channel_url": "", "credential_ref": ""},
-      "tr": {"account_id": "", "channel_url": "", "credential_ref": ""}
+      "tr": {"account_id": "", "channel_url": "", "credential_ref": ""},
+      "sv": {"account_id": "", "channel_url": "", "credential_ref": ""}
     }
   }
 }

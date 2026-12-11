@@ -962,7 +962,7 @@ def test_the_api_lists_every_channel_and_each_one_connects_tests_and_disconnects
     authorize(channels, google, "en", EN_CHANNEL)
     listing = client.get("/api/youtube-publishing/channels").json()["channels"]
     by_language = {c["language"]: c for c in listing}
-    assert list(by_language) == ["fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"] and by_language["fa"]["name"] == "ردِ خاموش" and by_language["en"]["name"] == "ClueVera"
+    assert list(by_language) == ["fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr", "sv"] and by_language["fa"]["name"] == "ردِ خاموش" and by_language["en"]["name"] == "ClueVera"
     assert all(by_language[lang]["connected"] and by_language[lang]["channel_matches"] for lang in ("fa", "en")) and not any(by_language[lang]["registered"] for lang in ("de", "tr"))
     google.fake.channel = EN_CHANNEL
     assert client.post("/api/youtube-publishing/channels/en/test").json()["channel_id"] == EN_CHANNEL
@@ -1024,7 +1024,7 @@ def test_a_failed_connection_returns_to_the_studio_with_the_language_and_the_rea
 def test_every_language_of_the_studio_has_its_own_channel_slot_that_stays_closed_until_its_channel_is_registered(world, google, channels):
     from app.youtube_publishing.config import youtube_config as configured
 
-    assert set(configured().channels) == {"fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr"}
+    assert set(configured().channels) == {"fa", "en", "de", "ar", "es", "it", "fr", "pt", "tr", "sv"}
     for language in ("de", "it", "fr", "tr"):          # ar, es and pt were given their channels by the owner on 2026-11-27 (social_distribution.json)
         status = channels.status(language)
         assert status["registered"] is False and status["connected"] is False

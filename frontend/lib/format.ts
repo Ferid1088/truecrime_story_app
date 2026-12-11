@@ -10,6 +10,7 @@ export const LANGUAGES: Record<string, string> = {
   it: "Italian",
   pt: "Portuguese (Brazil)",
   tr: "Turkish",
+  sv: "Swedish",
   unknown: "Unknown",
 };
 

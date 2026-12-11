@@ -121,6 +121,8 @@ MONTHS = {
            "setembro", "outubro", "novembro", "dezembro"],
     "tr": ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos",
            "Eylül", "Ekim", "Kasım", "Aralık"],
+    "sv": ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti",
+           "september", "oktober", "november", "december"],
 }
 # The month on a card's big date, in capitals (Turkish capitals are not str.upper(): i is İ, ı is I).
 MONTH_ABBREVIATIONS = {
@@ -129,6 +131,7 @@ MONTH_ABBREVIATIONS = {
     "fr": ["JANV", "FÉVR", "MARS", "AVR", "MAI", "JUIN", "JUIL", "AOÛT", "SEPT", "OCT", "NOV", "DÉC"],
     "pt": ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"],
     "tr": ["OCA", "ŞUB", "MAR", "NİS", "MAY", "HAZ", "TEM", "AĞU", "EYL", "EKİ", "KAS", "ARA"],
+    "sv": ["JAN", "FEB", "MAR", "APR", "MAJ", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEC"],
 }
 _FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 
@@ -177,9 +180,9 @@ LABELS = {
     "illustration": {"en": "Illustrative image", "de": "Symbolbild",
                      "fa": "تصویر نمادین", "ar": "صورة تعبيرية", "es": "Imagen ilustrativa",
                      "it": "Immagine illustrativa", "fr": "Image d'illustration",
-                     "pt": "Imagem ilustrativa", "tr": "Temsili görsel"},
+                     "pt": "Imagem ilustrativa", "tr": "Temsili görsel", "sv": "Illustrativ bild"},
     "translated_quote": {"en": "", "de": "Übersetzung", "fa": "ترجمه", "ar": "ترجمة", "es": "Traducción",
-                         "it": "Traduzione", "fr": "Traduction", "pt": "Tradução", "tr": "Çeviri"},
+                         "it": "Traduzione", "fr": "Traduction", "pt": "Tradução", "tr": "Çeviri", "sv": "Översättning"},
 }
 
 LOCALIZER_SYSTEM = prompt("documentary/visuals/generated/localizer_system")

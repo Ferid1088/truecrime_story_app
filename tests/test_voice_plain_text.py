@@ -43,7 +43,7 @@ def test_every_language_has_a_street_talk_guide_and_none_still_describes_a_podca
     from app.documentary.spoken import STYLE_GUIDES
 
     street = {"en": "on the street", "de": "auf der Straße", "ar": "في الشارع", "es": "en la calle", "it": "per strada",
-              "fr": "dans la rue", "pt": "na rua", "tr": "sokakta"}
+              "fr": "dans la rue", "pt": "na rua", "tr": "sokakta", "sv": "på gatan"}
     assert set(street) == set(ai_config.multilingual.producible_languages)
     for language, phrase in street.items():
         assert phrase in STYLE_GUIDES[language], language

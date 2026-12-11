@@ -94,7 +94,8 @@
         "it": "Ricostruzione con IA",
         "fr": "Reconstitution par IA",
         "pt": "Reconstrução com IA",
-        "tr": "Yapay zekâ ile yeniden canlandırma"
+        "tr": "Yapay zekâ ile yeniden canlandırma",
+        "sv": "AI-rekonstruktion"
       },
       "illustrative_reconstruction": {
         "en": "Illustrative Reconstruction",
@@ -105,7 +106,8 @@
         "it": "Ricostruzione illustrativa",
         "fr": "Reconstitution illustrative",
         "pt": "Reconstrução ilustrativa",
-        "tr": "Temsili yeniden canlandırma"
+        "tr": "Temsili yeniden canlandırma",
+        "sv": "Illustrativ rekonstruktion"
       },
       "artistic_illustration": {
         "en": "Artistic Illustration",
@@ -116,7 +118,8 @@
         "it": "Illustrazione artistica",
         "fr": "Illustration artistique",
         "pt": "Ilustração artística",
-        "tr": "Sanatsal çizim"
+        "tr": "Sanatsal çizim",
+        "sv": "Konstnärlig illustration"
       },
       "archival_photograph": {
         "en": "Archival Photograph",
@@ -127,7 +130,8 @@
         "it": "Fotografia d'archivio",
         "fr": "Photographie d'archives",
         "pt": "Fotografia de arquivo",
-        "tr": "Arşiv fotoğrafı"
+        "tr": "Arşiv fotoğrafı",
+        "sv": "Arkivfoto"
       },
       "authentic_footage": {
         "en": "Authentic Footage",
@@ -138,7 +142,8 @@
         "it": "Filmato originale",
         "fr": "Images authentiques",
         "pt": "Imagens autênticas",
-        "tr": "Orijinal görüntü"
+        "tr": "Orijinal görüntü",
+        "sv": "Originalfilm"
       }
     },
     "intent_to_technique": {

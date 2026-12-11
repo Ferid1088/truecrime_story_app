@@ -15,7 +15,8 @@
       "it": 147,
       "fr": 160,
       "pt": 155,
-      "tr": 110
+      "tr": 110,
+      "sv": 140
     },
     "max_inspector_items": 40,
     "originality_min_words": 200,
@@ -119,7 +120,8 @@
         "it": 1.7,
         "fr": 1.7,
         "pt": 1.7,
-        "tr": 2.4
+        "tr": 2.4,
+        "sv": 1.7
       },
       "plan_tokens": 3500,
       "critique_tokens": 5100,

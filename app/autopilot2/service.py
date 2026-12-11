@@ -104,12 +104,18 @@ class Autopilot2:
             out.append("A run for this case is already going.")
         return out
 
+    @staticmethod
+    def languages() -> list[str]:
+        """The languages of a run made here: the main Autopilot's, then the extra ones (`autopilot2.extra_languages`, Swedish), each a language the pipeline can produce."""
+        extra = [lang for lang in ai_config.autopilot2.extra_languages if lang in ai_config.multilingual.producible_languages]
+        return [*SV.default_languages(), *[lang for lang in extra if lang not in SV.default_languages()]]
+
     def start(self, case: Case) -> AutopilotRun:
         """The same run as the main Autopilot's: research and story phases are already done (the owner's story and its facts exist), so it goes straight to the English film job and the owner's picture review."""
         reasons = self.blockers(case)
         if reasons:
             raise Autopilot2Error(" ".join(reasons))
-        languages = SV.default_languages()
+        languages = self.languages()
         PR.save_languages(self.db, case, languages)
         return PR.open_run(self.db, case, languages)
 

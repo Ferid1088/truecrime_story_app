@@ -406,6 +406,10 @@
       "tr": {
         "tone": "sakin",
         "text": "Bu oyun, gerçek bir davadan uyarlanmıştır."
+      },
+      "sv": {
+        "tone": "lugn",
+        "text": "Detta hörspel är en bearbetning av ett verkligt fall."
       }
     },
     "character_forms": {
@@ -625,6 +629,14 @@
           "ayrıca",
           "bununla birlikte",
           "lakin"
+        ],
+        "sv": [
+          "dock",
+          "därefter",
+          "emellertid",
+          "härpå",
+          "varpå",
+          "ty"
         ]
       }
     },
@@ -2690,6 +2702,125 @@
           "label_source": "ElevenLabs premade voice (multilingual model eleven_v4); gender, age and character from the developer's knowledge of the voice; NOT heard in tr (the listener model was down): unverified",
           "tone": "neutral"
         }
+      ],
+      "sv": [
+        {
+          "name": "Sanna Hartfield",
+          "id": "aSLKtNoVBZlxQEMsnGL2",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for sv (accent stockholm, locale sv-SE, used 163935147 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 196.9 Hz, -23.2 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Louise",
+          "id": "kpTdKfohzvarfFPnwuHW",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for sv (accent stockholm, locale sv-SE, used 31670740 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 167.1 Hz, -25.0 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Ola Paulakoski",
+          "id": "7UMEOkIJdI4hjmR2SWNq",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for sv (accent standard, locale sv-SE, used 51098429 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 137.0 Hz, -23.9 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Bengt",
+          "id": "kkwvaJeTPw4KK0sBdyvD",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, narrative_story; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for sv (accent stockholm, locale sv-SE, used 45370676 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 126.0 Hz, -36.2 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Tommy Thunstroem",
+          "id": "6eknYWL7D5Z4nRkDy15t",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "professional, informative_educational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for sv (accent stockholm, locale sv-SE, used 61633471 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 107.0 Hz, -26.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "David",
+          "id": "LJGqDlSQqFnmhbStEO8I",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "calm, informative_educational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for sv (accent standard, locale sv-SE, used 3285368 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 90.4 Hz, -23.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Louise (sv 2)",
+          "id": "QLfvbukvQvrPOx9HXQ3x",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "professional, conversational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for sv (accent stockholm, locale sv-SE, used 27700272 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 185.3 Hz, -19.3 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Simon",
+          "id": "9ambBcBMpHAeeFp1uJUB",
+          "gender": "male",
+          "age": "young",
+          "character": "confident, social_media; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for sv (accent gothenburg, locale sv-SE, used 7751118 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 165.8 Hz, -17.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Anders P.",
+          "id": "xLSuMqE8lY6L2H1GZA74",
+          "gender": "male",
+          "age": "young",
+          "character": "casual, social_media; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for sv (accent gothenburg, locale sv-SE, used 770496 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 153.1 Hz, -22.6 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Elin",
+          "id": "4Ct5uMEndw4cJ7q0Jx0l",
+          "gender": "female",
+          "age": "young",
+          "character": "neutral, narrative_story; chosen for witness",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for sv (accent standard, locale sv-SE, used 84027319 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 213.0 Hz, -20.8 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Sanna Hartfield (sv 2)",
+          "id": "4xkUqaR9MYOJHoaC1Nak",
+          "gender": "female",
+          "age": "middle_aged",
+          "character": "modulated, conversational; chosen for family",
+          "tone": "subdued",
+          "label_source": "ElevenLabs voice library voice labelled for sv (accent stockholm, locale sv-SE, used 223585048 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 256.4 Hz, -21.2 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Martin",
+          "id": "CuaAIFbkzX2kaNH5EtHZ",
+          "gender": "male",
+          "age": "middle_aged",
+          "character": "confident, informative_educational; chosen for officer",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for sv (accent scanian, locale sv-SE, used 29781617 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 118.9 Hz, -22.9 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        },
+        {
+          "name": "Sovn",
+          "id": "D0uDQmfJ5m6E0Fcfubxr",
+          "gender": "male",
+          "age": "young",
+          "character": "deep, narrative_story; chosen for formal",
+          "tone": "neutral",
+          "label_source": "ElevenLabs voice library voice labelled for sv (accent gothenburg, locale sv-SE, used 276990 characters in a year), added to the account; chosen by library metadata and the measured preview (pitch 99.3 Hz, -21.1 LUFS), clearly different in pitch from the other voices of its gender; NOT heard by a person or the listener model: unverified"
+        }
       ]
     },
     "performance": {
@@ -3242,6 +3373,40 @@
           {
             "text": "Nasıl desem...",
             "kind": "thinking"
+          }
+        ],
+        "sv": [
+          {
+            "text": "Öh...",
+            "kind": "thinking"
+          },
+          {
+            "text": "Hm...",
+            "kind": "thinking"
+          },
+          {
+            "text": "Eh...",
+            "kind": "hesitation"
+          },
+          {
+            "text": "Alltså...",
+            "kind": "transition"
+          },
+          {
+            "text": "Ja men...",
+            "kind": "transition"
+          },
+          {
+            "text": "Jag menar...",
+            "kind": "repair"
+          },
+          {
+            "text": "Hör nu...",
+            "kind": "transition"
+          },
+          {
+            "text": "Hm?",
+            "kind": "reaction"
           }
         ]
       },
@@ -4337,6 +4502,18 @@
             "tutanağa göre",
             "ifadede"
           ],
+          "sv": [
+            "här står det",
+            "enligt rapporten",
+            "enligt akten",
+            "i akten",
+            "i rapporten",
+            "enligt tidningen",
+            "obduktionsrapporten",
+            "vi säger båda",
+            "till protokollet",
+            "jag förklarar"
+          ],
           "ar": [
             "حسب التقرير",
             "وفق التقرير",
@@ -4387,6 +4564,11 @@
             "\\bben\\s+(?:o|bu)\\b",
             "\\badım\\b",
             "\\bismim\\b"
+          ],
+          "sv": [
+            "\\bjag är\\s+(?:han|hon|den|det)\\b",
+            "\\bmitt namn är\\b",
+            "\\bjag heter\\b"
           ],
           "ar": [
             "أنا\\s+ال(?:ضابط|طبيب|محقق)\\b",
@@ -4549,6 +4731,22 @@
               "kasım",
               "aralık"
             ]
+          },
+          "sv": {
+            "months": [
+              "januari",
+              "februari",
+              "mars",
+              "april",
+              "maj",
+              "juni",
+              "juli",
+              "augusti",
+              "september",
+              "oktober",
+              "november",
+              "december"
+            ]
           }
         },
         "max_turn_words": 38,
@@ -4613,6 +4811,11 @@
             "bayan",
             "hanım",
             "bey"
+          ],
+          "sv": [
+            "herr",
+            "fru",
+            "fröken"
           ],
           "ar": [
             "سيد",
@@ -4780,6 +4983,34 @@
             "sekiz",
             "dokuz",
             "on"
+          ],
+          "sv": [
+            "en",
+            "ett",
+            "två",
+            "tre",
+            "fyra",
+            "fem",
+            "sex",
+            "sju",
+            "åtta",
+            "nio",
+            "tio",
+            "elva",
+            "tolv",
+            "femton",
+            "tjugo",
+            "trettio",
+            "fyrtio",
+            "femtio",
+            "sextio",
+            "hundra",
+            "tusen",
+            "första",
+            "andra",
+            "tredje",
+            "fjärde",
+            "femte"
           ]
         },
         "max_numbers_per_line": 2,
@@ -4829,6 +5060,12 @@
             "sen",
             "siz",
             "sensin"
+          ],
+          "sv": [
+            "du",
+            "ni",
+            "dig",
+            "är du"
           ],
           "ar": [
             "أنت",
@@ -4920,6 +5157,14 @@
             "daha sonra",
             "geri",
             "evvel"
+          ],
+          "sv": [
+            "förr",
+            "tidigare",
+            "innan",
+            "senare",
+            "tillbaka",
+            "förut"
           ],
           "ar": [
             "قبل",
@@ -5061,6 +5306,19 @@
           "akabinde",
           "müteakiben",
           "binaenaleyh"
+        ],
+        "sv": [
+          "dock",
+          "därmed",
+          "följaktligen",
+          "härvid",
+          "i detta avseende",
+          "i enlighet därmed",
+          "härmed",
+          "beträffande",
+          "å ena sidan",
+          "varpå",
+          "ifrågavarande"
         ]
       },
       "forbidden_procedure": {
@@ -5119,6 +5377,10 @@
         "tr": [
           "Şey...",
           "Yani..."
+        ],
+        "sv": [
+          "Öh...",
+          "Eh..."
         ]
       },
       "anchor_keyword_share": 0.6,
@@ -5156,6 +5418,11 @@
           "؟": "?"
         },
         "tr": {
+          "،": ",",
+          "؛": ";",
+          "؟": "?"
+        },
+        "sv": {
           "،": ",",
           "؛": ";",
           "؟": "?"
@@ -5400,7 +5667,8 @@
         "it",
         "fr",
         "pt",
-        "tr"
+        "tr",
+        "sv"
       ],
       "chunk_beats": 10,
       "min_turn_words": 30,
@@ -5498,6 +5766,11 @@
           "\\b(?:öldürdüm|bıçakladım|boğdum|tecavüz ettim)\\b",
           "\\btecavüz\\w*|\\bcinsel\\w*"
         ],
+        "sv": [
+          "\\b(?:jag är|jag kände mig|jag var|jag kände)\\b[^.!?]{0,40}?\\b(?:förkrossad|förstörd|krossad|slutkörd|färdig)\\b",
+          "\\bjag\\s+(?:har\\s+)?(?:knivhögg|dödade|mördade|strypte|våldtog|högg ihjäl)\\b",
+          "\\bvåldt\\w*|\\bsexuell\\w*"
+        ],
         "de": [
           "\\b(?:ich bin|ich fühle mich|ich war|ich fühlte mich)\\b[^.!?]{0,40}?\\b(?:gebrochen|zerstört|zerbrochen|am boden zerstört|am ende)\\b",
           "\\bich\\s+(?:habe|hab)?\\s*(?:erstochen|getötet|ermordet|erwürgt|vergewaltigt)\\b",
@@ -5581,6 +5854,16 @@
           "suçlu",
           "hükümlü",
           "şüpheli"
+        ],
+        "sv": [
+          "mördare",
+          "mörderska",
+          "gärningsman",
+          "gärningskvinna",
+          "åtalad",
+          "åtalade",
+          "dömd",
+          "misstänkt"
         ],
         "de": [
           "mörder",
@@ -5738,7 +6021,10 @@
             "possessive": "{owner}'s {relation}",
             "separator": " ",
             "descriptor_join": ", ",
-            "relative_pronouns": ["who", "that"],
+            "relative_pronouns": [
+              "who",
+              "that"
+            ],
             "elisions": [],
             "culprit_word": "the suspect",
             "victim_word": "the victim",
@@ -5984,11 +6270,28 @@
           "de": {
             "owner_unknown": "Opfer",
             "possessive": "{owner} {relation}",
-            "genitive": {"strip": "s", "suffix": "s", "bare_endings": ["s", "ß", "x", "z"], "bare_suffix": "'"},
+            "genitive": {
+              "strip": "s",
+              "suffix": "s",
+              "bare_endings": [
+                "s",
+                "ß",
+                "x",
+                "z"
+              ],
+              "bare_suffix": "'"
+            },
             "possessive_unknown": "{relation} des Opfers",
             "separator": " ",
             "descriptor_join": ", ",
-            "relative_pronouns": ["der", "die", "das", "welcher", "welche", "welches"],
+            "relative_pronouns": [
+              "der",
+              "die",
+              "das",
+              "welcher",
+              "welche",
+              "welches"
+            ],
             "elisions": [],
             "culprit_word": "der Verdächtige",
             "victim_word": "das Opfer",
@@ -6354,7 +6657,10 @@
             "possessive_unknown": "{relation} de la víctima",
             "separator": " ",
             "descriptor_join": ", ",
-            "relative_pronouns": ["que", "quien"],
+            "relative_pronouns": [
+              "que",
+              "quien"
+            ],
             "elisions": [],
             "culprit_word": "el sospechoso",
             "victim_word": "la víctima",
@@ -6633,8 +6939,20 @@
             "possessive_unknown": "{relation} della vittima",
             "separator": " ",
             "descriptor_join": ", ",
-            "relative_pronouns": ["che"],
-            "elisions": ["l", "un", "dell", "all", "nell", "sull", "dall", "quell", "d"],
+            "relative_pronouns": [
+              "che"
+            ],
+            "elisions": [
+              "l",
+              "un",
+              "dell",
+              "all",
+              "nell",
+              "sull",
+              "dall",
+              "quell",
+              "d"
+            ],
             "culprit_word": "il sospettato",
             "victim_word": "la vittima",
             "relations": {
@@ -6945,8 +7263,20 @@
             "possessive_unknown": "{relation} de la victime",
             "separator": " ",
             "descriptor_join": ", ",
-            "relative_pronouns": ["qui", "que"],
-            "elisions": ["l", "d", "qu", "n", "s", "j", "jusqu", "lorsqu"],
+            "relative_pronouns": [
+              "qui",
+              "que"
+            ],
+            "elisions": [
+              "l",
+              "d",
+              "qu",
+              "n",
+              "s",
+              "j",
+              "jusqu",
+              "lorsqu"
+            ],
             "culprit_word": "le suspect",
             "victim_word": "la victime",
             "relations": {
@@ -7220,7 +7550,9 @@
             "possessive_unknown": "{relation} da vítima",
             "separator": " ",
             "descriptor_join": ", ",
-            "relative_pronouns": ["que"],
+            "relative_pronouns": [
+              "que"
+            ],
             "elisions": [],
             "culprit_word": "o suspeito",
             "victim_word": "a vítima",
@@ -7522,7 +7854,21 @@
           "tr": {
             "owner_unknown": "Kurban",
             "possessive": "{owner} {relation}",
-            "genitive": {"harmony": {"a": "ın", "ı": "ın", "e": "in", "i": "in", "o": "un", "u": "un", "ö": "ün", "ü": "ün"}, "vowels": "aeıioöuü", "after_vowel": "n", "joiner": "'"},
+            "genitive": {
+              "harmony": {
+                "a": "ın",
+                "ı": "ın",
+                "e": "in",
+                "i": "in",
+                "o": "un",
+                "u": "un",
+                "ö": "ün",
+                "ü": "ün"
+              },
+              "vowels": "aeıioöuü",
+              "after_vowel": "n",
+              "joiner": "'"
+            },
             "possessive_unknown": "Kurbanın {relation}",
             "separator": " ",
             "descriptor_join": ", ",
@@ -7699,13 +8045,277 @@
             "leading_articles": {},
             "proclitics": []
           },
+          "sv": {
+            "owner_unknown": "Offret",
+            "possessive": "{owner} {relation}",
+            "genitive": {
+              "strip": "s",
+              "suffix": "s",
+              "bare_endings": [
+                "s",
+                "x",
+                "z"
+              ],
+              "bare_suffix": ""
+            },
+            "possessive_unknown": "Offrets {relation}",
+            "separator": " ",
+            "descriptor_join": ", ",
+            "relative_pronouns": [
+              "som",
+              "vilken",
+              "vilket",
+              "vilka"
+            ],
+            "elisions": [],
+            "culprit_word": "den misstänkte",
+            "victim_word": "offret",
+            "relations": {
+              "mother": [
+                "mamma",
+                "mor",
+                "modern"
+              ],
+              "father": [
+                "pappa",
+                "far",
+                "fadern"
+              ],
+              "sister": [
+                "syster",
+                "systern"
+              ],
+              "brother": [
+                "bror",
+                "brodern"
+              ],
+              "daughter": [
+                "dotter",
+                "dottern"
+              ],
+              "son": [
+                "son",
+                "sonen"
+              ],
+              "friend": [
+                "vän",
+                "väninna",
+                "kompis"
+              ],
+              "neighbour": [
+                "granne",
+                "grannen"
+              ],
+              "parents": [
+                "föräldrar",
+                "föräldrarna"
+              ]
+            },
+            "relation_words": {
+              "mother": "Mamma",
+              "father": "Pappa",
+              "sister": "Syster",
+              "brother": "Bror",
+              "daughter": "Dotter",
+              "son": "Son",
+              "friend": "Vän",
+              "neighbour": "Granne",
+              "parents": "Föräldrar"
+            },
+            "kinds": [
+              {
+                "patterns": [
+                  "hund"
+                ],
+                "label": "Förbipasserande som hittade kvarlevorna"
+              },
+              {
+                "patterns": [
+                  "kriminalkommissarie"
+                ],
+                "label": "Kriminalkommissarie"
+              },
+              {
+                "patterns": [
+                  "kommissarie",
+                  "utredare",
+                  "detektiv"
+                ],
+                "label": "Utredare"
+              },
+              {
+                "patterns": [
+                  "polis",
+                  "polisman",
+                  "polisinspektör"
+                ],
+                "label": "Polis"
+              },
+              {
+                "patterns": [
+                  "patolog",
+                  "rättsläkare",
+                  "rättsmedicinare"
+                ],
+                "label": "Rättsläkare"
+              },
+              {
+                "patterns": [
+                  "sakkunnig",
+                  "expert",
+                  "specialist"
+                ],
+                "label": "Sakkunnig"
+              },
+              {
+                "patterns": [
+                  "läkare",
+                  "doktor"
+                ],
+                "label": "Läkare"
+              },
+              {
+                "patterns": [
+                  "åklagare"
+                ],
+                "label": "Åklagare"
+              },
+              {
+                "patterns": [
+                  "domare"
+                ],
+                "label": "Domare"
+              },
+              {
+                "patterns": [
+                  "arbetare"
+                ],
+                "label": "Arbetare"
+              },
+              {
+                "patterns": [
+                  "granne",
+                  "grannen"
+                ],
+                "label": "Granne"
+              },
+              {
+                "patterns": [
+                  "vittne"
+                ],
+                "label": "Vittne"
+              }
+            ],
+            "skip_words": [
+              "den",
+              "det",
+              "de",
+              "en",
+              "ett",
+              "som",
+              "vem",
+              "hur"
+            ],
+            "clause_starts": [
+              "som",
+              "vilken",
+              "vilket",
+              "vilka",
+              "där"
+            ],
+            "dangling_words": [
+              "den",
+              "det",
+              "de",
+              "en",
+              "ett",
+              "och",
+              "eller",
+              "men",
+              "i",
+              "på",
+              "till",
+              "av",
+              "från",
+              "med",
+              "vid",
+              "efter",
+              "för",
+              "över",
+              "under",
+              "genom",
+              "om",
+              "var",
+              "voro",
+              "har",
+              "hade",
+              "är",
+              "blev",
+              "sin",
+              "sitt",
+              "sina",
+              "hans",
+              "hennes",
+              "deras",
+              "som",
+              "att"
+            ],
+            "plain": {
+              "officer": "Polis",
+              "pathologist": "Rättsläkare",
+              "judge": "Domare",
+              "witness": "Vittne",
+              "family": "Anhörig",
+              "child": "Vittne"
+            },
+            "note": "label words written by the developer, not checked by a native speaker",
+            "judge_titles": {
+              "female": "Domare",
+              "male": "Domare"
+            },
+            "affixed": false,
+            "gendered_titles": [
+              {
+                "male": "Man",
+                "female": "Kvinna"
+              },
+              {
+                "male": "Pojke",
+                "female": "Flicka"
+              },
+              {
+                "male": "Svärfar",
+                "female": "Svärmor"
+              }
+            ],
+            "leading_articles": {
+              "male": [
+                "en",
+                "ett",
+                "den"
+              ],
+              "female": [
+                "en",
+                "ett",
+                "den"
+              ]
+            },
+            "proclitics": []
+          },
           "ar": {
             "owner_unknown": "الضحية",
             "possessive": "{relation} {owner}",
             "possessive_unknown": "{relation} الضحية",
             "separator": " ",
             "descriptor_join": ", ",
-            "relative_pronouns": ["الذي", "التي", "الذين", "اللذين", "اللواتي", "اللاتي"],
+            "relative_pronouns": [
+              "الذي",
+              "التي",
+              "الذين",
+              "اللذين",
+              "اللواتي",
+              "اللاتي"
+            ],
             "elisions": [],
             "culprit_word": "المشتبه به",
             "victim_word": "الضحية",
@@ -8035,7 +8645,8 @@
         "it",
         "fr",
         "pt",
-        "tr"
+        "tr",
+        "sv"
       ],
       "chunk_beats": 6,
       "max_rounds": 3,
@@ -8752,6 +9363,38 @@
           "markers": [],
           "forms": [],
           "generic_words": []
+        },
+        "sv": {
+          "note": "Swedish has no grammatical gender for people: a role or profession noun is the same for a woman and a man (\"jag var vittne\", \"som polis\", \"jag är granne\"), and only the pronoun follows the person: hon / henne for a woman, han / honom for a man; the common/neuter article (en / ett) follows the noun, not the person. Gender of a person: the \"gender\" of the turn's speaker, else the English pronouns (he / she) of the source paragraph. Where the English says \"actress\", \"waitress\", \"policewoman\" and the like, Swedish uses the neutral noun (\"skådespelare\", \"servitris\" is allowed, \"servitör\" for a man).",
+          "markers": [
+            "jag var",
+            "jag är",
+            "jag blev",
+            "jag förblev",
+            "jag arbetade som",
+            "som",
+            "var jag",
+            "är jag"
+          ],
+          "forms": [],
+          "plural_markers": [
+            "de",
+            "många",
+            "flera",
+            "alla",
+            "andra",
+            "några",
+            "dessa",
+            "två",
+            "tre",
+            "fyra",
+            "fem",
+            "sex"
+          ],
+          "generic_words": [
+            "man",
+            "kvinna"
+          ]
         }
       },
       "gender_window_words": 3,
@@ -8790,7 +9433,8 @@
           "it",
           "fr",
           "pt",
-          "tr"
+          "tr",
+          "sv"
         ]
       },
       "instructions": {
@@ -8801,6 +9445,7 @@
         "fr": "French: gender and number agreement of article, noun, adjective and past participle (with etre, and with avoir after a preceding direct object); verb tense and subjonctif after il faut que or bien que; the right preposition (a, de, en, dans); elision and the spelling of liaison forms; accents and cedilla; pronoun choice and order (y, en, le, lui); negation with ne ... pas; typographic spacing before punctuation is NOT a problem.",
         "pt": "Portuguese (follow the variety the text already uses, European or Brazilian, and never mix them): gender and number agreement; verb tense and mood (conjuntivo, personal infinitive); crase and the preposition each verb takes; contractions (no, na, do, da, pelo); clitic placement; ser versus estar; accents and spelling; agreement of the verb with its subject.",
         "tr": "Turkish: vowel harmony of every suffix (two-way and four-way); consonant assimilation and softening (kitap, kitabi); the case suffix the verb or postposition demands (accusative, dative, locative, ablative); possessive and compound-noun suffixes; verb tense, person and plural agreement; relative and participle clauses; buffer letters (y, n, s); word order with the verb last; spelling of the circumflex and of i, dotless i and g with breve.",
+        "sv": "Swedish: the en / ett gender of every noun group and its agreement in adjective, possessive and participle (en stor man, ett stort hus, den stora mannen, det stora huset); definite endings (-en, -n, -et, -na, -a) and plural endings; verb position (second in a main clause, 'inte' and adverbs before the verb in a subordinate clause); the compound nouns written as one word; the supine and the perfect with 'har'/'hade'; reflexive 'sig' versus 'honom/henne'; 'sin/sitt/sina' for the subject's own possession against 'hans/hennes/deras'; prepositions with their fixed use (på, i, till, av, med).",
         "en": "English: subject-verb agreement; tense consistency; articles (a, an, the, none); prepositions after verbs and adjectives; countable versus uncountable nouns; word order; plural and possessive forms; comma splices and run-ons a speaker could not breathe through; collocations and idiom a native speaker would not say; spelling."
       }
     }

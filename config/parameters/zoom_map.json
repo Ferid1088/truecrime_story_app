@@ -228,6 +228,11 @@
           "name:tr",
           "name:en",
           "name"
+        ],
+        "sv": [
+          "name:sv",
+          "name:en",
+          "name"
         ]
       },
       "rtl_languages": [

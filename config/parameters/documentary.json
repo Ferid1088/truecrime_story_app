@@ -24,7 +24,8 @@
       "it",
       "fr",
       "pt",
-      "tr"
+      "tr",
+      "sv"
     ],
     "language_order": [
       "en",
@@ -34,7 +35,8 @@
       "it",
       "fr",
       "pt",
-      "tr"
+      "tr",
+      "sv"
     ],
     "max_redos": 2,
     "min_film_minutes": 25,
@@ -141,7 +143,8 @@
       "it": 159,
       "fr": 173,
       "pt": 167,
-      "tr": 119
+      "tr": 119,
+      "sv": 150
     },
     "word_tolerance": 0.2,
     "duration_tolerance": 0.1,
@@ -468,6 +471,31 @@
           "\\byorumlara yaz\\w*"
         ],
         "register_note": "Speak like a friend across a table, to ONE viewer, with «sen» (sana, seni, senin, -sin/-sın verb endings, imperatives without -iniz), never «siz» or «buyurun». Plain spoken Istanbul Turkish in correct written spelling (no «geliyo», «yapıcam»), but with spoken rhythm: short sentences, the verb last, particles and tags like «ya», «işte», «bak», «değil mi?», «biliyor musun?», «hani». No newsreader tone and no bureaucratic forms («bulunmaktadır», «gerçekleştirmek», «söz konusu»). Start with a question or a plain statement, not a greeting: «Hiç kapını kilitlemeden uyudun mu?» «Bu hikâyeyi ilk duyduğumda uyuyamadım.» Rhythm: in every appearance put one or two very short sentences of at most six words between the longer ones (a reaction, a doubt, a pause: «Bilmiyorum.» «Garip.» «Düşün bir.»), and make the other sentences clearly different in length. Names stay as the narration writes them, with the apostrophe before the suffix (Martin'in). Numbers are said as words, never digits."
+      },
+      "sv": {
+        "address_patterns": [
+          "\\b(?:du|dig|din|ditt|dina|ni|er|ert|era)\\b"
+        ],
+        "formal_patterns": [],
+        "greeting_patterns": [
+          "^\\s*(?:hej|hallå|hejsan|välkommen|god (?:morgon|kväll|dag))\\b"
+        ],
+        "handover_patterns": [
+          "\\b(?:nu börjar vi|då kör vi|nu kör vi|låt oss börja|vi börjar|historien börjar)\\b"
+        ],
+        "question_marks": [
+          "?"
+        ],
+        "stock_phrases": [
+          "\\bvad tycker du\\b",
+          "\\bvad skulle du göra\\b",
+          "\\bjag la märke till\\b",
+          "\\bchockerande\\b",
+          "\\bkära tittare\\b",
+          "\\bi den här videon\\b",
+          "\\bhäng kvar\\b"
+        ],
+        "register_note": "Speak like a friend across a table: «du», spoken forms (inte, dom, nåt, sån, e, ba), short sentences, no officialese (myndighetssvenska) and no newsreader tone; start with a question or a plain statement. Names stay as the narration writes them. Rhythm: in every appearance put one or two very short sentences of at most six words between the longer ones (a reaction, a doubt, a pause: «Jag vet inte.» «Konstigt.»), and make the other sentences clearly different in length."
       }
     },
     "payoff_min_resolved_loops": 2,
@@ -481,7 +509,8 @@
       "it": "host_writer",
       "fr": "host_writer",
       "pt": "host_writer",
-      "tr": "host_writer"
+      "tr": "host_writer",
+      "sv": "host_writer"
     },
     "spoiler_name_case_languages": [
       "en",
@@ -489,7 +518,8 @@
       "it",
       "fr",
       "pt",
-      "tr"
+      "tr",
+      "sv"
     ],
     "max_retime_attempts": 3,
     "meaning_check_languages": [
@@ -605,6 +635,11 @@
           "first": "Başlangıç",
           "middle": "Bölüm {n}",
           "last": "Son sorular"
+        },
+        "sv": {
+          "first": "Början",
+          "middle": "Del {n}",
+          "last": "De obesvarade frågorna"
         }
       },
       "outcome_stems": {
@@ -713,6 +748,18 @@
           "ifşa",
           "gerçek ortaya",
           "çözüldü"
+        ],
+        "sv": [
+          "mördare",
+          "gärningsman",
+          "skyld",
+          "dömd",
+          "dom",
+          "erkänn",
+          "vändning",
+          "avslöj",
+          "sanningen",
+          "löst"
         ]
       }
     }
@@ -738,7 +785,8 @@
       "it": "ita",
       "fr": "fre",
       "pt": "por",
-      "tr": "tur"
+      "tr": "tur",
+      "sv": "swe"
     },
     "burn_subtitles": true,
     "burn_subtitles_except_cases": [
@@ -805,7 +853,8 @@
         "it",
         "fr",
         "pt",
-        "tr"
+        "tr",
+        "sv"
       ],
       "max_redos": 2,
       "max_cost_usd_per_case": 2.0,
@@ -957,6 +1006,20 @@
             "file": "app/documentary/assets/fonts/Inter-400.ttf",
             "family": "Inter"
           }
+        ],
+        "sv": [
+          {
+            "file": "/System/Library/Fonts/SFNS.ttf",
+            "family": "Arial"
+          },
+          {
+            "file": "/System/Library/Fonts/Supplemental/Arial.ttf",
+            "family": "Arial"
+          },
+          {
+            "file": "app/documentary/assets/fonts/Inter-400.ttf",
+            "family": "Inter"
+          }
         ]
       }
     },
@@ -1030,7 +1093,8 @@
         "it": "Fin qui, ciò che è accaduto e ciò che è stato detto. Per vedere tutta la storia, clicchi sul film completo e si iscriva a {brand}.",
         "fr": "Voilà ce qui s'est passé, et ce qui a été dit, jusqu'ici. Pour voir toute l'histoire, cliquez sur le film complet et abonnez-vous à {brand}.",
         "pt": "Até aqui, foi isto que aconteceu e que foi dito. Para ver a história completa, clique no filme completo e inscreva-se no {brand}.",
-        "tr": "Şimdiye kadar olanlar ve söylenenler bunlar. Hikâyenin tamamı için tam filme tıklayın ve {brand} kanalına abone olun."
+        "tr": "Şimdiye kadar olanlar ve söylenenler bunlar. Hikâyenin tamamı için tam filme tıklayın ve {brand} kanalına abone olun.",
+        "sv": "Så långt det som hände och det som sades. Hela historien ser du i den fullständiga filmen: klicka på den och prenumerera på {brand}."
       }
     },
     "voiced": {

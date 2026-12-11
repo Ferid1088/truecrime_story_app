@@ -13,8 +13,8 @@ from app.documentary import studio as ST
 
 CHANNELS = {"en": "ClueVera", "de": "Fallspur", "ar": "أثر خفي", "fa": "رد خاموش", "es": "Tras la Pista",
             "tr": "Gizli İzler",
-            "fr": "Pistes Cachées", "it": "Tracce Nascoste", "pt": "Pistas Ocultas"}
-STUDIO_LANGUAGES = [lang for lang in CHANNELS if lang not in ("fr", "it", "pt")]  # no studio pictures yet
+            "fr": "Pistes Cachées", "it": "Tracce Nascoste", "pt": "Pistas Ocultas", "sv": "ClueVera Sverige"}
+STUDIO_LANGUAGES = [lang for lang in CHANNELS if lang not in ("fr", "it", "pt", "sv")]  # no studio pictures yet
 REG = ST.load_registry()
 
 

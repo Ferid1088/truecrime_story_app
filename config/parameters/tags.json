@@ -22,6 +22,7 @@
       "de": {"label": "German", "audience": "Germany"},
       "es": {"label": "Spanish", "audience": "Spain"},
       "tr": {"label": "Turkish", "audience": "Türkiye"},
+      "sv": {"label": "Swedish", "audience": "Sweden"},
       "fr": {"label": "French", "audience": "France"},
       "it": {"label": "Italian", "audience": "Italy"},
       "pt": {"label": "Brazilian Portuguese (pt-BR)", "audience": "Brazil"},
@@ -36,7 +37,8 @@
       "fr": ["meurtrier", "assassin", "coupable", "condamné"],
       "it": ["assassino", "colpevole", "condannato", "omicida"],
       "pt": ["assassino", "culpado", "condenado", "homicida"],
-      "tr": ["katil", "suçlu", "mahkum", "cani"]
+      "tr": ["katil", "suçlu", "mahkum", "cani"],
+      "sv": ["mördare", "gärningsman", "skyldig", "dömd"]
     },
     "real_claim_terms": {
       "en": ["true crime", "real case", "real crime"],
@@ -47,7 +49,8 @@
       "fr": ["true crime", "faits divers", "affaire réelle"],
       "it": ["true crime", "cronaca nera", "caso reale"],
       "pt": ["crimes reais", "caso real", "true crime"],
-      "tr": ["gerçek suç", "gerçek olay", "true crime"]
+      "tr": ["gerçek suç", "gerçek olay", "true crime"],
+      "sv": ["true crime", "verkligt fall", "sann historia", "äkta fall"]
     },
     "status_meaning": {
       "SOLVED": "the case is resolved; the facts say how",

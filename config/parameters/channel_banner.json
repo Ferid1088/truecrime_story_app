@@ -17,7 +17,8 @@
       "fr": {"logo": "French", "lines": ["Affaires réelles", "La trace restée muette"]},
       "it": {"logo": "Italian", "lines": ["Casi reali", "La traccia rimasta muta"]},
       "pt": {"logo": "Portuguese", "lines": ["Casos reais", "O rastro que ficou em silêncio"]},
-      "tr": {"logo": "Turkish", "lines": ["Gerçek vakalar", "Sessiz kalan iz"]}
+      "tr": {"logo": "Turkish", "lines": ["Gerçek vakalar", "Sessiz kalan iz"]},
+      "sv": {"logo": "Swedish", "lines": ["Äkta fall", "Spåret som tystnade"]}
     }
   }
 }

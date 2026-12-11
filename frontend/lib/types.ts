@@ -3096,7 +3096,7 @@ export interface HostScene {
 
 // --- Case naming + episode identity -----------------------------------------
 
-export type NamingLanguage = "en" | "de" | "fa" | "ar" | "es" | "it" | "fr" | "pt" | "tr";
+export type NamingLanguage = "en" | "de" | "fa" | "ar" | "es" | "it" | "fr" | "pt" | "tr" | "sv";
 
 export interface TitleCandidate {
   id: number;
