@@ -6,7 +6,7 @@ import pytest
 from audiodrama_support import FakeGen
 
 from app.audiodrama.agents import DirectorError
-from app.audiodrama.parser import ScriptParser
+from app.audiodrama.parser import ScriptError, ScriptParser
 from app.audiodrama.performance import count_fillers, filler_target
 from app.audiodrama.performer import PerformanceDirector
 from app.core.ai_config import ai_config
@@ -157,8 +157,14 @@ def test_an_unsure_segment_without_a_filler_and_a_scene_of_one_perspective_are_r
 def test_the_loudness_a_delivery_asks_for_goes_back_on_the_take_after_the_normalisation():
     from app.audiodrama.performance import level_offset_db
 
-    whisper, shout = (ScriptParser().parse(TEXT.replace("فکر می‌کنم مال آدمه. ساعت نُه بود.", body), "fa").lines()[1] for body in ("<whisper>آهسته بگو.", "<shout>بلند بگو."))
-    assert level_offset_db(whisper, CFG) == CFG.performance.deliveries["whisper"].level_db and level_offset_db(shout, CFG) > level_offset_db(whisper, CFG) + 1.5
+    tired, shout = (ScriptParser().parse(TEXT.replace("فکر می‌کنم مال آدمه. ساعت نُه بود.", body), "fa").lines()[1] for body in ("<tired>آهسته بگو.", "<shout>بلند بگو."))
+    assert level_offset_db(tired, CFG) == CFG.performance.deliveries["tired"].level_db and level_offset_db(shout, CFG) > level_offset_db(tired, CFG) + 1.5
+
+
+def test_no_one_whispers_in_a_film_there_is_no_whisper_delivery_and_the_marker_is_refused():
+    assert "whisper" not in CFG.performance.deliveries
+    with pytest.raises(ScriptError, match="neither a delivery nor a nonverbal sound"):
+        ScriptParser().parse(TEXT.replace("فکر می‌کنم مال آدمه. ساعت نُه بود.", "<whisper>آهسته بگو."), "fa")
 
 
 def test_a_grieving_person_and_a_blunt_speaker_are_not_asked_for_fillers_but_a_hesitant_one_is():
