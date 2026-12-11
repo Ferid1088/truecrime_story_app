@@ -506,22 +506,35 @@ def _already_made_before_the_rule(db: Session, job: DocumentaryJob) -> bool:
     return any(not (json.loads(r.selection_json or "{}").get("turns")) for r in rows)
 
 
-def _english_film(db: Session, job: DocumentaryJob) -> Video | None:
-    """The rendered English film the Shorts are chosen on: the job's own, else the case's latest one (every language is its own film job, so the English film lives in the English job).
-    A film already published is still that film: a language added later (Swedish) chooses its Shorts on it."""
+def _english_films(db: Session, job: DocumentaryJob) -> list[Video]:
+    """The English films of the case the Shorts can be chosen on, the job's own first, then the case's others, newest first (every language is its own film job, so the English film lives in the
+    English job). A film already published is still that film: a language added later (Swedish) chooses its Shorts on it."""
     made = Video.state.in_(("rendered", "published"))
-    own = db.query(Video).filter(Video.job_id == job.id, Video.language == "en", made).order_by(Video.id.desc()).first()
-    return own or db.query(Video).filter(Video.case_id == job.case_id, Video.language == "en", made).order_by(Video.id.desc()).first()
+    films = db.query(Video).filter(Video.case_id == job.case_id, Video.language == "en", made).order_by(Video.id.desc()).all()
+    return sorted(films, key=lambda film: film.job_id != job.id)
+
+
+def _english_film(db: Session, job: DocumentaryJob) -> Video | None:
+    films = _english_films(db, job)
+    return films[0] if films else None
 
 
 def _choose_pair(db: Session, job: DocumentaryJob) -> list[TU.Pick]:
-    """The two Shorts of the film, chosen on the English film (English is made first and the other languages follow it)."""
-    english = _english_film(db, job)
-    script = _film_script(db, english)
-    if script is None:
+    """The two Shorts of the film, chosen on the English film (English is made first and the other languages follow it): the newest one that has first-person turns of people, since a
+    narrator-only English film (an older version of the case) holds no Short."""
+    first = None
+    for english in _english_films(db, job):
+        script = _film_script(db, english)
+        if script is None:
+            continue
+        timeline = TU.film_timeline(script, "en")
+        names, acts, written = _film_gate(db, db.get(DocumentaryJob, english.job_id), "en")
+        first = first or (timeline, names, acts, written)
+        if timeline.has_speakers():
+            return TU.choose(timeline, names, acts, written)
+    if first is None:
         raise TU.NoPair("the English film is not rendered yet: the Shorts of every language are chosen on it")
-    names, acts, written = _film_gate(db, db.get(DocumentaryJob, english.job_id), "en")
-    return TU.choose(TU.film_timeline(script, "en"), names, acts, written)
+    return TU.choose(*first)
 
 
 def _prepare_for_job(db: Session, job: DocumentaryJob, language: str | None = None) -> dict:

@@ -610,6 +610,20 @@ def test_the_pair_is_still_chosen_on_an_english_film_that_is_already_published(d
     assert pipeline._english_film(db_session, job) is not None and len(pipeline._choose_pair(db_session, job)) == 2
 
 
+def test_a_published_narrator_only_english_film_does_not_hide_the_rendered_one_with_people(db_session, tmp_path):
+    job = _job(db_session, tmp_path)
+    rendered = db_session.query(Video).filter_by(job_id=job.id, language="en").one()
+    own = db_session.query(ProductionScript).filter_by(case_id=job.case_id, language="en").first()
+    narrator_only = ProductionScript(case_id=job.case_id, story_version_id=own.story_version_id, language="en", mode=own.mode, version=own.version + 1, status="approved", script_json=json.dumps({"scenes": []}))
+    db_session.add(narrator_only)
+    db_session.commit()
+    db_session.add(Video(case_id=job.case_id, job_id=job.id, language="en", state="published", production_script_id=narrator_only.id))
+    db_session.commit()
+
+    assert pipeline._english_film(db_session, job).state == "published" and rendered.state == "rendered"
+    assert len(pipeline._choose_pair(db_session, job)) == 2
+
+
 def test_no_english_film_in_the_case_stops_with_the_reason(db_session, tmp_path):
     job = _job(db_session, tmp_path)
     db_session.query(Video).filter_by(job_id=job.id, language="en").delete()
