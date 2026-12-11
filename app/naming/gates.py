@@ -147,3 +147,12 @@ def run_gates(title: str, language: str, ctx: dict,
         if reason:
             return reason
     return None
+
+
+def run_owner_gates(title: str, language: str, ctx: dict) -> str | None:
+    """The only checks a title the owner wrote himself must pass (owner order 2026-12-11: no style, collision, wording or critic rules for his own titles): it fits what YouTube
+    accepts once the status and the channel are added, and, while a case's responsibility is not established, it does not state guilt as fact."""
+    room = min(ai_config.case_naming.max_chars, title_budget(language))
+    if len(title) > room:
+        return f"too long ({len(title)} characters, max {room} once the status and the channel are added)"
+    return gate_epistemic(title, language, ctx)

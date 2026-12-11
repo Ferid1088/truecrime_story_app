@@ -584,7 +584,7 @@
     "make_delivery_copies": true
   },
   "readiness": {
-    "require_approved_cover": true
+    "require_approved_cover": false
   },
   "intelligence": {
     "generation": {

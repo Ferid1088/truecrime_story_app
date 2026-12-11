@@ -21,6 +21,17 @@ from app.publishing.registry import PublishingRefused, ReadinessChanged
 pytestmark = pytest.mark.usefixtures("persian_schedule")
 
 
+@pytest.fixture(autouse=True)
+def covers_required(request, monkeypatch):
+    """The shipped switch is off (owner order 2026-12-11: the owner sets covers in YouTube Studio); these tests exercise the check itself, so it is on here, except where a test asks for the shipped value."""
+    if request.node.name == "test_covers_are_not_required_with_the_shipped_configuration":
+        return
+    from app.publishing import registry
+
+    real = registry.publishing_config
+    monkeypatch.setattr(registry, "publishing_config", lambda: real().model_copy(update={"readiness": real().readiness.model_copy(update={"require_approved_cover": True})}))
+
+
 def film_pub(w, platform: str):
     return pub(w, platform, "film", f"V{w.film.id}")
 
@@ -109,8 +120,8 @@ def test_the_studio_view_tells_the_user_why_the_film_is_blocked_and_what_may_be_
 
 # --- 2. covers (required by default) -----------------------------------------------------------------------------------------------------------------------------------
 
-def test_covers_are_required_by_default():
-    assert publishing_config().readiness.require_approved_cover is True
+def test_covers_are_not_required_with_the_shipped_configuration():
+    assert publishing_config().readiness.require_approved_cover is False
 
 
 def test_a_short_without_an_approved_cover_is_blocked_with_the_shipped_configuration(world):

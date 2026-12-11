@@ -165,7 +165,7 @@ async def generate_naming(case_id: int, req: GenerateRequest | None = None,
 @router.post("/api/cases/{case_id}/naming/manual")
 async def manual_title(case_id: int, req: ManualRequest, db: Session = Depends(get_db)):
     case = _case(db, case_id)
-    row = await A.evaluate_manual(db, case, req.language, req.title, _gen(), _embedder())
+    row = await A.evaluate_manual(db, case, req.language, req.title)
     return candidate_dict(row)
 
 

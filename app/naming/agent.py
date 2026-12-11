@@ -28,7 +28,7 @@ from app.naming import selection as SEL
 from app.covers import title_rules
 from app.naming.context import build_context, naming_view
 from app.naming.corpus import get_corpus
-from app.naming.gates import brevity_score, run_gates
+from app.naming.gates import brevity_score, run_gates, run_owner_gates
 from app.naming.normalize import norm_title
 
 
@@ -312,17 +312,14 @@ async def generate_case_titles(db: Session, case: Case, gen, embedder=None,
             "status_known": ctx["resolution_status"] != "unknown", "languages": out}
 
 
-async def evaluate_manual(db: Session, case: Case, language: str, title: str, gen,
-                          embedder=None) -> CaseTitleCandidate:
-    """A hand-written or edited title: the same gates, collision and
-    critics as generated ones, before it can be approved."""
-    ctx = build_context(db, case)
+async def evaluate_manual(db: Session, case: Case, language: str, title: str) -> CaseTitleCandidate:
+    """A title the owner wrote himself: only the platform length and, for an unsolved case, the no-guilt check (`run_owner_gates`); no style, collision, wording or critic rule."""
     title = clean_title(title)
-    (v,) = await evaluate_titles(db, case, language, [title], ctx, gen, embedder) or [None]
-    if v is None:
+    if not title:
         raise ValueError("empty title")
+    reason = run_owner_gates(title, language, build_context(db, case))
     family, concept = _family(db, case)
-    row = _store(db, case, language, v, round_no=_next_round(db, case.id, language),
+    row = _store(db, case, language, Verdict(title, reasons=[reason] if reason else []), round_no=_next_round(db, case.id, language),
                  family=family, concept=concept, origin="manual")
     db.commit()
     return row
@@ -336,6 +333,8 @@ def refusal(db: Session, case: Case, cand: CaseTitleCandidate) -> str | None:
     """Why a candidate cannot be the title now (the gates and the collision check run again), or None."""
     if cand.status == "rejected":
         return f"rejected: {cand.rejection_reason}"
+    if cand.origin == "manual":
+        return run_owner_gates(cand.title, cand.language, build_context(db, case))
     reason = run_gates(cand.title, cand.language, build_context(db, case), _others(db, case.id, cand.language))
     col = COL.check_lexical(cand.title, cand.language, case.id, get_corpus(db), skip_own_candidates=True)
     return reason or (col.reasons[0] if col.reasons else None)

@@ -407,6 +407,7 @@ def test_the_one_click_approval_cannot_bypass_a_blocker_or_a_missing_piece(world
     generate(world, Model())
     from test_publication_safeguards import remove_cover, set_cover
 
+    world.registry.cfg = world.registry.cfg.model_copy(update={"readiness": world.registry.cfg.readiness.model_copy(update={"require_approved_cover": True})})     # the shipped switch is off (2026-12-11)
     remove_cover(world, "C1")                                                              # no cover
     set_cover(world, "C2", image=None)                                                     # a cover whose picture is gone
     pub(world, "youtube", "short", "C3").scheduled_at = None                              # no time

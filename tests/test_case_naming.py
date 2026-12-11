@@ -126,9 +126,16 @@ def test_rejected_title_is_not_regenerated(db_session):
     case = _case(db_session, "Celle history")
     gen = ScriptedGen({"en": EN}, bad={EN[0]: {"specificity": 0.1}})
     _run(A.generate_case_titles(db_session, case, gen, languages=["en"]))
-    gen2 = ScriptedGen({"en": [EN[0].lower(), "The Brass Ferry Bell"]})
-    row = _run(A.evaluate_manual(db_session, case, "en", EN[0].lower(), gen2))
-    assert row.status == "rejected" and "previously rejected" in row.rejection_reason
+    row = _run(A.evaluate_manual(db_session, case, "en", EN[0].lower()))
+    assert row.status == "candidate" and row.origin == "manual"    # the owner's own title is not held to a generated title's rejection
+
+
+def test_an_owner_written_title_meets_no_style_collision_or_critic_rule(db_session):
+    case = _case(db_session, "Celle owner title")
+    row = _run(A.evaluate_manual(db_session, case, "en", "Who Flipped a 200-Kilo Mower Onto Frances Crawford?"))
+    assert row.status == "candidate" and A.refusal(db_session, case, row) is None     # a bare question passes
+    long = _run(A.evaluate_manual(db_session, case, "en", "word " * 30))
+    assert long.status == "rejected" and "too long" in long.rejection_reason         # only the platform length stays
 
 
 def test_one_recorded_generate_payload_deduplicates_rejected_titles(db_session):
@@ -227,8 +234,8 @@ def test_approval_writes_identity_and_manual_titles_are_rechecked(db_session):
     ident = A.approve_candidate(db_session, case, de.id)
     assert ident.editorial_title == de.title and ident.title_family_id == de.title_family_id
     assert ident.youtube_title.endswith("(Ungelöst) | Fallspur") and "Folge" not in ident.youtube_title
-    # a manual title goes through gates + collision + critics before approval
-    bad = _run(A.evaluate_manual(db_session, case, "en", "The Killer Next Door", gen))
+    # a manual title keeps only the platform length and, while responsibility is not established, the no-guilt check
+    bad = _run(A.evaluate_manual(db_session, case, "en", "The Killer Next Door"))
     assert bad.status == "rejected" and "not established" in bad.rejection_reason
     with pytest.raises(A.ApprovalRefused):
         A.approve_candidate(db_session, case, bad.id)
