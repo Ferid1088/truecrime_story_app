@@ -161,3 +161,11 @@ After the English final story passed its gate, only the English spoken text is w
 | Failure | A failed adaptation fails only that language's job (a `film_stopped` need for that language); the others go on; nothing falls back to an own story |
 Tests: `tests/test_autopilot_adapted.py` (ordering and isolation).
 The manual route `POST /api/cases/{id}/documentary/jobs` for an adapted language picks no final by itself (it has none): pass `final_version_id` of the English final; `create_job` accepts it for an adapted language only.
+
+## The owner's own story (owner order 2026-12-11)
+The owner may write the English story himself and hand it to the app: `POST /api/cases/{id}/story/owner` with `{title, text, film_max_minutes?}` (`app/services/owner_story.py`, config `story.json` `owner_story`, agent `owner_story.facts`, tests `tests/test_owner_story.py`).
+The text is stored as the case's approved English final (`kind` final, `approved_by` owner, `critic_notes.owner_story.source` "owner-written"); one model call lists the facts of the story (rows of `facts` with `evidence_strength` "owner_story", each with its exact supporting sentence from the story,
+a fact whose sentence is not in the text is dropped) and is booked to the case. **The story is the source of truth:** no research, story plan, story writing or fact verification runs for the case (the autopilot's research and text phases are done as soon as facts and an approved final exist),
+nothing compares the text with research, and the spoken text, blueprint and adaptations work from the story's facts only. The case's sources serve only to find pictures, videos and audio and their provenance. A case that already holds research facts refuses an owner story.
+The checks that judge no fact stay (text long enough, no pasted artifact; discouraged words and the length estimate are reported on the version). **Film length per case:** `cases.film_max_minutes` (null = `documentary.max_film_minutes`) is the case's own ceiling; the film-length gate, the adaptation's word budget and the condense tool's target
+(`film_length.max_minutes`, `film_length.target_minutes`: the ceiling less the configured margin) follow it. Nothing cuts the owner's story to fit and nothing pads it.

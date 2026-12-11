@@ -31,7 +31,7 @@ from app.audiodrama.text_gender import TextGender
 from app.core.prompts import prompt
 from app.db.models import Case, StoryVersion
 from app.documentary import film_integrity
-from app.documentary.film_length import estimate_film_minutes, word_budget
+from app.documentary.film_length import estimate_film_minutes, target_minutes, word_budget
 
 _WORD = re.compile(r"[\w']+")
 _NUMBER = re.compile(r"\d+")
@@ -73,19 +73,23 @@ class LengthFit(Staged):
         self.rules = self.cfg.length_fit
         self.spend = Spend()
 
+    def default_target(self) -> float:
+        """The estimate a text is brought to: the case's own (its film-length ceiling less the margin), else the configured one."""
+        return target_minutes(self.db.get(Case, self.case_id))
+
     def budget_words(self, version: StoryVersion, target_minutes: float | None = None) -> int:
         """The most words the text may have for the target estimate (the audio plan's pauses are the measured allowance of the config)."""
         paragraphs = sum(len(_paragraphs(s["text"])) for s in stored_sections(version))
-        return word_budget(version.language, paragraphs, target_minutes or self.rules.target_minutes, self.rules.plan_pause_minutes)
+        return word_budget(version.language, paragraphs, target_minutes or self.default_target(), self.rules.plan_pause_minutes)
 
     def plan(self, version: StoryVersion, audio_plan: dict | None) -> dict:
         """The dry run (no model call): the estimate now, the words the target allows and how many must go."""
         words = len(version.story_text.split())
         budget = self.budget_words(version)
-        return {"minutes": estimate_film_minutes(version, audio_plan), "words": words, "budget_words": budget, "words_to_cut": max(0, words - budget), "target_minutes": self.rules.target_minutes}
+        return {"minutes": estimate_film_minutes(version, audio_plan), "words": words, "budget_words": budget, "words_to_cut": max(0, words - budget), "target_minutes": self.default_target()}
 
     async def fit(self, db, case: Case, master: StoryVersion, version: StoryVersion, audio_plan: dict | None, target_minutes: float | None = None) -> Result:
-        target = target_minutes or self.rules.target_minutes
+        target = target_minutes or self.default_target()
         struct = json.loads(version.narrative_structure or "{}")
         meta = struct.get("perspective")
         if not meta:

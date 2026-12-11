@@ -692,6 +692,13 @@
       "output": "json",
       "description": "Proofreads a spoken version of a film in its language for grammar, agreement, case, article, tense, preposition, word order, spelling, punctuation and unnatural idiom; names the snippet and its minimal correction, never new content.",
       "used_by": "app/audiodrama/grammar_review.py"
+    },
+    "owner_story.facts": {
+      "role": "fact_extractor",
+      "prompt": "agents/owner_story/facts",
+      "output": "json",
+      "description": "The facts of an owner-written story, one call per story.",
+      "used_by": "app/services/owner_story.py"
     }
   }
 }

@@ -70,6 +70,9 @@ class Case(Base):
     # value baked in at creation, or raising the configured default later
     # would silently not apply to any case created before that change.
     total_cost_cap_eur: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
+    # Null means the configured film-length limit (documentary.max_film_minutes); a number is this case's own ceiling
+    # (the owner's order for a story that needs more than the default): `app.documentary.film_length.max_minutes`.
+    film_max_minutes: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
     # Ledger spend already behind the owner's last "reset to 0": the ledger rows stay as
     # history, and the cap is measured against spend recorded after this amount.
     budget_spend_baseline_eur: Mapped[float] = mapped_column(Float, nullable=False, default=0.0,

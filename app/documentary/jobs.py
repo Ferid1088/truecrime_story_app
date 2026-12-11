@@ -78,7 +78,7 @@ from app.db.models import (
 )
 from app.documentary.audio_director import latest_audio_plan
 from app.documentary.blueprint import latest_blueprint
-from app.documentary.film_length import estimate_film_minutes
+from app.documentary.film_length import estimate_film_minutes, max_minutes
 from app.documentary.spoken_turns import spoken_turn
 from app.utils import ensure_utc, utc_now
 
@@ -647,12 +647,12 @@ class DocumentaryPipeline(StageRunner):
         async def film_length():
             est = {l: estimate_film_minutes(v, ap) for l, v in spoken.items()}
             short = {} if job.case_id in ai_config.documentary.min_film_exempt_case_ids else {l: m for l, m in est.items() if m < ai_config.documentary.min_film_minutes}
-            long_ = {l: m for l, m in est.items() if m > ai_config.documentary.max_film_minutes}
+            long_ = {l: m for l, m in est.items() if m > max_minutes(case)}
             self.result["film_minutes"] = est
             if job.mode == "full" and (short or long_):      # only a film that is rendered must have the length
                 raise RuntimeError(
                     f"Film length outside {ai_config.documentary.min_film_minutes:g}–"
-                    f"{ai_config.documentary.max_film_minutes:g} min: "
+                    f"{max_minutes(case):g} min: "
                     + ", ".join(f"{l} {m} min" for l, m in {**short, **long_}.items())
                     + ". Run the language pipeline for a longer (or shorter) final text first.")
             return {"estimated_minutes": est,

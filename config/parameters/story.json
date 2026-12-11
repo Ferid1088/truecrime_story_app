@@ -436,5 +436,15 @@
     },
     "follow_up_strategy": "previous_coverage",
     "avoid_recent": 3
+  },
+  "owner_story": {
+    "min_words": 1000,
+    "max_facts": 100,
+    "approved_by": "owner",
+    "source_label": "owner-written",
+    "fact_confidence": 0.9,
+    "stray_artifacts": [
+      "under story/"
+    ]
   }
 }

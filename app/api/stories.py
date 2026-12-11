@@ -2,6 +2,7 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.agents.story import (
@@ -39,6 +40,7 @@ from app.schemas import (
     DynamicEQPreviewRequest,
     VoiceRenderRequest,
 )
+from app.services.owner_story import OwnerStory, OwnerStoryError
 
 router = APIRouter()
 
@@ -339,6 +341,29 @@ def story_voice_eq_preview_file(case_id: int, version_id: int, filename: str,
     if not path.exists():
         raise HTTPException(status_code=404, detail="Preview not found")
     return FileResponse(path, media_type="audio/mpeg")
+
+
+class OwnerStoryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=300)
+    text: str = Field(min_length=1)
+    film_max_minutes: float | None = Field(default=None, gt=0, le=240)
+
+
+@router.post("/api/cases/{case_id}/story/owner", status_code=201)
+async def submit_owner_story(case_id: int, payload: OwnerStoryRequest, db: Session = Depends(get_db)):
+    """The owner's own English story becomes the case's approved final (one model call lists its facts, booked to the case); no research, story writing or fact verification runs for it.
+    `film_max_minutes` sets this case's film-length ceiling (default: the configured limit)."""
+    case = get_case_or_404(db, case_id)
+    await deps.require_generation_authorized()
+    try:
+        done = await OwnerStory(db).submit(case, payload.title, payload.text, payload.film_max_minutes)
+    except OwnerStoryError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    except GenerationError as e:
+        raise HTTPException(status_code=502, detail={"code": e.kind, "message": str(e)}) from e
+    return {"version_id": done.version.id, "facts": done.facts, "facts_dropped": done.dropped_facts, "owner_story": json.loads(done.version.critic_notes)["owner_story"]}
 
 
 @router.get("/api/cases/{case_id}/story/latest")

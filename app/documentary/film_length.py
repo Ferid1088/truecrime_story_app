@@ -7,7 +7,18 @@ import math
 
 from app.agents.story import stored_sections
 from app.core.ai_config import ai_config
-from app.db.models import StoryVersion
+from app.db.models import Case, StoryVersion
+
+
+def max_minutes(case: Case) -> float:
+    """The film-length ceiling of a case: its own (`Case.film_max_minutes`, the owner's order) or the configured limit."""
+    return float(case.film_max_minutes or ai_config.documentary.max_film_minutes)
+
+
+def target_minutes(case: Case) -> float:
+    """The estimate a text is brought to: the case's ceiling less the margin the configuration keeps below the limit (`length_fit.target_minutes` against `documentary.max_film_minutes`)."""
+    margin = ai_config.documentary.max_film_minutes - ai_config.audiodrama_settings().length_fit.target_minutes
+    return max_minutes(case) - margin
 
 
 def paragraph_count(version: StoryVersion) -> int:

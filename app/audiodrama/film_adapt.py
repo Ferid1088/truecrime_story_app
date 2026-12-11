@@ -32,7 +32,7 @@ from app.core.ai_config import ai_config
 from app.core.prompts import prompt
 from app.db.models import Case, StoryVersion
 from app.documentary import film_integrity
-from app.documentary.film_length import word_budget
+from app.documentary.film_length import target_minutes, word_budget
 from app.documentary.spoken import _fold
 from app.naming.spellings import collisions
 
@@ -95,7 +95,7 @@ class FilmAdaptation(GrammarGate, FilmPerspective):
         paras = {s["id"]: _paragraphs(s["text"]) for s in sections}
         first = sections[0]["id"]
         fit = self.cfg.length_fit
-        self.film_words = word_budget(language, sum(len(rows) for rows in paras.values()), fit.target_minutes, fit.plan_pause_minutes)
+        self.film_words = word_budget(language, sum(len(rows) for rows in paras.values()), target_minutes(case), fit.plan_pause_minutes)
         self.source_words = sum(len(p.split()) for rows in paras.values() for p in rows)
         self.culprits, self.beat_acts = self._poirot(db, case, struct)
         ids = [s["id"] for s in sections]

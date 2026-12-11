@@ -581,6 +581,17 @@ class StoryQualityConfig(BaseModel):
     max_evidence_for_long_draft: int | None = Field(default=None, ge=20)
 
 
+class OwnerStoryConfig(BaseModel):
+    """The story the owner wrote himself and hands to the app (`app/services/owner_story.py`): it is stored as the case's approved English final; no research, story writing or fact verification runs for it."""
+
+    min_words: int = Field(ge=100)
+    max_facts: int = Field(ge=10, le=100)
+    approved_by: str = Field(min_length=1)
+    source_label: str = Field(min_length=1)
+    fact_confidence: float = Field(ge=0.0, le=1.0)
+    stray_artifacts: list[str]
+
+
 # Brave's web-search `search_lang` enum, read verbatim off a live HTTP 422
 # validation error from Brave itself (checked 2026-10-23): any value outside
 # this set is rejected by Brave with HTTP 422, not treated as "no results".
@@ -5011,6 +5022,7 @@ class AIConfig(BaseModel):
         consistency_max_high_severity=0,
         disputed_confidence_threshold=0.7,
     ))
+    owner_story: OwnerStoryConfig
     language_quality: dict[str, LanguageQualityConfig] = {}
     multilingual: MultilingualConfig = Field(default_factory=MultilingualConfig)
     language_pipeline: LanguagePipelineConfig
