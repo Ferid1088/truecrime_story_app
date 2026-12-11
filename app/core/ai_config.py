@@ -2812,6 +2812,21 @@ class AutopilotConfig(BaseModel):
     schedule: AutopilotScheduleConfig
 
 
+class Autopilot2Config(BaseModel):
+    """Autopilot2 (`app/autopilot2/`, config/parameters/autopilot2.json): the owner hands over his own English story and, optionally, links for pictures, videos and audio. `source_categories` maps a category the owner may
+    write in front of a link to the `Source.source_type` it is stored as; `phases` is the order and wording of the status list shown for each case."""
+
+    origin: str = Field(min_length=1, max_length=30)            # Case.origin of a case made here: only these cases belong to Autopilot2
+    resolution_statuses: list[str] = Field(min_length=1)       # the statuses Autopilot2 produces (the main Autopilot's own list is policies.production)
+    max_source_lines: int = Field(ge=1)
+    owner_source_reliability: float = Field(ge=0.0, le=1.0)    # the owner's links are read first by the picture search
+    retrieval_method: str = Field(min_length=1)
+    default_category: str
+    video_category: str
+    source_categories: dict[str, str] = Field(min_length=1)
+    phases: list[dict[str, str]] = Field(min_length=1)
+
+
 class DetectiveReadingConfig(BaseModel):
     """When a detective-dispatched graphic asks too much of the viewer while unrelated narration
     competes (Section F, "no dense board against different dense speech"): a card with at least
@@ -5024,6 +5039,7 @@ class AIConfig(BaseModel):
         disputed_confidence_threshold=0.7,
     ))
     owner_story: OwnerStoryConfig
+    autopilot2: Autopilot2Config
     language_quality: dict[str, LanguageQualityConfig] = {}
     multilingual: MultilingualConfig = Field(default_factory=MultilingualConfig)
     language_pipeline: LanguagePipelineConfig

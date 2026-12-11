@@ -1,0 +1,32 @@
+{
+  "autopilot2": {
+    "origin": "autopilot2",
+    "resolution_statuses": [
+      "SOLVED",
+      "UNSOLVED"
+    ],
+    "max_source_lines": 60,
+    "owner_source_reliability": 0.95,
+    "retrieval_method": "owner_supplied",
+    "default_category": "article",
+    "video_category": "video",
+    "source_categories": {
+      "article": "article",
+      "official": "other",
+      "photo": "other",
+      "video": "youtube",
+      "audio": "other"
+    },
+    "phases": [
+      {"key": "story", "label": "English story saved"},
+      {"key": "sources", "label": "Your sources saved"},
+      {"key": "visual_research", "label": "Pictures and videos researched"},
+      {"key": "picture_review", "label": "Your picture and video review"},
+      {"key": "spoken_text", "label": "English spoken text (narrator and first-person turns)"},
+      {"key": "films", "label": "Films (English, then the adapted languages)"},
+      {"key": "titles", "label": "Titles (English first, your review)"},
+      {"key": "shorts", "label": "Shorts"},
+      {"key": "publish", "label": "Publishing plan"}
+    ]
+  }
+}

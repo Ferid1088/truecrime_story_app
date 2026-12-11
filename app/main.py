@@ -108,6 +108,7 @@ from app.api import backup as backup_api  # noqa: E402
 if os.environ.get("TC_TEST_NO_NETWORK") == "1":
     from app.api import e2e  # noqa: E402
 from app.autopilot.api import router as autopilot_router  # noqa: E402
+from app.autopilot2.api import router as autopilot2_router  # noqa: E402
 from app.costs.api import router as cost_dashboard_router  # noqa: E402
 from app.covers.api import router as covers_router  # noqa: E402
 from app.covers.text_api import router as cover_texts_router  # noqa: E402
@@ -162,6 +163,7 @@ for _router in (
     publishing_intelligence_router,
     youtube_publishing_router,
     autopilot_router,
+    autopilot2_router,
     orchestrator_router,
     block_review_router,
     host_voice_review_router,

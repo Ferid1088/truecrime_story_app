@@ -1704,3 +1704,51 @@ export const youtubeApi = {
 };
 
 export type EnglishFilmHold = { state: "armed" | "held" | "released" | null; holding: boolean; message: string | null; case_id?: number; job_id?: number; held_at?: string };
+
+export interface Autopilot2Phase {
+  key: string;
+  label: string;
+  status: "done" | "running" | "waiting" | "pending";
+  detail: string | null;
+}
+
+export interface Autopilot2Case {
+  case: { id: number; title: string; resolution_status: string; film_max_minutes: number | null; created_at: string; archived: boolean };
+  run: { id: number; status: string; needs_you: { message: string; blocking: boolean }[] } | null;
+  phases: Autopilot2Phase[];
+  links: { pictures_review: string; title_review: string; case: string };
+}
+
+export interface Autopilot2Config {
+  resolution_statuses: string[];
+  source_categories: string[];
+  max_source_lines: number;
+  default_film_max_minutes: number;
+  min_words: number;
+}
+
+export interface Autopilot2Submit {
+  title: string;
+  resolution_status: string;
+  story: string;
+  sources: string;
+  location: string | null;
+  incident_date: string | null;
+  people: string[];
+  film_max_minutes: number | null;
+  start: boolean;
+}
+
+export interface Autopilot2Check {
+  title: string;
+  story: { words: number; paragraphs: number; minutes_speech_only: number; discouraged_words: string[] };
+  sources: { url: string; category: string }[];
+}
+
+export const autopilot2Api = {
+  config: () => request<Autopilot2Config>("/api/autopilot2/config"),
+  cases: () => request<{ cases: Autopilot2Case[] }>("/api/autopilot2/cases"),
+  check: (body: Autopilot2Submit) => post<Autopilot2Check>("/api/autopilot2/check", body),
+  submit: (body: Autopilot2Submit) => post<{ case_id: number; run_id: number | null }>("/api/autopilot2/cases", body),
+  start: (caseId: number) => post<Autopilot2Case>(`/api/autopilot2/cases/${caseId}/start`),
+};

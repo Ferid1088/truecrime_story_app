@@ -91,13 +91,17 @@ def save(db: Session, case: Case, languages: list[str], outfits: dict[str, str] 
     chosen_outfits = {lang: key for lang, key in (outfits or {}).items() if lang in chosen}
     if chosen_outfits:
         SV.apply_outfit_choices(db, case, list(chosen_outfits), chosen_outfits, outfit_photos)
+    save_languages(db, case, chosen)
+    return view(db, case)
+
+
+def save_languages(db: Session, case: Case, chosen: list[str]) -> None:
     row = db.get(CaseProduction, case.id)
     if row is None:
         row = CaseProduction(case_id=case.id)
         db.add(row)
     row.languages_json, row.saved_at = json.dumps(chosen), utc_now()
     db.commit()
-    return view(db, case)
 
 
 def start(db: Session, case: Case) -> AutopilotRun:
@@ -105,7 +109,11 @@ def start(db: Session, case: Case) -> AutopilotRun:
     reasons = blockers(db, case)
     if reasons:
         raise SV.StartError(" ".join(reasons))
-    languages = saved_languages(db, case) or []
+    return open_run(db, case, saved_languages(db, case) or [])
+
+
+def open_run(db: Session, case: Case, languages: list[str]) -> AutopilotRun:
+    """Record a run for exactly these languages and hand it to the worker (the Autopilot button and Autopilot2 both start here)."""
     run = AutopilotRun(case_id=case.id, candidate_id=None, languages_json=json.dumps(languages), status="running",
                        steps_json=json.dumps(S.initial_steps()), estimate_json=json.dumps(SV.estimate_for_case(db, case, languages)))
     db.add(run)

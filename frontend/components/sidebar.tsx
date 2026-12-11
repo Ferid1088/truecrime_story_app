@@ -37,6 +37,7 @@ const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/autopilot", label: "Autopilot", icon: Rocket },
+  { href: "/autopilot2", label: "Autopilot2", icon: Rocket },
   { href: "/orchestrator", label: "Orchestrator", icon: Gauge },
   { href: "/cases", label: "Cases", icon: FolderOpen },
   { href: "/research", label: "Research", icon: FlaskConical },
