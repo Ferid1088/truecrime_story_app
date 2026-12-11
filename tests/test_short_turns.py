@@ -135,6 +135,16 @@ def test_another_language_is_cut_at_the_same_people_by_the_ids_of_their_turns():
     assert any("(de)" in t.text for t in turns if t.kind == "narrator")
 
 
+def test_the_pair_is_chosen_only_among_runs_whose_turns_the_languages_film_holds():
+    timeline = _timeline()
+    everything = {t.id for t in timeline.turns if t.kind == "character"}
+    used = {i for pick in TU.choose(timeline, NO_NAMES, ACTS) for i in pick.anchors}
+    assert used <= everything
+    left = everything - {sorted(used)[0]}
+    kept, left_out = TU.candidates(timeline, NO_NAMES, ACTS, available=left)
+    assert all(t.id in left for c in kept for t in c.characters) and any("the language's film has no first-person turn" in why for why in left_out)
+
+
 def test_a_film_that_does_not_tell_the_same_people_is_refused_with_the_reason():
     pick = TU.choose(_timeline(), NO_NAMES, ACTS)[0]
     script = film_script("de")

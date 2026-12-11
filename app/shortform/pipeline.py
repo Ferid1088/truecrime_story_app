@@ -519,10 +519,20 @@ def _english_film(db: Session, job: DocumentaryJob) -> Video | None:
     return films[0] if films else None
 
 
+def _language_turns(db: Session, job: DocumentaryJob) -> set[str] | None:
+    """The first-person turns the film of the job's own (non-English) language holds: the pair is chosen among runs that language can tell too. None for an English or a several-language job."""
+    languages = json.loads(job.languages_json or "[]")
+    if len(languages) != 1 or languages[0] == "en":
+        return None
+    film = db.query(Video).filter_by(job_id=job.id, language=languages[0]).order_by(Video.id.desc()).first()
+    script = _film_script(db, film)
+    return None if script is None else {t.id for t in TU.film_timeline(script, languages[0]).turns if t.kind == "character"}
+
+
 def _choose_pair(db: Session, job: DocumentaryJob) -> list[TU.Pick]:
     """The two Shorts of the film, chosen on the English film (English is made first and the other languages follow it): the newest one that has first-person turns of people, since a
     narrator-only English film (an older version of the case) holds no Short."""
-    first = None
+    first, available = None, _language_turns(db, job)
     for english in _english_films(db, job):
         script = _film_script(db, english)
         if script is None:
@@ -531,10 +541,10 @@ def _choose_pair(db: Session, job: DocumentaryJob) -> list[TU.Pick]:
         names, acts, written = _film_gate(db, db.get(DocumentaryJob, english.job_id), "en")
         first = first or (timeline, names, acts, written)
         if timeline.has_speakers():
-            return TU.choose(timeline, names, acts, written)
+            return TU.choose(timeline, names, acts, written, available)
     if first is None:
         raise TU.NoPair("the English film is not rendered yet: the Shorts of every language are chosen on it")
-    return TU.choose(*first)
+    return TU.choose(*first, available)
 
 
 def _prepare_for_job(db: Session, job: DocumentaryJob, language: str | None = None) -> dict:

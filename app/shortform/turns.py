@@ -151,13 +151,16 @@ def different_reasons(a: Candidate, b: Candidate, cfg=None) -> list[str]:
 
 
 def candidates(timeline: SpeakerTimeline, names: dict[str, int], acts: dict[str, int], written: dict[str, str] | None = None,
-               cfg: CharacterShortsConfig | None = None) -> tuple[list[Candidate], list[str]]:
-    """The scored runs of turns that may be a Short (the narrator and a person speak, the rubric's floors hold, the film's gate is clean) and why the others were left out."""
+               cfg: CharacterShortsConfig | None = None, available: set[str] | None = None) -> tuple[list[Candidate], list[str]]:
+    """The scored runs of turns that may be a Short (the narrator and a person speak, the rubric's floors hold, the film's gate is clean) and why the others were left out.
+    `available` (the first-person turns the film of the language to be made holds) leaves out a run that has a turn the language's film does not tell."""
     cfg = cfg or character_settings()
     rubric, left_out, kept = Rubric(timeline, cfg), {}, []
     for c in CS.windows(timeline, cfg):
         rubric.score(c)
-        problems = c.rejected or ([] if any(t.kind == "narrator" for t in c.turns) else ["no narrator turn: a Short uses the narrator and the people"]) or gate_issues(c.turns, names, acts, written)
+        missing = [] if available is None else [t.id for t in c.characters if t.id not in available]
+        problems = (c.rejected or ([] if any(t.kind == "narrator" for t in c.turns) else ["no narrator turn: a Short uses the narrator and the people"])
+                    or ([f"the language's film has no first-person turn {missing[0]}"] if missing else []) or gate_issues(c.turns, names, acts, written))
         if problems:
             left_out[problems[0]] = left_out.get(problems[0], 0) + 1
         else:
@@ -165,10 +168,10 @@ def candidates(timeline: SpeakerTimeline, names: dict[str, int], acts: dict[str,
     return sorted(kept, key=lambda c: (-c.total, c.start)), [f"{n} run(s): {why}" for why, n in sorted(left_out.items(), key=lambda kv: -kv[1])[:6]]
 
 
-def choose(timeline: SpeakerTimeline, names: dict[str, int], acts: dict[str, int], written: dict[str, str] | None = None) -> list[Pick]:
+def choose(timeline: SpeakerTimeline, names: dict[str, int], acts: dict[str, int], written: dict[str, str] | None = None, available: set[str] | None = None) -> list[Pick]:
     """The two Shorts: of the best-scored runs, the pair with the highest summed score that is really different (`different_reasons`) and, when the film has more than one person, tells different people."""
     cfg, character = ai_config.short_form.turns, character_settings()
-    kept, left_out = candidates(timeline, names, acts, written, character)
+    kept, left_out = candidates(timeline, names, acts, written, character, available)
     if not timeline.has_speakers():
         raise NoPair("the film has no first-person turns of people (it is told by the narrator alone): a Short needs the narrator and a person")
     pool = kept[:cfg.pool]
