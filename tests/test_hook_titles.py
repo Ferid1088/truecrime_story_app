@@ -26,6 +26,9 @@ def test_the_standard_gives_the_rules_and_only_the_languages_own_examples():
     assert "MANDATORY RULES FOR EVERY LANGUAGE" in fa and "REFERENCE LIBRARY" not in fa.split("================")[0] and "پرونده جنایی: وقتی هوس بوی خون گرفت" in fa
     assert "پرونده جنایی: وقتی هوس بوی خون گرفت" not in de and "FALLSPUR" in de and "FA — " not in de
     assert "PISTAS OCULTAS" in HT.standard_for("pt") and "أثر خفي" in HT.standard_for("ar")
+    swedish = HT.standard_for("sv")
+    section = swedish[swedish.index("================ SV"):]
+    assert "CLUEVERA SVERIGE" in section and "FALLSPUR" not in section and len([line for line in section.splitlines() if line[:1].isdigit()]) == 70
     with pytest.raises(KeyError):
         HT.standard_for("xx")
 

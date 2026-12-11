@@ -808,6 +808,92 @@ G. الغموض والأدلة وكشف الحقيقة
 9. صورة عادية ودليل مخيف
 10. لماذا كانت الضحية تبتسم في صورتها الأخيرة؟
 
+================ SV — SVENSKA / CLUEVERA SVERIGE ================
+
+A. Åtrå, längtan och mord
+1. Mordfall: När åtrån blev dödlig
+2. Hon ville bara ha en förbjuden natt – vad hände sedan?
+3. En natt full av passion, en hemlighet för alltid
+4. När begäret blev starkare än kärleken
+5. Natten då nöjet blev en mardröm
+6. En hemlig affär med ett fruktansvärt pris
+7. För en natt riskerade hon allt
+8. Två älskande, en hemlighet, ett lik
+9. Kärlek eller begär – vad låg egentligen bakom?
+10. Kyssen strax före dådet
+
+B. Skönhet, charm och farliga fasader
+1. Den vackra kvinnan som ingen misstänkte
+2. En charmig misstänkt med en mörk hemlighet
+3. Vad dolde sig bakom det perfekta leendet?
+4. Vackert ansikte, grym hemlighet
+5. Hennes leende var det sista han såg
+6. Ett änglaansikte med ett mörkt förflutet
+7. När skönhet blev det perfekta skyddet
+8. Alla litade på hans charm – ett misstag?
+9. En blick som förförde. En sanning som skakade.
+10. Kan ondskan verkligen se så vacker ut?
+
+C. Svartsjuka, otrohet och hämnd
+1. Svartsjukan förändrade allt den natten
+2. Hon stod inte ut med tanken på en annan kvinna
+3. Hon tålde affären. Men förlät hon på riktigt?
+4. När den andra kvinnan dök upp började mardrömmen
+5. Hur kärlek blev farligt hat
+6. Rivalen hon aldrig glömde
+7. Tre människor, en affär, en dödlig hemlighet
+8. Förlåtet, men aldrig glömt
+9. När älskarinnan blev det största hotet
+10. Alla trodde att hon hade lagt det bakom sig. Gjorde hon det?
+
+D. Gärningspersonen i den närmaste kretsen
+1. Mordfall: När den man älskar blir ett hot
+2. Den som sov bredvid henne kände också hennes hemlighet
+3. Var den sörjande också gärningsmannen?
+4. När den trygga famnen blev den sista
+5. Vad teg den människa hon litade mest på om?
+6. Hon misstänkte alla – utom honom
+7. Det dödliga sveket kom från den egna familjen
+8. Kärlek och hat under samma tak
+9. Den blodiga hemligheten bakom det perfekta förhållandet
+10. En sista kyss. En sista lögn.
+
+E. Kallblodighet, grymhet och mörka hemligheter
+1. Mannen som inte visade någon ånger
+2. Han talade om dådet som om ingenting hade hänt
+3. Det här fallet chockade till och med utredarna
+4. Hur kan en människa vara så lugn?
+5. Den smutsiga hemligheten i en aktad familj
+6. Bakom hans vänliga leende väntade en hemlighet
+7. Hur en granne blev stadens mardröm
+8. Alla gillade honom. Ingen kände sanningen.
+9. En misstänkt och ett nät av lögner
+10. Hur kallblodig kan en människa vara?
+
+F. Förförelse, förbjuden kärlek och frestelse
+1. Hans charm drog till sig alla – vad dolde han?
+2. Den attraktiva mannen vars kärlek hade ett pris
+3. En vacker älskarinna med en farlig hemlighet
+4. Mellan två män: kärlek eller begär?
+5. När manlig charm blev en dödlig fälla
+6. Hon anade inte vad hennes älskare förtegade
+7. Hemliga möten och ett skakande slut
+8. Han erövrade hjärtan. Sedan kom sanningen fram.
+9. Hon ville bara ha ett förhållande på sidan. Men vad hände?
+10. När frestelsen blev starkare än trohet
+
+G. Gåtor, spår och avslöjanden
+1. Den döda som lämnade ett spår till sin gärningsman
+2. Ett kärleksmeddelande avslöjade hemligheten
+3. Ett litet misstag förde utredarna framåt
+4. Varför var alla rädda för den här kvinnan?
+5. Det sista samtalet som ändrade allt
+6. Vad polisen hittade i sovrummet
+7. Bara en människa visste vad som hände den natten
+8. Svaret låg rakt framför deras ögon
+9. Ett vanligt foto, ett fruktansvärt spår
+10. Varför log offret på den sista bilden?
+
 END OF REFERENCE LIBRARY
 
-IMPORTANT FINAL REMINDER: The 630 examples are illustrative archetypes only. The specialized agents must filter out any example whose premise is not substantiated by the specific case, including unsupported guilt, motive, glamour, sexuality, superlatives or inferred emotions.
+IMPORTANT FINAL REMINDER: The 700 examples are illustrative archetypes only. The specialized agents must filter out any example whose premise is not substantiated by the specific case, including unsupported guilt, motive, glamour, sexuality, superlatives or inferred emotions.
