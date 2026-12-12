@@ -166,8 +166,8 @@ def test_rights_record_keeps_the_spec_metadata():
 
 # --- transparency -------------------------------------------------------------------------------------------------------------------------------------------
 
-def test_every_label_exists_in_all_nine_languages():
-    assert len(LANGUAGES) == 9
+def test_every_label_exists_in_all_ten_languages():
+    assert len(LANGUAGES) == 10
     for key, table in settings()["labels"].items():
         assert set(table) == set(LANGUAGES), key
         assert all(table[lang].strip() for lang in LANGUAGES)

@@ -1725,9 +1725,12 @@ export interface Autopilot2Config {
   max_source_lines: number;
   default_film_max_minutes: number;
   min_words: number;
+  film_variants: { key: string; label: string; description: string }[];
+  default_film_variant: string;
 }
 
 export interface Autopilot2Submit {
+  film_variant?: string | null;
   title: string;
   resolution_status: string;
   story: string;

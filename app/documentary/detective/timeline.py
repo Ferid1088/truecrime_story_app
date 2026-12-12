@@ -169,10 +169,12 @@ def _logo_end_after_cold_open(db, blueprint_id: int, windows: list[dict], langua
     music, then the logo's still); otherwise it plays before the first word or after the host's opening, never inside the story."""
     from app.core.ai_config import ai_config
     from app.documentary.chapters import cards_for, latest_chapter_plan
-    from app.documentary.intros import intro_seconds
+    from app.db.models import EditorialBlueprint
+    from app.documentary.film_variant import logo_seconds
 
     cards = cards_for(latest_chapter_plan(db, blueprint_id), language)
-    seconds = intro_seconds(language)
+    blueprint = db.get(EditorialBlueprint, blueprint_id)
+    seconds = logo_seconds(db, blueprint.case_id, language) if blueprint is not None else None
     if not (cards.get("cold_open") and seconds and windows):
         return None
     return windows[0]["end"] + seconds + ai_config.chapters.logo_hold_seconds

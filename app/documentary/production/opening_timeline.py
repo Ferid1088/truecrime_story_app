@@ -14,7 +14,9 @@ from sqlalchemy.orm import Session
 from app.core.ai_config import ai_config
 from app.core.media_tools import ffmpeg_bin, ffprobe_bin
 from app.documentary import opening_media as OM
+from app.db.models import Case
 from app.documentary import storage
+from app.documentary.film_variant import has_opening
 from app.documentary.opening_block import latest_opening
 from app.documentary.production.host_timeline import _shift
 
@@ -26,6 +28,8 @@ class OpeningTimelineError(RuntimeError):
 def opening_item(db: Session, case_id: int, language: str) -> dict | None:
     """The language's opening block as the film takes it: its newest row when the checks passed and its audio is on disk, unchanged. Anything else
     leaves the block out (a block that needs a person's look is not put in a film)."""
+    if not has_opening(db.get(Case, case_id)):
+        return None                                  # the case's film starts with its story
     row = latest_opening(db, case_id, language)
     if row is None or row.status != "valid":
         return None

@@ -87,7 +87,7 @@ KIND_TEMPLATES: dict[str, dict] = {
                   "{mood}, {style}, slowly evolving, no vocals",
     },
     "sting": {
-        "seconds": 4.0, "loop": False,
+        "seconds": 8.0, "loop": False,
         "prompt": "single short documentary accent after a turn in the story, {mood}, "
                   "{style}, one deep low hit with a long dark reverb tail, no vocals",
     },

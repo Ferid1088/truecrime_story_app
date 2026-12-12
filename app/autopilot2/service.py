@@ -36,6 +36,7 @@ class Submission:
     incident_date: str | None = None
     people: list[str] = field(default_factory=list)
     film_max_minutes: float | None = None
+    film_variant: str | None = None            # None takes `autopilot2.default_film_variant`
     start: bool = True
     force: bool = False
 
@@ -55,6 +56,8 @@ class Autopilot2:
             raise Autopilot2Error(f"The case must be {' or '.join(self.cfg.resolution_statuses)}; got {sub.resolution_status!r}.")
         if not sub.story.strip():
             raise Autopilot2Error("The English story is empty: paste your story.")
+        if sub.film_variant is not None and sub.film_variant not in {v["key"] for v in self.cfg.film_variants}:
+            raise Autopilot2Error(f"The film variant must be one of {', '.join(v['key'] for v in self.cfg.film_variants)}; got {sub.film_variant!r}.")
         try:
             lines = SRC.parse(sub.sources)
             report = OwnerStory(self.db, self.gen).check(Case(language=ai_config.language_pipeline.draft_language), sub.story.replace("\r\n", "\n").strip())
@@ -67,7 +70,8 @@ class Autopilot2:
         identity = Identity.build("new", None, title, aliases=[], people=sub.people, location=sub.location, dates=[sub.incident_date])
         duplicate_or_409(self.db, identity, sub.force)
         case = Case(canonical_title=title, slug=unique_slug(self.db, title), language=ai_config.language_pipeline.draft_language, aliases_json="[]",
-                    people_json=json.dumps(sub.people, ensure_ascii=False), location=sub.location, incident_date=sub.incident_date, origin=self.cfg.origin)
+                    people_json=json.dumps(sub.people, ensure_ascii=False), location=sub.location, incident_date=sub.incident_date, origin=self.cfg.origin,
+                    film_variant=sub.film_variant or self.cfg.default_film_variant)
         self.db.add(case)
         self.db.flush()
         set_resolution(self.db, case, sub.resolution_status, changed_by="user", reason="set by the owner in Autopilot2", commit=False)
@@ -122,7 +126,7 @@ class Autopilot2:
     # -- the views ---------------------------------------------------------------------------------------------------------------
     def view(self, case: Case) -> dict:
         run = PR.latest_run(self.db, case)
-        return {"case": {"id": case.id, "title": case.canonical_title, "resolution_status": case.resolution_status, "film_max_minutes": case.film_max_minutes,
+        return {"case": {"id": case.id, "title": case.canonical_title, "resolution_status": case.resolution_status, "film_max_minutes": case.film_max_minutes, "film_variant": case.film_variant,
                          "created_at": case.created_at, "archived": case.archived_at is not None},
                 "run": {"id": run.id, "status": run.status, "needs_you": json.loads(run.needs_you_json or "[]")} if run else None,
                 "phases": CasePhases(self.db, case).report(),

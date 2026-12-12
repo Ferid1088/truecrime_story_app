@@ -7,6 +7,11 @@
     ],
     "max_source_lines": 60,
     "extra_languages": ["sv"],
+    "default_film_variant": "story_only",
+    "film_variants": [
+      {"key": "with_opening", "label": "Variant 1: with hook and logo", "description": "The film starts with the opening block (hook, context text) and the channel logo, then the story."},
+      {"key": "story_only", "label": "Variant 2: without hook and logo", "description": "The film starts with the story: no opening block and no logo at its start (the outro stays)."}
+    ],
     "owner_source_reliability": 0.95,
     "retrieval_method": "owner_supplied",
     "default_category": "article",

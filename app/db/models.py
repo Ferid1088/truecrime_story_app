@@ -73,6 +73,8 @@ class Case(Base):
     # Null means the configured film-length limit (documentary.max_film_minutes); a number is this case's own ceiling
     # (the owner's order for a story that needs more than the default): `app.documentary.film_length.max_minutes`.
     film_max_minutes: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
+    # "with_opening" is the film with the opening block (hook) and the logo at its start; "story_only" starts with the story (`app.documentary.film_variant`).
+    film_variant: Mapped[str] = mapped_column(String(20), nullable=False, default="with_opening", server_default="with_opening")
     # Ledger spend already behind the owner's last "reset to 0": the ledger rows stay as
     # history, and the cap is measured against spend recorded after this amount.
     budget_spend_baseline_eur: Mapped[float] = mapped_column(Float, nullable=False, default=0.0,

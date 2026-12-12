@@ -592,24 +592,24 @@
         1.8
       ],
       "music_bridge": [
-        4.0,
-        6.0
+        8.0,
+        12.0
       ],
       "emotional_moment": [
-        5.0,
-        6.0
+        10.0,
+        12.0
       ],
       "sting": [
-        2.0,
-        4.0
+        4.0,
+        8.0
       ],
       "silence": [
         2.0,
         4.0
       ],
       "chapter_break": [
-        5.0,
-        6.0
+        10.0,
+        12.0
       ]
     },
     "paragraph_breath_ms": {
@@ -617,7 +617,7 @@
       "normal": 850,
       "long": 1150
     },
-    "max_music_only_share": 0.2,
+    "max_music_only_share": 0.4,
     "min_seconds_between_music_moments": 75,
     "bed_levels_db": {
       "very_low": -24.0,
@@ -629,7 +629,7 @@
     "max_repair_iterations": 1,
     "music_lead_seconds": 2.0,
     "music_tail_seconds": 3.0,
-    "chapter_break_music_seconds": 6.0,
+    "chapter_break_music_seconds": 12.0,
     "beds_under_narration": false,
     "max_beat_span_drift_seconds": 1.0,
     "music_start_after_word_seconds": 0.25,
@@ -721,7 +721,7 @@
         "id": "sting_reveal",
         "kind": "sting",
         "mood": "tension",
-        "seconds": 4,
+        "seconds": 8,
         "loop": false,
         "prompt": "single deep cinematic low impact with a long dark reverb tail, documentary reveal sting, no vocals"
       },

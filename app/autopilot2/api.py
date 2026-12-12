@@ -29,6 +29,7 @@ class SubmitRequest(BaseModel):
     incident_date: str | None = None
     people: list[str] = []
     film_max_minutes: float | None = Field(default=None, gt=0, le=240)
+    film_variant: str | None = None
     start: bool = True
     force: bool = False
 
@@ -44,7 +45,8 @@ def _own_case(db: Session, case_id: int) -> Case:
 def autopilot2_config():
     cfg = ai_config.autopilot2
     return {"resolution_statuses": cfg.resolution_statuses, "source_categories": sorted(cfg.source_categories), "max_source_lines": cfg.max_source_lines,
-            "default_film_max_minutes": float(ai_config.documentary.max_film_minutes), "min_words": ai_config.owner_story.min_words, "phases": cfg.phases}
+            "default_film_max_minutes": float(ai_config.documentary.max_film_minutes), "min_words": ai_config.owner_story.min_words, "phases": cfg.phases,
+            "film_variants": cfg.film_variants, "default_film_variant": cfg.default_film_variant}
 
 
 @router.post("/api/autopilot2/check")

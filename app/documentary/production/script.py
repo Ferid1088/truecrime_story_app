@@ -1492,7 +1492,7 @@ async def build_production_script(db: Session, version: StoryVersion, plan_row: 
     blueprint = json.loads(bp_row.blueprint_json or "{}") if bp_row else {}
     from app.documentary.chapters import cards_for, latest_chapter_plan
     from app.documentary.detective_board import board_cards_for, latest_board_plan
-    from app.documentary.intros import intro_seconds
+    from app.documentary.film_variant import logo_seconds as variant_logo_seconds
     from app.documentary.production import host_timeline as HT
     from app.documentary.production import opening_timeline as OPT
 
@@ -1500,7 +1500,7 @@ async def build_production_script(db: Session, version: StoryVersion, plan_row: 
     # Owner decision 2026-10-22: a draft never needs the avatar (A2) — it is required only at
     # publish time (A3, app.lifecycle.videos.publish_blockers). `avatar_used` is the one flag
     # that fact is read back from later, so it is stamped here, on build, not re-derived.
-    logo_seconds = intro_seconds(language)
+    logo_seconds = variant_logo_seconds(db, version.case_id, language)
     after_host = any(h["position"] == "opening" for h in host) and logo_seconds
     cards = cards_for(latest_chapter_plan(db, plan_row.blueprint_id), language)
     # with a host opening the logo plays right after it (host_timeline), not in the script

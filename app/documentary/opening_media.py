@@ -180,15 +180,16 @@ def assemble_command(hook: Path, context: Path, music: list[Path], hook_seconds:
     sr = sample_rate or ai_config.loudness.sample_rate
     pause, gap = cfg.hook_pause_seconds, cfg.gap_seconds
     speech_end = hook_seconds + pause + context_seconds
-    total = speech_end + gap
+    extra = (speech_end - hook_seconds) * (cfg.music.length_factor - 1.0) if music else 0.0          # the music is longer than the voice: it goes on into the dark gap
+    total = speech_end + extra + gap
     timings = {"hook": [0.0, round(hook_seconds, 3)], "pause": [round(hook_seconds, 3), round(hook_seconds + pause, 3)],
                "context": [round(hook_seconds + pause, 3), round(speech_end, 3)], "gap": [round(speech_end, 3), round(total, 3)],
-               "music": [round(hook_seconds, 3), round(speech_end, 3)] if music else None, "total": round(total, 3)}
+               "music": [round(hook_seconds, 3), round(speech_end + extra, 3)] if music else None, "total": round(total, 3)}
     fmt = f"aformat=sample_rates={sr}:channel_layouts=stereo"
-    graph = [f"[0:a]{fmt},apad=pad_dur={pause}[h]", f"[1:a]{fmt},apad=pad_dur={gap}[c]", "[h][c]concat=n=2:v=0:a=1[voice]"]
+    graph = [f"[0:a]{fmt},apad=pad_dur={pause}[h]", f"[1:a]{fmt},apad=pad_dur={gap + extra}[c]", "[h][c]concat=n=2:v=0:a=1[voice]"]
     cmd = [ff, "-y", "-v", "error", "-i", str(hook), "-i", str(context)]
     if music:
-        music_len = speech_end - hook_seconds
+        music_len = speech_end + extra - hook_seconds
         part = music_len / len(music)
         fade = min(cfg.music.fade_out_seconds, part / 3)
         ratio = round(1.0 / max(1.0 - cfg.music.duck, 0.05), 2)

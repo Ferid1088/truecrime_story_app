@@ -13,6 +13,7 @@ from app.agents.opening import OpeningWriter
 from app.core.ai_config import ai_config
 from app.db.models import Case, FilmOpening, StoryVersion
 from app.documentary import opening_media as OM
+from app.documentary.film_variant import has_opening
 from app.documentary.blueprint import latest_blueprint
 from app.services.budget import BudgetStopped
 
@@ -55,6 +56,8 @@ async def make_opening(db: Session, case: Case, language: str, version: StoryVer
     """The stage: the language's opening row (written again in the language, or the English master itself) with its voice, music and audio."""
     if not ai_config.opening_block_settings().enabled:
         return {"skipped": True, "reason": "the opening block is switched off"}
+    if not has_opening(case):
+        return {"skipped": True, "reason": "the case's film variant starts with the story"}
     writer = writer or OpeningWriter()
     master = await master_opening(db, case, writer)
     if master is None:

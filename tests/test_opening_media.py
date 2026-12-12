@@ -39,10 +39,11 @@ def test_the_music_begins_after_the_hook_and_the_gap_is_dark_and_silent(tmp_path
     out = tmp_path / "opening.wav"
     timings = OM.assemble(hook, context, [music], 2.0, 4.0, out, cfg)
     assert timings["context"] == [2.0 + cfg.hook_pause_seconds, 6.0 + cfg.hook_pause_seconds]
-    assert timings["gap"][1] - timings["gap"][0] == cfg.gap_seconds and timings["seconds"] == pytest.approx(timings["total"], abs=0.1)
+    assert timings["gap"][1] - timings["gap"][0] == pytest.approx(cfg.gap_seconds + timings["music"][1] - timings["context"][1]) and timings["seconds"] == pytest.approx(timings["total"], abs=0.1)
     assert level_db(out, 0.1, 1.5, lowpass=400) < -50                       # no music under the first statement
     assert level_db(out, 2.2, cfg.hook_pause_seconds - 0.4, lowpass=400) > -45          # the music begins in the pause after it
-    assert level_db(out, timings["gap"][0] + 0.2, cfg.gap_seconds - 0.3) < -50          # the gap is silent: voice and music are over
+    assert timings["music"][1] > timings["context"][1]                                  # the music plays on after the voice, twice as long as it did before
+    assert level_db(out, timings["music"][1] + 0.2, cfg.gap_seconds - 0.3) < -50        # the end of the gap is silent: voice and music are over
 
 
 def test_without_music_only_the_voice_and_the_gap_are_made(tmp_path):
@@ -143,7 +144,7 @@ def test_the_opening_music_is_three_different_tracks_one_after_the_other(tmp_pat
     graph = cmd[cmd.index("-filter_complex") + 1]
     assert cfg.music.tracks == 3 and [str(t) for t in tracks] == [cmd[i + 1] for i, a in enumerate(cmd) if a == "-i"][2:]
     assert graph.count("atrim=0:") == 3 and "[2:a]" in graph and "[4:a]" in graph and "concat=n=3:v=0:a=1,adelay=3000" in graph
-    assert timings["music"] == [3.0, 3.0 + cfg.hook_pause_seconds + 12.0]
+    assert timings["music"] == [3.0, 3.0 + (cfg.hook_pause_seconds + 12.0) * cfg.music.length_factor]
 
 
 def test_the_opening_music_is_played_at_the_configured_speed(tmp_path, monkeypatch):

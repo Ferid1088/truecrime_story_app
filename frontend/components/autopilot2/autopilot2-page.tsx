@@ -24,6 +24,7 @@ export function Autopilot2Page() {
   const [story, setStory] = useState("");
   const [sources, setSources] = useState("");
   const [minutes, setMinutes] = useState("");
+  const [variant, setVariant] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checked, setChecked] = useState<Autopilot2Check | null>(null);
@@ -32,7 +33,7 @@ export function Autopilot2Page() {
     title, resolution_status: status, story, sources,
     location: location.trim() || null, incident_date: date.trim() || null,
     people: people.split(",").map((p) => p.trim()).filter(Boolean),
-    film_max_minutes: minutes.trim() ? Number(minutes) : null, start: true,
+    film_max_minutes: minutes.trim() ? Number(minutes) : null, film_variant: variant ?? config.data?.default_film_variant ?? null, start: true,
   });
 
   async function run(action: () => Promise<void>) {
@@ -69,6 +70,14 @@ export function Autopilot2Page() {
             <label className="space-y-1">People (optional, comma separated)<Input value={people} onChange={(e) => setPeople(e.target.value)} /></label>
             <label className="space-y-1">Longest film in minutes (optional, default {config.data?.default_film_max_minutes ?? "from config"})
               <Input value={minutes} onChange={(e) => setMinutes(e.target.value)} inputMode="decimal" /></label>
+            <fieldset className="space-y-1 md:col-span-2" data-testid="ap2-variant">Film variant
+              {(config.data?.film_variants ?? []).map((v) => (
+                <label key={v.key} className="flex items-start gap-2">
+                  <input type="radio" name="film-variant" value={v.key} checked={(variant ?? config.data?.default_film_variant) === v.key} onChange={() => setVariant(v.key)} />
+                  <span><strong>{v.label}</strong>: {v.description}</span>
+                </label>
+              ))}
+            </fieldset>
           </div>
           <label className="block space-y-1">English final story (paste; at least {config.data?.min_words ?? 1000} words)
             <Textarea className="min-h-96" value={story} onChange={(e) => setStory(e.target.value)} data-testid="ap2-story" /></label>

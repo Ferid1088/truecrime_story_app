@@ -28,6 +28,7 @@
       "volume": 0.72,
       "duck": 0.55,
       "fade_out_seconds": 0.3,
+      "length_factor": 2.0,
       "generated_seconds": 30,
       "tracks": 1,
       "speed": 1.0,

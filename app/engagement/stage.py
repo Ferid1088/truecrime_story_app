@@ -70,10 +70,12 @@ def story_map(db: Session, story_version_id: int, language: str, blocks: list[di
 def logo_end_after_cold_open(db: Session, blueprint_id: int, beats: list[Beat], language: str) -> float | None:
     """The earliest the logo sequence can end (the same estimate the detective timeline uses): after a cold open it plays in the gap after the first beat."""
     from app.documentary.chapters import cards_for, latest_chapter_plan
-    from app.documentary.intros import intro_seconds
+    from app.db.models import EditorialBlueprint
+    from app.documentary.film_variant import logo_seconds
 
     cards = cards_for(latest_chapter_plan(db, blueprint_id), language)
-    seconds = intro_seconds(language)
+    blueprint = db.get(EditorialBlueprint, blueprint_id)
+    seconds = logo_seconds(db, blueprint.case_id, language) if blueprint is not None else None
     if not (cards.get("cold_open") and seconds and beats):
         return None
     return beats[0].end + seconds + ai_config.chapters.logo_hold_seconds

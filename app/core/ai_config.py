@@ -2337,7 +2337,7 @@ class AudioDirectionConfig(BaseModel):
     music_lead_seconds: float = Field(default=2.0, ge=0.0, le=8.0)
     music_tail_seconds: float = Field(default=3.0, ge=0.0, le=10.0)
     # The transition music of a chapter break (the one after the cold open, before the logo) fills the break itself and lasts at most this long, in every language: no lead, no tail.
-    chapter_break_music_seconds: float = Field(default=6.0, gt=0.0, le=10.0)
+    chapter_break_music_seconds: float = Field(default=6.0, gt=0.0, le=20.0)
     # Clean narration: no music bed under the narrator's words. Music
     # lives in the gaps (between sections, before a reveal, after a strong
     # statement, at chapter turns, under silent picture sequences).
@@ -2826,6 +2826,14 @@ class Autopilot2Config(BaseModel):
     source_categories: dict[str, str] = Field(min_length=1)
     phases: list[dict[str, str]] = Field(min_length=1)
     extra_languages: list[str] = []                             # optional production languages a run made here adds to the main Autopilot's languages (owner order 2026-12-11: Swedish only here)
+    film_variants: list[dict[str, str]] = Field(min_length=1)   # the variants the owner chooses from when he submits a story: key, label, description
+    default_film_variant: str                                   # the variant that is selected when he does not choose (owner order 2026-12-12: the film without opening block and logo)
+
+    @model_validator(mode="after")
+    def _default_is_offered(self) -> "Autopilot2Config":
+        if self.default_film_variant not in {v["key"] for v in self.film_variants}:
+            raise ValueError("autopilot2.default_film_variant must be one of autopilot2.film_variants")
+        return self
 
 
 class DetectiveReadingConfig(BaseModel):
@@ -3734,6 +3742,7 @@ class OpeningMusicConfig(BaseModel):
     volume: float = Field(gt=0.0, le=1.0)
     duck: float = Field(ge=0.0, le=1.0)
     fade_out_seconds: float = Field(ge=0.0)
+    length_factor: float = Field(default=1.0, ge=1.0, le=4.0)   # the music plays this many times as long as the context text lasts: it goes on into the dark gap (owner order 2026-12-12: 2)
     generated_seconds: float = Field(gt=0.0)
     speed: float = Field(ge=0.5, le=2.0)            # the playing speed of the music (0.5 = half speed, same pitch)
     tracks: int = Field(ge=1)                       # how many different music tracks one opening has: each plays for an equal part of the time the voice speaks
